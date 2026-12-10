@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File Handling · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-49.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">File Handling</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تقرأ Go الملفات دفعة واحدة أو بالتدفق، وتكتبها مع فحص الأخطاء. ستختار المسار المناسب لحجم المدخل وتغلق المقابض وتحدّ من القراءة عند الحاجة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-45.html">Defer</a> و<a href="lesson-43.html">Error Handling</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تستخدم <code>os.ReadFile</code> و<code>os.WriteFile</code> للملفات الصغيرة، بينما تعطي <code>os.Open</code> مقبضاً للتدفق. يمكن فحص الأخطاء مثل غياب الملف عبر <code>errors.Is(err, os.ErrNotExist)</code>. قد تفشل الكتابة بعد بدء التعديل؛ إذا احتجت حفظ الملف السابق حتى نجاح التحديث فخطط للكتابة المؤقتة ثم الاستبدال وفق ضمانات النظام.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اكتب ملفاً في دليل مؤقت، ثم اقرأه كنص. الصلاحية 0600 عند الإنشاء تمنح المالك القراءة والكتابة في الأنظمة التي تدعمها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+)
+
+func main() {
+	dir, err := os.MkdirTemp(&quot;&quot;, &quot;academy-files-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, &quot;report.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;ready&quot;), 0600); err != nil {
+		panic(err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(content))
+}
+</code></pre><p>الناتج <code>ready</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>تحقق من غياب ملف في دليل أنشأه البرنامج للتو.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+)
+
+func main() {
+	dir, err := os.MkdirTemp(&quot;&quot;, &quot;academy-files-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, &quot;report.txt&quot;)
+	_, err = os.ReadFile(path)
+	fmt.Println(errors.Is(err, os.ErrNotExist))
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اقرأ السجلات سطراً بسطر بدلاً من تحميل الملف دفعة واحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+)
+
+func main() {
+	dir, err := os.MkdirTemp(&quot;&quot;, &quot;academy-files-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, &quot;report.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;A17\nB23\n&quot;), 0600); err != nil {
+		panic(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		fmt.Println(scanner.Text())
+	}
+	if err := scanner.Err(); err != nil {
+		panic(err)
+	}
+}
+</code></pre><p>الناتج <code>A17</code> ثم <code>B23</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>في حد استيراد صغير، اقرأ حتى الحد زائد بايت واحد لكي تكتشف الحجم الزائد قبل قبول البيانات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+)
+
+func main() {
+	dir, err := os.MkdirTemp(&quot;&quot;, &quot;academy-files-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, &quot;report.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;report&quot;), 0600); err != nil {
+		panic(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		panic(err)
+	}
+	defer file.Close()
+	const limit = 4
+	content, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		panic(err)
+	}
+	if len(content) &gt; limit {
+		fmt.Println(&quot;file too large&quot;)
+		return
+	}
+	fmt.Println(string(content))
+}
+</code></pre><p>الناتج <code>file too large</code>. تُستخدم panic في هذه البرامج المستقلة لتبسيط عرض خطأ التجربة؛ أعد الخطأ في مكتبة أو خدمة.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استعمال اسم وارد من مستخدم كمسار يسمح بالوصول إلى ملفات خارج الدليل.</li><li><strong>Good</strong> — اعتماد معرفات يترجمها التطبيق إلى مسارات متحكم فيها.</li><li><strong>Excellent</strong> — تقييد عمليات الملفات إلى جذر مصرّح به والتحقق من حدود الحجم وسياسة الصلاحيات قبل حفظ بيانات غير موثوقة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>أغلق المقبض بعد نجاح فتحه. عند الكتابة عبر مقبض افحص أخطاء Write وClose، لأن الكتابة قد تفشل قبل اكتمالها. لا تستعمل Scanner لأسطر غير محدودة دون تحديد سياسة طول.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اكتب نصاً في دليل مؤقت.</li><li>اقرأه ثم غيّر الاسم لتجربة الغياب.</li><li>اقرأ سطرين عبر Scanner.</li><li>جرّب ملفاً بطول الحد ثم أكبر ببايت.</li><li>حدّد الفرق بين رفض ملف كبير وقراءة بدايته فقط.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اكتب ملفاً صغيراً يحتوي الحالة delivered واعرض عدد بايتاته.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+)
+
+func main() {
+	dir, err := os.MkdirTemp(&quot;&quot;, &quot;academy-files-*&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer os.RemoveAll(dir)
+	path := filepath.Join(dir, &quot;report.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;delivered&quot;), 0600); err != nil {
+		panic(err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(content))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا يقرأ المثال الإنتاجي limit+1 بدلاً من limit؟</p><details><summary>إجابة المقابلة</summary><p>القراءة عند الحد وحده لا تفرّق بين ملف طوله يساوي الحد وملف أطول. البايت الإضافي يكشف التجاوز.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/os">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-48.html">السابق · <bdi>Enums using iota</bdi></a><a href="lesson-50.html">التالي · <bdi>JSON</bdi></a></nav></main></div>
+</body></html>

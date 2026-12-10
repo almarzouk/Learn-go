@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testcontainers · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Testcontainers</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تبدأ Testcontainers خدمة مؤقتة للاختبار من صورة حاوية. ستفتح PostgreSQL معزولاً، وتستخرج منفذه الديناميكي، وتتحقق من جاهزيته وتنظف المورد.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-13.html">Testing Databases</a> وراجع <a href="../02/lesson-11.html">Timeouts</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يتطلب التشغيل محرك Docker عاملاً وإمكان تنزيل الصورة. في وحدة تدريب نفّذ <code>go get github.com/testcontainers/testcontainers-go/modules/postgres@v0.45.0 github.com/jackc/pgx/v5/stdlib@v5.13.0</code>. احفظ مثالاً واحداً في example_test.go وشغّل <code>ACADEMY_RUN_CONTAINERS=1 go test -v</code> من shell يدعم هذا الإسناد. تعزل الحاوية بيانات الاختبار وتوفر ConnectionString العنوان عبر المنفذ المعيّن.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استخدم استراتيجية الجاهزية ثم تحقق من الاتصال.</p><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+	&quot;github.com/testcontainers/testcontainers-go&quot;
+	&quot;github.com/testcontainers/testcontainers-go/modules/postgres&quot;
+	&quot;os&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func containerDB(t *testing.T) (*sql.DB, context.Context) {
+	t.Helper()
+	if os.Getenv(&quot;ACADEMY_RUN_CONTAINERS&quot;) != &quot;1&quot; {
+		t.Skip(&quot;set ACADEMY_RUN_CONTAINERS=1 with Docker running&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(cancel)
+	container, err := postgres.Run(ctx, &quot;postgres:16-alpine&quot;,
+		postgres.WithDatabase(&quot;academy&quot;),
+		postgres.WithUsername(&quot;academy&quot;),
+		postgres.WithPassword(&quot;academy-test&quot;),
+		postgres.BasicWaitStrategies(),
+	)
+	testcontainers.CleanupContainer(t, container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := container.ConnectionString(ctx, &quot;sslmode=disable&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open(&quot;pgx&quot;, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return db, ctx
+}
+func TestContainerPing(t *testing.T) {
+	db, ctx := containerDB(t)
+	if err := db.PingContext(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اختبر اسم القاعدة الذي طلبت الحاوية إنشاءه.</p><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+	&quot;github.com/testcontainers/testcontainers-go&quot;
+	&quot;github.com/testcontainers/testcontainers-go/modules/postgres&quot;
+	&quot;os&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func containerDB(t *testing.T) (*sql.DB, context.Context) {
+	t.Helper()
+	if os.Getenv(&quot;ACADEMY_RUN_CONTAINERS&quot;) != &quot;1&quot; {
+		t.Skip(&quot;set ACADEMY_RUN_CONTAINERS=1 with Docker running&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(cancel)
+	container, err := postgres.Run(ctx, &quot;postgres:16-alpine&quot;,
+		postgres.WithDatabase(&quot;academy&quot;),
+		postgres.WithUsername(&quot;academy&quot;),
+		postgres.WithPassword(&quot;academy-test&quot;),
+		postgres.BasicWaitStrategies(),
+	)
+	testcontainers.CleanupContainer(t, container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := container.ConnectionString(ctx, &quot;sslmode=disable&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open(&quot;pgx&quot;, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return db, ctx
+}
+func TestContainerDatabase(t *testing.T) {
+	db, ctx := containerDB(t)
+	var name string
+	if err := db.QueryRowContext(ctx, &quot;SELECT current_database()&quot;).Scan(&amp;name); err != nil {
+		t.Fatal(err)
+	}
+	if name != &quot;academy&quot; {
+		t.Fatal(name)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اختبر إنشاء جدول وقراءة حالته في حاوية مؤقتة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+	&quot;github.com/testcontainers/testcontainers-go&quot;
+	&quot;github.com/testcontainers/testcontainers-go/modules/postgres&quot;
+	&quot;os&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func containerDB(t *testing.T) (*sql.DB, context.Context) {
+	t.Helper()
+	if os.Getenv(&quot;ACADEMY_RUN_CONTAINERS&quot;) != &quot;1&quot; {
+		t.Skip(&quot;set ACADEMY_RUN_CONTAINERS=1 with Docker running&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(cancel)
+	container, err := postgres.Run(ctx, &quot;postgres:16-alpine&quot;,
+		postgres.WithDatabase(&quot;academy&quot;),
+		postgres.WithUsername(&quot;academy&quot;),
+		postgres.WithPassword(&quot;academy-test&quot;),
+		postgres.BasicWaitStrategies(),
+	)
+	testcontainers.CleanupContainer(t, container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := container.ConnectionString(ctx, &quot;sslmode=disable&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open(&quot;pgx&quot;, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return db, ctx
+}
+func TestContainerStorage(t *testing.T) {
+	db, ctx := containerDB(t)
+	if _, err := db.ExecContext(ctx, &quot;CREATE TABLE boxes (id text PRIMARY KEY)&quot;); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, &quot;INSERT INTO boxes (id) VALUES ($1)&quot;, &quot;P7&quot;); err != nil {
+		t.Fatal(err)
+	}
+	var got string
+	if err := db.QueryRowContext(ctx, &quot;SELECT id FROM boxes&quot;).Scan(&amp;got); err != nil {
+		t.Fatal(err)
+	}
+	if got != &quot;P7&quot; {
+		t.Fatal(got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>استخدم موارد الحاوية لاختبار حالة يرفضها المحرك الفعلي.</p><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+	&quot;github.com/testcontainers/testcontainers-go&quot;
+	&quot;github.com/testcontainers/testcontainers-go/modules/postgres&quot;
+	&quot;os&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func containerDB(t *testing.T) (*sql.DB, context.Context) {
+	t.Helper()
+	if os.Getenv(&quot;ACADEMY_RUN_CONTAINERS&quot;) != &quot;1&quot; {
+		t.Skip(&quot;set ACADEMY_RUN_CONTAINERS=1 with Docker running&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(cancel)
+	container, err := postgres.Run(ctx, &quot;postgres:16-alpine&quot;,
+		postgres.WithDatabase(&quot;academy&quot;),
+		postgres.WithUsername(&quot;academy&quot;),
+		postgres.WithPassword(&quot;academy-test&quot;),
+		postgres.BasicWaitStrategies(),
+	)
+	testcontainers.CleanupContainer(t, container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := container.ConnectionString(ctx, &quot;sslmode=disable&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open(&quot;pgx&quot;, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return db, ctx
+}
+func TestContainerPrimaryKey(t *testing.T) {
+	db, ctx := containerDB(t)
+	if _, err := db.ExecContext(ctx, &quot;CREATE TABLE boxes (id text PRIMARY KEY)&quot;); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, &quot;INSERT INTO boxes (id) VALUES ($1)&quot;, &quot;P7&quot;); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, &quot;INSERT INTO boxes (id) VALUES ($1)&quot;, &quot;P7&quot;); err == nil {
+		t.Fatal(&quot;duplicate key accepted&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — الافتراض أن بدء عملية الحاوية يعني اكتمال تهيئة قاعدة البيانات.</li><li><strong>Good</strong> — انتظار الجاهزية قبل تسليم عنوان الاتصال للاختبار.</li><li><strong>Excellent</strong> — تثبيت وسم الصورة حسب سياسة CI وتنظيف الاتصالات والحاوية حتى عند فشل السيناريو.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تربط الاختبار بمنفذ 5432 على المضيف. سجّل تنظيف الحاوية فور طلبها، ثم أغلق اتصال SQL قبل تنظيف الحاوية. في وظيفة CI التي تتطلب التكامل فعّل ACADEMY_RUN_CONTAINERS صراحة؛ skip ليس دليلاً على نجاح الحاوية.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>شغّل Docker محلياً.</li><li>فعّل تشغيل الحاويات.</li><li>اختبر Ping.</li><li>تحقق من اسم القاعدة.</li><li>اختبر إدخال مفتاح مكرر داخل حاوية معزولة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>شغّل استعلام SELECT 9 على حاوية مؤقتة واختبر الناتج.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	_ &quot;github.com/jackc/pgx/v5/stdlib&quot;
+	&quot;github.com/testcontainers/testcontainers-go&quot;
+	&quot;github.com/testcontainers/testcontainers-go/modules/postgres&quot;
+	&quot;os&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func containerDB(t *testing.T) (*sql.DB, context.Context) {
+	t.Helper()
+	if os.Getenv(&quot;ACADEMY_RUN_CONTAINERS&quot;) != &quot;1&quot; {
+		t.Skip(&quot;set ACADEMY_RUN_CONTAINERS=1 with Docker running&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	t.Cleanup(cancel)
+	container, err := postgres.Run(ctx, &quot;postgres:16-alpine&quot;,
+		postgres.WithDatabase(&quot;academy&quot;),
+		postgres.WithUsername(&quot;academy&quot;),
+		postgres.WithPassword(&quot;academy-test&quot;),
+		postgres.BasicWaitStrategies(),
+	)
+	testcontainers.CleanupContainer(t, container)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dsn, err := container.ConnectionString(ctx, &quot;sslmode=disable&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open(&quot;pgx&quot;, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := db.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	return db, ctx
+}
+func TestContainerQuery(t *testing.T) {
+	db, ctx := containerDB(t)
+	var n int
+	if err := db.QueryRowContext(ctx, &quot;SELECT 9&quot;).Scan(&amp;n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 9 {
+		t.Fatal(n)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يحتاج الاختبار إلى منفذ ثابت على المضيف؟</p><details><summary>إجابة المقابلة</summary><p>تعيّن الحاوية منفذاً متاحاً وتستخرج منه المكتبة سلسلة الاتصال، مما يحد من تضارب الاختبارات المتزامنة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://golang.testcontainers.org/modules/postgres/">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · <bdi>Testing Concurrent Code</bdi></a><a href="lesson-16.html">التالي · <bdi>gofmt</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Value Receivers · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-38.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Value Receivers</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يتلقى مستقبِل القيمة نسخة من قيمة النوع. ستختار هذا المستقبِل لقراءة القياسات أو بناء نسخة معدّلة، وتنتبه إلى أن النسخ سطحي.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-37.html">Methods</a> و<a href="lesson-26.html">Slices</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>في <code>func (s Shelf) Label()</code> يُمرَّر المستقبِل بالقيمة. إسناد رقم جديد لحقل من نسخة البنية لا يغيّر الحقل في المستدعي. ومع وجود حقل شريحة يشترك المستقبل مع الأصل في المصفوفة الخلفية، لذلك قد يغيّر تعديل عنصر أثرهما المشترك.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اقرأ معرّف الرف دون تحديثه.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Shelf struct{ ID string }
+
+func (s Shelf) Label() string { return &quot;Rack &quot; + s.ID }
+
+func main() {
+	shelf := Shelf{ID: &quot;A4&quot;}
+	fmt.Println(shelf.Label())
+}
+</code></pre><p>الناتج <code>Rack A4</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أعد نسخة مع قيمة جديدة، واحتفظ بالأصل.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Count struct{ Value int }
+
+func (c Count) Added(n int) Count {
+	c.Value += n
+	return c
+}
+
+func main() {
+	before := Count{Value: 5}
+	after := before.Added(2)
+	fmt.Println(before.Value, after.Value)
+}
+</code></pre><p>الناتج <code>5 7</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>لاحظ أثر تعديل عنصر في شريحة مشتركة رغم نسخ المستقبل. هذا مثال تشخيصي لسلوك النسخ.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Batch struct{ IDs []int }
+
+func (b Batch) SetFirst(id int) { b.IDs[0] = id }
+
+func main() {
+	batch := Batch{IDs: []int{1, 2}}
+	batch.SetFirst(9)
+	fmt.Println(batch.IDs)
+}
+</code></pre><p>الناتج <code>[9 2]</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>أنشئ لقطة قابلة للتعديل بعيداً عن القائمة الأصلية.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Batch struct{ IDs []int }
+
+func (b Batch) CopyIDs() []int {
+	ids := make([]int, len(b.IDs))
+	copy(ids, b.IDs)
+	return ids
+}
+
+func main() {
+	batch := Batch{IDs: []int{1, 2}}
+	report := batch.CopyIDs()
+	report[0] = 9
+	fmt.Println(batch.IDs, report)
+}
+</code></pre><p>الناتج <code>[1 2] [9 2]</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — اعتبار مستقبِل القيمة ضماناً لعدم تغيير بيانات مرجعية.</li><li><strong>Good</strong> — القراءة فقط من العناصر المشتركة أو نسخها صراحة.</li><li><strong>Excellent</strong> — تحديد الحدود التي تحتاج لقطة مستقلة واختبار التأثير بعد تعديل نتيجة الطريقة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>بنية تحتوي على قفل تزامن لا تُنسخ بعد الاستخدام. ضع هذا القيد في الاعتبار عند اختيار المستقبل للأنواع التي ستتعلمها في مرحلة التزامن.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اطبع تسمية رف.</li><li>ابنِ نسخة قيمة معدّلة.</li><li>قارن حقلاً رقمياً قبل الاستدعاء وبعده.</li><li>عدّل أول عنصر في حقل شريحة.</li><li>اعزل الشريحة المنسوخة واختبر استقلالها.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>احتفظ بوزن ظاهر قدره 8 وأعد نسخة لسيناريو يضيف إليه 4. اعرض الرقمين دون تغيير الأصلي.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Weight struct{ Kg int }
+
+func (w Weight) Plus(kg int) Weight {
+	w.Kg += kg
+	return w
+}
+
+func main() {
+	current := Weight{Kg: 8}
+	scenario := current.Plus(4)
+	fmt.Println(current.Kg, scenario.Kg)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يجعل مستقبِل القيمة أي طريقة نقية بلا آثار جانبية؟</p><details><summary>إجابة المقابلة</summary><p>لا. قد تعدّل الطريقة بيانات مرجعية مشتركة أو تطبع أو تتفاعل مع نظام خارجي. المستقبل يحدد كيفية تمرير قيمة المستقبِل.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Method_declarations">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-37.html">السابق · <bdi>Methods</bdi></a><a href="lesson-39.html">التالي · <bdi>Pointer Receivers</bdi></a></nav></main></div>
+</body></html>

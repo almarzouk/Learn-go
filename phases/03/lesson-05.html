@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Testing · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">HTTP Testing</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يمكن اختبار Handler مباشرة دون اتصال، أو تشغيل خادم اختبار للتحقق من العميل والنقل. ستختار النطاق وتتحقق من الحالة والترويسات والمحتوى.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-03.html">Integration Testing</a> و<a href="lesson-04.html">End-to-End Testing</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تُنشئ <code>httptest.NewRequest</code> طلباً لاختبار الخادم، وتسجل <code>httptest.NewRecorder</code> رد المعالج. ينشئ <code>httptest.NewServer</code> خادماً محلياً بعنوان متاح لاختبار شبكة كاملة. أغلق جسم الرد في اختبار العميل، وأغلق خادم الاختبار عند الانتهاء.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>مرّر طلباً مباشرةً إلى Handler داخل نفس العملية.</p><pre><code class="language-go">package example
+
+import (
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;testing&quot;
+)
+
+func health(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }
+func TestHealth(t *testing.T) {
+	rec := httptest.NewRecorder()
+	health(rec, httptest.NewRequest(http.MethodGet, &quot;/health&quot;, nil))
+	if rec.Code != http.StatusNoContent {
+		t.Errorf(&quot;status = %d&quot;, rec.Code)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اختبر الترويسة قبل قراءة الجسم، حتى يظهر خطأ التفاوض على نوع المحتوى.</p><pre><code class="language-go">package example
+
+import (
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;testing&quot;
+)
+
+func state(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain&quot;)
+	_, _ = w.Write([]byte(&quot;ready&quot;))
+}
+func TestState(t *testing.T) {
+	rec := httptest.NewRecorder()
+	state(rec, httptest.NewRequest(http.MethodGet, &quot;/state&quot;, nil))
+	if got := rec.Header().Get(&quot;Content-Type&quot;); got != &quot;text/plain&quot; {
+		t.Errorf(&quot;content type = %q&quot;, got)
+	}
+	if got := rec.Body.String(); got != &quot;ready&quot; {
+		t.Errorf(&quot;body = %q&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اختبر تنسيق JSON ببنية مفكوكة بدلاً من ربط الاختبار بمسافات الخرج.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;testing&quot;
+)
+
+func status(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	_, _ = w.Write([]byte(`{&quot;state&quot;:&quot;packed&quot;}`))
+}
+func TestStatus(t *testing.T) {
+	rec := httptest.NewRecorder()
+	status(rec, httptest.NewRequest(http.MethodGet, &quot;/status&quot;, nil))
+	var got map[string]string
+	if err := json.NewDecoder(rec.Body).Decode(&amp;got); err != nil {
+		t.Fatal(err)
+	}
+	if got[&quot;state&quot;] != &quot;packed&quot; {
+		t.Errorf(&quot;state = %q&quot;, got[&quot;state&quot;])
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اختبر العميل مع توجيه فعلي عبر خادم محلي مؤقت.</p><pre><code class="language-go">package example
+
+import (
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /ready&quot;, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	return mux
+}
+func TestReadyOverHTTP(t *testing.T) {
+	srv := httptest.NewServer(routes())
+	t.Cleanup(srv.Close)
+	client := srv.Client()
+	client.Timeout = 30 * time.Second
+	res, err := client.Get(srv.URL + &quot;/ready&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusNoContent {
+		t.Errorf(&quot;status = %d&quot;, res.StatusCode)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — اختبار جسم الرد وحده مع تجاهل رمز الحالة.</li><li><strong>Good</strong> — اختبار الرمز والترويسات والمحتوى من منظور العقد.</li><li><strong>Excellent</strong> — اختيار اختبار مباشر لفروع المعالج وخادم محلي عندما يكون التوجيه أو النقل جزءاً من السلوك.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تربط الاختبار بمنفذ ثابت. قد يقبل Handler مباشرةً طلباً كان الموجّه سيرفضه، لذا اختبر الموجّه أيضاً إذا كان العقد يخص المسار أو الطريقة. شغّل <code>go test -v</code> في دليل المثال.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>اختبر 204.</li><li>تحقق من الترويسة.</li><li>افك JSON وقارن الحقول.</li><li>شغّل خادم اختبار مؤقتاً.</li><li>اختبر مساراً غير مسجل.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اختبر أن طلب GET لمعالج مورد مفقود ينتج 404.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;testing&quot;
+)
+
+func missing(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }
+func TestMissing(t *testing.T) {
+	rec := httptest.NewRecorder()
+	missing(rec, httptest.NewRequest(http.MethodGet, &quot;/unknown&quot;, nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf(&quot;code = %d, want 404&quot;, rec.Code)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يستبدل Recorder اختبار العميل الحقيقي تماماً؟</p><details><summary>إجابة المقابلة</summary><p>لا يمر Recorder عبر شبكة، ولذلك لا يختبر طريقة تصرف العميل مع الاتصال أو التأخير أو بروتوكول النقل.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http/httptest">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-04.html">السابق · <bdi>End-to-End Testing</bdi></a><a href="lesson-06.html">التالي · <bdi>Mocking</bdi></a></nav></main></div>
+</body></html>

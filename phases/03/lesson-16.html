@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gofmt · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">gofmt</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يوحّد gofmt الشكل الذي تعرض به الشيفرة. ستعاين الفرق قبل التعديل، وتستعمل -s لتحسين الصيغ الأبسط، وتحول قائمة الملفات غير المنسّقة إلى بوابة تحقق.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>راجع <a href="../01/lesson-05.html">Go CLI</a> و<a href="lesson-01.html">Unit Testing</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يعيد gofmt طباعة شيفرة Go المحللة وفق قواعد التنسيق. يطبع الناتج افتراضياً، ويعرض <code>-d</code> الفرق، ويسجّل <code>-l</code> مسارات الملفات المختلفة، بينما يكتب <code>-w</code> إلى الملفات. قد يقترح <code>-s</code> اختصارات نحوية إضافية؛ راجع الفرق قبل تسجيله.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>احفظه في example.go واستعرض gofmt example.go.</p><pre><code class="language-go">package example
+func Cost(n int)int{return n*4}
+</code></pre><p>يُعاد ترتيب الفراغات وتظهر الدالة بصيغة منتظمة.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>احفظ العينة وشغّل <code>gofmt -d example.go</code> لعرض الفرق دون كتابة.</p><pre><code class="language-go">package example
+var Limits=[]int{2,4,8}
+</code></pre><p>يظهر فرق التنسيق مع بقاء الملف الأصلي. يعيد gofmt -d في Go 1.27.5 رمز خروج غير صفري عند وجود فرق.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>شغّل <code>gofmt -s -d example.go</code> لمراجعة تبسيط النوع المتكرر.</p><pre><code class="language-go">package example
+
+var Locations = [][]int{[]int{1, 2}, []int{3, 4}}
+</code></pre><p>يُزال النوع المكرر داخل قيم الشريحة الخارجية.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>افحص الملفات المنسقة في خطوة CI، وشغّل الاختبار السلوكي بصورة مستقلة. احفظ المثال في example_test.go.</p><pre><code class="language-go">package example
+
+import &quot;testing&quot;
+
+func TestArithmetic(t *testing.T) {
+	if got := 3 * 4; got != 12 {
+		t.Fatalf(&quot;got %d&quot;, got)
+	}
+}
+</code></pre><p>لا يطبع <code>gofmt -l example_test.go</code> اسماً؛ وينجح <code>go test</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تنسيق مساحة العمل بأداة شخصية مختلفة من دون اتفاق الفريق.</li><li><strong>Good</strong> — تطبيق gofmt على ملفات Go المعدلة قبل المراجعة.</li><li><strong>Excellent</strong> — فشل CI عند اختلاف الشكل، مع ترك تعديل الملفات المحلي للمطور.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد ينجح gofmt -l مع طباعة ملفات غير منسقة؛ افحص فراغ المخرجات. فرّق بين اختلاف الشكل والخطأ النحوي الذي يفشل معه المحلل. الترتيب الذي تحتاجه بقية استيرادات الوحدة قد يتجاوز وظيفة gofmt.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>عاين تنسيق ملف.</li><li>اعرض الفرق دون تعديل.</li><li>اطبع اسم الملف غير المنسق.</li><li>طبّق -w على نسخة تدريبية.</li><li>شغّل الاختبار بعد التنسيق لتأكيد السلوك.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>نسّق الدالة في example.go واحفظ النتيجة من دون تغيير الحساب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+func Weight(n int) int {
+	return n * 2
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا تحتاج إلى go test بعد gofmt؟</p><details><summary>إجابة المقابلة</summary><p>gofmt يهتم بالصياغة، بينما تختبر الاختبارات نتائج التنفيذ.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/cmd/gofmt">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · <bdi>Testcontainers</bdi></a><a href="lesson-17.html">التالي · <bdi>go vet</bdi></a></nav></main></div>
+</body></html>

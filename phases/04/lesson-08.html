@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request and Response · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-08.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">Request and Response</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يقرأ الـHandler معلومات الطلب ويكتب الترويسات والحالة والجسم بترتيب واضح. ستفحص الطريقة وتقرأ مدخلاً محدود الحجم.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-07.html">Routing</a> وراجع <a href="../01/lesson-49.html">File Handling</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تشمل <code>http.Request</code> حقول Method وURL وHeader وBody وسياق الطلب. في الخادم يدير net/http إغلاق Body. اضبط ترويسات <code>ResponseWriter</code> قبل WriteHeader أو أول Write؛ قد تلتزم الكتابة الأولى بالحالة 200 افتراضياً.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اطبع طريقة الطلب ومساره بدون تنفيذ شبكة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(http.MethodPut, &quot;/orders/P7&quot;, nil)
+	fmt.Println(r.Method, r.URL.Path)
+}
+</code></pre><p>الناتج <code>PUT /orders/P7</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اضبط الحالة والترويسة قبل كتابة رسالة الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(&quot;Content-Type&quot;, &quot;text/plain&quot;)
+	rec.WriteHeader(http.StatusCreated)
+	_, _ = rec.Write([]byte(&quot;created&quot;))
+	fmt.Println(rec.Code, rec.Header().Get(&quot;Content-Type&quot;), rec.Body.String())
+}
+</code></pre><p>الناتج <code>201 text/plain created</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>تحقق من نسخة الرد عبر Result التي تعرض ترويسات لحظة التزام الحالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(&quot;X-Stage&quot;, &quot;before&quot;)
+	rec.WriteHeader(http.StatusOK)
+	rec.Header().Set(&quot;X-Stage&quot;, &quot;after&quot;)
+	res := rec.Result()
+	defer res.Body.Close()
+	fmt.Println(res.Header.Get(&quot;X-Stage&quot;), res.StatusCode)
+}
+</code></pre><p>الناتج <code>before 200</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اقرأ الجسم ضمن نطاق معلوم وتعامل مع الحجم الزائد قبل كتابة الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		limited := http.MaxBytesReader(w, r.Body, 4)
+		data, err := io.ReadAll(limited)
+		if err != nil {
+			var limitErr *http.MaxBytesError
+			if errors.As(err, &amp;limitErr) {
+				http.Error(w, &quot;too large&quot;, http.StatusRequestEntityTooLarge)
+				return
+			}
+			http.Error(w, &quot;invalid body&quot;, http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write(data)
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, &quot;/orders&quot;, strings.NewReader(&quot;longer&quot;)))
+	fmt.Println(rec.Code)
+}
+</code></pre><p>الناتج <code>413</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — قراءة كل بيانات الطلب بلا سقف.</li><li><strong>Good</strong> — وضع حدّ للجسم قبل الفك والتحقق من الخطأ.</li><li><strong>Excellent</strong> — تحديد أخطاء الحجم وشروط المحتوى وفق عقد الواجهة قبل كتابة رأس الرد.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تعِد استعمال ResponseWriter بعد نهاية الدالة. في اختبار المعالج، لا تفحص تعديلات أُجريت بعد WriteHeader على أنها ترويسات وصلت بالفعل إلى العميل.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اطبع مسار الطلب.</li><li>أرسل ترويسة قبل WriteHeader.</li><li>اختبر حالة الإنشاء.</li><li>اضبط قراءة قصوى.</li><li>اختبر بيانات بطول الحد ثم أكبر ببايت.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اكتب ردّاً برمز 202 ومحتوى queued، ثم افحصهما.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	rec := httptest.NewRecorder()
+	rec.WriteHeader(http.StatusAccepted)
+	_, _ = rec.Write([]byte(&quot;queued&quot;))
+	fmt.Println(rec.Code, rec.Body.String())
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تكون الترويسة المكتوبة بعد WriteHeader مرئية كheader عادية في الرد؟</p><details><summary>إجابة المقابلة</summary><p>غالباً لا تكون مرئية؛ يلتزم الرأس عند إصدار الحالة النهائية أو أول Write. اضبط الترويسات أولاً.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http#ResponseWriter">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-07.html">السابق · <bdi>Routing</bdi></a><a href="lesson-09.html">التالي · <bdi>URL Parameters</bdi></a></nav></main></div>
+</body></html>

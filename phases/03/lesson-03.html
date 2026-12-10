@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Integration Testing · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Integration Testing</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يتحقق اختبار التكامل من تعاون مكوّنين أو أكثر عبر حد حقيقي. ستستخدم نظام ملفات مؤقتاً وتختبر مسار التشفير والتخزين بدلاً من تعويض أحدهما بقيمة ثابتة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-01.html">Unit Testing</a> وراجع <a href="../01/lesson-49.html">File Handling</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يحدد نطاق التكامل ما الذي يوجد خارج العملية أو داخلها. يُنشئ <code>t.TempDir()</code> دليلاً مؤقتاً ويزيله بعد الاختبار. استخدم <code>t.Cleanup</code> لإيقاف الموارد التي تحتاج إغلاقاً. اختبر السلوك المرئي عبر الحد الحقيقي الذي يهمك، مثل إعادة فتح ملف أنتجه مشفّر.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اكتب ملفاً في دليل معزول ثم افتحه من جديد.</p><pre><code class="language-go">package example
+
+import (
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func TestDiskRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;status.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;ready&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != &quot;ready&quot; {
+		t.Errorf(&quot;status = %q&quot;, data)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اختبر أن حد الملفات ينقل المعلومة اللازمة لتصنيف الغياب.</p><pre><code class="language-go">package example
+
+import (
+	&quot;errors&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func TestMissingFile(t *testing.T) {
+	_, err := os.ReadFile(filepath.Join(t.TempDir(), &quot;missing&quot;))
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf(&quot;got %v, want missing&quot;, err)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>شغّل مفكك JSON على تدفق ملف حقيقي.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+type Status struct {
+	Name string `json:&quot;name&quot;`
+}
+
+func TestDecodeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;item.json&quot;)
+	if err := os.WriteFile(path, []byte(`{&quot;name&quot;:&quot;packed&quot;}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := file.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	var item Status
+	if err := json.NewDecoder(file).Decode(&amp;item); err != nil {
+		t.Fatal(err)
+	}
+	if item.Name != &quot;packed&quot; {
+		t.Errorf(&quot;got %q, want packed&quot;, item.Name)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>مرّر نتيجة ترميز إلى طبقة تخزين، ثم تحقق من إمكانية قراءة الملف بواسطة مستهلك مستقل.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+type Record struct {
+	ID string `json:&quot;id&quot;`
+}
+
+func save(path string, value Record) error {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0600)
+}
+func TestSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;record.json&quot;)
+	if err := save(path, Record{ID: &quot;R7&quot;}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result map[string]string
+	if err := json.Unmarshal(data, &amp;result); err != nil {
+		t.Fatal(err)
+	}
+	if result[&quot;id&quot;] != &quot;R7&quot; {
+		t.Errorf(&quot;id = %q, want R7&quot;, result[&quot;id&quot;])
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — الاعتماد على ملف مشترك يتركه اختبار سابق.</li><li><strong>Good</strong> — تهيئة مورد معزول والتحقق من نجاح فتحه.</li><li><strong>Excellent</strong> — إتاحة نفس إعداد التكامل في CI وتحديد حدود زمنية عند تشغيل خدمة خارجية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>يظل الاختبار معزولاً عن الشبكة هنا لكنه يجرّب نظام الملفات فعلياً. موارد الإنتاج أو بيانات العملاء غير مناسبة للاختبارات القابلة للتكرار. شغّل الدورة باستخدام <code>go test -count=1 -v</code>.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>أنشئ ملفاً مؤقتاً.</li><li>احذف المدخل وراقب خطأ الغياب.</li><li>اقرأ JSON صحيحاً.</li><li>استبدل قيمة JSON بقيمة غير صالحة.</li><li>تحقق من صحة اسم المفتاح في مخرجات الحفظ.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اختبر كتابة سطر delivered وقراءته من دليل مؤقت.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func TestStatusFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;result.txt&quot;)
+	if err := os.WriteFile(path, []byte(&quot;delivered&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != &quot;delivered&quot; {
+		t.Errorf(&quot;got %q&quot;, got)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل ينبغي استعمال قاعدة الإنتاج كي يكون الاختبار اختبار تكامل؟</p><details><summary>إجابة المقابلة</summary><p>لا. تكفي بيئة اختبار معزولة تنفّذ نفس العقد الحقيقي للحد الذي تختبره.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/testing#T.TempDir">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-02.html">السابق · <bdi>Table-driven Tests</bdi></a><a href="lesson-04.html">التالي · <bdi>End-to-End Testing</bdi></a></nav></main></div>
+</body></html>

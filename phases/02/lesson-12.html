@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mutex · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Mutex</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يحمي القفل منطقة حرجة من تداخل الوصول غير المتزامن. ستختار حدود القفل وتقيّد جميع القراءات والتعديلات المؤثرة في قاعدة العمل.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-05.html">Goroutines</a> وراجع <a href="../01/lesson-45.html">Defer</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>القيمة الصفرية لـ <code>sync.Mutex</code> قفل غير مغلق. بعد <code>Lock</code> يدخل عامل واحد المنطقة الحرجة حتى <code>Unlock</code>. يرتّب فك قفل وصول العامل التالي الذي يحصل عليه، فتكون الكتابات السابقة مرئية وفق نموذج ذاكرة Go. لا تنسخ Mutex بعد استعماله.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>عدّل قيمة داخل قفل ثم اقرأها بعد فكّه في نفس المسار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	count := 0
+	mu.Lock()
+	count++
+	mu.Unlock()
+	fmt.Println(count)
+}
+</code></pre><p>الناتج <code>1</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>احم زيادات عدة عوامل وانتظرها قبل القراءة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	var workers sync.WaitGroup
+	count := 0
+	for range 3 {
+		workers.Add(1)
+		go func() {
+			defer workers.Done()
+			mu.Lock()
+			defer mu.Unlock()
+			count++
+		}()
+	}
+	workers.Wait()
+	fmt.Println(count)
+}
+</code></pre><p>الناتج <code>3</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>احم القراءة والكتابة بنفس القفل داخل الخدمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+type Counter struct {
+	mu    sync.Mutex
+	count int
+}
+
+func (c *Counter) Add() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.count++
+}
+func (c *Counter) Value() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.count
+}
+
+func main() {
+	var counter Counter
+	counter.Add()
+	fmt.Println(counter.Value())
+}
+</code></pre><p>الناتج <code>1</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>احتفظ بقاعدة الحد والفحص والتعديل معاً داخل القسم الحرج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+type Rack struct {
+	mu    sync.Mutex
+	stock int
+}
+
+func (r *Rack) Reserve(n int) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if n &lt; 1 || n &gt; r.stock {
+		return false
+	}
+	r.stock -= n
+	return true
+}
+
+func main() {
+	rack := Rack{stock: 8}
+	fmt.Println(rack.Reserve(5), rack.Reserve(4))
+}
+</code></pre><p>الناتج <code>true false</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — قفل الكتابة مع ترك القراءة المتزامنة بلا حماية.</li><li><strong>Good</strong> — استخدام القفل نفسه لكل وصول إلى جزء الحالة المشترك.</li><li><strong>Excellent</strong> — تغليف القفل داخل النوع وإرجاع لقطة أو قيمة بدلاً من مرجع يسمح بتجاوز الحماية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تقفل القفل نفسه مرتين بطريقة متداخلة. تجنّب I/O داخل المنطقة الحرجة إن لم يتطلبها عقد الذرّية. احصل على لقطة داخل القفل واطبعها خارجه عند الإمكان.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اقفل وافتح Mutex صفرياً.</li><li>احم ثلاث زيادات متزامنة.</li><li>أضف مؤجلاً لفك القفل.</li><li>اجمع الفحص والطرح في القسم الحرج.</li><li>حدّد ما يجب إعادته إلى المستدعي من البيانات المشتركة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>حدّث رصيداً تحت قفل بإضافة 4 إلى 10 ثم اعرضه.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	stock := 10
+	mu.Lock()
+	stock += 4
+	mu.Unlock()
+	fmt.Println(stock)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يكفي قفل خط stock -= n وحده؟</p><details><summary>إجابة المقابلة</summary><p>قد ينجح الفحص خارج القفل عند أكثر من عامل استناداً إلى نفس الرصيد، ثم يصبح الرصيد غير صالح بعد الطرح.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/sync#Mutex">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · <bdi>Timeouts</bdi></a><a href="lesson-13.html">التالي · <bdi>RWMutex</bdi></a></nav></main></div>
+</body></html>

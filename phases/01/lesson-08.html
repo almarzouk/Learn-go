@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>go.mod and go.sum · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-08.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">go.mod and go.sum</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني وإنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يعرّف go.mod الوحدة ومتطلبات بنائها، ويسجل go.sum بصمات محتوى ملفات الوحدات. تستطيع بعد الدرس تفسير ظهور سطر جديد في كل ملف وفحص التنزيلات المخزّنة محلياً.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-07.html">Go Modules</a> وشغّل <code>go list -m</code> داخل الوحدة.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يحدد التوجيه <code>module</code> مسار الوحدة، ويحدد <code>go</code> الحد الأدنى لإصدار Go اللازم وفق قواعد الوحدات الحديثة. يحدد <code>require</code> إصداراً مطلوباً من وحدة أخرى. يحتفظ <code>go.sum</code> ببصمات لأرشيفات الوحدات أو ملفات <code>go.mod</code> الخاصة بها؛ قد يتضمن بصمات إضافية ويغيب في وحدة لا تحتاج إلى تنزيل تبعيات.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اعرض تعريف الوحدة بصيغة JSON من داخل وحدة Catalog.</p><pre><code class="language-sh">go mod edit -json</code></pre><p>يحتوي الناتج على مسار <code>example.com/catalog</code> تحت <code>Module.Path</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>في وحدة تدريب جديدة اسمح بتنزيل تبعية تجريبية بإصدار محدد. يحتاج الأمر إلى شبكة.</p><pre><code class="language-sh">go mod download -json golang.org/x/text@v0.22.0</code></pre><p>يحدد الناتج <code>Version</code> ويعرض <code>Sum</code> و<code>GoModSum</code> عند نجاح التنزيل. الإصدار ثابت لتسهيل مقارنة شكل المخرجات.</p>
+<h2 id="example-3">مثال مهني وإنتاجي</h2>
+<p>افحص رسم تبعيات الوحدة ثم تحقّق من التبعيات الموجودة في مخزن التنزيل الخاص بك.</p><pre><code class="language-sh">go list -m all
+go mod verify</code></pre><p>يبدأ سرد الرسم بالوحدة الرئيسية. عند نجاح التحقق يطبع Go عبارة <code>all modules verified</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — حذف go.sum كلما ظهر اختلاف للالتفاف على فشل التحقق.</li><li><strong>Good</strong> — قراءة التغيير في go.mod وgo.sum ومقارنته بتحديث التبعية المقصود.</li><li><strong>Excellent</strong> — مراجعة مصدر الإصدار والتحقق من سلامة المحتوى ورفض الدمج عند ظهور تبعية غير مبررة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تحقّق من مصدر الوحدة عند ظهور خطأ بصمة. لا تعطّل التحقق للتجاوز. استخدم <code>go mod tidy</code> بعد تغيير الاستيرادات، ثم راجع الفرق قبل تسجيل الملفين. يرتبط <code>go mod verify</code> بسلامة الملفات المخزّنة؛ لا يحدد ما إذا كانت التبعية تحتوي ثغرات.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>استخرج مسار الوحدة من JSON.</li><li>حدّد قيمة سطر go في الملف.</li><li>نزّل النسخة المحددة واقرأ بصمتيها.</li><li>نفّذ verify داخل الوحدة.</li><li>فسّر لماذا قد تحتوي وحدة تعتمد فقط على المكتبة القياسية على go.mod دون go.sum.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>حضّر فحص CI يجمع اكتشاف التغييرات اللازمة في التبعيات مع فحص سلامة النسخ المنزلة.</p><details><summary>عرض الحل</summary><pre><code class="language-sh">go mod tidy -diff &amp;&amp; go mod verify</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يمكن معرفة إصدارات بناء الوحدة بدقة من go.sum وحده؟</p><details><summary>إجابة المقابلة</summary><p>لا يكفي go.sum لهذا الغرض؛ قد توجد فيه عدة بصمات لإصدارات أو ملفات تعريف مرّ بها الحل. يستخدم Go رسم متطلبات الوحدات لتحديد الإصدارات.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/mod#go-mod-file">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-07.html">السابق · <bdi>Go Modules</bdi></a><a href="lesson-09.html">التالي · <bdi>Program Structure</bdi></a></nav></main></div>
+</body></html>

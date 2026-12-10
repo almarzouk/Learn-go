@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Defer · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-45.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Defer</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>ينقل defer تنفيذ استدعاء إلى وقت خروج الدالة. ستستخدمه لترتيب التنظيف، وتعرف متى تُحسب قيم المعاملات ومتى يقرأ الإغلاق المتغيّرات.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-43.html">Error Handling</a> و<a href="lesson-30.html">Named Return Values</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تُقيّم دالة الاستدعاء المؤجل ومعاملاتها عند تنفيذ عبارة <code>defer</code>. تُستدعى الدوال المؤجلة قبل رجوع الدالة المحيطة، بالترتيب العكسي للتسجيل. يستطيع إغلاق مؤجل تعديل نتيجة مسماة بعد إسناد قيم return وقبل تسليمها للمستدعي. تنفّذ المؤجلات أيضاً عند فك المكدّس بسبب panic.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>لاحظ أن السطر المؤجّل يظهر بعد جسم الدالة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func run() {
+	defer fmt.Println(&quot;end&quot;)
+	fmt.Println(&quot;work&quot;)
+}
+
+func main() {
+	run()
+}
+</code></pre><p>الناتج <code>work ثم end</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>حرّر المورد الداخلي قبل الخارجي عبر ترتيب التسجيل.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func session() {
+	defer fmt.Println(&quot;release outer&quot;)
+	defer fmt.Println(&quot;release inner&quot;)
+}
+
+func main() {
+	session()
+}
+</code></pre><p>الناتج <code>release inner ثم release outer</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>قارن قيمة محفوظة كمعامل بقراءة الإغلاق عند التنفيذ.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func run() {
+	count := 1
+	defer fmt.Println(&quot;argument&quot;, count)
+	defer func() { fmt.Println(&quot;closure&quot;, count) }()
+	count = 9
+}
+
+func main() {
+	run()
+}
+</code></pre><p>الناتج <code>closure 9 ثم argument 1</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>حافظ على الخطأ الأساسي، وسجّل خطأ الإغلاق كخطأ راجع إذا لم تفشل العملية من قبل. closeReport تمثّل عملية إغلاق قابلة للاختبار.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func closeReport() error { return fmt.Errorf(&quot;flush failed&quot;) }
+func writeReport() (err error) {
+	defer func() {
+		if closeErr := closeReport(); err == nil &amp;&amp; closeErr != nil {
+			err = closeErr
+		}
+	}()
+	return nil
+}
+
+func main() {
+	fmt.Println(writeReport())
+}
+</code></pre><p>الناتج <code>flush failed</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — جدولة التنظيف قبل التحقق من اكتساب المورد.</li><li><strong>Good</strong> — استعمال defer مباشرة بعد نجاح الاكتساب.</li><li><strong>Excellent</strong> — فحص خطأ التنظيف عندما يؤثر على نجاح العملية، مع الحفاظ على الخطأ الأساسي أو جمع الخطأين حسب العقد.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا يغلق defer المورد عند بلوغ نهاية كتلة أو دورة حلقة؛ ينتظر نهاية الدالة. نفّذ معالجة كل ملف في دالة مستقلة عند الحاجة. لا تنفّذ os.Exit الدوال المؤجلة في العملية.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أجّل طباعة نهاية العمل.</li><li>أضف مؤجلاً ثانياً وتوقع الترتيب.</li><li>غيّر متغيّراً بعد تسجيله كمعامل.</li><li>كرّر التجربة بإغلاق.</li><li>دوّن متى يستوجب فشل الإغلاق أن تصبح نتيجة العملية خطأ.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>سجّل تحرير القفل بعد إغلاق المقبض، مع خروج مبكر من مسار العمل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func run() {
+	defer fmt.Println(&quot;unlock&quot;)
+	defer fmt.Println(&quot;close&quot;)
+	return
+}
+
+func main() {
+	run()
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى يُقرأ <code>n</code> في <code>defer fmt.Println(n)</code>؟</p><details><summary>إجابة المقابلة</summary><p>عند تسجيل الاستدعاء. إذا استعملت إغلاقاً يقرأ n داخله فتتم القراءة عندما يعمل الإغلاق.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Defer_statements">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-44.html">السابق · <bdi>Custom Errors</bdi></a><a href="lesson-46.html">التالي · <bdi>Panic and Recover</bdi></a></nav></main></div>
+</body></html>

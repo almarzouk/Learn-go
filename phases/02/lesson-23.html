@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>errors.Is and errors.As · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">errors.Is and errors.As</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يجيب Is عمّا إذا كان الخطأ يطابق سبباً، بينما يستخرج As قيمة من نوع خطأ مطلوب. ستصنّف فشل العملية دون ربط منطق الخدمة بنص الرسالة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-22.html">Error Wrapping</a> و<a href="../01/lesson-44.html">Custom Errors</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يفحص <code>errors.Is(err, target)</code> السبب نفسه وأغلفته ويستطيع احترام طريقة Is مخصّصة. يضع <code>errors.As(err, &amp;target)</code> أول خطأ مطابق في target؛ يجب أن يكون الهدف مؤشّراً صالحاً إلى متغيّر من نوع يحقق error أو واجهة. تفحص الدالتان الشجرة بالترتيب العمقي قبل الانتقال إلى الفرع التالي.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>افحص سبباً معروفاً داخل غلاف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	closed := errors.New(&quot;closed&quot;)
+	err := fmt.Errorf(&quot;pickup: %w&quot;, closed)
+	fmt.Println(errors.Is(err, closed))
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>قارن قيمتين مستقلتين لهما النص نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	a := errors.New(&quot;missing&quot;)
+	b := errors.New(&quot;missing&quot;)
+	fmt.Println(errors.Is(a, b))
+}
+</code></pre><p>الناتج <code>false</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>استخرج حقلاً منظماً من نوع خطأ مخصص.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Limit struct{ Max int }
+
+func (e *Limit) Error() string { return fmt.Sprintf(&quot;max=%d&quot;, e.Max) }
+
+func main() {
+	err := fmt.Errorf(&quot;assign: %w&quot;, &amp;Limit{Max: 7})
+	var limit *Limit
+	if errors.As(err, &amp;limit) {
+		fmt.Println(limit.Max)
+	}
+}
+</code></pre><p>الناتج <code>7</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>صنّف نتيجة بناء تقرير، وتجنب الاعتماد على نص داخلي لتقرير قابلية المعاودة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+var ErrBusy = errors.New(&quot;busy&quot;)
+
+func classify(err error) string {
+	switch {
+	case err == nil:
+		return &quot;ok&quot;
+	case errors.Is(err, ErrBusy):
+		return &quot;retry&quot;
+	default:
+		return &quot;failed&quot;
+	}
+}
+
+func main() {
+	fmt.Println(classify(nil), classify(fmt.Errorf(&quot;export: %w&quot;, ErrBusy)), classify(errors.New(&quot;other&quot;)))
+}
+</code></pre><p>الناتج <code>ok retry failed</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استخدام مقارنة err.Error بنص يتغير عند إضافة السياق.</li><li><strong>Good</strong> — استخدام Is لسبب مستقر وAs لبيانات تحتاجها من نوع الخطأ.</li><li><strong>Excellent</strong> — اختبار أغلفة متعددة وعدم تقديم طريقة Is تطابق أسباباً غير متكافئة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>حدد هل تُرجع قيمة الخطأ بنوع T أم *T ثم جهّز هدف As المطابق. لا تعتمد على أن As سيعيد جميع المطابقات؛ يعيد أول مطابقة حسب ترتيب الاستكشاف.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اختبر سبباً ملفوفاً.</li><li>جرّب قيمتي خطأ متساويتين نصياً.</li><li>استخرج Max من Limit.</li><li>اختبر هدفاً صحيح النوع لكن لا توجد مطابقة.</li><li>رتّب قرارات نجاح ومعاودة وفشل دون مطابقة نصوص.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>صنّف خطأ عملية التقاط ملف على أنه مفقود باستعمال os.ErrNotExist داخل غلاف دون لمس القرص.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	err := fmt.Errorf(&quot;open input: %w&quot;, os.ErrNotExist)
+	fmt.Println(errors.Is(err, os.ErrNotExist))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما سبب استعمال &target عندما يكون target نفسه مؤشراً؟</p><details><summary>إجابة المقابلة</summary><p>تحتاج As عنوان المتغيّر لكي تضع فيه قيمة المؤشر المستخرجة من الخطأ.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/errors">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · <bdi>Error Wrapping</bdi></a><a href="lesson-24.html">التالي · <bdi>Reflection</bdi></a></nav></main></div>
+</body></html>

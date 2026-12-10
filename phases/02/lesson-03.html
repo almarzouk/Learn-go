@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garbage Collection · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Garbage Collection</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يسترد جامع النفايات ذاكرة الكائنات التي تعطّل الوصول إليها. ستقرأ عدّاد الدورات وتفرّق بين أثر التخصيص وتوقيت الجمع والذاكرة التي تبلغ عنها عملية النظام.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-02.html">Memory Management</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يتتبّع Go إمكانية الوصول انطلاقاً من جذور مثل المكدسات والمتغيرات العامة، ويؤشّر الكائنات الحيّة ويمسح المساحات القابلة لإعادة الاستعمال. يجري معظم العمل بالتوازي مع التطبيق، مع توقفات قصيرة لأجزاء من الدورة. يؤثر GOGC في هدف نمو الكومة، بينما يحدد GOMEMLIMIT حد ذاكرة ليّناً للمشغّل. الجمع لا يغلق الملفات ولا يضمن هبوط RSS فوراً.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>تحقق من أن حجم مساحة الكومة الذي حصل عليه المشغّل من النظام لا يقل عن المساحة المصنّفة قيد الاستخدام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime&quot;
+)
+
+func main() {
+	var info runtime.MemStats
+	runtime.ReadMemStats(&amp;info)
+	fmt.Println(&quot;heap counters consistent&quot;, info.HeapSys &gt;= info.HeapInuse)
+}
+</code></pre><p>الناتج <code>heap counters consistent true</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أجبر دورة في مثال تشخيصي ثم تحقق من تغيّر العداد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime&quot;
+)
+
+func main() {
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&amp;before)
+	runtime.GC()
+	runtime.ReadMemStats(&amp;after)
+	fmt.Println(after.NumGC &gt; before.NumGC)
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أثبت أن مخزناً ما زال قابلاً للاستخدام بعد الجمع لأننا سنقرأه لاحقاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime&quot;
+)
+
+func main() {
+	buffer := []byte{7, 9}
+	runtime.GC()
+	fmt.Println(buffer[0])
+}
+</code></pre><p>الناتج <code>7</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اضبط قيمة GC في تجربة معملية قصيرة، ثم أعد الإعداد السابق. اختر إعداد تشغيل فعلياً بقياس العمل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime/debug&quot;
+)
+
+func main() {
+	previous := debug.SetGCPercent(75)
+	defer debug.SetGCPercent(previous)
+	fmt.Println(&quot;experiment: 75&quot;)
+}
+</code></pre><p>الناتج <code>experiment: 75</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استدعاء runtime.GC في كل طلب لمنع ارتفاع الذاكرة.</li><li><strong>Good</strong> — تحليل التخصيصات والمراجع المحتفظ بها قبل تغيير إعداد GC.</li><li><strong>Excellent</strong> — قياس زمن الذيل واستهلاك CPU وذاكرة التطبيق تحت حمل واقعي عند ضبط GOGC أو GOMEMLIMIT.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد يُحتفظ بالذاكرة المستردة لإعادة استعمالها. لا تستنتج وجود تسريب من RSS وحده. استخدم إغلاقاً صريحاً للملفات والاتصالات، وراقب معدّل التخصيص وحجم البيانات الحية.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اقرأ MemStats.</li><li>تحقّق من تغير NumGC بعد دورة صريحة.</li><li>اطبع قيمة ما زالت قابلة للوصول.</li><li>اضبط GOGC مؤقتاً في تجربة.</li><li>اشرح الفرق بين حد ليّن وميزانية ذاكرة نظام صارمة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اقرأ عدّاد دورات الجمع قبل دورة صريحة وبعدها، واطبع ما إذا ازداد.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime&quot;
+)
+
+func main() {
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&amp;stats)
+	before := stats.NumGC
+	runtime.GC()
+	runtime.ReadMemStats(&amp;stats)
+	fmt.Println(stats.NumGC &gt; before)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يحرر GC مقبض ملف في وقت يمكن الاعتماد عليه؟</p><details><summary>إجابة المقابلة</summary><p>GC يعالج الوصول إلى الذاكرة وتوقيته غير مناسب لإدارة مورد خارجي. أغلق المقبض صراحة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/gc-guide">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-02.html">السابق · <bdi>Memory Management</bdi></a><a href="lesson-04.html">التالي · <bdi>Escape Analysis</bdi></a></nav></main></div>
+</body></html>

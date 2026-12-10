@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Client · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">HTTP Client</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>ينشئ عميل HTTP الطلب، وينتظر الرد، ويصنّف النتيجة من رمز الحالة وخطأ النقل. ستضبط مهلة وتحد حجم الرد وتغلق الجسم.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-04.html">HTTP Server</a> و<a href="../02/lesson-11.html">Timeouts</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>استعمل <code>http.Client</code> مع مهلة مناسبة وأعد استعماله عبر الطلبات. يتيح <code>NewRequestWithContext</code> نقل إلغاء المستدعي. عند نجاح Do تلقى Response وجسماً يحتاج Close. لا يصبح رمز HTTP مثل 404 خطأ Go تلقائياً؛ افحصه.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اضبط مهلة كلية للعميل قبل إرسال أي طلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	client := &amp;http.Client{Timeout: 3 * time.Second}
+	fmt.Println(client.Timeout)
+}
+</code></pre><p>الناتج <code>3s</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أرسل طلباً إلى خادم اختبار مُعد للمثال واقرأ الجسم بعد تحقق النقل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(&quot;packed&quot;)) }))
+	defer srv.Close()
+	client := srv.Client()
+	client.Timeout = 10 * time.Second
+	res, err := client.Get(srv.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(res.StatusCode, string(data))
+}
+</code></pre><p>الناتج <code>200 packed</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أنشئ طلباً بسياق ملغى، وافحص السبب الذي أرجعه العميل دون إرسال إلى الإنترنت.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+	if err != nil {
+		panic(err)
+	}
+	res, err := srv.Client().Do(req)
+	if res != nil {
+		res.Body.Close()
+	}
+	fmt.Println(errors.Is(err, context.Canceled))
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>ارفض جسماً أكبر من الحد عند القراءة، حتى إذا لم يعلن الخادم طولاً يمكن الاعتماد عليه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(&quot;lengthy&quot;)) }))
+	defer srv.Close()
+	client := srv.Client()
+	client.Timeout = 10 * time.Second
+	res, err := client.Get(srv.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	const maxBytes = 4
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxBytes+1))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(res.StatusCode, len(data) &gt; maxBytes)
+}
+</code></pre><p>الناتج <code>200 true</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استخدام عميل بلا مهلة وقراءة جسم غير محدود.</li><li><strong>Good</strong> — ضبط مهلة وClose وفحص الحالة.</li><li><strong>Excellent</strong> — تطبيق حدود لكل عملية ووضع سياسة إعادة المحاولة مرتبطة بدلالة الطريقة والميزانية الزمنية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد يتعذر إعادة استعمال الاتصال إذا لم يقرأ العميل الجسم حتى نهايته، لكن رفض جسم ضخم أهم من إفراغه إلى ما لا نهاية. لا تعطل التحقق من TLS لمعالجة شهادة غير صحيحة؛ راجع إعداد الثقة المطلوب.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>عيّن مهلة.</li><li>اقرأ جسم خادم اختبار.</li><li>تحقق من 404.</li><li>اختبر سياقاً ملغى.</li><li>اختبر جسماً بطول الحد ثم أكبر ببايت.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أرسل GET إلى خادم اختبار يعيد HTTP 404 واطبع رقم الحالة بعد إغلاق الجسم.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	client := srv.Client()
+	client.Timeout = 10 * time.Second
+	res, err := client.Get(srv.URL)
+	if err != nil {
+		panic(err)
+	}
+	res.Body.Close()
+	fmt.Println(res.StatusCode)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الفرق بين فشل الطلب بخطأ DNS ورد 500؟</p><details><summary>إجابة المقابلة</summary><p>الأول يمنع الحصول على رد HTTP صالح من الخادم. يشير الثاني إلى رد HTTP وصل وكانت دلالته فشل جهة الخادم.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http#Client">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-04.html">السابق · <bdi>HTTP Server</bdi></a><a href="lesson-06.html">التالي · <bdi>net/http</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closures · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-33.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Closures</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يستطيع الإغلاق قراءة متغيّر محيط وتحديثه حتى بعد انتهاء الدالة التي أنشأته. ستصنع عدّادات مستقلة وتحدّد متى يكون التقاط قيمة أوضح من التقاط حالة متغيرة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-32.html">Anonymous Functions</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تشير الدالة المغلقة إلى المتغيّرات التي تستعملها من النطاق المحيط. يصل الإغلاق إلى المتغيّر نفسه بدلاً من حفظ قيمة ثابتة عند إنشائه. عند استدعاء دالة إنشاء مرتين، يُنشئ كل استدعاء متغيّراته المحلية. يقرر المترجم مكان التخزين وفق تحليل الهروب، وتحافظ اللغة على صلاحية المتغيّر ما دام يمكن الوصول إليه.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اقرأ متغيراً محيطاً بعد تغيير قيمته.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	rate := 4
+	price := func(n int) int { return n * rate }
+	rate = 5
+	fmt.Println(price(3))
+}
+</code></pre><p>الناتج <code>15</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اعزل قيمة الإعداد في نسخة محلية عندما يُقصد تثبيتها.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	rate := 4
+	fixedRate := rate
+	price := func(n int) int { return n * fixedRate }
+	rate = 5
+	fmt.Println(price(3))
+}
+</code></pre><p>الناتج <code>12</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أنشئ عداداً له حالة تستمر بعد عودة دالة الإنشاء.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func counter() func() int {
+	n := 0
+	return func() int {
+		n++
+		return n
+	}
+}
+
+func main() {
+	next := counter()
+	fmt.Println(next(), next())
+}
+</code></pre><p>الناتج <code>1 2</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>افصل تسلسلات أرقام دفعتين بإنشاء إغلاق مستقل لكل دفعة. هذا الاستخدام تسلسلي.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func sequence(start int) func() int {
+	return func() int {
+		start++
+		return start
+	}
+}
+
+func main() {
+	inbound, outbound := sequence(100), sequence(900)
+	fmt.Println(inbound(), outbound(), inbound())
+}
+</code></pre><p>الناتج <code>101 901 102</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استعمال إغلاق واحد بحالة قابلة للتعديل عبر عدة goroutines دون تزامن.</li><li><strong>Good</strong> — قصر الإغلاق ذو الحالة على مسار تسلسلي وإظهار هذا العقد.</li><li><strong>Excellent</strong> — اختيار بنية أو تمرير حالة صريحة إذا أصبحت المشاركة ودورة الحياة جزءاً من واجهة العمل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>مع إصدارات اللغة الحديثة تعلن صيغة <code>for ... := range</code> متغيّرات مستقلة لكل دورة، بينما تستعمل الصيغة <code>for ... = range</code> المتغيّرات المعلنة مسبقاً. اقرأ صيغة الحلقة قبل توقع القيم التي تلتقطها الدوال.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. استخدم <code>gofmt -d main.go</code> لمراجعة اختلاف التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>التقط معاملاً من النطاق.</li><li>غيّر المعامل بعد الإنشاء.</li><li>احتفظ بنسخة قبل إنشاء الإغلاق.</li><li>أنشئ عدّادين وافحص استقلالهما.</li><li>فسّر أين قد يلزم التزامن عند مشاركة العدّاد.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أنشئ دالة تثبّت نسبة خصم صحيحة وتعيد عملية حساب قيمة الخصم بالسنت للطلبات اللاحقة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func discount(rate int) func(int) int {
+	return func(cents int) int {
+		return cents * rate / 100
+	}
+}
+
+func main() {
+	tenPercent := discount(10)
+	fmt.Println(tenPercent(1250))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يحتفظ الإغلاق بنسخة من القيمة دائماً؟</p><details><summary>إجابة المقابلة</summary><p>يلتقط الإغلاق المتغيّر. إذا أردت نسخة ثابتة، أنشئ متغيّراً مستقلاً يمتلك القيمة المقصودة وتجنّب تعديل هذا المتغيّر.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Function_literals">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-32.html">السابق · <bdi>Anonymous Functions</bdi></a><a href="lesson-34.html">التالي · <bdi>Pointers</bdi></a></nav></main></div>
+</body></html>

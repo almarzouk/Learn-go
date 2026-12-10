@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Conditions · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Race Conditions</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>قد تعتمد النتيجة على ترتيب مسارات التنفيذ. ستفرّق بين سباق بيانات يرصد كاشف Go بعض حالاته وبين سباق منطقي يبقى حتى بعد جعل كل قراءة وكتابة ذرية.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-12.html">Mutex</a> و<a href="lesson-15.html">Atomic Operations</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يقع سباق البيانات عند الوصول المتزامن إلى نفس الموضع عندما تكون هناك كتابة واحدة على الأقل ولا يرتب نموذج الذاكرة العمليتين. يرتب القفل أو عمليات القنوات أو العمليات الذرية الوصول بحسب عقودها. أما سباق القاعدة فقد ينتج من تسلسل قراءة وتحديث منفصلين حتى دون سباق على موضع الذاكرة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استخدم قناة لنقل النتيجة بدلاً من مشاركة متغير يقرأه المستهلك قبل كتابة العامل.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	result := make(chan int)
+	go func() { result &lt;- 7 }()
+	fmt.Println(&lt;-result)
+}
+</code></pre><p>الناتج <code>7</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أعد إنتاج زيادة ضائعة بطريقة محددة دون سباق بيانات: يحتفظ كل عامل بقراءة قديمة حتى إشارة مشتركة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;sync/atomic&quot;
+)
+
+func main() {
+	var value atomic.Int64
+	var workers sync.WaitGroup
+	read := make(chan struct{}, 2)
+	write := make(chan struct{})
+	for range 2 {
+		workers.Go(func() {
+			old := value.Load()
+			read &lt;- struct{}{}
+			&lt;-write
+			value.Store(old + 1)
+		})
+	}
+	&lt;-read
+	&lt;-read
+	close(write)
+	workers.Wait()
+	fmt.Println(value.Load())
+}
+</code></pre><p>الناتج <code>1</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اجمع القراءة والكتابة في عملية Add واحدة لإزالة الزيادة الضائعة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;sync/atomic&quot;
+)
+
+func main() {
+	var value atomic.Int64
+	var workers sync.WaitGroup
+	for range 2 {
+		workers.Go(func() { value.Add(1) })
+	}
+	workers.Wait()
+	fmt.Println(value.Load())
+}
+</code></pre><p>الناتج <code>2</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اختبر الحجز تحت القفل: ينجح طلب واحد فقط عند وجود قطعة واحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+type Stock struct {
+	mu       sync.Mutex
+	quantity int
+}
+
+func (s *Stock) try() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.quantity == 0 {
+		return false
+	}
+	s.quantity--
+	return true
+}
+
+func main() {
+	stock := Stock{quantity: 1}
+	var done sync.WaitGroup
+	results := [2]bool{}
+	for i := range results {
+		done.Go(func() { results[i] = stock.try() })
+	}
+	done.Wait()
+	fmt.Println(results[0] != results[1], stock.quantity)
+}
+</code></pre><p>الناتج <code>true 0</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — الاعتماد على توقف عشوائي كي تصل الكتابة قبل القراءة.</li><li><strong>Good</strong> — إضافة تزامن صريح وترتيب تناقل البيانات بين الأطراف.</li><li><strong>Excellent</strong> — اختبار شروط العمل مع تعدد العمال، وتشغيل كاشف السباقات على المسارات الفعلية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>استخدم <code>go test -race ./...</code> في الوحدة. يفحص الكاشف المسارات التي نُفّذت؛ قد يمرّ الاختبار دون أن يغطي كل تداخل. فرّق بين فشل مخرجات المثال الثاني وتقرير السباق: الفشل هناك في تركيب عمليتين ذريتين.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>استبدل قيمة مشتركة بقناة.</li><li>شغّل مثال الزيادة الضائعة.</li><li>طبّق Add.</li><li>جرّب حجزين لأربعة عناصر.</li><li>حدّد اختباراً يكشف خرق حد الحجز.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أطلق ثلاثة عمال يضيف كل منهم 2 إلى عدّاد ذري، ثم اطبع المجموع بعد اكتمالهم.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;sync/atomic&quot;
+)
+
+func main() {
+	var sum atomic.Int64
+	var group sync.WaitGroup
+	for range 3 {
+		group.Go(func() { sum.Add(2) })
+	}
+	group.Wait()
+	fmt.Println(sum.Load())
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يعني خلو تقرير -race من الأخطاء أن العملية تحفظ حد المخزون دائماً؟</p><details><summary>إجابة المقابلة</summary><p>لا. يقيس الكاشف سباقات البيانات أثناء التنفيذ؛ يجب اختبار قاعدة المخزون نفسها تحت التزامن.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/articles/race_detector">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · <bdi>Atomic Operations</bdi></a><a href="lesson-17.html">التالي · <bdi>Deadlocks</bdi></a></nav></main></div>
+</body></html>

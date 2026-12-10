@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pointer Receivers · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-39.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Pointer Receivers</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يتيح مستقبِل المؤشر تعديل البنية الأصلية ويمنع نسخ قيمة البنية كاملة عند الاستدعاء. ستستخدمه للتحديث المقصود وتفرّق بين استدعاء طريقة وعضويتها في مجموعة طرق النوع.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-34.html">Pointers</a> و<a href="lesson-38.html">Value Receivers</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>في <code>func (s *Shelf) Restock(n int)</code> المستقبِل قيمة عنوان. تستطيع Go اختصار <code>(&amp;item).Restock(3)</code> إلى <code>item.Restock(3)</code> إذا كان item قابلاً لأخذ عنوانه. تحتوي مجموعة الطرق لـ T على مستقبِلات T، بينما تحتوي لـ *T على مستقبِلات T و*T. يظهر أثر الفرق عند تطبيق واجهة في الدرس اللاحق.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>حدّث حالة المخزون في القيمة الأصلية.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Shelf struct{ Count int }
+
+func (s *Shelf) Restock(n int) { s.Count += n }
+
+func main() {
+	shelf := Shelf{Count: 10}
+	shelf.Restock(3)
+	fmt.Println(shelf.Count)
+}
+</code></pre><p>الناتج <code>13</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>استدع الطريقة على مؤشر مأخوذ صراحة قبل التسليم.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Parcel struct{ Sent bool }
+
+func (p *Parcel) MarkSent() { p.Sent = true }
+
+func main() {
+	parcel := Parcel{}
+	ref := &amp;parcel
+	ref.MarkSent()
+	fmt.Println(parcel.Sent)
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>تعامل مع nil بقصد عندما يعني غياب الإعداد في واجهة القراءة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Attempts int }
+
+func (c *Config) RetryLimit() int {
+	if c == nil {
+		return 3
+	}
+	return c.Attempts
+}
+
+func main() {
+	var config *Config
+	fmt.Println(config.RetryLimit(), (&amp;Config{Attempts: 0}).RetryLimit())
+}
+</code></pre><p>الناتج <code>3 0</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>ارفض الطرح غير المشروع دون تعديل المخزون، وارجع علم نجاح صريحاً. الاستخدام هنا تسلسلي.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Inventory struct{ Units int }
+
+func (i *Inventory) Reserve(units int) bool {
+	if units &lt;= 0 || units &gt; i.Units {
+		return false
+	}
+	i.Units -= units
+	return true
+}
+
+func main() {
+	stock := Inventory{Units: 9}
+	first := stock.Reserve(4)
+	second := stock.Reserve(6)
+	fmt.Println(first, second, stock.Units)
+}
+</code></pre><p>الناتج <code>true false 5</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — اختيار مستقبِل قيمة لدالة يُفترض أن تحدّث حالة البنية.</li><li><strong>Good</strong> — اختيار مستقبِل مؤشر وتوثيق أثر التحديث.</li><li><strong>Excellent</strong> — فحص القاعدة قبل تعديل الحالة وتحديد ملكيتها، وإضافة تزامن أو معاملة إذا كانت مشتركة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>عنصر الخريطة غير قابل لأخذ عنوانه مباشرة. إذا كانت قيم الخريطة بُنى، خذ نسخة مؤقتة منها وعدّل ثم أعد إسنادها، أو خزّن مؤشرات عندما تعبّر الملكية المشتركة عن النموذج.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>زد المخزون بطريقة مؤشر.</li><li>استدعها بعنوان صريح.</li><li>جرّب مستقبِلاً فارغاً في طريقة تتعامل معه.</li><li>ارفض حجزاً أكبر من المخزون.</li><li>فسّر لماذا يختلف استدعاء طريقة على متغير عن مجموعة طرق نوعه.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>حدّث وزن طرد من 3 إلى 10 عبر طريقة مؤشر واطبع القيمة بعد التحديث.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Parcel struct{ Weight int }
+
+func (p *Parcel) UpdateWeight(weight int) { p.Weight = weight }
+
+func main() {
+	parcel := Parcel{Weight: 3}
+	parcel.UpdateWeight(10)
+	fmt.Println(parcel.Weight)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يصبح T محققاً لواجهة تتطلب طريقة بمستقبِل *T لمجرد أن p.Method() يصح لمتغيّر p من نوع T؟</p><details><summary>إجابة المقابلة</summary><p>لا. يختصر المترجم الاستدعاء بأخذ عنوان متغيّر قابل للعنونة، بينما تطابق الواجهات يعتمد على مجموعة طرق النوع.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Method_sets">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-38.html">السابق · <bdi>Value Receivers</bdi></a><a href="lesson-40.html">التالي · <bdi>Interfaces</bdi></a></nav></main></div>
+</body></html>

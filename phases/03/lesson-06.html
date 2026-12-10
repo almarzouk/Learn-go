@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mocking · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Mocking</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#test-run">تشغيل الاختبارات</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تتحقق المحاكاة من تفاعل مطلوب مع اعتماد خارجي دون تشغيله. ستسجل الاستدعاء وتتحقق من حججه وعدده، وتختار متى يستحق التفاعل هذا المستوى من التدقيق.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-01.html">Unit Testing</a> وراجع <a href="../02/lesson-26.html">Dependency Injection</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>عرّف عقداً صغيراً من جهة المستهلك. ينفّذ بديل الاختبار العقد ويخزن الاستدعاءات أو يرد بفشل مضبوط. يميّز اختبار التفاعل الحالات التي يكون فيها الإرسال مرة واحدة أو الغياب جزءاً من السلوك المرئي.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>تحقق أن إجراء التأكيد يرسل المعرّف الصحيح.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+type Sender interface{ Send(string) }
+
+func confirm(out Sender, id string) { out.Send(id) }
+
+type recorder struct{ calls []string }
+
+func (r *recorder) Send(id string) { r.calls = append(r.calls, id) }
+func TestConfirm(t *testing.T) {
+	r := &amp;recorder{}
+	confirm(r, &quot;A17&quot;)
+	if len(r.calls) != 1 || r.calls[0] != &quot;A17&quot; {
+		t.Fatalf(&quot;calls = %v&quot;, r.calls)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>تأكد أن الإدخال الفارغ لا يتسبب في إرسال.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func notify(send func(string), id string) {
+	if id != &quot;&quot; {
+		send(id)
+	}
+}
+func TestEmptyIsNotSent(t *testing.T) {
+	notify(func(id string) { t.Errorf(&quot;unexpected send: %q&quot;, id) }, &quot;&quot;)
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اختبر فشل الاعتماد دون الحاجة إلى تعطيل خدمة فعلية.</p><pre><code class="language-go">package example
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;testing&quot;
+)
+
+func submit(send func() error) error {
+	if err := send(); err != nil {
+		return fmt.Errorf(&quot;submit: %w&quot;, err)
+	}
+	return nil
+}
+func TestDeliveryUnavailable(t *testing.T) {
+	down := errors.New(&quot;unavailable&quot;)
+	got := submit(func() error { return down })
+	if !errors.Is(got, down) {
+		t.Fatalf(&quot;got %v, want unavailable&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اثبت أن دالة تأكيد واحدة لا تستدعي بوابة الكتابة بعد رفض التحقق.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func save(id string, valid func(string) bool, store func(string)) {
+	if valid(id) {
+		store(id)
+	}
+}
+func TestSave(t *testing.T) {
+	var got []string
+	store := func(id string) { got = append(got, id) }
+	valid := func(id string) bool { return id == &quot;P7&quot; }
+	save(&quot;bad&quot;, valid, store)
+	save(&quot;P7&quot;, valid, store)
+	if len(got) != 1 || got[0] != &quot;P7&quot; {
+		t.Errorf(&quot;writes = %v&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — مطابقة كل استدعاء داخلي حتى عندما يسمح العقد بتغيير التنفيذ.</li><li><strong>Good</strong> — التحقق من التفاعل الإلزامي وحججه المؤثرة في المستخدم.</li><li><strong>Excellent</strong> — اختبار التفاعل محلياً والتحقق من عقد النظام الخارجي باختبار تكامل مستقل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>ابدأ ببديل بسيط بدون مكتبة عندما يكون العقد ضيقاً. إذا استُدعي البديل من عدة goroutines فاحم سجل الاستدعاء أو اختبر النتيجة بعد ترتيب الوصول.</p>
+<h2 id="test-run">تشغيل الاختبارات</h2><p>احفظ مثالاً واحداً في <code>example_test.go</code> داخل وحدة تدريب، ثم شغّل <code>go test -v</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>سجّل حجة استدعاء.</li><li>ارفض إرسالاً غير متوقع.</li><li>اضبط فشلاً منظماً.</li><li>اختبر غياب الكتابة عند الرفض.</li><li>احذف توقعاً يختبر تفاصيل غير مرئية.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>تحقق من أن الإشعار يُرسل مرة واحدة إلى B23.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func confirm(send func(string), id string) { send(id) }
+func TestSingleNotification(t *testing.T) {
+	var calls []string
+	confirm(func(id string) { calls = append(calls, id) }, &quot;B23&quot;)
+	if len(calls) != 1 || calls[0] != &quot;B23&quot; {
+		t.Errorf(&quot;calls = %v&quot;, calls)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تكون محاكاة ترتيب الاستدعاءات مبرّرة؟</p><details><summary>إجابة المقابلة</summary><p>عندما يكون للترتيب أثر تعاقدي، مثل الحفظ قبل إعلام العميل بالنجاح.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/effective_go#interfaces">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · <bdi>HTTP Testing</bdi></a><a href="lesson-07.html">التالي · <bdi>Test Doubles</bdi></a></nav></main></div>
+</body></html>

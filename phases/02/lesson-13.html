@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RWMutex · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">RWMutex</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يسمح قفل القراءة والكتابة بقرّاء متعددين أو كاتب منفرد. ستختار القفل المناسب لكل طريقة وتعرف مخاطر الترقية من قارئ إلى كاتب.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-12.html">Mutex</a> و<a href="../01/lesson-27.html">Maps</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يستعمل القارئ <code>RLock/RUnlock</code> ويستعمل الكاتب <code>Lock/Unlock</code>. إذا انتظر كاتب يمنع القفل دخول قرّاء جدد حتى يتقدم الكاتب وفق عقد RWMutex. لا يمكن ترقية قفل القراءة مباشرة إلى كتابة، ولا خفض قفل الكتابة مباشرة إلى قراءة. لا تنسخ القفل بعد استعماله.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>احصل على لقطة لقيمة تحت قفل القراءة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.RWMutex
+	value := 12
+	mu.RLock()
+	snapshot := value
+	mu.RUnlock()
+	fmt.Println(snapshot)
+}
+</code></pre><p>الناتج <code>12</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>حدّث القيمة بقفل الكتابة ثم اقرأها بصورة مستقلة بقفل القراءة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.RWMutex
+	value := 0
+	mu.Lock()
+	value = 8
+	mu.Unlock()
+	mu.RLock()
+	fmt.Println(value)
+	mu.RUnlock()
+}
+</code></pre><p>الناتج <code>8</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>احم مداخل الخريطة باستعمال القفل المناسب للعملية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+type Catalog struct {
+	mu   sync.RWMutex
+	data map[string]int
+}
+
+func (c *Catalog) Set(sku string, quantity int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.data == nil {
+		c.data = make(map[string]int)
+	}
+	c.data[sku] = quantity
+}
+func (c *Catalog) Get(sku string) (int, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	value, found := c.data[sku]
+	return value, found
+}
+
+func main() {
+	var catalog Catalog
+	catalog.Set(&quot;P7&quot;, 9)
+	fmt.Println(catalog.Get(&quot;P7&quot;))
+}
+</code></pre><p>الناتج <code>9 true</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>انسخ القيم إلى لقطة داخل قفل القراءة ثم أعدها دون كشف الخريطة المغلّفة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+type History struct {
+	mu       sync.RWMutex
+	readings []int
+}
+
+func (s *History) Snapshot() []int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	result := make([]int, len(s.readings))
+	copy(result, s.readings)
+	return result
+}
+
+func main() {
+	history := History{readings: []int{2, 4}}
+	usersCopy := history.Snapshot()
+	usersCopy[0] = 9
+	fmt.Println(history.Snapshot(), usersCopy)
+}
+</code></pre><p>الناتج <code>[2 4] [9 4]</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تعديل خريطة تحت قفل القراءة.</li><li><strong>Good</strong> — حجز قفل كتابة لجميع التعديلات.</li><li><strong>Excellent</strong> — مقارنة RWMutex وMutex تحت توزيع قراءة وكتابة يمثل الحمل قبل تبديل نوع القفل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تصل إلى الخريطة خارج القفل بعد إرجاعها إلى مستهلكين. إذا أطلقت قفل القراءة للحصول على قفل الكتابة، يجب إعادة فحص الشرط؛ ربما تغيّرت الحالة في الفاصل.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اقرأ قيمة تحت RLock.</li><li>عدّلها تحت Lock ثم اقرأها.</li><li>أنشئ خريطة مغلّفة.</li><li>افحص مفتاحاً غائباً.</li><li>أعد لقطة ثم اختبر استقلالها.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>حدّث قيمة من 1 إلى 7 بقفل كتابة، ثم اعرض القيمة بقفل قراءة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.RWMutex
+	value := 1
+	mu.Lock()
+	value = 7
+	mu.Unlock()
+	mu.RLock()
+	fmt.Println(value)
+	mu.RUnlock()
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل استخدام RWMutex أسرع دائماً من Mutex مع عمليات قراءة؟</p><details><summary>إجابة المقابلة</summary><p>تتوقف النتيجة على مدة العمليات ونسبة القراءة والكتابة والتنافس. قِس السيناريو الفعلي.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/sync#RWMutex">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · <bdi>Mutex</bdi></a><a href="lesson-14.html">التالي · <bdi>WaitGroup</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI Testing Pipelines · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">CI Testing Pipelines</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يشغّل خط CI الفحوص بشكل قابل للتكرار عند طلب الدمج. ستبني تدرجاً يبدأ بفحوص سريعة ويتوسع إلى اختبارات السباق والتكامل أو القياس عند الحاجة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-17.html">go vet</a> و<a href="lesson-12.html">Race Detector</a> و<a href="lesson-22.html">Maintainability</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يوضح كل مثال ملفاً مستقلاً يحفظ تحت <code>.github/workflows/go-checks.yml</code> في مستودع تدريبي يحتوي وحدة Go. تحضّر خطوة checkout الشيفرة وخطوة setup-go الإصدار المثبّت. تشغّل كل خطوة run أوامر داخل بيئة المشغّل. يمنح المثال صلاحية قراءة المحتويات، ويضع حداً لمدة المهمة. استعمل نمط الاختبارات في <a href="lesson-01.html">درس الوحدة</a> لبناء مستودع التدريب.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اعمل بالفحوص السلوكية دون ذاكرة اختبار مؤقتة.</p><pre><code class="language-yaml">name: Go tests
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: &#x27;1.27.5&#x27;
+          cache: false
+      - run: go test -count=1 ./...
+</code></pre><p>تنجح المهمة عندما تنجح الأوامر المحلية بالترتيب نفسه.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أوقف المهمة عند مخرجات تنسيق غير فارغة، ثم شغّل التحليل والاختبار.</p><pre><code class="language-yaml">name: Go quality
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: &#x27;1.27.5&#x27;
+          cache: false
+      - name: Formatting
+        run: test -z &quot;$(gofmt -l .)&quot;
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+</code></pre><p>تنجح المهمة عندما تنجح الأوامر المحلية بالترتيب نفسه.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>شغّل كاشف السباقات على مشغّل مدعوم، مع تعيين مهلة الاختبارات.</p><pre><code class="language-yaml">name: Go race checks
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: &#x27;1.27.5&#x27;
+          cache: false
+      - run: go test -race -count=1 -timeout=90s ./...
+</code></pre><p>تنجح المهمة عندما تنجح الأوامر المحلية بالترتيب نفسه.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>افصل CI السريع عن أعمال أثقل في خط أكبر. يشغّل هذا المثال التغطية محلياً في المهمة ثم يعرض ملخص الدوال بلا نشر خارجي.</p><pre><code class="language-yaml">name: Go coverage
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: &#x27;1.27.5&#x27;
+          cache: false
+      - run: go test -count=1 -coverprofile=coverage.out ./...
+      - run: go tool cover -func=coverage.out
+</code></pre><p>تنجح المهمة عندما تنجح الأوامر المحلية بالترتيب نفسه.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تشغيل lint واختبارات التكامل في أمر واحد يصعب منه تحديد موضع الفشل.</li><li><strong>Good</strong> — تسمية الخطوات وفصل فحوص التنسيق والتحليل والتنفيذ.</li><li><strong>Excellent</strong> — تثبيت بيئة البناء، وتقليل الصلاحيات، وفصل مسارات التكامل التي تحتاج موارد أو أسرار.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تعرض الرموز السرية في سجلات run. لا تستخدم pull_request_target لتشغيل شيفرة من مساهمات غير موثوقة بصلاحيات موسعة. لا يعوض نجاح فحص المسار السريع عن تفعيل اختبارات التكامل في مسارها. يمكن معاينة الصياغة باستخدام <code>actionlint .github/workflows/go-checks.yml</code> وتشغيل أوامر Go نفسها محلياً.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>جهّز وحدة صغيرة بها اختبار.</li><li>شغّل go test محلياً.</li><li>أضف خطوة gofmt.</li><li>أضف مهمة مخصصة للسباقات.</li><li>استخرج ملف تغطية واقرأ نتيجته.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>جهّز خط CI يقوم بالتحليل الساكن ثم الاختبار عند طلب الدمج.</p><details><summary>عرض الحل</summary><pre><code class="language-yaml">name: Verify Go
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: &#x27;1.27.5&#x27;
+          cache: false
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا ننقل نتائج قياس الأداء المطلقة من CI مشترك إلى حكم آلي على تراجع صغير؟</p><details><summary>إجابة المقابلة</summary><p>قد تختلف الموارد والأحمال بين مرات التشغيل. قارن أداءً حساساً على بيئة مضبوطة، وافصل نجاح السلوك عن ضجيج القياس.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://docs.github.com/actions/automating-builds-and-tests/building-and-testing-go">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · <bdi>Maintainability</bdi></a><a href="../04/lesson-01.html">التالي · <bdi>Networking Fundamentals</bdi></a></nav></main></div>
+</body></html>

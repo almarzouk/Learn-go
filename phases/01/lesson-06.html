@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go Workspace · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Go Workspace</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني وإنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يسمح Workspace بالعمل على أكثر من Module محلي في جلسة تطوير واحدة. ستنشئ مساحة عمل، وتحدد الوحدات التي تضمها، وتفحص أي مساحة تفعّلها أداة Go.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-05.html">Go CLI</a> واقرأ <a href="lesson-07.html">Go Modules</a> أولاً لفهم حدود كل Module.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يحدد ملف <code>go.work</code> الوحدات المحلية من خلال <code>use</code>. يبحث الأمر <code>go</code> عن ملف المساحة في المجلد الحالي وأسلافه إذا لم تُضبط <code>GOWORK</code>. وجود Module داخل مجلد ابن لا يضيفه تلقائياً؛ أضف دليل Module الذي يحتوي <code>go.mod</code>.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>نفّذ الخطوات من مجلد تدريب فارغ. ينشئ المثال وحدتين تدريبيتين مستقلتين.</p><pre><code class="language-sh">mkdir catalog shipping
+(cd catalog &amp;&amp; go mod init example.com/catalog)
+(cd shipping &amp;&amp; go mod init example.com/shipping)
+go work init ./catalog ./shipping
+go env GOWORK</code></pre><p>يعرض الأمر الأخير المسار المطلق لـ <code>go.work</code>. يحتوي الملف مدخلين تحت <code>use</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أضف وحدة جديدة إلى المساحة من الجذر.</p><pre><code class="language-sh">mkdir returns
+(cd returns &amp;&amp; go mod init example.com/returns)
+go work use ./returns
+go work edit -json</code></pre><p>تتضمن مصفوفة <code>Use</code> دليل <code>./returns</code> بعد إضافته.</p>
+<h2 id="example-3">مثال مهني وإنتاجي</h2>
+<p>يمكن أن يخفي Workspace تبعية غير مذكورة عندما يُستخدم في CI. اعرض سياق Module مستقلاً عن المساحة على shell متوافق مع POSIX.</p><pre><code class="language-sh">cd catalog
+GOWORK=off go env GOWORK
+GOWORK=off go list -m</code></pre><p>يعطّل <code>off</code> Workspace لهذا الاستدعاء؛ يعرض الأمر الثاني <code>example.com/catalog</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استخدام Workspace محلي لإخفاء أن إصدار وحدة خارجية غير منشور.</li><li><strong>Good</strong> — تثبيت إصدارات التبعيات في ملفات الوحدات وإضافة المساحة للتطوير المحلي.</li><li><strong>Excellent</strong> — التحقق من كل وحدة في CI دون تأثير المساحة إذا كان مطلوباً أن تُبنى الوحدات بصورة مستقلة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>إذا أعرض <code>go env GOWORK</code> مساراً خارج المستودع، افحص أدلة الآباء. إذا ظهر خطأ يشير إلى أن الوحدة الحالية ليست ضمن Workspace، قارن قائمة <code>Use</code> بمكان <code>go.mod</code> ثم أضف الوحدة المقصودة.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>أنشئ Workspace لوحدتين.</li><li>اطبع مسار الملف الفعّال.</li><li>أضف وحدة ثالثة.</li><li>احذف الوحدة التجريبية من قائمة الاستخدام بـ <code>go work edit -dropuse=./returns</code>.</li><li>قارن <code>go env GOWORK</code> من الجذر وداخل Catalog.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>يريد فريق Catalog التأكد من استقلال وحدته عن Workspace. قبل تنفيذ الحل، انسخ مثال main.go المتوسط من درس التثبيت إلى دليل catalog. شغّل الفحص من جذر المساحة. سيشير الأمر إلى عدم وجود ملفات اختبار في المثال، لكنه سيفحص إمكانية بناء الحزمة. عند إضافة الاختبارات سيشغّلها الأمر نفسه.</p><details><summary>عرض الحل</summary><pre><code class="language-sh">cd catalog
+GOWORK=off go test ./...</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يغيّر go work use الإصدارات المطلوبة داخل go.mod؟</p><details><summary>إجابة المقابلة</summary><p>يُحدّث go work use ملف المساحة. متطلبات الإصدار تُدار في ملفات الوحدات ويجب اختبارها كما سيستعملها المستهلك.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/mod#workspaces">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · <bdi>Go CLI</bdi></a><a href="lesson-07.html">التالي · <bdi>Go Modules</bdi></a></nav></main></div>
+</body></html>

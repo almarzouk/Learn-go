@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time and Date · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-52.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Time and Date</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يميّز Go بين لحظة زمنية ومدة. ستنسّق وقتاً وتحلّل توقيتاً وتتعامل مع فروق التوقيت دون خلط التقويم بمدة ثابتة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-43.html">Error Handling</a> و<a href="lesson-37.html">Methods</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يعبّر <code>time.Time</code> عن لحظة، ويمكن عرضها ضمن موقع زمني. تمثّل <code>time.Duration</code> مدة بالنانوثانية. تستخدم القوالب تاريخ Go المرجعي مثل <code>2006-01-02</code>. تقارن <code>Time.Equal</code> اللحظة، بينما قد يختلف التمثيل الداخلي أو موقع العرض. يمثل <code>AddDate</code> إضافة تقويمية؛ قد يختلف طول اليوم حسب الموقع والتوقيت الصيفي.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>أنشئ تاريخاً ثابتاً واطبعه بتنسيق واضح.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	date := time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	fmt.Println(date.Format(&quot;2006-01-02&quot;))
+}
+</code></pre><p>الناتج <code>2026-12-10</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>احسب نهاية مهمة بعد 45 دقيقة في UTC.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	start := time.Date(2026, 12, 10, 10, 0, 0, 0, time.UTC)
+	fmt.Println(start.Add(45 * time.Minute).Format(&quot;15:04&quot;))
+}
+</code></pre><p>الناتج <code>10:45</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>حلل وقتاً مع إزاحة واعرض نفس اللحظة في UTC.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	stamp, err := time.Parse(time.RFC3339, &quot;2026-12-10T10:00:00+02:00&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(stamp.UTC().Format(time.RFC3339))
+}
+</code></pre><p>الناتج <code>2026-12-10T08:00:00Z</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>احتفظ بقاعدة موعد الشهر باستخدام التقويم مع منطقة صريحة. يستخدم المثال اليوم الخامس عشر لتفادي تحديد سياسة نهاية الشهر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	start := time.Date(2026, 12, 15, 9, 0, 0, 0, time.UTC)
+	next := start.AddDate(0, 1, 0)
+	fmt.Println(next.Format(time.RFC3339))
+}
+</code></pre><p>الناتج <code>2027-01-15T09:00:00Z</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — إضافة 30 يوماً على أنها شهر تقويمي في كل الحالات.</li><li><strong>Good</strong> — استعمال AddDate لموعد تقويمي واختيار المنطقة.</li><li><strong>Excellent</strong> — تثبيت سياسة نهاية الشهر والتوقيت الصيفي واختبار الانتقالات في منطقة العمل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>إذا خلا المدخل من المنطقة، اتفق مع المنتج على معناها. استخدم ParseInLocation لتفسير وقت محلي معروف. قد تتطلب LoadLocation بيانات المناطق من النظام أو مصدر بيانات التوقيت المضمّن.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اطبع تاريخاً بصيغة yyyy-mm-dd.</li><li>أضف مدة 90 دقيقة.</li><li>حوّل RFC3339 بإزاحة إلى UTC.</li><li>أضف شهراً إلى موعد ثابت.</li><li>حدد توقّع الفريق لموعد شهري يبدأ في آخر يوم.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>احسب وقت تسليم بعد ساعتين من 2026-12-10T07:30:00Z واعرضه بصيغة RFC3339.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	start, err := time.Parse(time.RFC3339, &quot;2026-12-10T07:30:00Z&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(start.Add(2 * time.Hour).Format(time.RFC3339))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تستخدم AddDate بدلاً من Add(24 * time.Hour)؟</p><details><summary>إجابة المقابلة</summary><p>عندما يكون المطلوب يوم تقويم في الموقع نفسه. Add تضيف مدة دقيقة وقد يختلف وقت الساعة عند انتقال التوقيت الصيفي.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/time">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-51.html">السابق · <bdi>CSV</bdi></a><a href="lesson-53.html">التالي · <bdi>Environment Variables</bdi></a></nav></main></div>
+</body></html>

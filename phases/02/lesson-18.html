@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worker Pools · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-18.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Worker Pools</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يحدد تجمّع العاملين عدد goroutines التي تعالج وظائف من طابور. ستفصل عدد المهام عن سعة الطابور وعدد العاملين، وتنتظر إغلاق النتائج بعد انتهاء جميع المرسلين.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-14.html">WaitGroup</a> و<a href="lesson-17.html">Deadlocks</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يمتلك المنتج إغلاق jobs. يسحب كل عامل عناصر من نفس الطابور. تغلق جهة تنسيق results بعد Wait لجميع العاملين. تحد سعة الطابور من الأعمال في الانتظار، ويحد عدد العاملين من العمل الجاري. يجب أن يقرأ المستهلك النتائج أثناء تشغيل العاملين، أو أن توفر معالجة الإلغاء مساراً لإنهائهم.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>يشغّل عامل واحد وظيفة واحدة ويعيد نتيجتها.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	jobs := make(chan int, 1)
+	results := make(chan int)
+	jobs &lt;- 4
+	close(jobs)
+	go func() {
+		defer close(results)
+		for n := range jobs {
+			results &lt;- n * 2
+		}
+	}()
+	fmt.Println(&lt;-results)
+}
+</code></pre><p>الناتج <code>8</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اشترك بعاملين في طابور مغلق بعد تعبئته. اختبر المجموع بصرف النظر عن ترتيب وصول النتائج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	jobs := make(chan int, 3)
+	results := make(chan int)
+	for _, n := range []int{1, 2, 3} {
+		jobs &lt;- n
+	}
+	close(jobs)
+	var group sync.WaitGroup
+	for range 2 {
+		group.Go(func() {
+			for n := range jobs {
+				results &lt;- n * 2
+			}
+		})
+	}
+	go func() { group.Wait(); close(results) }()
+	total := 0
+	for n := range results {
+		total += n
+	}
+	fmt.Println(total)
+}
+</code></pre><p>الناتج <code>12</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>استهلك النتائج بلا افتراض ترتيب العاملين، ورتّبها لأغراض العرض بعد اكتمال العمل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	jobs := make(chan int, 2)
+	results := make(chan int)
+	jobs &lt;- 8
+	jobs &lt;- 2
+	close(jobs)
+	var group sync.WaitGroup
+	for range 2 {
+		group.Go(func() {
+			for n := range jobs {
+				results &lt;- n + 1
+			}
+		})
+	}
+	go func() { group.Wait(); close(results) }()
+	var output []int
+	for n := range results {
+		output = append(output, n)
+	}
+	slices.Sort(output)
+	fmt.Println(output)
+}
+</code></pre><p>الناتج <code>[3 9]</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>استجب لإلغاء المستدعي أثناء القراءة أو الإرسال. لا يوجد منتج في هذا السيناريو الذي يختبر الإنهاء أثناء انتظار العمل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func worker(ctx context.Context, jobs &lt;-chan int, results chan&lt;- int) {
+	for {
+		select {
+		case &lt;-ctx.Done():
+			return
+		case value, ok := &lt;-jobs:
+			if !ok {
+				return
+			}
+			select {
+			case results &lt;- value * 2:
+			case &lt;-ctx.Done():
+				return
+			}
+		}
+	}
+}
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	var group sync.WaitGroup
+	jobs, results := make(chan int), make(chan int)
+	for range 2 {
+		group.Go(func() { worker(ctx, jobs, results) })
+	}
+	cancel()
+	group.Wait()
+	close(results)
+	_, open := &lt;-results
+	fmt.Println(open)
+}
+</code></pre><p>الناتج <code>false</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — إطلاق goroutine لكل مهمة على مدخل غير محدود.</li><li><strong>Good</strong> — تحديد العدد الفعّال للعاملين وطابور محدود.</li><li><strong>Excellent</strong> — إضافة سياسة فشل وإلغاء ومؤشرات طول الانتظار، واختيار العدد حسب نوع العمل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تعبئة طابور محدود قبل إطلاق المستهلكين تعمل فقط إذا كفت السعة لكل العناصر. في مسار متدفق أطلق المنتج والمستهلكين معاً، ومرّر الإلغاء إلى المنتج أيضاً.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>ابدأ بعامل واحد.</li><li>أضف عاملاً ثانياً مع نفس jobs.</li><li>اجمع النتائج بلا ترتيب.</li><li>اختبر إلغاء عامل ينتظر القراءة.</li><li>فسّر أين تضع ضبط حد التوازي.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اجعل عاملين يقرآن مهمتين 4 و6، ويرسلان مجموعهما النهائي بطريقة لا تعتمد على ترتيب الخروج.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	jobs := make(chan int, 2)
+	results := make(chan int)
+	jobs &lt;- 4
+	jobs &lt;- 6
+	close(jobs)
+	var group sync.WaitGroup
+	for range 2 {
+		group.Go(func() {
+			for n := range jobs {
+				results &lt;- n
+			}
+		})
+	}
+	go func() { group.Wait(); close(results) }()
+	total := 0
+	for n := range results {
+		total += n
+	}
+	fmt.Println(total)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>من يغلق قناة النتائج عندما يشارك عاملان في إرسالها؟</p><details><summary>إجابة المقابلة</summary><p>منسّق يتحقق من عودة كل المرسلين. إغلاق عامل منفرد للقناة قد يسبق إرسال العامل الآخر.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/blog/pipelines">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-17.html">السابق · <bdi>Deadlocks</bdi></a><a href="lesson-19.html">التالي · <bdi>Fan-in and Fan-out</bdi></a></nav></main></div>
+</body></html>

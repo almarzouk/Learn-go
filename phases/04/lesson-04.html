@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP Server · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">HTTP Server</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يستقبل الخادم طلبات ويختار معالجة ثم يكتب رداً. ستبني Handler، وتختبره عبر Recorder وخادم loopback، وتوقف خادماً منظمًا.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-03.html">HTTP Fundamentals</a> و<a href="../02/lesson-34.html">Graceful Shutdown</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>ينفّذ <code>http.Handler</code> طريقة ServeHTTP. تحوّل <code>http.HandlerFunc</code> دالة مناسبة إلى معالج. يربط <code>http.Server</code> المعالج بمستمع ويضبط أوقات القراءة والكتابة. تعيد Serve غالباً <code>http.ErrServerClosed</code> بعد الإيقاف المنظم، ويمثل ذلك حالة خروج متوقعة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استدع معالج فحص الجاهزية مباشرة دون فتح شبكة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, &quot;/ready&quot;, nil))
+	fmt.Println(recorder.Code)
+}
+</code></pre><p>الناتج <code>204</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اختبر رد خادم مؤقت على loopback.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(&quot;ready&quot;))
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = 10 * time.Second
+	res, err := client.Get(server.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(res.StatusCode, string(data))
+}
+</code></pre><p>الناتج <code>200 ready</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أنشئ إعداد خادم صريح واضبط مهلة الترويسات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server := http.Server{
+		Handler:           http.NotFoundHandler(),
+		ReadHeaderTimeout: 3 * time.Second,
+		IdleTimeout:       30 * time.Second,
+	}
+	fmt.Println(server.ReadHeaderTimeout, server.IdleTimeout)
+}
+</code></pre><p>الناتج <code>3s 30s</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>شغّل خادماً بمستمع محلي، تحقق من الرد، ثم أوقفه ضمن مهلة مستقلة وانتظر Serve.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;net&quot;
+	&quot;net/http&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	listener, err := net.Listen(&quot;tcp&quot;, &quot;127.0.0.1:0&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer listener.Close()
+	server := &amp;http.Server{Handler: http.NotFoundHandler(), ReadHeaderTimeout: 3 * time.Second}
+	finished := make(chan error, 1)
+	go func() { finished &lt;- server.Serve(listener) }()
+	client := &amp;http.Client{Timeout: 10 * time.Second}
+	res, err := client.Get(&quot;http://&quot; + listener.Addr().String())
+	if err != nil {
+		panic(err)
+	}
+	res.Body.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		panic(err)
+	}
+	fmt.Println(res.StatusCode, errors.Is(&lt;-finished, http.ErrServerClosed))
+}
+</code></pre><p>الناتج <code>404 true</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — خادم يستمع بلا حدود مناسبة ثم يعلق على بيانات عميل بطيء.</li><li><strong>Good</strong> — ضبط مهلة الترويسات واختبار المخرجات.</li><li><strong>Excellent</strong> — ضبط حدود الجسم ومهل العمل والإيقاف بحسب نمط الخدمة، وإدارة الاتصالات التي لا يغطيها Shutdown.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تقرأ أو تكتب ResponseWriter بعد انتهاء ServeHTTP. لا تُهمل خطأ بدء الخادم. الاستماع إلى loopback في الأمثلة يجعلها تمارين محلية، ويختلف عنوان النشر وفق بنية التطبيق.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أنشئ Handler يعيد 204.</li><li>استدع المعالج مباشرة.</li><li>شغّله في خادم مؤقت.</li><li>اطبع قيمة مهلة الترويسات.</li><li>نفّذ إيقافاً منظماً وتحقّق من خطأ Serve المتوقع.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>تحقق من أن المعالج http.NotFoundHandler يعيد 404 باستخدام Recorder.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	rec := httptest.NewRecorder()
+	http.NotFoundHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/missing&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يعامل ErrServerClosed كفشل غير متوقع بعد Shutdown؟</p><details><summary>إجابة المقابلة</summary><p>هو طريقة معرفة أن Serve توقفت بسبب إغلاق الخادم الذي طلبه المشغّل.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http#Server">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-03.html">السابق · <bdi>HTTP Fundamentals</bdi></a><a href="lesson-05.html">التالي · <bdi>HTTP Client</bdi></a></nav></main></div>
+</body></html>

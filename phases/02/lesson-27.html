@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functional Options Pattern · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-27.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Functional Options Pattern</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تسمح الخيارات الدالية بإضافة إعدادات اختيارية إلى منشئ. ستعرّف افتراضيات وتفحص تعارضات الخيارات قبل إنشاء القيمة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-26.html">Dependency Injection</a> وراجع <a href="../01/lesson-33.html">Closures</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>النمط الشائع هو <code>type Option func(*Config)</code> وتوقيع <code>newService(opts ...Option)</code>. تُستعمل الإغلاقات لتثبيت قيمة الخيار، وتُطبّق بالترتيب. يمكن تغيير التوقيع إلى <code>func(*Config) error</code> عندما يُرفض الخيار عند تطبيقه. افحص أي شروط بين الحقول بعد تطبيق الخيارات كلها.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>طبّق خياراً بسيطاً على إعداد افتراضي.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Batch int }
+type Option func(*Config)
+
+func withBatch(n int) Option { return func(c *Config) { c.Batch = n } }
+
+func main() {
+	config := Config{Batch: 10}
+	withBatch(4)(&amp;config)
+	fmt.Println(config.Batch)
+}
+</code></pre><p>الناتج <code>4</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>ضع الافتراضيات في المنشئ واسمح بغياب الخيارات.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Limit int }
+type Option func(*Config)
+
+func newConfig(options ...Option) Config {
+	config := Config{Limit: 5}
+	for _, option := range options {
+		option(&amp;config)
+	}
+	return config
+}
+
+func main() {
+	fmt.Println(newConfig().Limit)
+}
+</code></pre><p>الناتج <code>5</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اظهر أثر ترتيب خيارين يقصدان الحقل نفسه.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Mode string }
+type Option func(*Config)
+
+func withMode(mode string) Option { return func(c *Config) { c.Mode = mode } }
+func newConfig(options ...Option) Config {
+	config := Config{Mode: &quot;default&quot;}
+	for _, option := range options {
+		option(&amp;config)
+	}
+	return config
+}
+
+func main() {
+	fmt.Println(newConfig(withMode(&quot;batch&quot;), withMode(&quot;stream&quot;)).Mode)
+}
+</code></pre><p>الناتج <code>stream</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>تحقق بعد تطبيق الخيارات كي تُفحص القيمة النهائية، وتجنب تنفيذ خيار nil.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Workers, Capacity int }
+type Option func(*Config)
+
+func withWorkers(n int) Option { return func(c *Config) { c.Workers = n } }
+func newConfig(opts ...Option) (Config, error) {
+	c := Config{Workers: 2, Capacity: 4}
+	for _, opt := range opts {
+		if opt == nil {
+			return Config{}, fmt.Errorf(&quot;nil option&quot;)
+		}
+		opt(&amp;c)
+	}
+	if c.Workers &lt; 1 || c.Workers &gt; c.Capacity {
+		return Config{}, fmt.Errorf(&quot;worker count outside capacity&quot;)
+	}
+	return c, nil
+}
+
+func main() {
+	_, err := newConfig(withWorkers(5))
+	fmt.Println(err)
+}
+</code></pre><p>الناتج <code>worker count outside capacity</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — عدد كبير من دوال الخيارات لخيارين ثابتين وواضحين.</li><li><strong>Good</strong> — استخدام بنية إعداد بسيطة عندما تكون أنسب لعقد المستهلك.</li><li><strong>Excellent</strong> — استخدام الخيارات الدالية عند نمو واجهة عامة، وتوثيق الافتراضيات وترتيب معالجة التعارض.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تنقل الاعتماديات الإلزامية إلى قائمة خيارات يسهل نسيانها. لا تسمح لخيار بتغيير إعداد خدمة بدأت العمل عبر احتفاظه بمؤشر إلى البنية؛ طبّق خيارات الإنشاء فقط على تهيئة محلية.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>عرّف خياراً يضبط عدداً.</li><li>أنشئ قيمة بالافتراضيات.</li><li>مرّر خيارين لنفس الحقل.</li><li>أضف قيداً يجمع حقلين.</li><li>افحص سياسة خيار nil.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>كوّن إعداداً بحد افتراضي 10، وطبّق خياراً يجعله 18.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Config struct{ Limit int }
+type Option func(*Config)
+
+func makeConfig(options ...Option) Config {
+	c := Config{Limit: 10}
+	for _, option := range options {
+		option(&amp;c)
+	}
+	return c
+}
+func withLimit(n int) Option { return func(c *Config) { c.Limit = n } }
+
+func main() {
+	fmt.Println(makeConfig(withLimit(18)).Limit)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تفحص علاقة الحد الأدنى بالحد الأعلى؟</p><details><summary>إجابة المقابلة</summary><p>بعد تركيب الخيارات كلها حتى تقيس الإعداد النهائي الذي سيستخدمه المستدعي.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Function_literals">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-26.html">السابق · <bdi>Dependency Injection</bdi></a><a href="lesson-28.html">التالي · <bdi>Functional Programming Concepts</bdi></a></nav></main></div>
+</body></html>

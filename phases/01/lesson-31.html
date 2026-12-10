@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variadic Functions · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-31.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Variadic Functions</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تقبل الدالة متغيرة الوسائط عدداً مرناً من المعاملات الأخيرة من نوع واحد. ستستدعيها بقيم مفردة أو بشريحة، وتفهم تبعات المشاركة في التخزين.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-28.html">Functions</a> و<a href="lesson-26.html">Slices</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يمكن إعلان المعامل الأخير <code>values ...int</code>. داخل الدالة نوعه <code>[]int</code>. عند الاستدعاء <code>sum(1, 2)</code> تنقل القيم في شريحة جديدة. وفي <code>sum(existing...)</code> تمرّ الشريحة كما هي، فكتابة عنصر داخل الدالة قد تظهر للمستدعي. عند عدم تقديم معاملات في الجزء المتغير، تكون الشريحة داخلياً nil.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>احسب مجموع قيمٍ متفرقة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func sum(values ...int) int {
+	total := 0
+	for _, value := range values {
+		total += value
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(sum(3, 5, 7))
+}
+</code></pre><p>الناتج <code>15</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>مرّر شريحة جاهزة باستخدام ... بعد اسمها.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func count(ids ...string) int {
+	return len(ids)
+}
+
+func main() {
+	ids := []string{&quot;A17&quot;, &quot;B23&quot;}
+	fmt.Println(count(ids...))
+}
+</code></pre><p>الناتج <code>2</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اجمع معاملاً ثابتاً يحدد القسم مع مجموعة شحنات.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func report(department string, ids ...string) {
+	fmt.Println(department, len(ids))
+}
+
+func main() {
+	report(&quot;receiving&quot;, &quot;A17&quot;, &quot;B23&quot;, &quot;C18&quot;)
+}
+</code></pre><p>الناتج <code>receiving 3</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>أبق عمليات القياس قارئة فقط لتقبل دفعة مملوكة للمستدعي. عرّف العتبة خارج المعامل الأخير.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func countLate(limit int, times ...int) int {
+	late := 0
+	for _, minutes := range times {
+		if minutes &gt; limit {
+			late++
+		}
+	}
+	return late
+}
+
+func main() {
+	times := []int{9, 10, 18, 30}
+	fmt.Println(countLate(10, times...), countLate(10))
+}
+</code></pre><p>الناتج <code>2 0</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — معامل متغيّر الوسائط يخلط بيانات غير متجانسة بلا عقد أنواع واضح.</li><li><strong>Good</strong> — استعمال ...T لعناصر لها المعنى والنوع نفسيهما.</li><li><strong>Excellent</strong> — إبقاء حقول القاعدة المطلوبة معاملات مستقلة، وتوثيق هل تعدّل الدالة الشريحة الممررة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا يقبل Go وضع معامل بعد ...T. وعند توسعة شريحة بالـ ... لا تخلطها مع عناصر مفردة أخرى لنفس المجموعة في الاستدعاء نفسه. كوّن شريحة مناسبة أولاً إن احتجت ذلك.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. استخدم <code>gofmt -d main.go</code> لمراجعة اختلاف التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>استدع sum بقيمة واحدة.</li><li>استدعها دون قيم.</li><li>مرّر شريحة جاهزة.</li><li>أضف معاملاً ثابتاً قبل المتغير.</li><li>جرّب كتابة عنصر بعد توسعة شريحة وراقب الأصل.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اجمع أوزان شحنة من الصندوقين 12 و18 دون إلزام المستدعي بعدد صناديق ثابت.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func totalWeight(weights ...int) int {
+	total := 0
+	for _, weight := range weights {
+		total += weight
+	}
+	return total
+}
+
+func main() {
+	fmt.Println(totalWeight(12, 18))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يصح تمرير []int مباشرة إلى دالة تستقبل ...int دون كتابة ... عند الاستدعاء؟</p><details><summary>إجابة المقابلة</summary><p>لا، لأن []int قيمة شريحة مختلفة عن قيمة int. يعلن عامل التوسعة أن الشريحة هي مجموعة المعاملات المتغيرة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Passing_arguments_to_..._parameters">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-30.html">السابق · <bdi>Named Return Values</bdi></a><a href="lesson-32.html">التالي · <bdi>Anonymous Functions</bdi></a></nav></main></div>
+</body></html>

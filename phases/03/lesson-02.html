@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table-driven Tests · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Table-driven Tests</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يجمع الاختبار الجدولي الحالات في بيانات، ويطبّق عليها نفس خطوات التحقق. ستسمي الحواف وتنفذ حالة بعينها وتضيف توازياً فقط عندما تستقل البيانات.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-01.html">Unit Testing</a> وراجع <a href="../01/lesson-35.html">Structs</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>صمّم شريحة حالات تضم name والمدخلات والمتوقع. يعزل <code>t.Run</code> كل حالة بتقاريرها. في إصدار اللغة الحديث تعلن الحلقة ذات <code>:=</code> متغيّراً مستقلاً لكل دورة. تُؤجل الحالات التي تستدعي <code>t.Parallel()</code> حتى يعود الاختبار الأب من جسمه.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اكتب جدولاً صغيراً لتصنيف الكمية.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func accepted(n int) bool { return n &gt; 0 }
+func TestAccepted(t *testing.T) {
+	for _, c := range []struct {
+		n    int
+		want bool
+	}{{0, false}, {1, true}, {-1, false}} {
+		if got := accepted(c.n); got != c.want {
+			t.Errorf(&quot;accepted(%d) = %t, want %t&quot;, c.n, got, c.want)
+		}
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>سمّ الحدود ليظهر اسم الحالة ضمن go test.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func small(n int) bool { return n &lt;= 10 }
+func TestSmall(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		n    int
+		want bool
+	}{{&quot;limit&quot;, 10, true}, {&quot;above&quot;, 11, false}} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := small(c.n); got != c.want {
+				t.Errorf(&quot;small(%d) = %t, want %t&quot;, c.n, got, c.want)
+			}
+		})
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>اجمع تحقق النجاح والحافة الحسابية دون تسطيح وصف الحالة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func net(gross, discount int) int { return gross - discount }
+func TestNet(t *testing.T) {
+	cases := []struct {
+		name                  string
+		gross, discount, want int
+	}{{&quot;no_discount&quot;, 10, 0, 10}, {&quot;full_discount&quot;, 10, 10, 0}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := net(c.gross, c.discount); got != c.want {
+				t.Errorf(&quot;net = %d, want %d&quot;, got, c.want)
+			}
+		})
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>نفّذ حالتين بالتوازي عندما لا تُعدّل كل منهما سوى قيمتها المحلية.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func triple(n int) int { return n * 3 }
+func TestTriple(t *testing.T) {
+	cases := []struct {
+		name    string
+		n, want int
+	}{{&quot;zero&quot;, 0, 0}, {&quot;positive&quot;, 4, 12}}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			if got := triple(c.n); got != c.want {
+				t.Errorf(&quot;got %d, want %d&quot;, got, c.want)
+			}
+		})
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — عشرات المدخلات المتشابهة دون اختبار أي حد حقيقي.</li><li><strong>Good</strong> — تسمية كل حالة وفق سلوكها.</li><li><strong>Excellent</strong> — تقسيم الجدول عندما تختلف التهيئة جذرياً، وعدم مشاركة موارد قابلة للتعديل بين الاختبارات المتوازية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>شغّل <code>go test -run "^TestSmall$/^limit$" -v</code> لاختيار حالة مسماة. في وحدات قديمة ذات دلالة حلقة سابقة افحص التقاط متغير الحلقة قبل استخدام التوازي.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>ضع حدين في جدول.</li><li>أضف أسماء للحالات.</li><li>شغّل حالة واحدة.</li><li>أدخل حالة سلبية.</li><li>فعّل التوازي على حالات مستقلة فقط.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اختبر الجمع لحالتي رقمين موجبين ورقمين محصلتهما صفر.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func add(a, b int) int { return a + b }
+func TestAdd(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		a, b, want int
+	}{{&quot;positive&quot;, 2, 3, 5}, {&quot;zero&quot;, 2, -2, 0}} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := add(c.a, c.b); got != c.want {
+				t.Errorf(&quot;got %d, want %d&quot;, got, c.want)
+			}
+		})
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل t.Parallel يجعل كل جدول أسرع بالضرورة؟</p><details><summary>إجابة المقابلة</summary><p>لا. له تكلفة جدولة، وتتطلب الموارد المشتركة عزلاً أو تزامناً. استفد منه عندما تستقل الحالات ولها عمل مجدٍ.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/blog/subtests">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-01.html">السابق · <bdi>Unit Testing</bdi></a><a href="lesson-03.html">التالي · <bdi>Integration Testing</bdi></a></nav></main></div>
+</body></html>

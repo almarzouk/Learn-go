@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Fixtures · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-08.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Test Fixtures</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#test-run">تشغيل الاختبارات</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>الـfixture هي البيانات والموارد التي يبدأ منها الاختبار. ستنشئ بيانات قصيرة داخل الاختبار أو تقرأ ملفاً مرجعياً، وتفصل التهيئة عن السلوك المطلوب.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-03.html">Integration Testing</a> وراجع <a href="../01/lesson-50.html">JSON</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تضع مشاريع Go الملفات المرجعية التي لا تدخل في البناء تحت <code>testdata</code>. استخدم t.TempDir إذا احتاج الاختبار كتابة ملفات. يزيل مجلد الاختبار المؤقت بعد انتهاء الاختبار، وتحذف t.Cleanup موارد أخرى بترتيب معاكس للتسجيل.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اجعل وثيقة صغيرة ومفهومة داخل الاختبار.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;testing&quot;
+)
+
+type fixture struct {
+	ID string `json:&quot;id&quot;`
+}
+
+func TestInlineFixture(t *testing.T) {
+	var got fixture
+	if err := json.Unmarshal([]byte(`{&quot;id&quot;:&quot;A17&quot;}`), &amp;got); err != nil {
+		t.Fatal(err)
+	}
+	if got.ID != &quot;A17&quot; {
+		t.Errorf(&quot;ID = %q&quot;, got.ID)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>اكتب ملفاً في دليل مؤقت ولا تعتمد على أي بيانات في دليل العمل.</p><pre><code class="language-go">package example
+
+import (
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func TestWritableFixture(t *testing.T) {
+	file := filepath.Join(t.TempDir(), &quot;order.txt&quot;)
+	if err := os.WriteFile(file, []byte(&quot;ready&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != &quot;ready&quot; {
+		t.Errorf(&quot;got %q&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>استعمل مساعد تهيئة مع t.Helper كي تشير رسالة الخطأ إلى موضع استدعائه.</p><pre><code class="language-go">package example
+
+import (
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func inputCSV(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), &quot;input.csv&quot;)
+	if err := os.WriteFile(path, []byte(&quot;P7,packed&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+func TestCSVFixture(t *testing.T) {
+	data, err := os.ReadFile(inputCSV(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != &quot;P7,packed&quot; {
+		t.Errorf(&quot;got %q&quot;, data)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>قارن وثيقتين بعد فك البنية لتجنب اعتماد التوقع على الفراغات فقط.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;testing&quot;
+)
+
+type Manifest struct {
+	Count int `json:&quot;count&quot;`
+}
+
+func TestSemanticFixture(t *testing.T) {
+	var expected, actual Manifest
+	if err := json.Unmarshal([]byte(`{ &quot;count&quot;: 3 }`), &amp;expected); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(`{&quot;count&quot;:3}`), &amp;actual); err != nil {
+		t.Fatal(err)
+	}
+	if actual != expected {
+		t.Errorf(&quot;got %+v, want %+v&quot;, actual, expected)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استخدام ملف كبير مجهول الأصل يتضمن حقولاً لا تُختبر.</li><li><strong>Good</strong> — بناء أصغر fixture مقروءة تمثل الحالة.</li><li><strong>Excellent</strong> — تعديل الملفات المرجعية عبر مراجعة الفرق وتوليد بيانات اصطناعية عندما يكون المصدر حساساً.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تسجّل مفاتيح شخصية أو بيانات مستخدمين في testdata. عندما يكون تنسيق الخرج تعاقداً بايتياً افحص النص حرفياً؛ عندما يهم المعنى فقط افك القيمة وقارنها.</p>
+<h2 id="test-run">تشغيل الاختبارات</h2><p>احفظ مثالاً واحداً في <code>example_test.go</code> داخل وحدة تدريب، ثم شغّل <code>go test -v</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>عرّف بيانات JSON صغيرة.</li><li>اكتب ملفاً مؤقتاً.</li><li>استخرج مساعد إعداد.</li><li>جرّب تغيير فراغات JSON.</li><li>حدّد مثالاً يتعمد مقارنة نص الخرج حرفياً.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اكتب ملف fixture باسم payload، واختبر أن حجم قيمته ready يساوي 5 بايتات.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;testing&quot;
+)
+
+func TestPayloadSize(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;payload&quot;)
+	if err := os.WriteFile(path, []byte(&quot;ready&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Size() != 5 {
+		t.Errorf(&quot;size = %d, want 5&quot;, info.Size())
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا تشارك جميع الاختبارات نفس مسار ملف قابل للكتابة؟</p><details><summary>إجابة المقابلة</summary><p>قد يغيّر اختبار بيانات اختبار آخر ويجعل النتيجة تعتمد على الترتيب أو الجدولة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/testing#T.TempDir">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-07.html">السابق · <bdi>Test Doubles</bdi></a><a href="lesson-09.html">التالي · <bdi>Test Coverage</bdi></a></nav></main></div>
+</body></html>

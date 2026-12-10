@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark Tests · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Benchmark Tests</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>اكتب ملفات قياس تحفظ البيانات المرجعية وتفصل التهيئة عن العملية المقاسة. ستشغّل قياسات فرعية وتقارن الحجم والوقت والتخصيصات.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="../02/lesson-31.html">Benchmarking</a> و<a href="lesson-02.html">Table-driven Tests</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يوضع المثال في <code>example_test.go</code> داخل وحدة تدريب. يشغّل <code>go test -run="^$" -bench=. -benchmem -count=5</code> القياسات دون اختبارات الوحدات. يعدّ التقرير عدد تكرارات العملية وns/op، ويمكن تسجيل معدل البايتات عبر SetBytes. استعمل نفس شيفرة البيانات والقياس عند مقارنة نسختين.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>قِس إزالة الفراغات على نص ثابت.</p><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func BenchmarkTrim(b *testing.B) {
+
+	for b.Loop() {
+		strings.TrimSpace(&quot;  shipment  &quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>جهّز المدخل خارج الحلقة وقِس البحث.</p><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func BenchmarkShipment(b *testing.B) {
+	input := strings.Repeat(&quot;A1,&quot;, 512) + &quot;P7&quot;
+	for b.Loop() {
+		if !strings.Contains(input, &quot;P7&quot;) {
+			b.Fatal(&quot;missing shipment&quot;)
+		}
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>استخدم قياسات فرعية لاحجام مختلفة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func BenchmarkPayloadSizes(b *testing.B) {
+	for _, n := range []int{32, 4096} {
+		b.Run(strconv.Itoa(n), func(b *testing.B) {
+			input := strings.Repeat(&quot;x&quot;, n)
+			for b.Loop() {
+				strings.Count(input, &quot;x&quot;)
+			}
+		})
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>أثبت عدم تغيير النتيجة وسجل إنتاجية العملية لكل حجم ثابت.</p><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func BenchmarkCountLines(b *testing.B) {
+	input := strings.Repeat(&quot;record\n&quot;, 256)
+	b.SetBytes(int64(len(input)))
+	b.ReportAllocs()
+	for b.Loop() {
+		if strings.Count(input, &quot;\n&quot;) != 256 {
+			b.Fatal(&quot;incorrect line count&quot;)
+		}
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — قياس توليد البيانات بالخطأ في كل دورة.</li><li><strong>Good</strong> — تجهيز البيانات خارج الحلقة.</li><li><strong>Excellent</strong> — قياس مقاسات متعددة وتسجيل الإصدارات والضجيج عند مقارنة نتائج محدودة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>توقّع اختلاف ns/op بين التشغيلات. استخدم <code>-benchtime=100x</code> لتحديد 100 تكرار أثناء التحقق السريع. لا تخلط تشغيل -race مع قياس الأداء الذي ستقارن به نسخة الإنتاج.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>شغّل BenchmarkTrim فقط.</li><li>فعّل -benchmem.</li><li>جرّب حجماً مختلفاً.</li><li>سجّل معدل البايتات.</li><li>قارن تكراراً سريعاً بقياس عدة جولات.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>قِس تحويل النص shipment إلى حروف كبيرة وتحقق من العائد.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func BenchmarkUpper(b *testing.B) {
+
+	for b.Loop() {
+		if strings.ToUpper(&quot;shipment&quot;) != &quot;SHIPMENT&quot; {
+			b.Fatal(&quot;wrong case conversion&quot;)
+		}
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تضمّن إنشاء البيانات في زمن القياس؟</p><details><summary>إجابة المقابلة</summary><p>عندما يكون الإنشاء جزءاً مقصوداً من العمل الذي تختبر أثر تحسينه.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/testing#B.Loop">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · <bdi>Fuzz Testing</bdi></a><a href="lesson-12.html">التالي · <bdi>Race Detector</bdi></a></nav></main></div>
+</body></html>

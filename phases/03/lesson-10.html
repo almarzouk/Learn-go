@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuzz Testing · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-10.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Fuzz Testing</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#test-run">تشغيل الاختبارات</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يولّد Go مدخلات لاختبار خصائص عامة بدلاً من توقع نتيجة محفوظة لكل مدخل. ستحدد بذوراً وتكتب خاصية صالحة لجميع المدخلات المقبولة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-02.html">Table-driven Tests</a> وراجع <a href="../01/lesson-19.html">Unicode</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تستقبل دوال <code>FuzzXxx</code> قيمة <code>*testing.F</code>. يضيف <code>f.Add</code> مثالاً أولياً، ويحدد <code>f.Fuzz(func(t *testing.T, input string) { ... })</code> خاصية الاختبار. يشغّل go test مجموعة البذور، ويولّد <code>go test -fuzz=FuzzName -fuzztime=2s</code> مدخلات جديدة. يحتفظ الاختبار بالمدخل الذي اكتشف خللاً عندما تسمح ظروف التشغيل.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اختبر أن إزالة الفراغات مرتين لا تغيّر النتيجة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func FuzzTrim(f *testing.F) {
+	f.Add(&quot;  ready &quot;)
+	f.Fuzz(func(t *testing.T, value string) {
+		once := strings.TrimSpace(value)
+		if strings.TrimSpace(once) != once {
+			t.Error(&quot;trim changed twice&quot;)
+		}
+	})
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>تحقق من استرداد البايتات بعد الترميز وفكّه، بما فيها بيانات غير نصية.</p><pre><code class="language-go">package example
+
+import (
+	&quot;bytes&quot;
+	&quot;encoding/base64&quot;
+	&quot;testing&quot;
+)
+
+func FuzzBase64(f *testing.F) {
+	f.Add([]byte{0, 7, 255})
+	f.Fuzz(func(t *testing.T, input []byte) {
+		encoded := base64.StdEncoding.EncodeToString(input)
+		decoded, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || !bytes.Equal(decoded, input) {
+			t.Fatalf(&quot;round trip failed: %v&quot;, err)
+		}
+	})
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>فرّق بين مجال النص ومجال البايتات عند تحديد خاصية JSON. تجاوز الإدخال غير الصالح إذا كان العقد يقبل UTF-8 فقط.</p><pre><code class="language-go">package example
+
+import (
+	&quot;encoding/json&quot;
+	&quot;testing&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func FuzzJSON(f *testing.F) {
+	f.Add(&quot;شحنة&quot;)
+	f.Fuzz(func(t *testing.T, input string) {
+		if !utf8.ValidString(input) {
+			t.Skip(&quot;contract requires UTF-8&quot;)
+		}
+		payload, err := json.Marshal(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var result string
+		if err := json.Unmarshal(payload, &amp;result); err != nil {
+			t.Fatal(err)
+		}
+		if result != input {
+			t.Error(&quot;round trip changed the value&quot;)
+		}
+	})
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>وثّق حدود العمليات المكلفة. اجعل اختبار التحويل يعمل على بيانات محدودة ويتحقق من بنية الناتج.</p><pre><code class="language-go">package example
+
+import (
+	&quot;bytes&quot;
+	&quot;encoding/hex&quot;
+	&quot;testing&quot;
+)
+
+func FuzzHex(f *testing.F) {
+	f.Add([]byte{1, 2, 255})
+	f.Fuzz(func(t *testing.T, input []byte) {
+		if len(input) &gt; 4096 {
+			t.Skip(&quot;fixture limit&quot;)
+		}
+		encoded := hex.EncodeToString(input)
+		if len(encoded) != len(input)*2 {
+			t.Fatal(&quot;unexpected length&quot;)
+		}
+		decoded, err := hex.DecodeString(encoded)
+		if err != nil || !bytes.Equal(input, decoded) {
+			t.Fatal(&quot;round trip failed&quot;, err)
+		}
+	})
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — خلط الشبكة الفعلية أو حالة عامة متغيرة داخل دالة fuzz.</li><li><strong>Good</strong> — اختبار خاصية مستقرة بدالة معزولة.</li><li><strong>Excellent</strong> — إبقاء التشغيل محدود الوقت في CI وحفظ أمثلة الانحدار بعد فهم سبب الفشل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>البذور تكمل المدخلات المولّدة ولا تستبدلها. لا تتجاوز الحالة المعطوبة إذا كانت ضمن العقد. شغّل fuzz في هدف واحد محدد عبر <code>-fuzz="^FuzzTrim$"</code>، وراجع المدخل قبل اعتماده كاختبار انحدار.</p>
+<h2 id="test-run">تشغيل الاختبارات</h2><p>احفظ مثالاً واحداً في <code>example_test.go</code> داخل وحدة تدريب، ثم شغّل <code>go test -v</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أضف بذرة ذات فراغات.</li><li>نفّذ go test للبذور.</li><li>فعّل التوليد لمدة قصيرة.</li><li>اختبر بايتاً غير نصي.</li><li>فسّر لماذا تجاوز البيانات خارج العقد قد يكون صحيحاً هنا.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اكتب اختباراً يولّد نصوصاً ويتأكد أن إضافة بادئة معلومة ثم إزالتها تعيد النص الأصلي.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func FuzzPrefix(f *testing.F) {
+	f.Add(&quot;A17&quot;)
+	f.Fuzz(func(t *testing.T, input string) {
+		if got := strings.TrimPrefix(&quot;order:&quot;+input, &quot;order:&quot;); got != input {
+			t.Error(&quot;prefix round trip failed&quot;)
+		}
+	})
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يثبت توقف fuzz دون فشل أن المدخلات كلها آمنة؟</p><details><summary>إجابة المقابلة</summary><p>لا. يغطي التشغيل جزءاً من المدخلات ضمن ميزانية زمنية. الخاصية نفسها ينبغي أن تعكس العقد المطلوب.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/security/fuzz">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-09.html">السابق · <bdi>Test Coverage</bdi></a><a href="lesson-11.html">التالي · <bdi>Benchmark Tests</bdi></a></nav></main></div>
+</body></html>

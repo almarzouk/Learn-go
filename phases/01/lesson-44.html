@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom Errors · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-44.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Custom Errors</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تحدد الأخطاء المخصّصة سبباً مستقراً أو بيانات مفيدة يتصرف المستدعي على أساسها. ستختار بين قيمة خطأ معروفة ونوع خطأ يحمل حقولاً.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-43.html">Error Handling</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يوفّر <code>errors.New</code> قيمة خطأ. احتفظ بقيمة معروفة إذا احتجت مطابقتها بـ <code>errors.Is</code>، الذي يتتبع الأغلفة. يستطيع نوع يطبق <code>Error() string</code> حمل حقول إضافية، ويستخرج المستدعي قيمة من النوع المتوقع بواسطة <code>errors.As</code> مع هدف صالح. إذا كان الخطأ من النوع <code>*LimitError</code> فإن <code>&amp;limit</code> عندما يكون تعريف limit هو <code>var limit *LimitError</code> يتيح تعيين المؤشر المستخرج.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استخدم قيمة مستقرة للتمييز بين الخطأ المعروف وغيره.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+var ErrClosed = errors.New(&quot;closed&quot;)
+
+func main() {
+	fmt.Println(errors.Is(ErrClosed, ErrClosed))
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>تحقق من أن السياق الإضافي لا يحجب القيمة المعروفة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+var ErrFull = errors.New(&quot;full&quot;)
+
+func main() {
+	err := fmt.Errorf(&quot;north rack: %w&quot;, ErrFull)
+	fmt.Println(errors.Is(err, ErrFull))
+}
+</code></pre><p>الناتج <code>true</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>مثّل الحدّ كمعلومة منظمة تُستخرج بعد التغليف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type LimitError struct{ Max int }
+
+func (e *LimitError) Error() string { return fmt.Sprintf(&quot;limit %d exceeded&quot;, e.Max) }
+
+func main() {
+	err := fmt.Errorf(&quot;reserve: %w&quot;, &amp;LimitError{Max: 8})
+	var limit *LimitError
+	if errors.As(err, &amp;limit) {
+		fmt.Println(limit.Max)
+	}
+}
+</code></pre><p>الناتج <code>8</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>صنّف فشل التزويد في واجهة الاستدعاء حسب السبب، مع رسالة بديلة للأسباب الأخرى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+var ErrSoldOut = errors.New(&quot;sold out&quot;)
+
+func reserve(stock int) error {
+	if stock == 0 {
+		return fmt.Errorf(&quot;reserve: %w&quot;, ErrSoldOut)
+	}
+	return nil
+}
+
+func main() {
+	err := reserve(0)
+	switch {
+	case err == nil:
+		fmt.Println(&quot;reserved&quot;)
+	case errors.Is(err, ErrSoldOut):
+		fmt.Println(&quot;refill required&quot;)
+	default:
+		fmt.Println(&quot;reservation failed&quot;)
+	}
+}
+</code></pre><p>الناتج <code>refill required</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — مطابقة النص باستخدام مقارنة مباشرة بعد أن تضيف الطبقات سياقاً.</li><li><strong>Good</strong> — استخدام errors.Is مع قيمة معروفة وerrors.As مع نوع خطأ.</li><li><strong>Excellent</strong> — تحديد أي الأخطاء جزء من العقد العام وعدم تغليف أخطاء تبعية داخلية إلا عندما تقصد كشفها للمستهلك.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>إنشاء أخطاء مستقلة بالنص نفسه لا يجعلها متساوية. مع errors.As استخدم هدفاً غير فارغ من نوع مؤشر مناسب. لا تعد مؤشراً فارغاً من نوع خطأ على أنه نجاح؛ أعد nil كواجهة بلا قيمة ديناميكية.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أنشئ قيمة خطأ معروفة.</li><li>لفّها برسالة سياق.</li><li>اختبر المطابقة بعد التغليف.</li><li>أضف نوعاً يحتوي حداً عددياً.</li><li>اختبر استرجاع الحقل من الخطأ الملفوف.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>يعرض تقرير النقل معرّفاً اصطناعياً غير موجود من خلال نوع خطأ يحمل المفتاح. اطبع المفتاح C7 من القيمة المستخرجة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Missing struct{ Key string }
+
+func (e *Missing) Error() string { return &quot;missing &quot; + e.Key }
+
+func main() {
+	err := fmt.Errorf(&quot;shipment lookup: %w&quot;, &amp;Missing{Key: &quot;C7&quot;})
+	var missing *Missing
+	if errors.As(err, &amp;missing) {
+		fmt.Println(missing.Key)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تكفي قيمة خطأ معروفة، ومتى يحتاج العقد نوع خطأ؟</p><details><summary>إجابة المقابلة</summary><p>تكفي القيمة عندما يكون تصنيف السبب وحده مطلوباً. استخدم نوعاً إذا احتاج المستدعي تفاصيل منظمة إضافية عن حالة الفشل.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/errors">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-43.html">السابق · <bdi>Error Handling</bdi></a><a href="lesson-45.html">التالي · <bdi>Defer</bdi></a></nav></main></div>
+</body></html>

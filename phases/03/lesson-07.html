@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Doubles · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Test Doubles</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#test-run">تشغيل الاختبارات</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تصف بدائل الاختبار أدواراً مثل stub لنتيجة مضبوطة، وfake لتنفيذ مبسّط، وspy لتسجيل التفاعل. ستختار أبسط دور يكفي لإثبات السلوك المطلوب.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-06.html">Mocking</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>قد يكون stub دالة تُرجع نتيجة، أو fake مخزناً في الذاكرة يطبق جزءاً معبّراً من العقد. يسجل spy ما وقع، بينما يستخدم mock توقعات عن التفاعل. يمكن للبديل نفسه أداء أكثر من دور؛ صنّفه حسب ما يفحصه الاختبار.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استخدم stub ليعيد رصيداً ثابتاً.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func available(get func() int) bool { return get() &gt; 0 }
+func TestAvailable(t *testing.T) {
+	if !available(func() int { return 7 }) {
+		t.Error(&quot;stock should be available&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أنشئ fake يخزّن الكمية في الذاكرة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+type Storage interface {
+	Put(string, int)
+	Get(string) int
+}
+type memory map[string]int
+
+func (m memory) Put(key string, n int) { m[key] = n }
+func (m memory) Get(key string) int    { return m[key] }
+func restock(storage Storage)          { storage.Put(&quot;A&quot;, 4) }
+func TestRestock(t *testing.T) {
+	store := memory{}
+	restock(store)
+	if got := store.Get(&quot;A&quot;); got != 4 {
+		t.Errorf(&quot;got %d, want 4&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>استعمل spy عندما يكون عدد الاستدعاءات جزءاً من العقد.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func report(log func(string), value string) { log(value) }
+func TestReport(t *testing.T) {
+	var events []string
+	report(func(value string) { events = append(events, value) }, &quot;ready&quot;)
+	if len(events) != 1 || events[0] != &quot;ready&quot; {
+		t.Errorf(&quot;events = %v&quot;, events)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>جرّب قاعدة عمل على fake يدعم القراءة والغياب مع الحفاظ على معنى وجود الصفر.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+type StockReader interface{ Get(string) (int, bool) }
+type memory map[string]int
+
+func (m memory) Get(id string) (int, bool) { n, ok := m[id]; return n, ok }
+func status(store StockReader, id string) string {
+	n, ok := store.Get(id)
+	if !ok {
+		return &quot;unknown&quot;
+	}
+	if n == 0 {
+		return &quot;empty&quot;
+	}
+	return &quot;ready&quot;
+}
+func TestKnownEmpty(t *testing.T) {
+	store := memory{&quot;A&quot;: 0}
+	if got := status(store, &quot;A&quot;); got != &quot;empty&quot; {
+		t.Error(got)
+	}
+	if got := status(store, &quot;B&quot;); got != &quot;unknown&quot; {
+		t.Error(got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — إنشاء نسخة واسعة من قاعدة البيانات داخل fake وإعادة إنتاج تعقيدها.</li><li><strong>Good</strong> — محاكاة الجزء الضروري من العقد.</li><li><strong>Excellent</strong> — تشغيل حالات تعاقدية مشتركة على التطبيق الحقيقي والبديل عندما يكون التطابق حاسماً.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا يُثبت fake في الذاكرة سلوك التزامن أو المعاملات على قاعدة فعلية. ضع اختبارات تكامل لهذه الخصائص وأبق بديل الوحدة خاصاً بالسلوك الذي يستطيع تمثيله.</p>
+<h2 id="test-run">تشغيل الاختبارات</h2><p>احفظ مثالاً واحداً في <code>example_test.go</code> داخل وحدة تدريب، ثم شغّل <code>go test -v</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أعد قيمة ثابتة.</li><li>سجّل التفاعل دون فرض تفاصيل داخلية.</li><li>أضف مخزن fake.</li><li>ميّز الغياب عن الصفر.</li><li>اشرح سلوكاً لا يمكن لبديلك إثباته.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اختبر رفض الرصيد الصفري بواسطة stub.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func canShip(get func() int) bool { return get() &gt; 0 }
+func TestZero(t *testing.T) {
+	if canShip(func() int { return 0 }) {
+		t.Fatal(&quot;zero must be rejected&quot;)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الفرق بين stub وfake في هذا السياق؟</p><details><summary>إجابة المقابلة</summary><p>يُرجع stub إجابات يحددها الاختبار. يمثّل fake تنفيذاً بديلاً مبسطاً يملك حالة وسلوكاً خاصين به.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/effective_go#interfaces">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · <bdi>Mocking</bdi></a><a href="lesson-08.html">التالي · <bdi>Test Fixtures</bdi></a></nav></main></div>
+</body></html>

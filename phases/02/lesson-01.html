@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack and Heap · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Stack and Heap</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تحتاج استدعاءات الدوال إلى ذاكرة مؤقتة، وتحتاج بعض القيم إلى تخزين يبقى صالحاً بعد العودة. ستفرّق بين عمر القيمة ومكانها الفعلي وتفحص قرار المترجم.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>راجع <a href="../01/lesson-34.html">Pointers</a> و<a href="../01/lesson-35.html">Structs</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>لكل goroutine مكدّس يمكنه النمو؛ يحمل إطارات الاستدعاء وبعض القيم المحلية. تُخزَّن بعض القيم في سجلات أو تُلغى كلياً بفعل التحسين. يضع المترجم القيم التي تحتاج تخزيناً يتجاوز الإطار في الكومة عند اللزوم. لا تختار صيغة new أو أخذ العنوان مكان تخزين ثابتاً. يظل العنوان الراجع من دالة صالحاً وفق قواعد اللغة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>إنشاء عدد محلي وحساب نتيجة لا تحتاج إلى مشاركة متغيّر الدالة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func subtotal(units, rate int) int {
+	value := units * rate
+	return value
+}
+
+func main() {
+	fmt.Println(subtotal(4, 6))
+}
+</code></pre><p>الناتج <code>24</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>خذ عنواناً داخل الدالة دون تخزينه خارجها.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func addOne(n int) int {
+	p := &amp;n
+	*p++
+	return n
+}
+
+func main() {
+	fmt.Println(addOne(9))
+}
+</code></pre><p>الناتج <code>10</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أعد عنوان متغير محلي؛ استمرار صحة القيمة مضمون. افحص التخصيص عبر أدوات المترجم، فقد يغيّر inlining القرار.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func createID() *int {
+	id := 17
+	return &amp;id
+}
+
+func main() {
+	id := createID()
+	fmt.Println(*id)
+}
+</code></pre><p>الناتج <code>17</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>أعد بنية صغيرة بالقيمة عندما يحتاج المستهلك لقطة مستقلة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Totals struct{ Items, Cents int }
+
+func totals(n, rate int) Totals { return Totals{Items: n, Cents: n * rate} }
+
+func main() {
+	sample := totals(3, 250)
+	copy := sample
+	copy.Cents = 0
+	fmt.Println(sample.Cents, copy.Cents)
+}
+</code></pre><p>الناتج <code>750 0</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — القول إن كل متغيّر محلي يُخزّن في المكدس.</li><li><strong>Good</strong> — تحديد ملكية وعمر القيمة قبل الاستنتاجات عن التخصيص.</li><li><strong>Excellent</strong> — قياس التخصيصات في مسار الأداء وتجربة تحسين موضعي لا يغيّر الملكية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>استخدم <code>go build -gcflags="-m=2" main.go</code> للاطلاع على قرارات مترجم Go، لا للتحقق من صحة قواعد العمل. الطباعة والتضمين قد يؤثران في التشخيص، وقد تتغير الصياغة مع إصدار الأداة.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أعد عدداً محلياً.</li><li>خذ عنوان متغيّر واستعمله قبل العودة.</li><li>أعد مؤشراً وتحقق من قيمته.</li><li>راجع تقرير المترجم.</li><li>قارن نسخة بنية صغيرة بقيمة الأصل.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أعد مؤشراً إلى عدد افتراضي 12 وعدّله لدى المستدعي إلى 20.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func initial() *int {
+	n := 12
+	return &amp;n
+}
+
+func main() {
+	n := initial()
+	*n = 20
+	fmt.Println(*n)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يعني أخذ العنوان أن Go خصّصت القيمة دائماً على heap؟</p><details><summary>إجابة المقابلة</summary><p>لا. مكان التخزين قرار المترجم وفق الهروب والحجم ومسار الاستعمال والتحسينات.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/gc-guide">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../01/lesson-54.html">السابق · <bdi>Standard Library</bdi></a><a href="lesson-02.html">التالي · <bdi>Memory Management</bdi></a></nav></main></div>
+</body></html>

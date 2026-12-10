@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graceful Shutdown · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-34.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Graceful Shutdown</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يفصل الإيقاف المنظم قبول عمل جديد عن إنهاء العمل الجاري وتحرير موارده. ستنسّق الإشارة والتفريغ وتضع حدوداً لانتظار التوقف.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-10.html">Cancellation</a> و<a href="lesson-14.html">WaitGroup</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يتوقف المنتج أولاً عن قبول الطلبات حسب العقد. يمكن لبعض الأنظمة تفريغ الوظائف المقبولة، بينما تلغي أنظمة أخرى العمل القابل للمعاودة. بعد إشعار العاملين تنتظر المكوّنات اكتمالهم قبل إغلاق الاعتماديات. عند توقف بمهلة استعمل سياقاً جديداً غير مشتق من إشارة ملغاة إذا كنت تحتاج فترة تنظيف مستقلة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>أغلق مصدر العمل بعد آخر مهمة واقرأ الباقي.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	jobs := make(chan int, 2)
+	jobs &lt;- 4
+	jobs &lt;- 7
+	close(jobs)
+	for task := range jobs {
+		fmt.Println(task)
+	}
+}
+</code></pre><p>الناتج <code>4 ثم 7</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أوقف عامل خلفية وانتظر خروجه قبل الإعلان عن تحرير المورد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	var workers sync.WaitGroup
+	workers.Go(func() {
+		&lt;-ctx.Done()
+		fmt.Println(&quot;worker stopped&quot;)
+	})
+	cancel()
+	workers.Wait()
+	fmt.Println(&quot;resource released&quot;)
+}
+</code></pre><p>الناتج <code>worker stopped ثم resource released</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>انتظر انتهاء العمل أو انقضاء مهلة التنظيف. هنا اختبر انقضاء المهلة دون عامل فعلي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+func awaitShutdown(ctx context.Context, done &lt;-chan struct{}) error {
+	select {
+	case &lt;-done:
+		return nil
+	case &lt;-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+func main() {
+	ctx, stop := context.WithTimeout(context.Background(), 0)
+	defer stop()
+	fmt.Println(awaitShutdown(ctx, make(chan struct{})))
+}
+</code></pre><p>الناتج <code>context deadline exceeded</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>ينشئ عامل تجميع شرط اكتـمال للتفريغ. لا يحرر المستدعي الموارد ما لم يحصل على جمع كل الأعمال المقبولة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	jobs := make(chan int, 2)
+	results := make(chan int, 1)
+	var workers sync.WaitGroup
+	workers.Go(func() {
+		total := 0
+		for n := range jobs {
+			total += n
+		}
+		results &lt;- total
+	})
+	jobs &lt;- 3
+	jobs &lt;- 8
+	close(jobs)
+	workers.Wait()
+	fmt.Println(&lt;-results)
+}
+</code></pre><p>الناتج <code>11</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — إغلاق مورد مشترك قبل أن ينتهي العاملون الذين يعتمدون عليه.</li><li><strong>Good</strong> — التوقف عن قبول عمل جديد ثم انتظار العاملين.</li><li><strong>Excellent</strong> — تعريف سياسة للتفريغ والمهلة والعمل غير المكتمل، واختبار الوصول إليها دون إنهاء مفاجئ.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>يمكن ربط إشارة النظام بـ <code>signal.NotifyContext</code>. وفي خادم HTTP تستقبل <code>Server.Shutdown</code> سياق مهلة مستقل وتنتظر الاتصالات النشطة التي يديرها الخادم؛ تحتاج الاتصالات المختطفة إلى إدارة منفصلة. timeout لا يوقف كل الأعمال تلقائياً؛ لا تعتبر الموارد آمنة للإغلاق لمجرد انتهاء مهلة الانتظار.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>أغلق قناة عمل بعد آخر إرسال.</li><li>ألغِ سياق عامل واحد.</li><li>انتظر العامل قبل تحرير مورد.</li><li>اختبر موعداً منقضياً.</li><li>حدّد ما يحدث للعمل المقبول عند تجاوز المهلة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أرسل إشارة توقف إلى العامل، وانتظر إقرار خروجه، واطبع stopped.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		&lt;-ctx.Done()
+	}()
+	cancel()
+	&lt;-done
+	fmt.Println(&quot;stopped&quot;)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا تستخدم السياق الملغى نفسه لانتظار تنظيف يحتاج إلى مهلة جديدة؟</p><details><summary>إجابة المقابلة</summary><p>سيرث السياق المشتق الإلغاء فوراً. استخدم سياق تنظيف مستقل، وحدد فترة قصوى له.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http#Server.Shutdown">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-33.html">السابق · <bdi>Memory Allocation Optimization</bdi></a><a href="../03/lesson-01.html">التالي · <bdi>Unit Testing</bdi></a></nav></main></div>
+</body></html>

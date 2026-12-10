@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCP/IP Basics · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">TCP/IP Basics</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يوفر TCP تدفق بايتات مرتباً وموثوقاً بين نقطتين، ويستخدم IP لإيصال الحزم. ستلاحظ أن TCP لا يحفظ حدود الرسائل، وتستخدم مهلة وبنية رسائل مناسبة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-01.html">Networking Fundamentals</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تتولى IP عنونة الحزم وتوجيهها. ينشئ TCP اتصالاً ويعيد إرسال البيانات عند الحاجة ويقدم البايتات بالترتيب. قد توزّع الكتابة الواحدة على عدة قراءات أو تتجمع قراءتان منطقيتان في قراءة واحدة. يحتاج بروتوكول التطبيق إلى حد رسالة مثل طول أو علامة نهاية.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>تحقق من عنوان اتصال IPv4 صالح دون افتراض اتصال خارجي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net&quot;
+)
+
+func main() {
+	addr, err := net.ResolveTCPAddr(&quot;tcp4&quot;, &quot;127.0.0.1:80&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(addr.IP.IsLoopback(), addr.Port)
+}
+</code></pre><p>الناتج <code>true 80</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أرسل بايتات في مبادلة محلية عبر net.Pipe؛ هذه وصلة محاكاة وليست TCP. يضمن io.ReadFull إكمال طول الرسالة المحدد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net&quot;
+)
+
+func main() {
+	client, server := net.Pipe()
+	defer client.Close()
+	defer server.Close()
+	done := make(chan error, 1)
+	go func() { _, err := server.Write([]byte(&quot;GO&quot;)); done &lt;- err }()
+	value := make([]byte, 2)
+	if _, err := io.ReadFull(client, value); err != nil {
+		panic(err)
+	}
+	if err := &lt;-done; err != nil {
+		panic(err)
+	}
+	fmt.Println(string(value))
+}
+</code></pre><p>الناتج <code>GO</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أنشئ اتصال TCP فعلياً على loopback. أدناه يغلق العامل اتصال الكتابة بعد إرسال رسالة محدودة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	listener, err := net.Listen(&quot;tcp&quot;, &quot;127.0.0.1:0&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer listener.Close()
+	joined := make(chan error, 1)
+	go func() {
+		conn, err := listener.Accept()
+		if err != nil {
+			joined &lt;- err
+			return
+		}
+		defer conn.Close()
+		_, err = conn.Write([]byte(&quot;READY&quot;))
+		joined &lt;- err
+	}()
+	conn, err := net.DialTimeout(&quot;tcp&quot;, listener.Addr().String(), 10*time.Second)
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close()
+	if err := conn.SetReadDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		panic(err)
+	}
+	data := make([]byte, 5)
+	if _, err := io.ReadFull(conn, data); err != nil {
+		panic(err)
+	}
+	if err := &lt;-joined; err != nil {
+		panic(err)
+	}
+	fmt.Println(string(data))
+}
+</code></pre><p>الناتج <code>READY</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>عندما لا يصل طول الرسالة المطلوب، يعيد ReadFull الخطأ بدلاً من اعتبار البايتات الجزئية رسالة ناجحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	buffer := make([]byte, 4)
+	n, err := io.ReadFull(strings.NewReader(&quot;AB&quot;), buffer)
+	fmt.Println(n, errors.Is(err, io.ErrUnexpectedEOF))
+}
+</code></pre><p>الناتج <code>2 true</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — افتراض أن Read واحد يعيد رسالة كاملة.</li><li><strong>Good</strong> — تعريف إطار وقراءة العدد المطلوب أو تحديد علامة النهاية.</li><li><strong>Excellent</strong> — وضع حد لحجم الرسالة ومهلة اتصال وقراءة وفحص أخطاء EOF الجزئية.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>مهلة DialTimeout تقيّد طلب الاتصال ولا تعطي مهلة قراءة لكل عمر الاتصال. استخدم SetReadDeadline أو سياقاً في الطبقة المناسبة، ونظّم إغلاق الاتصال بعد انتهاء العمل.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>حلّل عنوان TCP.</li><li>اختبر ReadFull بمدخل أقصر.</li><li>عدّل طول الرسالة.</li><li>اختبر اتصال loopback.</li><li>ميّز مهلة الاتصال عن مهلة القراءة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اقرأ إطاراً طوله 3 بايتات من تدفق يبدأ بالنص ABCD ثم اطبع الإطار.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	buffer := make([]byte, 3)
+	if _, err := io.ReadFull(strings.NewReader(&quot;ABCD&quot;), buffer); err != nil {
+		panic(err)
+	}
+	fmt.Println(string(buffer))
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل يحفظ TCP عدد استدعاءات Write عند الطرف المستقبل؟</p><details><summary>إجابة المقابلة</summary><p>لا. يقدّم تدفق بايتات مرتباً. يحدد التطبيق كيف يعيد بناء الرسائل منه.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net#TCPConn">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-01.html">السابق · <bdi>Networking Fundamentals</bdi></a><a href="lesson-03.html">التالي · <bdi>HTTP Fundamentals</bdi></a></nav></main></div>
+</body></html>

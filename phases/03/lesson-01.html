@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Testing · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Unit Testing</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يعزل اختبار الوحدة قاعدة صغيرة ويتحقق من سلوكها. ستختبر نتيجة ناجحة وحداً عدديّاً ومسار خطأ، وتفصل التهيئة عن التنفيذ والتحقق.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>راجع <a href="../01/lesson-28.html">Functions</a> و<a href="../02/lesson-26.html">Dependency Injection</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يكتشف <code>go test</code> ملفات <code>_test.go</code>، ويشغّل الدوال المسماة <code>TestXxx(t *testing.T)</code>. تُبلغ <code>t.Errorf</code> بفشل وتسمح بالاستمرار، بينما تنهي <code>t.Fatalf</code> الاختبار الحالي. ضع كل مثال بمفرده في <code>example_test.go</code> داخل Module فارغ في مجلد تدريب.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>افحص حساباً واضحاً مدخلاته محددة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func total(units, rate int) int { return units * rate }
+func TestTotal(t *testing.T) {
+	if got := total(4, 5); got != 20 {
+		t.Errorf(&quot;total = %d, want 20&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>ثبّت سلوك الحد الذي تُقبل عنده كمية دنيا.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func valid(n int) bool { return n &gt; 0 }
+func TestMinimum(t *testing.T) {
+	if !valid(1) {
+		t.Error(&quot;quantity 1 must be valid&quot;)
+	}
+	if valid(0) {
+		t.Error(&quot;zero must be rejected&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>طابق الخطأ المتفق عليه قبل فحص بيانات النتيجة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;errors&quot;
+	&quot;testing&quot;
+)
+
+var errEmpty = errors.New(&quot;empty&quot;)
+
+func fee(units int) (int, error) {
+	if units &lt;= 0 {
+		return 0, errEmpty
+	}
+	return units * 3, nil
+}
+func TestRejectEmpty(t *testing.T) {
+	got, err := fee(0)
+	if !errors.Is(err, errEmpty) {
+		t.Fatalf(&quot;error = %v, want errEmpty&quot;, err)
+	}
+	if got != 0 {
+		t.Errorf(&quot;fee = %d, want 0&quot;, got)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اختبر ناتج الشريحة وعدم تعديل قائمة المستدعي في عملية تنشئ لقطة.</p><pre><code class="language-go">package example
+
+import (
+	&quot;slices&quot;
+	&quot;testing&quot;
+)
+
+func duplicate(items []int) []int {
+	return slices.Clone(items)
+}
+func TestDuplicate(t *testing.T) {
+	original := []int{2, 4}
+	result := duplicate(original)
+	if !slices.Equal(result, original) {
+		t.Fatalf(&quot;snapshot = %v, want %v&quot;, result, original)
+	}
+	result[0] = 9
+	if original[0] != 2 {
+		t.Errorf(&quot;original changed: %v&quot;, original)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — اختبار عدد الطرق المستدعاة داخلياً عندما يهتم العقد فقط بالنتيجة.</li><li><strong>Good</strong> — إدخال ثابت والتحقق من نتيجة مرئية.</li><li><strong>Excellent</strong> — تغطية الحواف ومسار الفشل مع رسائل تحتوي الفعلي والمتوقع.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تجنّب الاعتماد على الوقت الحالي أو وجود ملف لدى المطوّر. استخدم مدخلات ثابتة أو مرّر الاعتماديات. شغّل <code>go test -run "^TestTotal$" -v</code> لانتقاء المثال الأول.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>اختبر مجموعاً بسيطاً.</li><li>اكسر التوقع ولاحظ رسالة الاختبار.</li><li>أضف قيمة صفرية.</li><li>تحقق من نوع سبب الفشل.</li><li>أثبت عدم تعديل المدخل.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اكتب اختباراً يثبت أن تكلفة 6 طرود بسعر 4 هي 24.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func cost(n, fee int) int { return n * fee }
+func TestCost(t *testing.T) {
+	if got := cost(6, 4); got != 24 {
+		t.Errorf(&quot;cost = %d, want 24&quot;, got)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>متى تستخدم Fatalf بدلاً من Errorf؟</p><details><summary>إجابة المقابلة</summary><p>استخدم Fatalf عندما لا معنى لبقية التحقق أو سيؤدي إلى خطأ تابع إذا فشلت التهيئة أو الحالة السابقة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/testing">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../02/lesson-34.html">السابق · <bdi>Graceful Shutdown</bdi></a><a href="lesson-02.html">التالي · <bdi>Table-driven Tests</bdi></a></nav></main></div>
+</body></html>

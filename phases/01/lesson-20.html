@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User Input and Output · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-20.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">User Input and Output</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تقرأ أدوات الطرفية من Standard Input وتكتب نتائجها إلى Standard Output. ستقرأ كلمة أو سطراً وتفصل البيانات عن رسائل التشخيص.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>راجع <a href="lesson-17.html">Strings</a> و<a href="lesson-16.html">Operators</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يقرأ <code>fmt.Fscan</code> قيماً مفصولة بمسافات ويعيد عدد العناصر المستلمة وخطأ القراءة. تشير <code>&amp;name</code> إلى مكان تخزين القيمة في المتغير؛ راجع درس Pointers لاحقاً. يقرأ <code>bufio.Scanner</code> أسطراً افتراضياً ويعرض البيانات عبر Text. قد يعني توقف Scan نهاية المدخل أو خطأ؛ يفصل Err بين الحالتين. راجع درس Error Handling لمعاني nil وفحص الأخطاء.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اعرض قيمة باستخدام قالب تنسيق.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	fmt.Printf(&quot;Order %s\n&quot;, &quot;A17&quot;)
+}
+</code></pre><p>الناتج <code>Order A17</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أدخل <code>B23</code> من الطرفية. يقرأ المثال أول كلمة، ويخرج عند فشل القراءة بدلاً من طباعة قيمة ناقصة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	var id string
+	if _, err := fmt.Scan(&amp;id); err != nil {
+		return
+	}
+	fmt.Println(id)
+}
+</code></pre><p>الناتج <code>B23</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>أدخل <code>North Depot</code>. يقرأ Scanner السطر كاملاً شاملاً المسافة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	scanner := bufio.NewScanner(os.Stdin)
+	if scanner.Scan() {
+		fmt.Println(scanner.Text())
+	}
+}
+</code></pre><p>الناتج <code>North Depot</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>مرّر رقماً صحيحاً مثل <code>25</code>. تُرسل رسالة الخطأ إلى stderr ويُعاد رمز خروج غير صفري إن تعذّر التحليل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	var quantity int
+	if _, err := fmt.Fscan(os.Stdin, &amp;quantity); err != nil {
+		fmt.Fprintln(os.Stderr, &quot;expected an integer&quot;)
+		os.Exit(1)
+	}
+	fmt.Println(quantity)
+}
+</code></pre><p>الناتج <code>25</code>. جرّب أيضاً إدخال <code>abc</code> لمعرفة الفرق.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — طباعة عدّاد بعد محاولة قراءة فاشلة، فيبدو الصفر الافتراضي قيمة حقيقية.</li><li><strong>Good</strong> — فحص خطأ القراءة قبل عرض النتيجة.</li><li><strong>Excellent</strong> — فصل التشخيص عن stdout واختبار المدخل الصالح والخاطئ ونهاية المدخل.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد يتوقف Scanner بسبب حد حجم الرمز المقروء. افحص Err إذا كنت تعالج ملفات أو مدخلات خارجية وحدد الحد المناسب. يناسب Fscan حقولاً منفصلة، بينما يناسب Scanner سطر نص فيه مسافات.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. لمعاينة تصحيح التنسيق استخدم <code>gofmt -d main.go</code>؛ يعرض الخيار <code>-d</code> الفرق دون تعديل الملف.</p><p>مرّر القيمة إلى Standard Input باستخدام <code>printf '25\n' | go run main.go</code> عند تشغيل المثال الإنتاجي في shell متوافق مع POSIX.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>اطبع مرجع طلب بقالب.</li><li>أدخل كلمة واقرأها بـ Scan.</li><li>أدخل اسماً من كلمتين وقارن Scan وScanner.</li><li>أرسل قيمة غير عددية للمثال الإنتاجي.</li><li>تحقق من فرق stdout وstderr عند الإدخال الخاطئ.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>اقرأ اسم مستودع كامل. عند وجود سطر أظهر الاسم، وعند خطأ القراءة اطبع تشخيصاً ورمز فشل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;bufio&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	scanner := bufio.NewScanner(os.Stdin)
+	if scanner.Scan() {
+		fmt.Println(scanner.Text())
+	}
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>كيف تمرّر قيمة عددية إلى المثال من دون الانتظار لإدخال تفاعلي؟</p><details><summary>إجابة المقابلة</summary><p>على shell متوافق مع POSIX استخدم printf ثم الأنبوب إلى go run. يقرأ البرنامج نفس Standard Input من مصدر مختلف.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/fmt#hdr-Scanning">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-19.html">السابق · <bdi>Unicode</bdi></a><a href="lesson-21.html">التالي · <bdi>Conditions</bdi></a></nav></main></div>
+</body></html>

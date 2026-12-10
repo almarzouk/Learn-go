@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>URL Parameters · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-09.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">URL Parameters</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تعرّف معاملات المسار مورداً داخل بنية عنوان مثل /orders/P7. ستقرأ معرّفاً من ServeMux ثم تتحقق من صيغته قبل استعماله.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-07.html">Routing</a> و<a href="lesson-08.html">Request and Response</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يعلن <code>/orders/{id}</code> wildcard أحادي المقطع. تُسند قيمة المقطع عادة بعد فك ترميزه، وتقرأ عبر <code>r.PathValue("id")</code> بعد مطابقة الموجّه. يتطلب تضمين قيمة في مسار استخدام PathEscape عند بناء عنوان من مقطع ديناميكي. تحقق من المعنى وقدم مدخلات آمنة للطبقة التالية.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>التقط id بواسطة ServeMux.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /orders/{id}&quot;, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(r.PathValue(&quot;id&quot;))) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/orders/P7&quot;, nil))
+	fmt.Println(rec.Body.String())
+}
+</code></pre><p>الناتج <code>P7</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>كوّن مقطعاً مقتبساً من قيمة تتضمن مسافة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	part := url.PathEscape(&quot;dock A&quot;)
+	request := httptest.NewRequest(http.MethodGet, &quot;/warehouse/&quot;+part, nil)
+	fmt.Println(request.URL.EscapedPath())
+}
+</code></pre><p>الناتج <code>/warehouse/dock%20A</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>حلل معرفاً رقمياً واقبل الموجب فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /orders/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.PathValue(&quot;id&quot;))
+		if err != nil || id &lt; 1 {
+			http.Error(w, &quot;invalid id&quot;, http.StatusBadRequest)
+			return
+		}
+		_, _ = fmt.Fprint(w, id)
+	})
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/orders/42&quot;, nil))
+	fmt.Println(rec.Code, rec.Body.String())
+}
+</code></pre><p>الناتج <code>200 42</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>ارفض معرّفاً خارج العقد حتى عندما يبدأ بحرف متوقع.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;regexp&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	valid := regexp.MustCompile(`^[A-Z][0-9]{1,6}$`)
+	mux.HandleFunc(&quot;GET /orders/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		if !valid.MatchString(r.PathValue(&quot;id&quot;)) {
+			http.Error(w, &quot;invalid order id&quot;, http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/orders/P7X&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre><p>الناتج <code>400</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — أخذ المقطع بالاعتماد على فهرس ناتج من Split دون عقد توجيه.</li><li><strong>Good</strong> — استعمال PathValue وفحص نوع المدخل.</li><li><strong>Excellent</strong> — التحقق من الشكل والطول، وفحص صلاحية الوصول للكيان في طبقة العمل وفق سياق المستخدم.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تخلط بين صحة شكل المعرّف وإذن الوصول إلى المورد. اختبر مسافات وقِيماً مرمَّزة ومدخلات صفرية إذا كان النوع رقمياً. إذا استدعيت المعالج مباشرة دون الموجّه فلا يتحدد PathValue تلقائياً؛ مرر الطلب عبر الموجّه أو عيّن القيمة في اختبار وحدة معزول.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>التقط id.</li><li>مرّر قيمة مرمّزة.</li><li>حوّل معرفاً رقمياً.</li><li>اختبر معرّفاً صفرياً.</li><li>افحص سلوك معرّف طويل لا يطابق العقد.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>التقط معرّف warehouse من /warehouses/N7 واطبع نتيجته.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /warehouses/{warehouse}&quot;, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(r.PathValue(&quot;warehouse&quot;))) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/warehouses/N7&quot;, nil))
+	fmt.Println(rec.Body.String())
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>هل تؤكد مطابقة wildcard أن المعرّف صالح؟</p><details><summary>إجابة المقابلة</summary><p>المطابقة تُظهر بنية المسار. على المعالج أو طبقة المجال التحقق من المعنى والوصول.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http#Request.PathValue">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-08.html">السابق · <bdi>Request and Response</bdi></a><a href="lesson-10.html">التالي · <bdi>Query Parameters</bdi></a></nav></main></div>
+</body></html>

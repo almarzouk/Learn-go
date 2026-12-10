@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Go Modules · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Go Modules</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني وإنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يجمع Module مجموعة حزم تحت مسار واحد ويصرّح بالتبعيات اللازمة للبناء. ستنشئ وحدة وتعرض مسارها وتفحص مجموعة التبعيات من سطر الأوامر.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-05.html">Go CLI</a> وتعرّف على الفرق بين الملف التنفيذي وملفات المصدر.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يُنشئ <code>go mod init example.com/catalog</code> ملف <code>go.mod</code>. يكون مسار الحزمة عادةً مسار الوحدة متبوعاً بالدليل النسبي للحزمة. يحدد نظام الوحدات إصدارات التبعيات وفق المتطلبات في رسم الاعتماد؛ يضيف <code>go mod tidy</code> المتطلبات اللازمة ويحذف المتطلبات غير المستخدمة حسب الشيفرة الموجودة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>نفّذ المثال في مجلد تدريب جديد خارج أي Workspace.</p><pre><code class="language-sh">mkdir catalog
+cd catalog
+go mod init example.com/catalog
+go list -m</code></pre><p>يعرض <code>go list -m</code> اسم الوحدة <code>example.com/catalog</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>أضف ملف main.go من درس التثبيت إلى المجلد ذاته.</p><pre><code class="language-sh">go list ./...
+go run .</code></pre><p>يعرض الأمر الأول الحزمة في الوحدة. النقطة في الأمر الثاني تختار حزمة الدليل الحالي.</p>
+<h2 id="example-3">مثال مهني وإنتاجي</h2>
+<p>افحص التغيرات التي يتطلبها ترتيب التبعيات قبل تعديل الملفات، ثم جرّب البناء مع حماية ملفات تعريف الوحدة من التحديث التلقائي.</p><pre><code class="language-sh">go mod tidy -diff
+go build -mod=readonly ./...</code></pre><p>إذا كانت الوحدة مرتّبة لا يعرض <code>-diff</code> شيئاً. إذا احتاج إلى تغييرات يعرض الفرق ويرجع رمز خروج غير صفري.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تعديل أسماء المجلدات ثم تجاهل مسارات الاستيراد المرتبطة بها.</li><li><strong>Good</strong> — تثبيت مسار Module متّفق عليه وتحديث الاستيرادات عند نقل حزمة.</li><li><strong>Excellent</strong> — مراجعة أثر تغيير المسار على المستهلكين وتشغيل خطوة تحقق من التبعيات قبل الدمج.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد تصادف رسالة <code>go.mod file not found</code> عند البناء خارج مجلد الوحدة. افحص <code>go env GOMOD</code> وموقعك. اختر عند نشر مشروع المسار الفعلي الذي سيستعمله المستهلك؛ <code>example.com</code> للتدريب المحلي.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>أنشئ وحدة باسم تختاره تحت example.com.</li><li>اعرض موضع go.mod.</li><li>اعرض مسار الوحدة باستخدام go list.</li><li>شغّل مثال main.go كحزمة باستخدام النقطة.</li><li>شغّل التحقق قبل بناء الوحدة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>يشترط فريق المخزون أن يفشل البناء إذا احتاج تنظيم التبعيات إلى تعديل ملفات المشروع. نفّذ خطوة تفحص ثم تبني.</p><details><summary>عرض الحل</summary><pre><code class="language-sh">go mod tidy -diff &amp;&amp; go build -mod=readonly ./...</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الفرق بين اسم Package ومسار Module؟</p><details><summary>إجابة المقابلة</summary><p>اسم Package معرّف يُكتب في ملف Go. مسار Module معرّف توزيع يُستخدم بادئةً لمسارات حزم الوحدة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/mod">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · <bdi>Go Workspace</bdi></a><a href="lesson-08.html">التالي · <bdi>go.mod and go.sum</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>staticcheck · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-18.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">staticcheck</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يحلّل Staticcheck Go للعثور على أنماط مرتبطة بالصحة والأداء وقابلية القراءة. ستشغّل فحصاً محدداً وتتعامل مع القاعدة حسب سياقها.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-17.html">go vet</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>ثبّت إصدار الدرس بـ <code>go install honnef.co/go/tools/cmd/staticcheck@v0.8.2</code>، ثم اجعل مسار تثبيته متاحاً. يشغّل <code>staticcheck ./...</code> مجموعة الفحوص المعتمدة في الإعداد، ويتيح <code>-checks=SA1000</code> حصر الفحص. استعمل <code>-explain SA1000</code> لشرح القاعدة.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>شغّل <code>staticcheck -checks=SA1000 ./...</code>. لا تشغّل دالة MustCompile المقصودة في هذه الحالة؛ المثال يتعمد نمطاً غير صالح.</p><pre><code class="language-go">package example
+
+import &quot;regexp&quot;
+
+func Invalid() *regexp.Regexp { return regexp.MustCompile(&quot;[&quot;) }
+</code></pre><p>يظهر SA1000.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>استعمل تعبيراً صحيحاً واطلب نفس الفحص.</p><pre><code class="language-go">package example
+
+import &quot;regexp&quot;
+
+func Identifier() *regexp.Regexp { return regexp.MustCompile(&quot;^[A-Z][0-9]+$&quot;) }
+</code></pre><p>ينجح الفحص.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>شغّل <code>staticcheck -checks=S1002 ./...</code> لفحص المقارنة المنطقية الزائدة.</p><pre><code class="language-go">package example
+
+func Allowed(ready bool) bool { return ready == true }
+</code></pre><p>يظهر S1002.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>أصلح المقارنة واختبر الحالتين المرئيتين. احفظ المثال في example_test.go.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+)
+
+func ready(allowed bool) bool { return allowed }
+func TestReady(t *testing.T) {
+	if !ready(true) || ready(false) {
+		t.Fatal(&quot;wrong readiness&quot;)
+	}
+}
+</code></pre><p>ينجح الاختبار ولا يظهر تحذير المقارنة.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تعطيل مجموعة كاملة بسبب تحذير منفرد.</li><li><strong>Good</strong> — قراءة شرح معرّف الفحص ومعالجة السبب.</li><li><strong>Excellent</strong> — تثبيت إصدار الأداة في CI، وتوثيق الاستثناء الضيق إذا كان ضرورياً.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>قد يختلف تشخيص التحليل مع إصدار Staticcheck أو Go. لا تعتمد على لقطة النص الكامل لتحذير في CI عندما يكفي رمز خروج تشخيصي. شغّل الأداة على الوحدة لا على اسم حزمة مشترك مع مشروع آخر.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>شغّل SA1000.</li><li>أصلح نمط regexp.</li><li>اعرض شرح قاعدة.</li><li>افحص S1002.</li><li>أضف اختباراً يؤكد أن التبسيط لم يغير السلوك.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>بسّط شرط true وافحصه بفحص S1002.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+func Ready(allowed bool) bool { return allowed }
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا نثبت الإصدار؟</p><details><summary>إجابة المقابلة</summary><p>حتى يرى فريق التطوير وCI مجموعة التحليلات نفسها ويصبح تغييرها قراراً واضحاً.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://staticcheck.dev/docs/getting-started/">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-17.html">السابق · <bdi>go vet</bdi></a><a href="lesson-19.html">التالي · <bdi>golangci-lint</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Patterns in Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/02/lesson-29.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
+<h1 dir="auto">Design Patterns in Go</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>توفّر أنماط التصميم أسماء لحلول متكررة. ستطبّق استراتيجية ودالة إنشاء ومهيئاً وغلافاً، وتحدد متى تكفي وظيفة مباشرة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-26.html">Dependency Injection</a> و<a href="../01/lesson-41.html">Composition</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>تختار Strategy خوارزمية خلف توقيع ثابت. تضبط Factory إنشاء كائن ذي قواعد تهيئة. يحوّل Adapter واجهة متاحة إلى واجهة يتوقعها مستهلك، بينما يضيف Decorator سلوكاً قبل أو بعد التنفيذ مع الإبقاء على العقد.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>اختر سياسة تسعير من دالتين محتملتين.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func quote(items int, price func(int) int) int { return price(items) }
+
+func main() {
+	flat := func(int) int { return 8 }
+	perItem := func(n int) int { return n * 3 }
+	fmt.Println(quote(4, flat), quote(4, perItem))
+}
+</code></pre><p>الناتج <code>8 12</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>استعمل منشئاً يحافظ على شرط السعة عند إنشاء النوع.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Bin struct{ capacity int }
+
+func newBin(n int) (*Bin, error) {
+	if n &lt;= 0 {
+		return nil, fmt.Errorf(&quot;invalid size&quot;)
+	}
+	return &amp;Bin{capacity: n}, nil
+}
+
+func main() {
+	bin, err := newBin(6)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(bin.capacity)
+}
+</code></pre><p>الناتج <code>6</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>هيّئ دالة عادية كي تحقق عقد واجهة.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Reader interface{ ReadCount() int }
+type ReaderFunc func() int
+
+func (f ReaderFunc) ReadCount() int { return f() }
+func report(r Reader)               { fmt.Println(r.ReadCount()) }
+
+func main() {
+	report(ReaderFunc(func() int { return 7 }))
+}
+</code></pre><p>الناتج <code>7</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>زيّن عملية قراءة بالتشخيص مع الحفاظ على القاعدة الأصلية وعدم كشف محتوى المدخل.</p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+type Read func() int
+
+func observed(read Read, record func(string)) Read {
+	return func() int {
+		value := read()
+		record(&quot;read completed&quot;)
+		return value
+	}
+}
+
+func main() {
+	wrapped := observed(func() int { return 5 }, func(event string) { fmt.Println(event) })
+	fmt.Println(wrapped())
+}
+</code></pre><p>الناتج <code>read completed ثم 5</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — فرض طبقات لكل نمط لمجرد ورود اسمه في التصميم.</li><li><strong>Good</strong> — اختيار حل يتناسب مع المشكلة الحالية.</li><li><strong>Excellent</strong> — تحديد عقد التبديل أو التزيين واختبار أثره عند النجاح والفشل دون كشف بيانات غير لازمة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>استخدم التركيب لبناء الأغلفة. إذا غيّر الغلاف أنواع الأخطاء أو توقيت الأثر الخارجي فقد يتغير العقد. صِف هذا بوضوح عند تقديم الغلاف لمستهلكين آخرين.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>جرّب استراتيجية تسعير أخرى.</li><li>ارفض سعة غير صالحة.</li><li>حوّل دالة إلى واجهة.</li><li>أضف غلافاً يسجل بدء العملية.</li><li>حدّد متى تمثل دالة بلا نمط كامل حلاً كافياً.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أضف رقابة تعدّ مرات استدعاء دالة تقرأ رقماً، ثم اطبع العدد بعد استدعاءين.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func track(read func() int, count *int) func() int {
+	return func() int {
+		*count++
+		return read()
+	}
+}
+
+func main() {
+	calls := 0
+	read := track(func() int { return 5 }, &amp;calls)
+	read()
+	read()
+	fmt.Println(calls)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الفرق بين Adapter وDecorator؟</p><details><summary>إجابة المقابلة</summary><p>يبدّل الأول شكل العقد الذي يراه المستهلك. يحافظ الثاني على العقد ويضيف سلوكاً حول تطبيقه.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/doc/effective_go#embedding">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-28.html">السابق · <bdi>Functional Programming Concepts</bdi></a><a href="lesson-30.html">التالي · <bdi>Profiling</bdi></a></nav></main></div>
+</body></html>

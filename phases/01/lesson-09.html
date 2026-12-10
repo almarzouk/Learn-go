@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Program Structure · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-09.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Program Structure</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني وإنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>ابدأ من برنامج يتكوّن من ملف واحد، ثم افصل نقطة الدخول عن عملية حسابية داخل الحزمة نفسها. بعد الدرس تستطيع تحديد نقطة الدخول وشرح ترتيب التهيئة واختيار طريقة البناء الصحيحة.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-07.html">Go Modules</a> وراجع <a href="lesson-01.html">Introduction to Go</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يبدأ ملف Go بإعلان package، ثم تأتي الاستيرادات، ثم التصريحات العليا. يبني <code>go run .</code> الحزمة في الدليل الحالي بملفاتها المطابقة لهدف البناء. تُهيأ الحزم المستوردة أولاً، ثم متغيرات الحزمة وفق اعتمادات التهيئة، ثم دوال <code>init</code>، وبعد اكتمال التهيئة يبدأ <code>main</code>.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>استخدم مثال التثبيت في دليل Module. شغّل الحزمة وحدّد أي ملف يعلن main.</p><pre><code class="language-sh">go list -f &quot;{{.Name}} {{.GoFiles}}&quot; .
+go run .</code></pre><p>يعرض الأمر الأول اسم الحزمة وقائمة الملفات. يعرض الثاني مخرجات البرنامج.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p><code>packing.go</code></p><pre><code class="language-go">package main
+
+func packingLabel(order string) string {
+	return &quot;Pack &quot; + order
+}
+</code></pre>
+<p><code>main.go</code></p><pre><code class="language-go">package main
+
+import &quot;fmt&quot;
+
+func main() {
+	fmt.Println(packingLabel(&quot;A17&quot;))
+}
+</code></pre>
+<p>بعد توزيع دالة الحساب على ملف packing.go مع بقاء الملفين ضمن package main، اطلب بناء الحزمة.</p><pre><code class="language-sh">go run .</code></pre><p>يرى main التصريحات الواردة في packing.go داخل الحزمة نفسها. لا تحتاج إلى استيراد ملف.</p>
+<h2 id="example-3">مثال مهني وإنتاجي</h2>
+<p>تحقق من الحزمة كلها قبل إنشاء الملف التنفيذي.</p><pre><code class="language-sh">go vet ./...
+go build -o packing .</code></pre><p>يتحقق vet من الحزم المطابقة. يكتب build الناتج في packing.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — استدعاء دالة موجودة في ملف آخر ثم تشغيل main.go وحده.</li><li><strong>Good</strong> — تشغيل الحزمة كاملة عبر go run .</li><li><strong>Excellent</strong> — تجميع أدوات متعددة داخل أدلة مستقلة إذا احتاج كل منها إلى نقطة دخول منفصلة، مع تحقق البناء من كل حزمة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تجنّب إجراء اتصال شبكة داخل init؛ يُنفّذ قبل main، وتصبح السيطرة على الأخطاء أصعب. مرّر أخطاء إعداد التطبيق من دالة يستدعيها main. عند undefined وتوزيع الشيفرة على ملفات، افحص أمر البناء وإعلان package في الملفين.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>حدّد package وimport في مثال التثبيت.</li><li>اعرض قائمة ملفات الحزمة.</li><li>قارن go run main.go مع go run . في حزمة من ملف واحد.</li><li>انقل دالة مساعدة إلى ملف ثانٍ في الحزمة.</li><li>فسّر لماذا لا يستورد main اسم ملف packing.go.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>تحتاج أداة التعبئة إلى أمر يتحقق من كل الحزم ويصدر ملفاً تنفيذياً من الحزمة الحالية.</p><details><summary>عرض الحل</summary><pre><code class="language-sh">go vet ./... &amp;&amp; go build -o packing .</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا لا يمكن وضع دالتين باسم main داخل الحزمة التنفيذية نفسها؟</p><details><summary>إجابة المقابلة</summary><p>تصريحات الدوال العليا تتشارك نطاق الحزمة؛ تكرار المعرّف في هذا النطاق يسبب خطأ إعادة إعلان.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Program_initialization_and_execution">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-08.html">السابق · <bdi>go.mod and go.sum</bdi></a><a href="lesson-10.html">التالي · <bdi>Packages</bdi></a></nav></main></div>
+</body></html>

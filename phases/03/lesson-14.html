@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing Concurrent Code · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/03/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
+<h1 dir="auto">Testing Concurrent Code</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>يمكن للاختبار التحكم في مراحل التقدم مع قنوات إشارات، والتحقق من نتيجة ثابتة حتى إذا تغير ترتيب التنفيذ. ستبني انتظاراً محدوداً وتختبر مسار الإلغاء.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-12.html">Race Detector</a> و<a href="../02/lesson-14.html">WaitGroup</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>اتبع نمط الإشارة والانضمام: تلقَّ إشارة الجاهزية، نفّذ الإجراء الذي يهم الاختبار، ثم انتظر عودة العامل. اختبر القيم بعد ترتيب الكتابة والقراءة. ضع مهلة عند حدود الانتظار لكشف الفشل بدلاً من الاعتماد على Sleep لتخمين التوقيت.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>أنهِ الانتظار المحدود عند وصول نتيجة العامل.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func TestBoundedReceive(t *testing.T) {
+	result := make(chan int, 1)
+	go func() { result &lt;- 7 }()
+	select {
+	case n := &lt;-result:
+		if n != 7 {
+			t.Fatal(n)
+		}
+	case &lt;-time.After(5 * time.Second):
+		t.Fatal(&quot;worker timed out&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>استعمل نقطة جاهزية منفصلة عن إشارة السماح بإكمال العمل.</p><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func TestExplicitGate(t *testing.T) {
+	ready, release := make(chan struct{}), make(chan struct{})
+	completed := make(chan struct{})
+	go func() {
+		close(ready)
+		&lt;-release
+		close(completed)
+	}()
+	&lt;-ready
+	close(release)
+	select {
+	case &lt;-completed:
+	case &lt;-time.After(5 * time.Second):
+		t.Fatal(&quot;worker did not exit&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>افحص أن العامل يستجيب للإلغاء قبل انتهاء المهلة عند انتظار غير محدد.</p><pre><code class="language-go">package example
+
+import (
+	&quot;context&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func TestWorkerCancels(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		&lt;-ctx.Done()
+	}()
+	cancel()
+	select {
+	case &lt;-finished:
+	case &lt;-time.After(5 * time.Second):
+		t.Fatal(&quot;cancel did not stop worker&quot;)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>مرّر النتائج إلى الاختبار الأب ولا تستدع Fatal من عامل خارج اختبارك.</p><pre><code class="language-go">package example
+
+import (
+	&quot;sync&quot;
+	&quot;testing&quot;
+)
+
+func TestWorkerResults(t *testing.T) {
+	var workers sync.WaitGroup
+	results := [3]int{}
+	for i := range results {
+		workers.Go(func() { results[i] = i * 2 })
+	}
+	workers.Wait()
+	if results != [3]int{0, 2, 4} {
+		t.Fatalf(&quot;results = %v&quot;, results)
+	}
+}
+</code></pre><p>النتيجة المتوقعة نجاح الاختبار. اقرأ رسالته عند تغيير المدخل المتوقع عمداً.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تأخير الاختبار عشوائياً كي يتقدّم العامل.</li><li><strong>Good</strong> — ترتيب العقد باستخدام قنوات أو انتظار صريح.</li><li><strong>Excellent</strong> — تغطية الإلغاء والفشل واكتمال العامل والتحقق من التسريبات المحتملة في الاختبارات.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تُوقِف Fatal goroutine الحالية وليس اختباراً أباً يستقبل النتيجة من عامل. أرسل الخطأ إلى الاختبار لتحديد فشله. شغّل <code>go test -race -timeout=30s</code> لتشخيص مشاكل الوصول والانتظار.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>انتظر نتيجة قناة.</li><li>أضف مهلة.</li><li>أشر إلى جاهزية العامل.</li><li>اختبر الخروج بعد إلغاء.</li><li>انقل نتيجة الفشل إلى الاختبار الأب.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>أطلق عاملاً يرسل نص ready، وتحقق منه في الاختبار خلال خمس ثوان.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
+
+import (
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func TestReadySignal(t *testing.T) {
+	signal := make(chan string, 1)
+	go func() { signal &lt;- &quot;ready&quot; }()
+	select {
+	case got := &lt;-signal:
+		if got != &quot;ready&quot; {
+			t.Fatal(got)
+		}
+	case &lt;-time.After(5 * time.Second):
+		t.Fatal(&quot;missing readiness&quot;)
+	}
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>لماذا نتحقق من انتهاء العامل بعد استدعاء cancel؟</p><details><summary>إجابة المقابلة</summary><p>الإلغاء إشارة تعاونية. قد يبقى العامل ينتظر إذا لم يراقبها.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/testing">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-13.html">السابق · <bdi>Testing Databases</bdi></a><a href="lesson-15.html">التالي · <bdi>Testcontainers</bdi></a></nav></main></div>
+</body></html>

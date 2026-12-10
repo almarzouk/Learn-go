@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packages · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/01/lesson-10.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
+<h1 dir="auto">Packages</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني وإنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تتيح Packages تجزئة البرنامج بحسب مسؤولياته. ستقرأ مسار استيراد، تميّز الأسماء المصدّرة، وتتعرف على دورة التبعيات قبل أن تتسع.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-09.html">Program Structure</a> واستخدم <a href="lesson-07.html">Go Modules</a> لتحديد مسارات الاستيراد.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يربط import مسار الحزمة بالاسم المستخدم داخل الملف. تتاح الأسماء التي يبدأ معرّفها بحرف Unicode كبير عند التصريح المناسب في نطاق الحزمة، كما تُصدّر الحقول والطرق التي تبدأ بحرف كبير. ترتب Go بناء الحزم حسب تبعياتها وترفض دورات الاستيراد.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>افحص حزمة fmt قبل استعمالها في تقارير الشحن.</p><pre><code class="language-sh">go doc fmt.Println</code></pre><p>تعرض المساعدة توقيع الدالة وسلوك فصل القيم وإنهاء السطر.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p><code>labels/labels.go</code></p><pre><code class="language-go">package labels
+
+func ForOrder(order string) string {
+	return &quot;Order: &quot; + order
+}
+</code></pre>
+<p><code>main.go</code></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+
+	&quot;example.com/catalog/labels&quot;
+)
+
+func main() {
+	fmt.Println(labels.ForOrder(&quot;B23&quot;))
+}
+</code></pre>
+<p>داخل Module باسم example.com/catalog، أنشئ حزمة labels في دليل labels واستوردها من حزمة main. افحص أسماء الحزم ومساراتها.</p><pre><code class="language-sh">go list -f &quot;{{.Name}} {{.ImportPath}}&quot; ./...</code></pre><p>من المتوقع أن ترى main مع example.com/catalog وlabels مع example.com/catalog/labels.</p>
+<h2 id="example-3">مثال مهني وإنتاجي</h2>
+<p>اعرض التبعيات المباشرة لحزمة التطبيق وأعد التحقق بعد نقل واجهة مشتركة.</p><pre><code class="language-sh">go list -f '&#123;&#123;join .Imports &quot; &quot;&#125;&#125;' .
+go test ./...</code></pre><p>يعرض الأمر الأول مسارات الاستيرادات المباشرة. يفحص الثاني بناء الحزم ويشغّل الاختبارات الموجودة.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — ربط labels بحزمة main للحصول على إعداداتها.</li><li><strong>Good</strong> — تعريف مسؤولية labels وتمرير الإعدادات من المستدعي.</li><li><strong>Excellent</strong> — استخراج حاجة مشتركة إلى حزمة ذات معنى مستقل عندما تثبت حاجة أكثر من مستهلك إليها.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>لا تستورد package بلا استخدام. احذف الاستيراد إذا اختفى آخر استدعاء. عند import cycle not allowed تتبّع سلسلة الاستيرادات في الخطأ، وانقل الربط إلى الحزمة العليا أو أعد تحديد واجهة تعتمد عليها الحزمة السفلى.</p>
+<h2 id="exercises">التمارين العملية</h2>
+<ol><li>اقرأ توثيق fmt.Sprintf.</li><li>اعرض اسم ومسار حزمة المثال.</li><li>أضف دليل labels بوظيفة تصدير نص ملصق.</li><li>استدع الدالة من main باستخدام المسار الكامل.</li><li>اعرض الاستيرادات المباشرة وتحقق من أن labels لا تعتمد على main.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>يريد فريق المستودع تدقيق واجهة حزمة labels والتأكد من بناء حزم الوحدة بعد تغييرها.</p><details><summary>عرض الحل</summary><pre><code class="language-sh">go doc ./labels &amp;&amp; go test ./...</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الفرق بين اسم Package ومسار Import؟</p><details><summary>إجابة المقابلة</summary><p>اسم الحزمة معرّف يستخدمه المستدعي في الملف. مسار الاستيراد يحدد الحزمة التي سيتم تحميلها ويشمل مسار الوحدة والدليل النسبي في وحدات Go المعتادة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://go.dev/ref/spec#Packages">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-09.html">السابق · <bdi>Program Structure</bdi></a><a href="lesson-11.html">التالي · <bdi>Variables</bdi></a></nav></main></div>
+</body></html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>net/http · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1 dir="auto">net/http</h1><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<article>
+<h2 id="introduction">مقدمة وأهداف التعلّم</h2>
+<p>تجمع net/http أنواع الطلب والرد والمعالج والموجّه. ستصل هذه المكوّنات في سلسلة صغيرة وتفهم مسؤولية المعالج والعميل في كل طرف.</p>
+<h2 id="prerequisites">المتطلبات السابقة</h2>
+<p>أكمل <a href="lesson-04.html">HTTP Server</a> و<a href="lesson-05.html">HTTP Client</a>.</p>
+<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<p>يستقبل <code>Handler.ServeHTTP(w, r)</code> كاتب رد وطلباً. يطبق <code>ServeMux</code> واجهة Handler ويختار معالجاً بحسب النمط. ينفذ <code>Client.Do(req)</code> طلباً صادراً ويعيد Response. تنتهي صلاحية ResponseWriter بعودة ServeHTTP.</p>
+<h2 id="example-1">مثال مبتدئ</h2>
+<p>حوّل دالة إلى HandlerFunc وتحقق من الاستجابة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	h := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusAccepted)
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, &quot;/orders&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre><p>الناتج <code>202</code>.</p>
+<h2 id="example-2">مثال متوسط</h2>
+<p>استعمل المعالج الجاهز لإنشاء رد مفقود.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	rec := httptest.NewRecorder()
+	http.NotFoundHandler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/missing&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre><p>الناتج <code>404</code>.</p>
+<h2 id="example-3">مثال مهني</h2>
+<p>سجّل معالجات على موجّه مستقل حتى لا تشارك الإعدادات العامة بين الاختبارات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.Handle(&quot;GET /ready&quot;, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/ready&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre><p>الناتج <code>204</code>.</p>
+<h2 id="example-4">مثال إنتاجي</h2>
+<p>اضبط معالجاً صريحاً ومهلة قراءة الترويسات. يختبر التمرين التركيب بالمعالج المسجل قبل نشر أي اتصال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /status&quot;, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+		_, _ = w.Write([]byte(&quot;ready&quot;))
+	})
+	server := &amp;http.Server{Handler: mux, ReadHeaderTimeout: 3 * time.Second}
+	rec := httptest.NewRecorder()
+	server.Handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/status&quot;, nil))
+	fmt.Println(rec.Code, rec.Body.String(), server.ReadHeaderTimeout)
+}
+</code></pre><p>الناتج <code>200 ready 3s</code>.</p>
+<h2 id="comparison">مقارنة Bad وGood وExcellent</h2>
+<ul><li><strong>Bad</strong> — تسجيل المسارات جميعها على DefaultServeMux ثم مشاركة الحالة بين اختبارات مستقلة.</li><li><strong>Good</strong> — إنشاء ServeMux لكل تطبيق أو مجموعة اختبارات.</li><li><strong>Excellent</strong> — تركيب الخادم ومهله ومساراته صراحة، ثم اختبار السلوك عند حد المعالج وعند حد النقل عند الحاجة.</li></ul>
+<h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
+<p>تذكّر أن Recorder يختبر عقد المعالج دون تشغيل TLS أو وسيط شبكة. لا تفترض أن الخادم محمي بمهلة لمجرد أن العميل يستعمل مهلة.</p>
+<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<ol><li>حوّل دالة إلى HandlerFunc.</li><li>استدع معالج 404.</li><li>أنشئ ServeMux مستقلاً.</li><li>أضف مسار صحة.</li><li>طبّق مهلة ترويسات واطبع قيمتها.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>سجّل GET /health بمعالج يعيد 204. نفّذ طلباً عبر Recorder.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, &quot;/health&quot;, nil))
+	fmt.Println(rec.Code)
+}
+</code></pre></details>
+<h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
+<p>ما الذي يجعل HandlerFunc قابلاً للإسناد إلى Handler؟</p><details><summary>إجابة المقابلة</summary><p>يعرّف HandlerFunc طريقة ServeHTTP التي تستدعي الدالة المحوّلة.</p></details>
+<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<p><a href="https://pkg.go.dev/net/http">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
+</article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · <bdi>HTTP Client</bdi></a><a href="lesson-07.html">التالي · <bdi>Routing</bdi></a></nav></main></div>
+</body></html>
