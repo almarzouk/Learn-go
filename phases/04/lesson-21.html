@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقسيم النتائج إلى صفحات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-21.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تقسيم النتائج إلى صفحات</h1><p class="term" lang="en" dir="ltr">Pagination</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة نافذة</a></li><li><a href="#example-2">مثال متوسط · الصفحة الأخيرة</a></li><li><a href="#example-3">مثال مهني · إدراج عنصر بين طلبين</a></li><li><a href="#example-4">مثال إنتاجي · المتابعة من آخر معرّف</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تطلب شاشة WorkHub ثلاث مهام في كل مرة. ستبني نافذة آمنة فوق قائمة معرّفات، ثم تختبر أثر إدراج مهمة بين طلبين وتقارن الانتقال بالإزاحة بالانتقال من آخر معرّف.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-10.html">معاملات الاستعلام</a> و<a href="lesson-18.html">التحقق من بيانات الطلب</a>. تستخدم الأمثلة الدالة min المتاحة بدءاً من Go 1.21.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تعدّ الإزاحة العناصر التي يتجاوزها الطلب، ويحدد الحد الأقصى عدد العناصر المعادة. يشير المؤشر في هذا الدرس إلى آخر معرّف ظهر بترتيب تصاعدي فريد. يجب أن يطبق كل طلب شروط التصفية والترتيب نفسها كي يكون للمؤشر معنى.</p><h2 id="example-1">مثال مبتدئ · قراءة نافذة</h2><p>تجاوز أول عنصرين وحدّد نهاية الشريحة دون تجاوز طولها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	page := func(ids []int, offset, limit int) []int {
+		if offset &lt; 0 || limit &lt; 1 || offset &gt;= len(ids) {
+			return []int{}
+		}
+		count := min(limit, len(ids)-offset)
+		return ids[offset : offset+count]
+	}
+	fmt.Println(page([]int{10, 20, 30, 40, 50}, 2, 2))
+}
+</code></pre><p>الناتج <samp dir="ltr">[30 40]</samp>.</p><h2 id="example-2">مثال متوسط · الصفحة الأخيرة</h2><p>اختبر صفحة ناقصة ثم إزاحة تساوي طول القائمة. اطرح الإزاحة من الطول قبل إضافة العدد الفعلي إليها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	page := func(ids []int, offset, limit int) []int {
+		if offset &lt; 0 || limit &lt; 1 || offset &gt;= len(ids) {
+			return []int{}
+		}
+		count := min(limit, len(ids)-offset)
+		return ids[offset : offset+count]
+	}
+	ids := []int{10, 20, 30}
+	fmt.Println(page(ids, 2, 2))
+	fmt.Println(page(ids, 3, 2))
+}
+</code></pre><p>الناتج <samp dir="ltr">[30] ثم []</samp>.</p><h2 id="example-3">مثال مهني · إدراج عنصر بين طلبين</h2><p>استلم العميل صفحة ثم أضيف عنصر قبل بدايتها. راقب أي معرّف يتكرر عندما يطلب الإزاحة التالية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	page := func(ids []int, offset, limit int) []int {
+		if offset &lt; 0 || limit &lt; 1 || offset &gt;= len(ids) {
+			return []int{}
+		}
+		count := min(limit, len(ids)-offset)
+		return ids[offset : offset+count]
+	}
+	ids := []int{10, 20, 30, 40}
+	fmt.Println(page(ids, 0, 2))
+	ids = append([]int{5}, ids...)
+	fmt.Println(page(ids, 2, 2))
+}
+</code></pre><p>الناتج <samp dir="ltr">[10 20] ثم [20 30]</samp>.</p><h2 id="example-4">مثال إنتاجي · المتابعة من آخر معرّف</h2><p>تبحث Search عن أول موضع أكبر من 20 في قائمة مرتبة. تفترض الدالة حداً موجباً تحقق منه المعالج مسبقاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	after := func(ids []int, last, limit int) ([]int, bool) {
+		start := sort.Search(len(ids), func(i int) bool { return ids[i] &gt; last })
+		count := min(limit, len(ids)-start)
+		end := start + count
+		return ids[start:end], end &lt; len(ids)
+	}
+	items, more := after([]int{5, 10, 20, 30, 40}, 20, 2)
+	fmt.Println(items, more)
+}
+</code></pre><p>الناتج <samp dir="ltr">[30 40] false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تتطلب الصفحات ترتيباً حاسماً. عند الفرز بتاريخ قد تتعادل مهمتان، لذا أضف معرّفاً فريداً لكسر التعادل وضمّن القيمتين في المؤشر. تحقّق من الحد المطلوب قبل الوصول إلى البيانات. في مثال الإزاحة أعلاه ترجع الدالة شريحة فارغة للقيم غير الصالحة، ويستطيع معالج HTTP إبلاغ العميل بسبب الرفض قبل استدعائها.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ أول صفحتين بحد يساوي واحداً.</li><li>اطلب صفحة من قائمة فارغة.</li><li>اختبر إزاحة أكبر من طول القائمة.</li><li>فسّر تكرار المعرّف بعد الإدراج.</li><li>أوقف القراءة فور وصول more إلى false.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اطبع صفحات قائمة مرتبة بمعرّفات موجبة، بحد أقصى عنصرين. ابدأ بمؤشر صفر، وانقله إلى آخر عنصر مقروء فقط عندما توجد صفحة تالية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	after := func(ids []int, last, limit int) ([]int, bool) {
+		start := sort.Search(len(ids), func(i int) bool { return ids[i] &gt; last })
+		count := min(limit, len(ids)-start)
+		end := start + count
+		return ids[start:end], end &lt; len(ids)
+	}
+	ids := []int{2, 4, 6, 8, 10}
+	last := 0
+	for {
+		items, more := after(ids, last, 2)
+		fmt.Println(items)
+		if !more {
+			break
+		}
+		last = items[len(items)-1]
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يضمن المؤشر لقطة ثابتة من جميع المهام؟</summary><p>يتجنب المؤشر في المثال انزياح المواضع عند إضافة معرّف قبله. إذا تغيّرت البيانات أثناء التصفح فقد تظهر عناصر جديدة بعده أو تختفي عناصر محذوفة. تتطلب اللقطة الثابتة اتفاقاً إضافياً مع مخزن البيانات.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/sort#Search">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> فسّر تكرار المعرّف بعد الإدراج.</li><li><input type="checkbox" disabled> أوقف القراءة فور وصول more إلى false.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-20.html">السابق · ردود الأخطاء</a><a href="lesson-22.html">التالي · تصفية النتائج</a></nav></main></div>
+</body></html>

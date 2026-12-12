@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصميم واجهات REST · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تصميم واجهات REST</h1><p class="term" lang="en" dir="ltr">REST API Design</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عنوان المورد</a></li><li><a href="#example-2">مثال متوسط · عنوان المهمة الجديدة</a></li><li><a href="#example-3">مثال مهني · تكرار الاستبدال</a></li><li><a href="#example-4">مثال إنتاجي · اختبار حدود العقد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج شاشة المهام إلى عنوان لقائمة المهام وعنوان ثابت لكل مهمة. ستصمّم عقداً يحدد المورد والطريقة وحالة الرد، وتختبر كيف ينتقل العميل من الإنشاء إلى القراءة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-07.html">توجيه الطلبات</a> و<a href="lesson-14.html">إرسال ردود JSON</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يمثل /tasks مجموعة، ويمثل /tasks/7 عنصراً فيها. يقرأ GET تمثيلاً، ويرسل POST إلى المجموعة طلب إنشاء وفق عقد الخدمة. يستبدل PUT تمثيل المورد المستهدف، وقد يؤدي تكراره إلى الرد بحالة مختلفة مع بقاء الأثر المقصود نفسه.</p><h2 id="example-1">مثال مبتدئ · عنوان المورد</h2><p>اقرأ معرّف المهمة من المسار باستخدام أنماط ServeMux في Go 1.22 وما بعدها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks/{id}&quot;, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.PathValue(&quot;id&quot;)) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;GET&quot;, &quot;/tasks/7&quot;).Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">7</samp>.</p><h2 id="example-2">مثال متوسط · عنوان المهمة الجديدة</h2><p>افحص رد إنشاء تجريبي قبل كتابة التخزين. يفترض المعالج نجاح الإنشاء ويحاكي تعيين المعرّف 7.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;POST /tasks&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Location&quot;, &quot;/tasks/7&quot;)
+		w.WriteHeader(http.StatusCreated)
+	})
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	w := call(&quot;POST&quot;, &quot;/tasks&quot;)
+	fmt.Println(w.Code, w.Header().Get(&quot;Location&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">201 /tasks/7</samp>.</p><h2 id="example-3">مثال مهني · تكرار الاستبدال</h2><p>تتبّع حالة المورد بعد تطبيق التمثيل المطلوب مرتين. المثال يعزل أثر التخزين داخل طلبين متتاليين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	tasks := map[string]string{}
+	for _, title := range []string{&quot;Review&quot;, &quot;Review&quot;} {
+		tasks[&quot;7&quot;] = title
+		fmt.Println(len(tasks), tasks[&quot;7&quot;])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 Review ثم 1 Review</samp>.</p><h2 id="example-4">مثال إنتاجي · اختبار حدود العقد</h2><p>اختبر طريقة غير مدعومة على مورد معروف ثم مساراً غائباً. يساعد اختلاف الحالتين العميل على تشخيص طلبه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks/{id}&quot;, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.PathValue(&quot;id&quot;)) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;POST&quot;, &quot;/tasks/7&quot;).Code, call(&quot;GET&quot;, &quot;/teams&quot;).Code)
+}
+</code></pre><p>الناتج <samp dir="ltr">405 404</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إذا غيّر GET حالة المهمة، فقد يسبّب تحديث الصفحة تغييراً جديداً. اجعل القراءة آمنة وامنح كل إجراء مغير طريقة معلنة. اكتب اختبارات للعقد من جهة العميل، تشمل الترويسات اللازمة للخطوة التالية.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>صمّم عنواناً لمجموعة الفرق.</li><li>استخرج معرّف الفريق من مساره.</li><li>اختبر الطريقة غير المدعومة.</li><li>افحص Location بعد الإنشاء.</li><li>استخدم العنوان المستلم لقراءة المورد.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اربط معالج الإنشاء التجريبي بمعالج القراءة. اطبع حالة الرد الأول ثم معرّف المورد الذي أعاده الطلب الثاني.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;POST /tasks&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Location&quot;, &quot;/tasks/7&quot;)
+		w.WriteHeader(http.StatusCreated)
+	})
+	mux.HandleFunc(&quot;GET /tasks/{id}&quot;, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.PathValue(&quot;id&quot;)) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	created := call(&quot;POST&quot;, &quot;/tasks&quot;)
+	item := call(&quot;GET&quot;, created.Header().Get(&quot;Location&quot;))
+	fmt.Println(created.Code, item.Body.String())
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يعني تساوي أثر تكرار DELETE أن الحالة في الردين يجب أن تتطابق؟</summary><p>قد ينجح الحذف أولاً ثم يجيب الخادم بأن المورد غائب. تبقى النتيجة المقصودة بعد الطلبين غياب المورد.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#ServeMux">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> افحص Location بعد الإنشاء.</li><li><input type="checkbox" disabled> استخدم العنوان المستلم لقراءة المورد.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · البرمجيات الوسيطة</a><a href="lesson-17.html">التالي · رموز حالة HTTP</a></nav></main></div>
+</body></html>

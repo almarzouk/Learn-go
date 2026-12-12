@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترويسات HTTP · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>ترويسات HTTP</h1><p class="term" lang="en" dir="ltr">Headers</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">ما الذي تخبرنا به الترويسات؟</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#mechanics">قراءة الترويسة وكتابتها</a></li><li><a href="#basic">مثال مبتدئ · نوع المحتوى</a></li><li><a href="#multiple">مثال متوسط · القيم المتعددة</a></li><li><a href="#snapshot">مثال مهني · لحظة إرسال الحالة</a></li><li><a href="#service">مثال إنتاجي · تصدير قائمة مهام</a></li><li><a href="#practice">المقارنة والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">ما الذي تخبرنا به الترويسات؟</h2><p>عندما تطلب قائمة المهام من WorkHub، يصف المسار المورد المطلوب. يمكن للعميل أن يذكر الصيغة التي يفضّلها في Accept، ويصف الخادم صيغة الجسم المرسل في Content-Type. بعد هذا الدرس يمكنك قراءة ترويسة متعددة القيم واختبار ما يصل إلى العميل.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-08.html">الطلب والاستجابة</a>. ستستخدم Header في طرفَي التبادل وResponseRecorder لملاحظة لحظة إرسال الرد.</p><h2 id="mechanics">قراءة الترويسة وكتابتها</h2><p>تمثل http.Header أسماء الحقول وقوائم قيمها. يستبدل Set القيم السابقة، ويضيف Add قيمة أخرى. يعيد Get أول قيمة مسجلة أو سلسلة فارغة، بينما تعيد Values القائمة. استخدم طرائق Header لتوحيد كتابة اسم الحقل. يعتمد معنى تكرار الحقل على تعريفه في HTTP.</p><h2 id="basic">مثال مبتدئ · نوع المحتوى</h2><p>اقرأ اسم الحقل بكتابة مختلفة عن تلك التي استخدمتها عند الإضافة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	fields := http.Header{}
+	fields.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	fmt.Println(fields.Get(&quot;content-type&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">application/json</samp>.</p><h2 id="multiple">مثال متوسط · القيم المتعددة</h2><p>راقب أثر الاستبدال بعد إضافة قيمتين لحقل تجريبي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	fields := http.Header{}
+	fields.Add(&quot;X-Tag&quot;, &quot;tasks&quot;)
+	fields.Add(&quot;X-Tag&quot;, &quot;open&quot;)
+	fmt.Println(fields.Values(&quot;X-Tag&quot;))
+	fields.Set(&quot;X-Tag&quot;, &quot;done&quot;)
+	fmt.Println(fields.Values(&quot;X-Tag&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">[tasks open] ثم [done]</samp>.</p><h2 id="snapshot">مثال مهني · لحظة إرسال الحالة</h2><p>اقرأ ترويسة النتيجة التي يتلقاها العميل بعد محاولة تغييرها متأخراً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	w := httptest.NewRecorder()
+	w.Header().Set(&quot;X-Stage&quot;, &quot;first&quot;)
+	w.WriteHeader(http.StatusAccepted)
+	w.Header().Set(&quot;X-Stage&quot;, &quot;second&quot;)
+	r := w.Result()
+	defer r.Body.Close()
+	fmt.Println(r.StatusCode, r.Header.Get(&quot;X-Stage&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">202 first</samp>.</p><h2 id="service">مثال إنتاجي · تصدير قائمة مهام</h2><p>يتحقق اختبار معالج التصدير من نوع الملف ومن تعليمات التنزيل معاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	export := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;text/csv; charset=utf-8&quot;)
+		w.Header().Set(&quot;Content-Disposition&quot;, `attachment; filename=&quot;tasks.csv&quot;`)
+		fmt.Fprintln(w, &quot;id,title&quot;)
+	})
+	w := httptest.NewRecorder()
+	export.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, &quot;/tasks.csv&quot;, nil))
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.Header.Get(&quot;Content-Type&quot;))
+	fmt.Println(res.Header.Get(&quot;Content-Disposition&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">text/csv; charset=utf-8 ثم attachment; filename=&quot;tasks.csv&quot;</samp>.</p><h2 id="practice">المقارنة والأخطاء الشائعة</h2><p>ضبط نوع المحتوى بعد كتابة الجسم خطأ يسهل إغفاله. انقل Set قبل الكتابة، ثم حسّن اختبارك بفحص Result().Header. فحص خريطة الكاتب مباشرة قد يعرض قيمة معدّلة بعد إرسال الرد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>كل مثال برنامج مستقل يمكن نسخه إلى Go Playground. اقرأ الناتج المتوقع، ثم غيّر ترتيب سطرين وأعد التشغيل.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ حقلاً غائباً باستخدام Get.</li><li>أضف ثلاث قيم واقرأها باستخدام Values.</li><li>استبدل القيم الثلاث باستدعاء Set واحد.</li><li>احذف الحقل باستخدام Del وتحقق من طول القائمة.</li><li>غيّر حالة رد التصدير وافحص Result().StatusCode.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يضيف معالج التصدير علامة إلى نسخة من ترويسات الطلب. كيف تحافظ على قيم الطلب الأصلي؟ اختبر طول القائمتين بعد التعديل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	original := http.Header{}
+	original.Add(&quot;X-Tag&quot;, &quot;tasks&quot;)
+	copyFields := original.Clone()
+	copyFields.Add(&quot;X-Tag&quot;, &quot;export&quot;)
+	fmt.Println(len(original.Values(&quot;X-Tag&quot;)), len(copyFields.Values(&quot;X-Tag&quot;)))
+}
+</code></pre><p>الناتج 1 ثم 2 على السطر نفسه. تنسخ Clone خريطة الترويسات وقوائم قيمها.</p></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى تختار Values؟</summary><p>عندما يكون للحقل أكثر من قيمة مسجلة وتريد معالجتها كلها. قد يلزم تحليل كل قيمة بحسب قواعد الحقل.</p></details><details><summary>متى تكتب ترويسات رد عادي؟</summary><p>قبل كتابة الحالة النهائية أو أول جزء من الجسم، لأن أول كتابة للجسم ترسل الحالة الافتراضية عند غياب حالة صريحة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#Header">طرائق Header في توثيق Go</a> · <a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder.Result">قراءة نتيجة المعالج</a></p><ul><li><input type="checkbox" disabled> أشرح متى أستخدم Add وSet.</li><li><input type="checkbox" disabled> أختبر القيمة المرسلة إلى العميل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · معاملات الاستعلام</a><a href="lesson-12.html">التالي · ملفات تعريف الارتباط</a></nav></main></div>
+</body></html>

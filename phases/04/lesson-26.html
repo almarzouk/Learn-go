@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توثيق الواجهة باستخدام OpenAPI وSwagger · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-26.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>توثيق الواجهة باستخدام OpenAPI وSwagger</h1><p class="term" lang="en" dir="ltr">OpenAPI and Swagger</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة اسم الواجهة</a></li><li><a href="#example-2">مثال متوسط · معامل المسار</a></li><li><a href="#example-3">مثال مهني · الردود المعلنة</a></li><li><a href="#example-4">مثال إنتاجي · نوع الحقل المطلوب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>يحتاج مطوّر شاشة المهام إلى معرفة كيف يطلب مهمة واحدة، وما شكل الرد عند العثور عليها. ستقرأ مواصفة WorkHub وتختبر جزءاً من عقدها بمقارنته مع رد حقيقي من معالج اختباري.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-25.html">إصدارات واجهة البرمجة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تصف وثيقة OpenAPI مسارات HTTP وعملياتها ومعاملاتها وردودها. يحدد openapi إصدار صيغة المواصفة، ويعرّف info.version إصدار وثيقة الواجهة. تعرض Swagger UI الوثيقة بطريقة تفاعلية. انسخ المثال التالي كاملاً لقراءته في Swagger Editor.<pre><code class="language-json">{
+  &quot;openapi&quot;: &quot;3.1.0&quot;,
+  &quot;info&quot;: {
+    &quot;title&quot;: &quot;WorkHub&quot;,
+    &quot;version&quot;: &quot;1.0.0&quot;
+  },
+  &quot;paths&quot;: {
+    &quot;/tasks/{id}&quot;: {
+      &quot;get&quot;: {
+        &quot;operationId&quot;: &quot;getTask&quot;,
+        &quot;parameters&quot;: [
+          {
+            &quot;name&quot;: &quot;id&quot;,
+            &quot;in&quot;: &quot;path&quot;,
+            &quot;required&quot;: true,
+            &quot;schema&quot;: {
+              &quot;type&quot;: &quot;integer&quot;,
+              &quot;minimum&quot;: 1
+            }
+          }
+        ],
+        &quot;responses&quot;: {
+          &quot;200&quot;: {
+            &quot;description&quot;: &quot;Task found&quot;,
+            &quot;content&quot;: {
+              &quot;application/json&quot;: {
+                &quot;schema&quot;: {
+                  &quot;type&quot;: &quot;object&quot;,
+                  &quot;required&quot;: [
+                    &quot;id&quot;
+                  ],
+                  &quot;properties&quot;: {
+                    &quot;id&quot;: {
+                      &quot;type&quot;: &quot;integer&quot;
+                    }
+                  }
+                }
+              }
+            }
+          },
+          &quot;404&quot;: {
+            &quot;description&quot;: &quot;Task not found&quot;
+          }
+        }
+      }
+    }
+  }
+}</code></pre></p><h2 id="example-1">مثال مبتدئ · قراءة اسم الواجهة</h2><p>اقرأ كائن info من المواصفة كما يظهر في الوثيقة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var info struct{ Title, Version string }
+	if err := json.Unmarshal([]byte(`{&quot;title&quot;:&quot;WorkHub&quot;,&quot;version&quot;:&quot;1.0.0&quot;}`), &amp;info); err != nil {
+		panic(err)
+	}
+	fmt.Println(info.Title, info.Version)
+}
+</code></pre><p>الناتج <samp dir="ltr">WorkHub 1.0.0</samp>.</p><h2 id="example-2">مثال متوسط · معامل المسار</h2><p>تربط خانة in المعامل بموقعه. كل معامل مسار في OpenAPI مطلوب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var params []struct {
+		Name, In string
+		Required bool
+	}
+	if err := json.Unmarshal([]byte(`[{&quot;name&quot;:&quot;id&quot;,&quot;in&quot;:&quot;path&quot;,&quot;required&quot;:true,&quot;schema&quot;:{&quot;type&quot;:&quot;integer&quot;,&quot;minimum&quot;:1}}]`), &amp;params); err != nil {
+		panic(err)
+	}
+	for _, p := range params {
+		fmt.Println(p.Name, p.In, p.Required)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">id path true</samp>.</p><h2 id="example-3">مثال مهني · الردود المعلنة</h2><p>تحقّق من تسجيل حالتي النجاح والغياب في عقد هذه العملية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var responses map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(`{&quot;200&quot;:{&quot;description&quot;:&quot;Task found&quot;,&quot;content&quot;:{&quot;application/json&quot;:{&quot;schema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;required&quot;:[&quot;id&quot;],&quot;properties&quot;:{&quot;id&quot;:{&quot;type&quot;:&quot;integer&quot;}}}}}},&quot;404&quot;:{&quot;description&quot;:&quot;Task not found&quot;}}`), &amp;responses); err != nil {
+		panic(err)
+	}
+	for _, code := range []string{&quot;200&quot;, &quot;404&quot;, &quot;201&quot;} {
+		_, ok := responses[code]
+		fmt.Println(code, ok)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">200 true ثم 404 true ثم 201 false</samp>.</p><h2 id="example-4">مثال إنتاجي · نوع الحقل المطلوب</h2><p>اقرأ مخطط جسم النجاح. الحقول المذكورة في properties يمكن أن تكون اختيارية، لذلك افحص required أيضاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var schema struct {
+		Required   []string
+		Properties map[string]struct{ Type string }
+	}
+	if err := json.Unmarshal([]byte(`{&quot;type&quot;:&quot;object&quot;,&quot;required&quot;:[&quot;id&quot;],&quot;properties&quot;:{&quot;id&quot;:{&quot;type&quot;:&quot;integer&quot;}}}`), &amp;schema); err != nil {
+		panic(err)
+	}
+	fmt.Println(schema.Required, schema.Properties[&quot;id&quot;].Type)
+}
+</code></pre><p>الناتج <samp dir="ltr">[id] integer</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>عرض المواصفة بنجاح يسهّل استكشافها، لكنه لا يفحص معالج HTTP. اختبر كل حالة معلنة مع النوع والجسم المتوقعين. الفحص التالي يختبر وجود رمز الحالة في الوثيقة فقط؛ أضف فحصاً مستقلاً لخصائص جسم النجاح.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ابحث عن اسم العملية في الوثيقة.</li><li>حدّد موضع المعامل id.</li><li>اقرأ نوع المحتوى المعلن للحالة 200.</li><li>اختبر أن 404 موثّقة.</li><li>اكشف حالة فعلية غير مذكورة في المواصفة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يعيد معالج اختباري 404 لمهمة غائبة. اقرأ حالته من الرد وافحص وجودها في المواصفة، ثم غيّرها إلى 204 وأعد الاختبار.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	var responses map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(`{&quot;200&quot;:{&quot;description&quot;:&quot;Task found&quot;,&quot;content&quot;:{&quot;application/json&quot;:{&quot;schema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;required&quot;:[&quot;id&quot;],&quot;properties&quot;:{&quot;id&quot;:{&quot;type&quot;:&quot;integer&quot;}}}}}},&quot;404&quot;:{&quot;description&quot;:&quot;Task not found&quot;}}`), &amp;responses); err != nil {
+		panic(err)
+	}
+	for _, status := range []int{404, 204} {
+		handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, &quot;/tasks/9&quot;, nil))
+		_, documented := responses[strconv.Itoa(w.Code)]
+		fmt.Println(w.Code, documented)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود المفتاح 200 لإثبات توافق جسم الرد؟</summary><p>قد تظهر الحالة الصحيحة مع معرّف نصي أو حقل مفقود. افحص نوع المحتوى والحقول المطلوبة وأنواعها على البيانات التي استلمها العميل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://spec.openapis.org/oas/v3.1.0.html">مواصفة OpenAPI 3.1</a> · <a href="https://editor.swagger.io/">Swagger Editor</a></p><ul><li><input type="checkbox" disabled> اختبر أن 404 موثّقة.</li><li><input type="checkbox" disabled> اكشف حالة فعلية غير مذكورة في المواصفة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-25.html">السابق · إصدارات واجهة البرمجة</a><a href="lesson-27.html">التالي · تحديد معدل الطلبات</a></nav></main></div>
+</body></html>

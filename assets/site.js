@@ -28,11 +28,11 @@ if (current) {
 function link(path, record) {
   const anchor = document.createElement('a');
   anchor.href = document.body.dataset.base + path;
-  anchor.textContent = record.title;
+  anchor.textContent = record.arabicTitle || record.title;
   return anchor;
 }
 if (document.querySelector('#done')) {
-  const records = academyLessons.map(lesson => [lesson.url, study.lessons[lesson.url] ?? { title: lesson.title }]);
+  const records = academyLessons.map(lesson => [lesson.url, { ...study.lessons[lesson.url], title: lesson.title, arabicTitle: lesson.arabicTitle }]);
   const finished = records.filter(([, record]) => record.complete);
   const total = Number(main.dataset.total);
   document.querySelector('#done').textContent = finished.length;
@@ -56,17 +56,30 @@ if (document.querySelector('#done')) {
   }
   const search = document.querySelector('#search');
   const results = document.querySelector('#results');
+  const normalize = value => value.toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[أإآ]/g, 'ا');
+  let entries;
   search.addEventListener('input', () => {
-    const query = search.value.trim().toLocaleLowerCase();
+    const words = normalize(search.value.trim()).split(/\s+/);
     results.replaceChildren();
-    if (!query) return;
-    for (const lesson of academyLessons) {
-      if (!(lesson.title + ' ' + lesson.text).toLocaleLowerCase().includes(query)) continue;
+    if (!words[0]) return;
+    entries ??= academyLessons.map(lesson => ({
+      lesson,
+      title: normalize([lesson.arabicTitle, lesson.title].join(' ')),
+      body: normalize(lesson.text)
+    }));
+    const matches = [];
+    for (const {lesson, title, body} of entries) {
+      if (words.every(word => title.includes(word) || body.includes(word))) {
+        matches.push({lesson, score: words.filter(word => title.includes(word)).length});
+      }
+    }
+    matches.sort((a, b) => b.score - a.score);
+    for (const {lesson} of matches) {
       const item = document.createElement('li');
       item.append(link(lesson.url, lesson));
       results.append(item);
     }
-    if (!results.children.length) results.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد نتائج.'}));
+    if (!matches.length) results.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد نتائج.'}));
   });
 }
 for (const code of document.querySelectorAll('pre code')) {
@@ -107,4 +120,53 @@ if (current) {
       persist();
     });
   }
+}
+
+const skip = document.createElement('a');
+skip.className = 'skip';
+skip.href = '#reading';
+skip.textContent = 'انتقل إلى المحتوى';
+main.id ||= 'reading';
+skip.hash = main.id;
+main.tabIndex = -1;
+document.body.prepend(skip);
+
+const phaseNames = ['أساسيات Go', 'Go المتقدمة', 'الاختبار وجودة الكود', 'تطوير الخدمات الخلفية', 'قواعد البيانات وPostgreSQL', 'المصادقة والأمان', 'من Laravel إلى Go', 'معمارية البرمجيات', 'التشغيل والنشر', 'Go والذكاء الاصطناعي'];
+const curriculum = document.querySelector('aside nav');
+if (curriculum) {
+  for (const anchor of curriculum.querySelectorAll('a')) {
+    const number = anchor.querySelector('small');
+    if (number) anchor.querySelector('bdi').textContent = phaseNames[Number(number.textContent) - 1];
+    if (anchor.pathname === location.pathname) anchor.setAttribute('aria-current', 'page');
+    else if (number && current?.startsWith('phases/' + number.textContent.trim() + '/')) anchor.setAttribute('aria-current', 'location');
+  }
+  const menu = document.createElement('details');
+  const label = document.createElement('summary');
+  label.textContent = 'فهرس المنهج';
+  curriculum.before(menu);
+  menu.append(label, curriculum);
+  const wide = matchMedia('(min-width:721px)');
+  menu.open = wide.matches;
+  wide.addEventListener('change', event => { menu.open = event.matches; });
+}
+for (const card of document.querySelectorAll('.roadmap [data-phase]')) {
+  const title = card.querySelector('a bdi');
+  if (title) title.textContent = phaseNames[Number(card.dataset.phase) - 1];
+}
+
+if (current) {
+  const sizeButton = document.createElement('button');
+  sizeButton.type = 'button';
+  sizeButton.textContent = 'خط كبير';
+  const applyReadingSize = () => {
+    document.documentElement.classList.toggle('large-type', study.largeType === true);
+    sizeButton.setAttribute('aria-pressed', String(study.largeType === true));
+  };
+  sizeButton.addEventListener('click', () => {
+    study.largeType = !study.largeType;
+    applyReadingSize();
+    persist();
+  });
+  document.querySelector('#theme').before(sizeButton);
+  applyReadingSize();
 }

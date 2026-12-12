@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البرمجيات الوسيطة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>البرمجيات الوسيطة</h1><p class="term" lang="en" dir="ltr">Middleware</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · ترويسة لكل رد</a></li><li><a href="#example-2">مثال متوسط · تتبّع ترتيب التنفيذ</a></li><li><a href="#example-3">مثال مهني · إنهاء الطلب مبكراً</a></li><li><a href="#example-4">مثال إنتاجي · قيمة خاصة بالطلب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج عدة مسارات في WorkHub إلى ترويسة مشتركة. ستكتب السلوك مرة واحدة حول المعالج، ثم تختبر ترتيب طبقتين وحالة يتوقف فيها الطلب قبل الوصول إلى منطق المهمة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-06.html">معالجات net/http</a> و<a href="lesson-11.html">ترويسات HTTP</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تستقبل الطبقة معالجاً تالياً من النوع http.Handler وتعيد معالجاً جديداً. ينفّذ الغلاف ما يسبق استدعاء next.ServeHTTP، ثم ينتظر عودته ويكمل ما يليه. يمكن للغلاف كتابة رد نهائي والعودة مبكراً.</p><h2 id="example-1">مثال مبتدئ · ترويسة لكل رد</h2><p>ضع اسم الخدمة قبل تفويض الطلب حتى يصل الحقل مع الحالة التي يكتبها المعالج الداخلي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	withService := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set(&quot;X-Service&quot;, &quot;WorkHub&quot;)
+			next.ServeHTTP(w, r)
+		})
+	}
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	withService(end).ServeHTTP(w, r)
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;X-Service&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">204 WorkHub</samp>.</p><h2 id="example-2">مثال متوسط · تتبّع ترتيب التنفيذ</h2><p>توقّع أي طبقة تطبع آخر سطر، ثم اتبع استدعاء كل معالج حتى عودته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	wrap := func(name string, next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Println(&quot;enter&quot;, name)
+			next.ServeHTTP(w, r)
+			fmt.Println(&quot;leave&quot;, name)
+		})
+	}
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	wrap(&quot;outer&quot;, wrap(&quot;inner&quot;, end)).ServeHTTP(w, r)
+}
+</code></pre><p>الناتج <samp dir="ltr">enter outer ثم enter inner ثم leave inner ثم leave outer</samp>.</p><h2 id="example-3">مثال مهني · إنهاء الطلب مبكراً</h2><p>يقبل هذا المسار GET فقط. اختبر الطريقة المخالفة واقرأ الطرق المعلنة في الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	onlyGet := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				w.Header().Set(&quot;Allow&quot;, &quot;GET&quot;)
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	w := httptest.NewRecorder()
+	onlyGet(end).ServeHTTP(w, httptest.NewRequest(&quot;POST&quot;, &quot;/tasks&quot;, nil))
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;Allow&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">405 GET</samp>.</p><h2 id="example-4">مثال إنتاجي · قيمة خاصة بالطلب</h2><p>أضف لغة الواجهة إلى سياق نسخة الطلب. استخدم نوع مفتاح محلياً كي تتميز القيمة عن المفاتيح النصية للمكتبات الأخرى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type langKey struct{}
+	withLanguage := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			ctx := context.WithValue(r.Context(), langKey{}, &quot;ar&quot;)
+			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.Context().Value(langKey{})) })
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	withLanguage(end).ServeHTTP(w, r)
+	fmt.Println(w.Body.String(), r.Context().Value(langKey{}) == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">ar true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إذا كتب الغلاف رد رفض واستمر إلى next، فقد ينفّذ المعالج إجراءً رغم الرفض. استخدم return في ذلك الفرع. اختبر عدد استدعاءات المعالج إلى جانب حالة HTTP. احتفظ ببيانات الطلب داخل نطاق الاستدعاء عند معالجة عدة طلبات في الوقت نفسه.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أضف ترويسة ثانية إلى الغلاف.</li><li>اعكس ترتيب الطبقتين وتوقّع التسلسل.</li><li>اختبر رد POST وترويسة Allow.</li><li>اختبر وصول GET إلى المعالج مرة واحدة.</li><li>تحقّق من أن طلب الرفض لم يستدعِ منطق المهمة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>مرّر طلبين إلى الغلاف نفسه. اطبع الحالة وعدد مرات تشغيل المعالج بعد كل طلب. يجب أن يظل العداد صفراً بعد POST ويصبح واحداً بعد GET.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	onlyGet := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodGet {
+				w.Header().Set(&quot;Allow&quot;, &quot;GET&quot;)
+				w.WriteHeader(http.StatusMethodNotAllowed)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	calls := 0
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls++; w.WriteHeader(http.StatusNoContent) })
+	h := onlyGet(end)
+	for _, method := range []string{&quot;POST&quot;, &quot;GET&quot;} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(method, &quot;/tasks&quot;, nil))
+		fmt.Println(w.Code, calls)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نضبط ترويسة الرد قبل استدعاء المعالج التالي؟</summary><p>قد يرسل المعالج التالي حالة الرد أو يبدأ كتابة الجسم. عند رجوعه تكون الترويسات العادية قد أُرسلت، بينما يبقى بإمكان الغلاف تسجيل اكتمال المعالجة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#Handler">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر وصول GET إلى المعالج مرة واحدة.</li><li><input type="checkbox" disabled> تحقّق من أن طلب الرفض لم يستدعِ منطق المهمة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · إرسال ردود JSON</a><a href="lesson-16.html">التالي · تصميم واجهات REST</a></nav></main></div>
+</body></html>

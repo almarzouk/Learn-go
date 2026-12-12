@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خدمات البريد الإلكتروني · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-35.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>خدمات البريد الإلكتروني</h1><p class="term" lang="en" dir="ltr">Email Services</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة عنوان المستلم</a></li><li><a href="#example-2">مثال متوسط · معاينة النص</a></li><li><a href="#example-3">مثال مهني · اختبار المزوّد البديل</a></li><li><a href="#example-4">مثال إنتاجي · نتيجة التسليم</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>بعد اكتمال تصدير تقرير في WorkHub، يريد صاحب الطلب إشعاراً بالبريد. ستجهّز الرسالة وتختبر محتواها بمزوّد وهمي، ثم تميّز بين قبول المزوّد الرسالة وورود إشعار تسليم لاحق.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-34.html">المهام الخلفية</a> و<a href="lesson-31.html">إشعارات الويب</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تستقبل طبقة الإشعار حدثاً تجارياً وتحوّله إلى مستلم وموضوع ومحتوى. يسلّم عامل الخلفية الرسالة إلى واجهة المزوّد ويحفظ معرّفها الخارجي عند القبول كي يربطه بأحداث التسليم اللاحقة. تعتمد دلالة كل حالة على عقد المزوّد. تستخدم جميع الأمثلة بديلاً محلياً في الذاكرة.</p><h2 id="example-1">مثال مبتدئ · قراءة عنوان المستلم</h2><p>افصل الاسم المعروض عن عنوان البريد. يختبر التحليل الصيغة، وتبقى قابلية التسليم مسألة أخرى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/mail&quot;
+)
+
+func main() {
+	a, err := mail.ParseAddress(&quot;Reader &lt;reader@example.com&gt;&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(a.Name, a.Address)
+}
+</code></pre><p>الناتج <samp dir="ltr">Reader reader@example.com</samp>.</p><h2 id="example-2">مثال متوسط · معاينة النص</h2><p>استخدم قالب نص عادي لإظهار رقم التقرير داخل الإشعار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;text/template&quot;
+)
+
+func main() {
+	t, err := template.New(&quot;report&quot;).Parse(&quot;Report {{.ID}} is ready.&quot;)
+	if err != nil {
+		panic(err)
+	}
+	var b strings.Builder
+	if err = t.Execute(&amp;b, struct{ ID int }{7}); err != nil {
+		panic(err)
+	}
+	fmt.Println(b.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">Report 7 is ready.</samp>.</p><h2 id="example-3">مثال مهني · اختبار المزوّد البديل</h2><p>يلتقط البديل الرسالة ويعيد معرّفاً ثابتاً. افحص محتوى الرسالة والنتيجة معاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/mail&quot;
+)
+
+func main() {
+	type Notice struct{ To, Subject, Body string }
+	notify := func(to string, report int, send func(Notice) (string, error)) (string, error) {
+		a, err := mail.ParseAddress(to)
+		if err != nil {
+			return &quot;&quot;, err
+		}
+		return send(Notice{To: a.Address, Subject: &quot;Report ready&quot;, Body: fmt.Sprintf(&quot;Report %d is ready.&quot;, report)})
+	}
+	id, err := notify(&quot;reader@example.com&quot;, 7, func(n Notice) (string, error) { fmt.Println(n.To, n.Subject, n.Body); return &quot;msg-7&quot;, nil })
+	fmt.Println(id, err == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">reader@example.com Report ready Report 7 is ready. ثم msg-7 true</samp>.</p><h2 id="example-4">مثال إنتاجي · نتيجة التسليم</h2><p>اربط الحدث بمعرّف الرسالة المحفوظ. لا تغيّر حالة رسالة أخرى عند ورود حدث يخصها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	id, state := &quot;msg-7&quot;, &quot;accepted&quot;
+	for _, e := range []struct{ ID, State string }{{&quot;msg-9&quot;, &quot;bounced&quot;}, {&quot;msg-7&quot;, &quot;delivered&quot;}} {
+		if e.ID == id {
+			state = e.State
+		}
+		fmt.Println(state)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">accepted ثم delivered</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>أدرج طلب الإشعار في طابور دائم بعد اكتمال التقرير، واربطه بمفتاح ثابت حتى يمكن تتبع المحاولات. إذا انقطع الاتصال بعد قبول المزوّد الرسالة فقد يكون تكرار الإرسال سبباً لوصول نسختين. استخدم مفتاح منع التكرار حين يدعمه المزوّد أو استعلم عن الحالة قبل إعادة المحاولة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>استخرج العنوان من اسم عرض.</li><li>جرّب عنواناً ناقصاً.</li><li>افحص رقم التقرير في القالب.</li><li>تحقق من وصول خطأ المزوّد إلى العامل.</li><li>اختبر أن العنوان غير الصالح لا يصل إلى المزوّد.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أعد خطأ مؤقتاً من المزوّد البديل. جرّب عنواناً غير صالح ثم عنواناً صالحاً، واطبع عدد استدعاءات المزوّد بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/mail&quot;
+)
+
+func main() {
+	type Notice struct{ To, Subject, Body string }
+	notify := func(to string, report int, send func(Notice) (string, error)) (string, error) {
+		a, err := mail.ParseAddress(to)
+		if err != nil {
+			return &quot;&quot;, err
+		}
+		return send(Notice{To: a.Address, Subject: &quot;Report ready&quot;, Body: fmt.Sprintf(&quot;Report %d is ready.&quot;, report)})
+	}
+	calls := 0
+	send := func(n Notice) (string, error) { calls++; return &quot;&quot;, fmt.Errorf(&quot;temporarily unavailable&quot;) }
+	for _, to := range []string{&quot;invalid&quot;, &quot;reader@example.com&quot;} {
+		_, err := notify(to, 7, send)
+		fmt.Println(err != nil, calls)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود معرّف من المزوّد لتسجيل أن المستخدم قرأ الرسالة؟</summary><p>يثبت المعرّف قبول الطلب وفق عقد المزوّد. وقد يصل حدث تسليم لاحق، بينما قراءة الشخص للرسالة مسألة مستقلة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/mail#ParseAddress">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> تحقق من وصول خطأ المزوّد إلى العامل.</li><li><input type="checkbox" disabled> اختبر أن العنوان غير الصالح لا يصل إلى المزوّد.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-34.html">السابق · المهام الخلفية</a><a href="lesson-36.html">التالي · التكامل مع واجهات البرمجة الخارجية</a></nav></main></div>
+</body></html>

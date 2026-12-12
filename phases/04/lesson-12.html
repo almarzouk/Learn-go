@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملفات تعريف الارتباط · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>ملفات تعريف الارتباط</h1><p class="term" lang="en" dir="ltr">Cookies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">كيف يتذكر الموقع اختيار القارئ؟</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#basic">مثال مبتدئ · كتابة التفضيل</a></li><li><a href="#read">مثال متوسط · قراءة التفضيل</a></li><li><a href="#fallback">مثال مهني · أول زيارة</a></li><li><a href="#scope">مثال إنتاجي · اختبار نطاق المسار</a></li><li><a href="#practice">المقارنة والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub · إعادة ضبط الخط</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">كيف يتذكر الموقع اختيار القارئ؟</h2><p>اختار قارئ WorkHub الخط الكبير. ليتذكر الخادم اختياره في زيارة لاحقة، يرسل قيمة صغيرة مع الرد. يحتفظ بها المتصفح ويرسلها مع الطلبات التي ينطبق عليها نطاقها. ستختبر دورة الحفظ والقراءة والحذف من دون تشغيل خادم.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-11.html">ترويسات HTTP</a>. راقب اتجاه الرسالة في الأمثلة. يرسل الخادم Set-Cookie في الرد، ويعيد المتصفح الاسم والقيمة في ترويسة Cookie ضمن طلب لاحق.</p><h2 id="basic">مثال مبتدئ · كتابة التفضيل</h2><p>أنشئ ملف ارتباط باسم font، وافحص الترويسة قبل إرسال الجسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	w := httptest.NewRecorder()
+	http.SetCookie(w, &amp;http.Cookie{Name: &quot;font&quot;, Value: &quot;large&quot;, Path: &quot;/reader&quot;})
+	fmt.Println(w.Header().Get(&quot;Set-Cookie&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">font=large; Path=/reader</samp>.</p><h2 id="read">مثال متوسط · قراءة التفضيل</h2><p>يمثّل AddCookie هنا ما يرسله المتصفح. افحص خطأ القراءة قبل استخدام القيمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/reader/tasks&quot;, nil)
+	r.AddCookie(&amp;http.Cookie{Name: &quot;font&quot;, Value: &quot;large&quot;})
+	c, err := r.Cookie(&quot;font&quot;)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(c.Value)
+}
+</code></pre><p>الناتج <samp dir="ltr">large</samp>.</p><h2 id="fallback">مثال مهني · أول زيارة</h2><p>يبدأ القارئ بخط عادي. يختار المعالج الخط الكبير فقط عندما يقرأ القيمة التي يعرفها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	for _, value := range []string{&quot;&quot;, &quot;large&quot;, &quot;unknown&quot;} {
+		r := httptest.NewRequest(&quot;GET&quot;, &quot;/reader&quot;, nil)
+		if value != &quot;&quot; {
+			r.AddCookie(&amp;http.Cookie{Name: &quot;font&quot;, Value: value})
+		}
+		font := &quot;normal&quot;
+		if c, err := r.Cookie(&quot;font&quot;); err == nil &amp;&amp; c.Value == &quot;large&quot; {
+			font = &quot;large&quot;
+		}
+		fmt.Println(font)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">normal ثم large ثم normal</samp>.</p><h2 id="scope">مثال إنتاجي · اختبار نطاق المسار</h2><p>استخدم مخزن ارتباطات بدور العميل. اطلب منه اختيار ما سيرسله إلى صفحة قراءة، ثم إلى صفحة الحساب في المضيف نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/cookiejar&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		panic(err)
+	}
+	reader := &amp;url.URL{Scheme: &quot;https&quot;, Host: &quot;workhub.example&quot;, Path: &quot;/reader/tasks&quot;}
+	account := *reader
+	account.Path = &quot;/account&quot;
+	jar.SetCookies(reader, []*http.Cookie{{Name: &quot;font&quot;, Value: &quot;large&quot;, Path: &quot;/reader&quot;, Secure: true}})
+	fmt.Println(len(jar.Cookies(reader)), len(jar.Cookies(&amp;account)))
+}
+</code></pre><p>الناتج <samp dir="ltr">1 0</samp>.</p><h2 id="practice">المقارنة والأخطاء الشائعة</h2><p>قراءة c.Value مباشرة بعد r.Cookie قد توقف المعالج عند الزيارة الأولى لأن c قد تكون فارغة. ابدأ بقيمة افتراضية، ثم اقبل التفضيلات المعروفة. اختبر الحالة الغائبة والقيمة غير المتوقعة. إدخال الارتباط يدوياً باستخدام AddCookie يثبت سلوك القراءة فقط؛ استخدم CookieJar عندما يكون السؤال عن اختيار الارتباط حسب المسار.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run. في مثال النطاق غيّر مسار الحساب إلى /reader/settings، وتوقّع العدد الثاني قبل إعادة التشغيل.</p><h2 id="exercises">تمارين عملية</h2><ol><li>غيّر اسم التفضيل إلى size في طرفَي التبادل.</li><li>اقرأ اسماً غائباً وافحص http.ErrNoCookie.</li><li>أضف قيمة medium إلى قائمة الأحجام المقبولة.</li><li>اختبر المسار /readers بجوار /reader.</li><li>قارن عدد الارتباطات قبل حذف التفضيل وبعده.</li></ol><h2 id="challenge">تحدي WorkHub · إعادة ضبط الخط</h2><p>لديك تفضيل محفوظ لمسار /reader. أرسل تعليمات الحذف بالاسم والمسار نفسيهما، ثم اختبر مخزن العميل. تعني MaxAge السالبة في Go الحذف الفوري.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/cookiejar&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		panic(err)
+	}
+	u := &amp;url.URL{Scheme: &quot;https&quot;, Host: &quot;workhub.example&quot;, Path: &quot;/reader&quot;}
+	c := &amp;http.Cookie{Name: &quot;font&quot;, Value: &quot;large&quot;, Path: &quot;/reader&quot;}
+	jar.SetCookies(u, []*http.Cookie{c})
+	fmt.Println(len(jar.Cookies(u)))
+	w := httptest.NewRecorder()
+	http.SetCookie(w, &amp;http.Cookie{Name: c.Name, Path: c.Path, MaxAge: -1})
+	res := w.Result()
+	defer res.Body.Close()
+	jar.SetCookies(u, res.Cookies())
+	fmt.Println(len(jar.Cookies(u)))
+}
+</code></pre><p>ينخفض العدد من 1 إلى 0 بعد معالجة الرد.</p></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يغيّر SetCookie الطلب الذي يعالجه الخادم الآن؟</summary><p>يضيف ترويسة إلى الرد. يظهر أثرها عندما يعالجها العميل ويرسل طلباً لاحقاً ضمن النطاق.</p></details><details><summary>كيف تميّز قيمة فارغة عن غياب الارتباط؟</summary><p>افحص الخطأ الذي يعيده Request.Cookie. وجود الارتباط بقيمة فارغة يظل قراءة ناجحة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#Cookie">حقول Cookie</a> · <a href="https://pkg.go.dev/net/http/cookiejar">مخزن الارتباطات</a></p><ul><li><input type="checkbox" disabled> أتتبع انتقال التفضيل من الرد إلى الطلب التالي.</li><li><input type="checkbox" disabled> أتحقق من النطاق والحذف باستخدام مخزن عميل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · ترويسات HTTP</a><a href="lesson-13.html">التالي · قراءة طلبات JSON</a></nav></main></div>
+</body></html>

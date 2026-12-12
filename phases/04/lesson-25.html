@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إصدارات واجهة البرمجة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-25.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>إصدارات واجهة البرمجة</h1><p class="term" lang="en" dir="ltr">API Versioning</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · شكلان للمهمة</a></li><li><a href="#example-2">مثال متوسط · أثر إعادة التسمية</a></li><li><a href="#example-3">مثال مهني · حقل إضافي</a></li><li><a href="#example-4">مثال إنتاجي · التوجيه حسب الإصدار</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج شاشة WorkHub الجديدة إلى مفتاح title بينما ما زالت نسخة قديمة من العميل تقرأ name. ستعرض المورد نفسه بعقدين وتختبر بقاء العميل القديم قادراً على قراءته أثناء الانتقال.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-19.html">تمثيل بيانات الرد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>اختارت هذه الخدمة رقم الإصدار في المسار. تحتفظ بطبقة واحدة لبيانات المهام وتحوّل النتيجة إلى شكل الرد المطلوب في كل إصدار. تشمل التغييرات التي تحتاج مراجعة التوافق أسماء الحقول وأنواعها وحالات HTTP ودلالة القيم.</p><h2 id="example-1">مثال مبتدئ · شكلان للمهمة</h2><p>قارن تمثيلَي سجل واحد قبل التفكير في التوجيه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		Title string
+	}
+	type V1 struct {
+		ID   int    `json:&quot;id&quot;`
+		Name string `json:&quot;name&quot;`
+	}
+	type V2 struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	t := Task{7, &quot;Review&quot;}
+	show(V1{t.ID, t.Title})
+	show(V2{t.ID, t.Title})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;id&quot;:7,&quot;name&quot;:&quot;Review&quot;} ثم {&quot;id&quot;:7,&quot;title&quot;:&quot;Review&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · أثر إعادة التسمية</h2><p>العميل القديم يقرأ name. راقب قيمة الحقل والخطأ عندما يتلقى الرد الجديد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var old struct {
+		Name string `json:&quot;name&quot;`
+	}
+	err := json.Unmarshal([]byte(`{&quot;title&quot;:&quot;Review&quot;}`), &amp;old)
+	fmt.Printf(&quot;%q %v\n&quot;, old.Name, err)
+}
+</code></pre><p>الناتج <samp dir="ltr">&quot;&quot; &lt;nil&gt;</samp>.</p><h2 id="example-3">مثال مهني · حقل إضافي</h2><p>اختبر عميلاً يستخدم فك JSON الافتراضي ويتلقى حقلاً إضافياً. العميل الصارم قد يطبق سياسة مختلفة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var old struct {
+		Name string `json:&quot;name&quot;`
+	}
+	err := json.Unmarshal([]byte(`{&quot;name&quot;:&quot;Review&quot;,&quot;color&quot;:&quot;blue&quot;}`), &amp;old)
+	fmt.Println(old.Name, err)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review &lt;nil&gt;</samp>.</p><h2 id="example-4">مثال إنتاجي · التوجيه حسب الإصدار</h2><p>اطلب المسارين من الموجّه نفسه وقارن الردّين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		Title string
+	}
+	type V1 struct {
+		ID   int    `json:&quot;id&quot;`
+		Name string `json:&quot;name&quot;`
+	}
+	type V2 struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+	}
+	task := Task{7, &quot;Review&quot;}
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /v1/task&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		json.NewEncoder(w).Encode(V1{task.ID, task.Title})
+	})
+	mux.HandleFunc(&quot;GET /v2/task&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		json.NewEncoder(w).Encode(V2{task.ID, task.Title})
+	})
+	for _, path := range []string{&quot;/v1/task&quot;, &quot;/v2/task&quot;} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		fmt.Print(w.Body.String())
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;id&quot;:7,&quot;name&quot;:&quot;Review&quot;} ثم {&quot;id&quot;:7,&quot;title&quot;:&quot;Review&quot;}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>نسخ منطق العمل لكل إصدار يزيد احتمال اختلاف النتائج بين العميلين. اجعل التحويل عند حدود الواجهة، واختبر كل إصدار بعميل يقرأ الحقول التي يعتمد عليها فعلاً. اربط موعد إنهاء الإصدار القديم بمعرفة العملاء المتأثرين وخطة انتقال منشورة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص المفتاح name في الإصدار الأول.</li><li>اقرأ الإصدار الثاني بعقد العميل القديم.</li><li>أضف حقلاً اختيارياً واختبر عميلاً صارماً.</li><li>اطلب مسار إصدار مجهول.</li><li>اختبر قيمة العنوان كما يراها عميل الإصدار الأول.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اختبر مسار الإصدار القديم بقراءة كائن V1، ثم اطلب الإصدار الثالث غير المسجل وتحقق من الحالة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		Title string
+	}
+	type V1 struct {
+		ID   int    `json:&quot;id&quot;`
+		Name string `json:&quot;name&quot;`
+	}
+	type V2 struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+	}
+	task := Task{7, &quot;Review&quot;}
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /v1/task&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		json.NewEncoder(w).Encode(V1{task.ID, task.Title})
+	})
+	mux.HandleFunc(&quot;GET /v2/task&quot;, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		json.NewEncoder(w).Encode(V2{task.ID, task.Title})
+	})
+	for _, path := range []string{&quot;/v1/task&quot;, &quot;/v3/task&quot;} {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if w.Code == 200 {
+			var old V1
+			if err := json.Unmarshal(w.Body.Bytes(), &amp;old); err != nil {
+				panic(err)
+			}
+			fmt.Println(w.Code, old.Name)
+		} else {
+			fmt.Println(w.Code)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي أن ينجح فك JSON لإثبات التوافق؟</summary><p>قد يتجاهل المفكّك مفتاحاً جديداً وتظل القيمة القديمة فارغة. اختبر القيم التي يستخدمها العميل وسلوكه بعد استلامها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/encoding/json#Unmarshal">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اطلب مسار إصدار مجهول.</li><li><input type="checkbox" disabled> اختبر قيمة العنوان كما يراها عميل الإصدار الأول.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-24.html">السابق · البحث في المهام</a><a href="lesson-26.html">التالي · توثيق الواجهة باستخدام OpenAPI وSwagger</a></nav></main></div>
+</body></html>

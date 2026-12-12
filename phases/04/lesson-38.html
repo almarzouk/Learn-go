@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توجيه الطلبات باستخدام Chi · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-38.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>توجيه الطلبات باستخدام Chi</h1><p class="term" lang="en" dir="ltr">Chi</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · مسار حالة الخدمة</a></li><li><a href="#example-2">مثال متوسط · معرّف المهمة</a></li><li><a href="#example-3">مثال مهني · مسارات متداخلة</a></li><li><a href="#example-4">مثال إنتاجي · تحديد نطاق الطبقة الوسيطة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج WorkHub إلى مجموعة مسارات متعلقة بالمشاريع ومهامها. ستختبر الموجّه كمعالج HTTP، وتستخرج معاملات المسار، وتطبق ترويسة على مجموعة واحدة فقط.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-07.html">توجيه الطلبات</a> و<a href="lesson-15.html">البرمجيات الوسيطة</a>. تستخدم الأمثلة حزمة github.com/go-chi/chi/v5.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ينشئ NewRouter موجّهاً يطبّق http.Handler. تسجّل Get دالة للطريقة والمسار، وتقرأ URLParam القيمة التي استخرجها الموجّه أثناء المطابقة. تبني Route مسارات فرعية تحت بادئة واحدة، وتدع Group مجموعة مسارات تشترك في إعداد محلي.</p><h2 id="example-1">مثال مبتدئ · مسار حالة الخدمة</h2><p>مرّر طلباً إلى ServeHTTP واقرأ الحالة والجسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/go-chi/chi/v5&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := chi.NewRouter()
+	r.Get(&quot;/health&quot;, func(w http.ResponseWriter, req *http.Request) { fmt.Fprint(w, &quot;ready&quot;) })
+	call := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		return w
+	}
+	w := call(&quot;/health&quot;)
+	fmt.Println(w.Code, w.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">200 ready</samp>.</p><h2 id="example-2">مثال متوسط · معرّف المهمة</h2><p>جرّب معرّفين من خلال نفس نمط المسار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/go-chi/chi/v5&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := chi.NewRouter()
+	r.Get(&quot;/tasks/{id}&quot;, func(w http.ResponseWriter, req *http.Request) { fmt.Fprint(w, chi.URLParam(req, &quot;id&quot;)) })
+	call := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		return w
+	}
+	for _, path := range []string{&quot;/tasks/7&quot;, &quot;/tasks/12&quot;} {
+		fmt.Println(call(path).Body.String())
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 ثم 12</samp>.</p><h2 id="example-3">مثال مهني · مسارات متداخلة</h2><p>استخرج معرّف المشروع من المسار الأب ومعرّف المهمة من المسار الفرعي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/go-chi/chi/v5&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := chi.NewRouter()
+	r.Route(&quot;/projects/{project}&quot;, func(sub chi.Router) {
+		sub.Get(&quot;/tasks/{task}&quot;, func(w http.ResponseWriter, req *http.Request) {
+			fmt.Fprint(w, chi.URLParam(req, &quot;project&quot;), &quot;/&quot;, chi.URLParam(req, &quot;task&quot;))
+		})
+	})
+	call := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;/projects/core/tasks/7&quot;).Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">core/7</samp>.</p><h2 id="example-4">مثال إنتاجي · تحديد نطاق الطبقة الوسيطة</h2><p>أضف ترويسة لمجموعة التقارير وافحص غيابها عن مسار الصحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/go-chi/chi/v5&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := chi.NewRouter()
+	ok := func(w http.ResponseWriter, req *http.Request) { w.WriteHeader(http.StatusNoContent) }
+	r.Get(&quot;/health&quot;, ok)
+	r.Group(func(g chi.Router) {
+		g.Use(func(next http.Handler) http.Handler {
+			return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+				w.Header().Set(&quot;X-View&quot;, &quot;report&quot;)
+				next.ServeHTTP(w, req)
+			})
+		})
+		g.Get(&quot;/reports&quot;, ok)
+	})
+	call := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		return w
+	}
+	for _, path := range []string{&quot;/reports&quot;, &quot;/health&quot;} {
+		fmt.Println(path, call(path).Header().Get(&quot;X-View&quot;) == &quot;report&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">/reports true ثم /health false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تقرأ URLParam قيمة نصية. تحقّق من صيغة المعرّف قبل استدعاء التخزين. تمرير طلب مباشرة إلى دالة المعالجة يتجاوز مطابقة المسار، لذا مرّره عبر الموجّه عند اختبار معاملات الرابط أو الطبقات الوسيطة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أضف مساراً يعيد حالة 204.</li><li>استخرج معرّف مشروع.</li><li>اختبر مساراً غير مسجل.</li><li>ارفض معرّف مهمة غير صالح.</li><li>اختبر الفرق بين رابط ناقص وقيمة غير صالحة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تقبل المهام أعداداً صحيحة موجبة. اختبر طلب مهمة صالحة ثم قيمة نصية ثم مساراً لا يحتوي معرّفاً. اطبع الحالة التي يراها العميل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/go-chi/chi/v5&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	r := chi.NewRouter()
+	r.Get(&quot;/tasks/{id}&quot;, func(w http.ResponseWriter, req *http.Request) {
+		id, err := strconv.Atoi(chi.URLParam(req, &quot;id&quot;))
+		if err != nil || id &lt; 1 {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	call := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, path, nil))
+		return w
+	}
+	for _, path := range []string{&quot;/tasks/7&quot;, &quot;/tasks/x&quot;, &quot;/tasks&quot;} {
+		fmt.Println(call(path).Code)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نجح اختبار مسار /tasks/x في الوصول إلى المعالج؟</summary><p>يطابق النمط مقطعاً نصياً في ذلك الموضع. يفحص المعالج دلالة المقطع ويختار رد 400 إذا لم يكن معرّفاً صالحاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/go-chi/chi/v5">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> ارفض معرّف مهمة غير صالح.</li><li><input type="checkbox" disabled> اختبر الفرق بين رابط ناقص وقيمة غير صالحة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-37.html">السابق · أمن واجهات البرمجة</a><a href="lesson-39.html">التالي · معالجة طلبات الواجهة باستخدام Gin</a></nav></main></div>
+</body></html>

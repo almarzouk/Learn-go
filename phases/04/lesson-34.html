@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المهام الخلفية · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-34.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>المهام الخلفية</h1><p class="term" lang="en" dir="ltr">Background Jobs</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رد القبول</a></li><li><a href="#example-2">مثال متوسط · امتلاء الطابور</a></li><li><a href="#example-3">مثال مهني · عامل ينهي عمله</a></li><li><a href="#example-4">مثال إنتاجي · فشل مؤقت يعقبه نجاح</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>قد يستغرق تصدير تقرير WorkHub وقتاً أطول من انتظار المستخدم أمام الصفحة. ستفصل قبول الطلب عن تنفيذ المهمة، وتحدّد كيف يتابع العميل حالتها وما يحدث عند امتلاء الطابور أو نفاد المحاولات.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-17.html">رموز حالة HTTP</a> و<a href="lesson-31.html">إشعارات الويب</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تمنح الخدمة طلب التصدير معرّفاً وتضعه في طابور. يسحب عامل المهمة وينقلها من الانتظار إلى التنفيذ، ثم يسجل النتيجة. إذا كان العقد يَعِد بقبول دائم فاحفظ المهمة والطابور بصورة متسقة قبل إرسال 202. تحاكي الأمثلة الحركة داخل الذاكرة لتستطيع تتبع كل انتقال.</p><h2 id="example-1">مثال مبتدئ · رد القبول</h2><p>بعد افتراض نجاح الحفظ، أعط العميل عنواناً يستطيع من خلاله قراءة حالة طلب التصدير.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	w := httptest.NewRecorder()
+	w.Header().Set(&quot;Location&quot;, &quot;/jobs/7&quot;)
+	w.WriteHeader(http.StatusAccepted)
+	r := w.Result()
+	defer r.Body.Close()
+	fmt.Println(r.StatusCode, r.Header.Get(&quot;Location&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">202 /jobs/7</samp>.</p><h2 id="example-2">مثال متوسط · امتلاء الطابور</h2><p>في هذا النموذج للطابور مكان واحد. اختر رد انشغال واضحاً عندما تصل مهمة أخرى قبل سحب الأولى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	jobs := make(chan int, 1)
+	for _, id := range []int{7, 8} {
+		select {
+		case jobs &lt;- id:
+			fmt.Println(id, &quot;queued&quot;)
+		default:
+			fmt.Println(id, &quot;busy&quot;)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 queued ثم 8 busy</samp>.</p><h2 id="example-3">مثال مهني · عامل ينهي عمله</h2><p>أغلق قناة الإدخال بعد إرسال العناصر، ثم اجمع النتائج حتى يغلق العامل قناة الإخراج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	jobs := make(chan int, 2)
+	done := make(chan int)
+	jobs &lt;- 7
+	jobs &lt;- 8
+	close(jobs)
+	go func() {
+		defer close(done)
+		for id := range jobs {
+			done &lt;- id
+		}
+	}()
+	for id := range done {
+		fmt.Println(id)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 ثم 8</samp>.</p><h2 id="example-4">مثال إنتاجي · فشل مؤقت يعقبه نجاح</h2><p>يحاكي المتغير ok نتيجة محاولة تنفيذ واحدة. افحص الحالة بعد كل استدعاء، بما فيه استدعاء متأخر بعد النجاح.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Job struct {
+		State    string
+		Attempts int
+	}
+	attempt := func(j *Job, ok bool) {
+		if j.State != &quot;queued&quot; {
+			return
+		}
+		j.State = &quot;running&quot;
+		j.Attempts++
+		switch {
+		case ok:
+			j.State = &quot;succeeded&quot;
+		case j.Attempts &lt; 3:
+			j.State = &quot;queued&quot;
+		default:
+			j.State = &quot;failed&quot;
+		}
+	}
+	j := Job{State: &quot;queued&quot;}
+	for _, ok := range []bool{false, true, true} {
+		attempt(&amp;j, ok)
+		fmt.Println(j.State, j.Attempts)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">queued 1 ثم succeeded 2 ثم succeeded 2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إطلاق goroutine من معالج HTTP يوفر تنفيذاً متزامناً لكنه يفقد العمل المعلّق عند توقف العملية. للطوابير الدائمة سجّل المحاولات، وامنع عاملين من امتلاك المحاولة نفسها، وصمّم الأثر ليحتمل إعادة التسليم. جدْول المحاولات المؤجلة خارج حلقة الطلب، وحدّد كيف يطّلع المشغّل على الفشل النهائي.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ عنوان متابعة المهمة من الرد.</li><li>اختبر الطابور عند السعة القصوى.</li><li>تابع توقف العامل بعد إغلاق القناة.</li><li>سجّل عدد المحاولات حتى النجاح.</li><li>تحقق من ثبات الحالة بعد الفشل النهائي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>لا ينجح تصدير التقرير في المحاولات الثلاث المسموحة. اطبع الحالة بعد كل محاولة ثم جرّب إرسال نتيجة نجاح متأخرة. يجب أن يظل الطلب في الحالة النهائية حتى يطلب المشغّل إعادة تشغيل صريحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Job struct {
+		State    string
+		Attempts int
+	}
+	attempt := func(j *Job, ok bool) {
+		if j.State != &quot;queued&quot; {
+			return
+		}
+		j.State = &quot;running&quot;
+		j.Attempts++
+		switch {
+		case ok:
+			j.State = &quot;succeeded&quot;
+		case j.Attempts &lt; 3:
+			j.State = &quot;queued&quot;
+		default:
+			j.State = &quot;failed&quot;
+		}
+	}
+	j := Job{State: &quot;queued&quot;}
+	for _, ok := range []bool{false, false, false, true} {
+		attempt(&amp;j, ok)
+		fmt.Println(j.State, j.Attempts)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>ماذا يعرف العميل عندما يتلقى 202؟</summary><p>قبلت الخدمة العمل للمعالجة. يعرف العميل النتيجة النهائية من مورد الحالة أو من إشعار لاحق وفق عقد الخدمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/blog/pipelines">دليل Go لتنسيق مراحل العمل وإلغائها</a></p><ul><li><input type="checkbox" disabled> سجّل عدد المحاولات حتى النجاح.</li><li><input type="checkbox" disabled> تحقق من ثبات الحالة بعد الفشل النهائي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-33.html">السابق · الاتصال ثنائي الاتجاه باستخدام WebSocket</a><a href="lesson-35.html">التالي · خدمات البريد الإلكتروني</a></nav></main></div>
+</body></html>

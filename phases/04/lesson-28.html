@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشاركة الموارد بين الأصول · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-28.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>مشاركة الموارد بين الأصول</h1><p class="term" lang="en" dir="ltr">CORS</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة أصل الواجهة</a></li><li><a href="#example-2">مثال متوسط · رد يتغير حسب الأصل</a></li><li><a href="#example-3">مثال مهني · طلب تمهيدي</a></li><li><a href="#example-4">مثال إنتاجي · الرد الفعلي</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تعمل واجهة WorkHub وخدمة المهام على أصلين مختلفين. ستتتبّع طلب قراءة من المتصفح ثم طلباً تمهيدياً يسبق تعديل مهمة، وتختبر الترويسات التي يعلن بها الخادم سياسته.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-11.html">ترويسات HTTP</a> و<a href="lesson-15.html">البرمجيات الوسيطة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يتحدد أصل عنوان HTTP بالبروتوكول والمضيف والمنفذ. عند طلب مورد من أصل آخر، يستخدم المتصفح ترويسات CORS ليقرر إتاحة الرد لشيفرة الصفحة. في بعض الحالات، مثل PUT، يرسل أولاً طلب OPTIONS يسأل عن الطريقة والترويسات المسموحة. يظل التحقق من هوية المستخدم وصلاحية تعديل المهمة مسؤولية الخدمة.</p><h2 id="example-1">مثال مبتدئ · قراءة أصل الواجهة</h2><p>افحص ترويسة Origin في طلب اختباري صادر من واجهة المهام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;https://api.example/tasks&quot;, nil)
+	r.Header.Set(&quot;Origin&quot;, &quot;https://app.example&quot;)
+	fmt.Println(r.Header.Get(&quot;Origin&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">https://app.example</samp>.</p><h2 id="example-2">مثال متوسط · رد يتغير حسب الأصل</h2><p>أضف ترويسة السماح عند تطابق الأصل مع القيمة المعتمدة. تشير Vary إلى اختلاف الرد بحسب Origin عند التخزين المؤقت.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	const app = &quot;https://app.example&quot;
+	headers := func(h http.Header, origin string) {
+		h.Add(&quot;Vary&quot;, &quot;Origin&quot;)
+		if origin == app {
+			h.Set(&quot;Access-Control-Allow-Origin&quot;, app)
+		}
+	}
+	for _, origin := range []string{app, &quot;https://docs.example&quot;} {
+		h := http.Header{}
+		headers(h, origin)
+		fmt.Println(h.Get(&quot;Vary&quot;), h.Get(&quot;Access-Control-Allow-Origin&quot;) != &quot;&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Origin true ثم Origin false</samp>.</p><h2 id="example-3">مثال مهني · طلب تمهيدي</h2><p>يطلب المتصفح الإذن باستخدام PUT مع Content-Type. تعرض سياسة هذا المثال قائمة ترويسات ثابتة ويقارنها المتصفح بما طلبه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	const app = &quot;https://app.example&quot;
+	headers := func(h http.Header, origin string) {
+		h.Add(&quot;Vary&quot;, &quot;Origin&quot;)
+		if origin == app {
+			h.Set(&quot;Access-Control-Allow-Origin&quot;, app)
+		}
+	}
+	preflight := func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		headers(h, r.Header.Get(&quot;Origin&quot;))
+		h.Add(&quot;Vary&quot;, &quot;Access-Control-Request-Method&quot;)
+		if r.Method != &quot;OPTIONS&quot; || r.Header.Get(&quot;Origin&quot;) != app || r.Header.Get(&quot;Access-Control-Request-Method&quot;) != &quot;PUT&quot; {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		h.Set(&quot;Access-Control-Allow-Methods&quot;, &quot;PUT&quot;)
+		h.Set(&quot;Access-Control-Allow-Headers&quot;, &quot;Content-Type&quot;)
+		w.WriteHeader(http.StatusNoContent)
+	}
+	r := httptest.NewRequest(&quot;OPTIONS&quot;, &quot;/tasks/7&quot;, nil)
+	r.Header.Set(&quot;Origin&quot;, app)
+	r.Header.Set(&quot;Access-Control-Request-Method&quot;, &quot;PUT&quot;)
+	r.Header.Set(&quot;Access-Control-Request-Headers&quot;, &quot;content-type&quot;)
+	w := httptest.NewRecorder()
+	preflight(w, r)
+	fmt.Println(w.Code, w.Header().Get(&quot;Access-Control-Allow-Methods&quot;), w.Header().Get(&quot;Access-Control-Allow-Headers&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">204 PUT Content-Type</samp>.</p><h2 id="example-4">مثال إنتاجي · الرد الفعلي</h2><p>بعد نجاح التمهيد يحتاج رد PUT نفسه إلى ترويسة السماح كي تقرأه الواجهة. افحص الترويسة بعد إرسال الحالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	const app = &quot;https://app.example&quot;
+	headers := func(h http.Header, origin string) {
+		h.Add(&quot;Vary&quot;, &quot;Origin&quot;)
+		if origin == app {
+			h.Set(&quot;Access-Control-Allow-Origin&quot;, app)
+		}
+	}
+	w := httptest.NewRecorder()
+	headers(w.Header(), app)
+	w.WriteHeader(http.StatusNoContent)
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;Access-Control-Allow-Origin&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">204 https://app.example</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يختبر ResponseRecorder ما أرسله الخادم. للتحقق من قرار المتصفح نفسه تحتاج صفحة تعمل على أصل مختلف وتجري الطلب. طبّق ترويسات السياسة على ردود الأخطاء للأصل المسموح حتى تستطيع الواجهة قراءة رسالة الخطأ.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ Origin من طلب بلا هذه الترويسة.</li><li>افحص Vary للأصل المسموح.</li><li>اختبر غياب ترويسة السماح لأصل آخر.</li><li>افحص PUT في رد التمهيد.</li><li>اختبر رفض طريقة خارج سياسة التعديل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أرسل طلبين تمهيديين من أصل الواجهة، أحدهما يطلب PUT والآخر DELETE. قارن حالتي الرد ووجود ترويسة الطرق المسموحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	const app = &quot;https://app.example&quot;
+	headers := func(h http.Header, origin string) {
+		h.Add(&quot;Vary&quot;, &quot;Origin&quot;)
+		if origin == app {
+			h.Set(&quot;Access-Control-Allow-Origin&quot;, app)
+		}
+	}
+	preflight := func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		headers(h, r.Header.Get(&quot;Origin&quot;))
+		h.Add(&quot;Vary&quot;, &quot;Access-Control-Request-Method&quot;)
+		if r.Method != &quot;OPTIONS&quot; || r.Header.Get(&quot;Origin&quot;) != app || r.Header.Get(&quot;Access-Control-Request-Method&quot;) != &quot;PUT&quot; {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		h.Set(&quot;Access-Control-Allow-Methods&quot;, &quot;PUT&quot;)
+		h.Set(&quot;Access-Control-Allow-Headers&quot;, &quot;Content-Type&quot;)
+		w.WriteHeader(http.StatusNoContent)
+	}
+	for _, method := range []string{&quot;PUT&quot;, &quot;DELETE&quot;} {
+		r := httptest.NewRequest(&quot;OPTIONS&quot;, &quot;/tasks/7&quot;, nil)
+		r.Header.Set(&quot;Origin&quot;, app)
+		r.Header.Set(&quot;Access-Control-Request-Method&quot;, method)
+		w := httptest.NewRecorder()
+		preflight(w, r)
+		fmt.Println(w.Code, w.Header().Get(&quot;Access-Control-Allow-Methods&quot;) != &quot;&quot;)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا قد يصل طلب القراءة إلى الخادم بينما يتعذر على الصفحة قراءة الرد؟</summary><p>يمكن إرسال طلب قراءة بسيط مباشرة. يفحص المتصفح ترويسة السماح في الرد قبل إتاحته لشيفرة الصفحة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">دليل CORS في MDN</a></p><ul><li><input type="checkbox" disabled> افحص PUT في رد التمهيد.</li><li><input type="checkbox" disabled> اختبر رفض طريقة خارج سياسة التعديل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-27.html">السابق · تحديد معدل الطلبات</a><a href="lesson-29.html">التالي · رفع الملفات</a></nav></main></div>
+</body></html>

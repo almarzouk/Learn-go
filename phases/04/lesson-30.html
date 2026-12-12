@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تنزيل الملفات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-30.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تنزيل الملفات</h1><p class="term" lang="en" dir="ltr">File Downloads</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اقتراح اسم التنزيل</a></li><li><a href="#example-2">مثال متوسط · تنزيل كامل</a></li><li><a href="#example-3">مثال مهني · فحص الحجم</a></li><li><a href="#example-4">مثال إنتاجي · قراءة جزء</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>بعد رفع الملاحظة يريد عميل WorkHub تنزيلها كاملة أو استكمال جزء منها. ستختبر اقتراح اسم الملف وفرق GET عن HEAD، ثم تقارن محتوى الرد بنطاق البايتات المطلوب.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-29.html">رفع الملفات</a> و<a href="lesson-11.html">ترويسات HTTP</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تعثر الخدمة على المرفق من معرّفه وتتحقق من صلاحية القارئ، ثم تكتب الترويسات وتسلّم المحتوى إلى ServeContent. تستخدم الأمثلة نصاً ثابتاً وقارئاً يدعم Seek، حتى يمكن اختبار النطاقات من دون إنشاء ملف على القرص.</p><h2 id="example-1">مثال مبتدئ · اقتراح اسم التنزيل</h2><p>كوّن قيمة Content-Disposition من نوع العرض ومعامل الاسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;mime&quot;
+)
+
+func main() {
+	v := mime.FormatMediaType(&quot;attachment&quot;, map[string]string{&quot;filename&quot;: &quot;team notes.txt&quot;})
+	fmt.Println(v)
+}
+</code></pre><p>الناتج <samp dir="ltr">attachment; filename=&quot;team notes.txt&quot;</samp>.</p><h2 id="example-2">مثال متوسط · تنزيل كامل</h2><p>اقرأ حالة GET والجسم الذي يصل إلى العميل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	method, span := &quot;GET&quot;, &quot;&quot;
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(method, &quot;/attachments/7&quot;, nil)
+	if span != &quot;&quot; {
+		r.Header.Set(&quot;Range&quot;, span)
+	}
+	w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+	w.Header().Set(&quot;Content-Disposition&quot;, `attachment; filename=&quot;notes.txt&quot;`)
+	http.ServeContent(w, r, &quot;notes.txt&quot;, time.Time{}, strings.NewReader(&quot;hello&quot;))
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, w.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">200 hello</samp>.</p><h2 id="example-3">مثال مهني · فحص الحجم</h2><p>يطلب HEAD البيانات الوصفية. لاحظ طول التمثيل المعلن وعدد البايتات المكتوبة في الجسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	method, span := &quot;HEAD&quot;, &quot;&quot;
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(method, &quot;/attachments/7&quot;, nil)
+	if span != &quot;&quot; {
+		r.Header.Set(&quot;Range&quot;, span)
+	}
+	w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+	w.Header().Set(&quot;Content-Disposition&quot;, `attachment; filename=&quot;notes.txt&quot;`)
+	http.ServeContent(w, r, &quot;notes.txt&quot;, time.Time{}, strings.NewReader(&quot;hello&quot;))
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;Content-Length&quot;), w.Body.Len())
+}
+</code></pre><p>الناتج <samp dir="ltr">200 5 0</samp>.</p><h2 id="example-4">مثال إنتاجي · قراءة جزء</h2><p>يبدأ الترقيم من الصفر وتشمل نهاية النطاق البايت المحدد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	method, span := &quot;GET&quot;, &quot;bytes=1-3&quot;
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(method, &quot;/attachments/7&quot;, nil)
+	if span != &quot;&quot; {
+		r.Header.Set(&quot;Range&quot;, span)
+	}
+	w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+	w.Header().Set(&quot;Content-Disposition&quot;, `attachment; filename=&quot;notes.txt&quot;`)
+	http.ServeContent(w, r, &quot;notes.txt&quot;, time.Time{}, strings.NewReader(&quot;hello&quot;))
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;Content-Range&quot;), w.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">206 bytes 1-3/5 ell</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يحتاج ServeContent إلى قارئ يستطيع الرجوع إلى موضع داخل المورد. افحص أخطاء فتح المصدر قبل إرسال الترويسات، وأغلق الملف بعد انتهاء الإرسال عند استخدام ملف حقيقي. إذا كان المورد يتغير بين الطلبات فوفّر وقت تعديل دقيقاً أو وسم نسخة مناسباً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>غيّر اسم الملف المقترح.</li><li>اقرأ البايت الأول فقط.</li><li>اطلب آخر بايتين.</li><li>اختبر طول جسم HEAD.</li><li>افحص الحالة عند طلب نطاق خارج الملف.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>جرّب النطاقين bytes=3-4 وbytes=8-9 على النص hello. اطبع الحالة والجسم عند نجاح الطلب الجزئي والحالة فقط عند تعذر تلبية النطاق.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	method := &quot;GET&quot;
+	for _, span := range []string{&quot;bytes=3-4&quot;, &quot;bytes=8-9&quot;} {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, &quot;/attachments/7&quot;, nil)
+		if span != &quot;&quot; {
+			r.Header.Set(&quot;Range&quot;, span)
+		}
+		w.Header().Set(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+		w.Header().Set(&quot;Content-Disposition&quot;, `attachment; filename=&quot;notes.txt&quot;`)
+		http.ServeContent(w, r, &quot;notes.txt&quot;, time.Time{}, strings.NewReader(&quot;hello&quot;))
+		res := w.Result()
+		defer res.Body.Close()
+		if res.StatusCode == 206 {
+			fmt.Println(res.StatusCode, w.Body.String())
+		} else {
+			fmt.Println(res.StatusCode)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>كيف يعرف العميل الموضع الذي تنتمي إليه البايتات المعادة؟</summary><p>تحدد ترويسة Content-Range في الرد الجزئي بدايته ونهايته وطول التمثيل الكلي عند معرفته.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#ServeContent">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر طول جسم HEAD.</li><li><input type="checkbox" disabled> افحص الحالة عند طلب نطاق خارج الملف.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-29.html">السابق · رفع الملفات</a><a href="lesson-31.html">التالي · إشعارات الويب</a></nav></main></div>
+</body></html>

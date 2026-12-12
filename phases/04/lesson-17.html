@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رموز حالة HTTP · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-17.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>رموز حالة HTTP</h1><p class="term" lang="en" dir="ltr">HTTP Status Codes</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة الرمز</a></li><li><a href="#example-2">مثال متوسط · نجاح بلا جسم</a></li><li><a href="#example-3">مثال مهني · تضارب الحالة</a></li><li><a href="#example-4">مثال إنتاجي · توقف مؤقت</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تستعمل شاشة WorkHub حالة الرد لتقرر هل تعرض المهمة أم تطلب تصحيح البيانات أم تؤجل المحاولة. ستختار حالة لكل نتيجة وتختبرها مع الجسم والترويسات.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-16.html">تصميم واجهات REST</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تشير 2xx إلى النجاح و3xx إلى إعادة التوجيه أو دلالات مثل صلاحية النسخة المخزنة. تشير 4xx إلى مشكلة متصلة بالطلب و5xx إلى عجز الخادم عن تنفيذه. اقرأ الرمز المحدد لتقرير الإجراء التالي.</p><h2 id="example-1">مثال مبتدئ · قراءة الرمز</h2><p>تعرض المكتبة الوصف القياسي المختصر للرمز. استخدم الثابت المسمى عند كتابة المعالج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	fmt.Println(http.StatusCreated, http.StatusText(http.StatusCreated))
+}
+</code></pre><p>الناتج <samp dir="ltr">201 Created</samp>.</p><h2 id="example-2">مثال متوسط · نجاح بلا جسم</h2><p>تؤكد خدمة الحذف إتمام العملية بحالة 204. اختبر طول الجسم كما يراه مسجل الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	w := httptest.NewRecorder()
+	w.WriteHeader(http.StatusNoContent)
+	fmt.Println(w.Code, w.Body.Len())
+}
+</code></pre><p>الناتج <samp dir="ltr">204 0</samp>.</p><h2 id="example-3">مثال مهني · تضارب الحالة</h2><p>عندما يكون اسم الفريق فريداً، يؤدي تكرار الإنشاء إلى تضارب مع مورد قائم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	names := map[string]bool{}
+	for _, name := range []string{&quot;core&quot;, &quot;core&quot;} {
+		code := http.StatusConflict
+		if !names[name] {
+			names[name] = true
+			code = http.StatusCreated
+		}
+		fmt.Println(code)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">201 ثم 409</samp>.</p><h2 id="example-4">مثال إنتاجي · توقف مؤقت</h2><p>إذا كانت الخدمة تعلم أن الصيانة ستستمر 60 ثانية، يمكنها اقتراح مدة انتظار بالثواني مع 503.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	w := httptest.NewRecorder()
+	w.Header().Set(&quot;Retry-After&quot;, &quot;60&quot;)
+	w.WriteHeader(http.StatusServiceUnavailable)
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;Retry-After&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">503 60</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إرسال 200 لكل النتائج يجعل العميل مضطراً لتحليل نص رسالة الخطأ كي يعرف هل نجح الطلب. اختر الحالة قبل كتابة الجسم، واربط اختبارها بحالة المورد. عند إعادة المحاولة ضع في الحسبان أثر تكرار العملية.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اطبع وصف الحالة 404.</li><li>اختبر جسم رد 204.</li><li>اختبر تضارب اسم مستخدم مرتين.</li><li>اقرأ Retry-After من رد الصيانة.</li><li>ميّز بين معرّف غير صالح ومورد غائب.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>لدى WorkHub مهمة واحدة معرّفها 7. يشترط العقد عدداً صحيحاً موجباً. اطبع الحالة للمدخل النصي x وللمعرّفين 8 و7 بالترتيب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	for _, raw := range []string{&quot;x&quot;, &quot;8&quot;, &quot;7&quot;} {
+		id, err := strconv.Atoi(raw)
+		switch {
+		case err != nil || id &lt; 1:
+			fmt.Println(http.StatusBadRequest)
+		case id != 7:
+			fmt.Println(http.StatusNotFound)
+		default:
+			fmt.Println(http.StatusOK)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى تختار 202 بدلاً من 201؟</summary><p>إذا قبِلت الخدمة الطلب للمعالجة ولم تكتمل العملية بعد، تعبّر 202 عن القبول. تعبّر 201 عن إنشاء المورد بالفعل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#StatusOK">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اقرأ Retry-After من رد الصيانة.</li><li><input type="checkbox" disabled> ميّز بين معرّف غير صالح ومورد غائب.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-16.html">السابق · تصميم واجهات REST</a><a href="lesson-18.html">التالي · التحقق من بيانات الطلب</a></nav></main></div>
+</body></html>

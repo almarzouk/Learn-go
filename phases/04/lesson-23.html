@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترتيب النتائج · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>ترتيب النتائج</h1><p class="term" lang="en" dir="ltr">Sorting</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · معرّفات تصاعدية</a></li><li><a href="#example-2">مثال متوسط · حماية ترتيب المصدر</a></li><li><a href="#example-3">مثال مهني · حسم التعادل</a></li><li><a href="#example-4">مثال إنتاجي · اختبار ترتيب مستقل عن الإدخال</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>عند عرض قائمة WorkHub حسب الأولوية، قد تتساوى عدة مهام. ستبني ترتيباً يضع الأولوية الأعلى أولاً ويستخدم المعرّف لحسم التعادل، ثم تختبر ثبات حدود الصفحة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-22.html">تصفية النتائج</a>. تستخدم الأمثلة حزمتَي slices وcmp من Go 1.21 وما بعدها.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تغيّر عملية الفرز مواضع العناصر. تحدد دالة المقارنة أي عنصر يأتي أولاً بقيمة سالبة، وتعيد صفراً للتعادل وقيمة موجبة للعكس. إذا كان العقد يتطلب بقاء المصدر بترتيبه الأصلي فانسخ الشريحة قبل فرزها.</p><h2 id="example-1">مثال مبتدئ · معرّفات تصاعدية</h2><p>رتّب ثلاثة أرقام في مكانها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	ids := []int{8, 2, 5}
+	slices.Sort(ids)
+	fmt.Println(ids)
+}
+</code></pre><p>الناتج <samp dir="ltr">[2 5 8]</samp>.</p><h2 id="example-2">مثال متوسط · حماية ترتيب المصدر</h2><p>اقرأ القائمتين بعد فرز النسخة. يكفي النسخ السطحي هنا لأن العناصر أعداد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	ids := []int{3, 1, 2}
+	view := slices.Clone(ids)
+	slices.Sort(view)
+	fmt.Println(ids, view)
+}
+</code></pre><p>الناتج <samp dir="ltr">[3 1 2] [1 2 3]</samp>.</p><h2 id="example-3">مثال مهني · حسم التعادل</h2><p>تتساوى المهمتان 1 و2 بالأولوية. احسم التعادل بالمعرّف الأصغر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;cmp&quot;
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	type Task struct{ ID, Priority int }
+	tasks := []Task{{3, 1}, {2, 2}, {1, 2}}
+	less := func(a, b Task) int {
+		if c := cmp.Compare(b.Priority, a.Priority); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.ID, b.ID)
+	}
+	slices.SortFunc(tasks, less)
+	for _, t := range tasks {
+		fmt.Println(t.ID, t.Priority)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 2 ثم 2 2 ثم 3 1</samp>.</p><h2 id="example-4">مثال إنتاجي · اختبار ترتيب مستقل عن الإدخال</h2><p>اعكس ترتيب المصدر وشغّل المقارنة مجدداً. يجب الحصول على الصفحة الأولى نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;cmp&quot;
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	type Task struct{ ID, Priority int }
+	tasks := []Task{{3, 1}, {2, 2}, {1, 2}}
+	less := func(a, b Task) int {
+		if c := cmp.Compare(b.Priority, a.Priority); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.ID, b.ID)
+	}
+	for i := 0; i &lt; 2; i++ {
+		v := slices.Clone(tasks)
+		slices.SortFunc(v, less)
+		fmt.Println(v[0].ID)
+		slices.Reverse(tasks)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 ثم 1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>الفرز المستقر يحفظ ترتيب الإدخال بين العناصر المتعادلة. إذا تغيّر ترتيب المصدر بين الطلبات فلن يضمن وحده صفحات متطابقة. استخدم مفتاحاً فريداً لحسم التعادل، وحدّد حقول الفرز واتجاهاته التي يقبلها العقد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افرز معرّفات مكررة.</li><li>احتفظ بترتيب المصدر بعد فرز نسخة.</li><li>اعكس اتجاه الأولوية.</li><li>احسم التعادل بالمعرّف.</li><li>اقتطع الصفحة بعد فرز المجموعة المطابقة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اعرض أول مهمتين أولويتهما اثنتان أو أكثر. نفّذ التصفية ثم الفرز ثم الاقتطاع، واطبع المعرّفات.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;cmp&quot;
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	type Task struct{ ID, Priority int }
+	tasks := []Task{{3, 1}, {2, 2}, {1, 2}}
+	less := func(a, b Task) int {
+		if c := cmp.Compare(b.Priority, a.Priority); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.ID, b.ID)
+	}
+	var selected []Task
+	for _, t := range tasks {
+		if t.Priority &gt;= 2 {
+			selected = append(selected, t)
+		}
+	}
+	slices.SortFunc(selected, less)
+	for _, t := range selected[:min(2, len(selected))] {
+		fmt.Println(t.ID)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا قد يخفي اقتطاع الصفحة قبل الفرز المهمة ذات الأولوية الأعلى؟</summary><p>ترتّب العملية حينها عناصر الصفحة المقتطعة فقط. قد توجد المهمة الأعلى في الجزء الذي استبعدته عملية الاقتطاع.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/slices#SortFunc">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> احسم التعادل بالمعرّف.</li><li><input type="checkbox" disabled> اقتطع الصفحة بعد فرز المجموعة المطابقة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · تصفية النتائج</a><a href="lesson-24.html">التالي · البحث في المهام</a></nav></main></div>
+</body></html>

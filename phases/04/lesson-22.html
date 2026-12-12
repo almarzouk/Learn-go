@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصفية النتائج · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-22.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تصفية النتائج</h1><p class="term" lang="en" dir="ltr">Filtering</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · شرط واحد</a></li><li><a href="#example-2">مثال متوسط · شرطان معاً</a></li><li><a href="#example-3">مثال مهني · معامل اختياري</a></li><li><a href="#example-4">مثال إنتاجي · التصفية قبل أخذ الصفحة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>يريد مسؤول الفريق رؤية المهام المفتوحة لفريقه. ستربط معاملات الرابط بشروط قابلة للاختبار، وتحدّد معنى غياب المرشّح والقيمة غير المعروفة قبل إرجاع الصفحة الأولى.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-10.html">معاملات الاستعلام</a> و<a href="lesson-21.html">تقسيم النتائج إلى صفحات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تقرر التصفية أي عناصر تدخل مجموعة النتائج. يجمع هذا العقد بين حقلي الحالة والفريق بشرط تحقق الاثنين معاً. غياب المعامل يلغي شرطه، أما تقديم حالة فارغة أو مجهولة فيؤدي إلى رفض الطلب.</p><h2 id="example-1">مثال مبتدئ · شرط واحد</h2><p>استخرج معرّفات المهام المفتوحة بالترتيب الأصلي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		State string
+		Team  string
+	}
+	tasks := []Task{{1, &quot;done&quot;, &quot;core&quot;}, {2, &quot;open&quot;, &quot;web&quot;}, {3, &quot;open&quot;, &quot;core&quot;}, {4, &quot;open&quot;, &quot;core&quot;}}
+	for _, t := range tasks {
+		if t.State == &quot;open&quot; {
+			fmt.Println(t.ID)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">2 ثم 3 ثم 4</samp>.</p><h2 id="example-2">مثال متوسط · شرطان معاً</h2><p>أضف قيد الفريق إلى الحالة وراقب المهمة المستبعدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		State string
+		Team  string
+	}
+	tasks := []Task{{1, &quot;done&quot;, &quot;core&quot;}, {2, &quot;open&quot;, &quot;web&quot;}, {3, &quot;open&quot;, &quot;core&quot;}, {4, &quot;open&quot;, &quot;core&quot;}}
+	for _, t := range tasks {
+		if t.State == &quot;open&quot; &amp;&amp; t.Team == &quot;core&quot; {
+			fmt.Println(t.ID)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">3 ثم 4</samp>.</p><h2 id="example-3">مثال مهني · معامل اختياري</h2><p>يكشف Has وجود المعامل حتى عندما يعيد Get قيمة فارغة. يرفض هذا العقد أيضاً تقديم أكثر من حالة واحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	for _, raw := range []string{&quot;&quot;, &quot;state=&quot;, &quot;state=open&quot;, &quot;state=new&quot;, &quot;state=open&amp;state=done&quot;} {
+		q, err := url.ParseQuery(raw)
+		valid := err == nil &amp;&amp; (!q.Has(&quot;state&quot;) || (len(q[&quot;state&quot;]) == 1 &amp;&amp; (q.Get(&quot;state&quot;) == &quot;open&quot; || q.Get(&quot;state&quot;) == &quot;done&quot;)))
+		fmt.Println(valid)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false ثم true ثم false ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · التصفية قبل أخذ الصفحة</h2><p>اجمع العناصر المطابقة أولاً. تطبيق الحد على أول مهمتين من المصدر كان سيخفي المهمتين المطابقتين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		State string
+		Team  string
+	}
+	tasks := []Task{{1, &quot;done&quot;, &quot;core&quot;}, {2, &quot;open&quot;, &quot;web&quot;}, {3, &quot;open&quot;, &quot;core&quot;}, {4, &quot;open&quot;, &quot;core&quot;}}
+	var ids []int
+	for _, t := range tasks {
+		if t.Team == &quot;core&quot; &amp;&amp; t.State == &quot;open&quot; {
+			ids = append(ids, t.ID)
+		}
+	}
+	fmt.Println(ids[:min(2, len(ids))])
+}
+</code></pre><p>الناتج <samp dir="ltr">[3 4]</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إذا جرى تجاهل قيمة مجهولة بصمت فقد يرى القارئ كل المهام ويظن أنها تحقق شرطه. افصل التحقق من معاملات الطلب عن اختيار العناصر، واحتفظ بالشروط نفسها عند الانتقال بين الصفحات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اعرض المهام المغلقة.</li><li>اختبر فريقاً لا توجد له مهام.</li><li>ارفض قيمة حالة غير معروفة.</li><li>ميّز بين غياب الحالة وإرسال نص فارغ.</li><li>اختبر تقاطع شرطَي الفريق والحالة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>طبّق مرشح فريق اختياري على المهام المفتوحة. اختبر غياب المرشح ثم فريق web ثم فريقاً غير موجود.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int
+		State string
+		Team  string
+	}
+	tasks := []Task{{1, &quot;done&quot;, &quot;core&quot;}, {2, &quot;open&quot;, &quot;web&quot;}, {3, &quot;open&quot;, &quot;core&quot;}, {4, &quot;open&quot;, &quot;core&quot;}}
+	for _, team := range []string{&quot;&quot;, &quot;web&quot;, &quot;other&quot;} {
+		ids := []int{}
+		for _, t := range tasks {
+			if t.State == &quot;open&quot; &amp;&amp; (team == &quot;&quot; || t.Team == team) {
+				ids = append(ids, t.ID)
+			}
+		}
+		fmt.Println(ids)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>ما معنى نتيجة فارغة بعد تطبيق مرشّح صالح؟</summary><p>نجح الطلب ولم يطابق أي عنصر الشروط. يمكن للعميل عرض قائمة فارغة مع إبقاء المرشحات ظاهرة لتعديلها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/url#Values">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> ميّز بين غياب الحالة وإرسال نص فارغ.</li><li><input type="checkbox" disabled> اختبر تقاطع شرطَي الفريق والحالة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-21.html">السابق · تقسيم النتائج إلى صفحات</a><a href="lesson-23.html">التالي · ترتيب النتائج</a></nav></main></div>
+</body></html>

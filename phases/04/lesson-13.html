@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قراءة طلبات JSON · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>قراءة طلبات JSON</h1><p class="term" lang="en" dir="ltr">JSON Requests</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة العنوان</a></li><li><a href="#example-2">مثال متوسط · اسم حقل غير متوقع</a></li><li><a href="#example-3">مثال مهني · جسم طلب فعلي</a></li><li><a href="#example-4">مثال إنتاجي · حدود الرسالة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>يرسل عميل WorkHub عنوان مهمة جديدة داخل جسم الطلب. ستقرأ العنوان وتتحقق من الحقول وتكشف وجود قيمة إضافية بعد الكائن الأول.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-08.html">الطلب والاستجابة</a> و<a href="../01/lesson-50.html">JSON</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>اربط Decoder بجسم الطلب واستدع Decode بمؤشر إلى بنية. الوسم json يحدّد اسم الحقل في العقد. انتهاء فك الترميز بنجاح يثبت توافق البيانات المقروءة مع النوع، وتبقى قواعد العمل مثل اشتراط عنوان غير فارغ خطوة مستقلة.</p><h2 id="example-1">مثال مبتدئ · قراءة العنوان</h2><p>اقرأ كائناً واحداً من نص يمثل جسم الطلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var task struct {
+		Title string `json:&quot;title&quot;`
+	}
+	err := json.NewDecoder(strings.NewReader(`{&quot;title&quot;:&quot;Review&quot;}`)).Decode(&amp;task)
+	fmt.Println(task.Title, err)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review &lt;nil&gt;</samp>.</p><h2 id="example-2">مثال متوسط · اسم حقل غير متوقع</h2><p>الطلب يستخدم name بينما العقد يعرّف title. فعّل رفض الحقول غير المعروفة قبل القراءة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var task struct {
+		Title string `json:&quot;title&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;name&quot;:&quot;Review&quot;}`))
+	d.DisallowUnknownFields()
+	fmt.Println(d.Decode(&amp;task) != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · جسم طلب فعلي</h2><p>اقرأ من Body في طلب اختباري وتحقق من أن النص لا يتكون من فراغات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var task struct {
+		Title string `json:&quot;title&quot;`
+	}
+	r := httptest.NewRequest(&quot;POST&quot;, &quot;/tasks&quot;, strings.NewReader(`{&quot;title&quot;:&quot;   &quot;}`))
+	err := json.NewDecoder(r.Body).Decode(&amp;task)
+	fmt.Println(err == nil, strings.TrimSpace(task.Title) != &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-4">مثال إنتاجي · حدود الرسالة</h2><p>قد ينجح Decode عند أول كائن ويترك كائناً آخر في القارئ. جرّب جسمين وقارن القراءة الثانية بنهاية الإدخال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	for _, body := range []string{`{&quot;title&quot;:&quot;A&quot;}`, `{&quot;title&quot;:&quot;A&quot;} {}`} {
+		var task struct {
+			Title string `json:&quot;title&quot;`
+		}
+		d := json.NewDecoder(strings.NewReader(body))
+		var extra json.RawMessage
+		fmt.Println(d.Decode(&amp;task) == nil &amp;&amp; d.Decode(&amp;extra) == io.EOF)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تجاهل الخطأ قد يمرر بنية ناقصة إلى التخزين. افحص نتيجة Decode أولاً، ثم تحقّق من مضمون الحقول. ضع حداً لحجم جسم طلب HTTP قبل تمريره إلى المفكّك في خدمة تقبل طلبات خارجية.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>غيّر عنوان المهمة واقرأ الناتج.</li><li>أرسل عدداً بدلاً من النص وافحص الخطأ.</li><li>احذف الحقل ولاحظ قيمته الصفرية.</li><li>ميّز بين خطأ الصيغة والعنوان الفارغ.</li><li>اختبر رفض جسم يحتوي كائنين.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>صنّف ثلاثة أجسام إلى مهمة مقبولة وعنوان مفقود وصيغة تالفة. اطبع التصنيف لكل منها.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	for _, body := range []string{`{&quot;title&quot;:&quot;Ship&quot;}`, `{}`, `{`} {
+		var task struct {
+			Title string `json:&quot;title&quot;`
+		}
+		err := json.Unmarshal([]byte(body), &amp;task)
+		switch {
+		case err != nil:
+			fmt.Println(&quot;invalid&quot;)
+		case strings.TrimSpace(task.Title) == &quot;&quot;:
+			fmt.Println(&quot;missing&quot;)
+		default:
+			fmt.Println(&quot;accepted&quot;)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يعود Decode بنجاح مع بقاء عنوان المهمة فارغاً؟</summary><p>عند غياب الحقل عن كائن صالح وبنية جديدة، أو عندما تكون قيمته نصاً فارغاً. لهذا يراجع المعالج قواعد العمل بعد فك الترميز.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/encoding/json#Decoder">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> ميّز بين خطأ الصيغة والعنوان الفارغ.</li><li><input type="checkbox" disabled> اختبر رفض جسم يحتوي كائنين.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · ملفات تعريف الارتباط</a><a href="lesson-14.html">التالي · إرسال ردود JSON</a></nav></main></div>
+</body></html>

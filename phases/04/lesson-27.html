@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحديد معدل الطلبات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-27.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تحديد معدل الطلبات</h1><p class="term" lang="en" dir="ltr">Rate Limiting</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · استهلاك الحصّة</a></li><li><a href="#example-2">مثال متوسط · تجدّد الحصّة</a></li><li><a href="#example-3">مثال مهني · عزل الحصص</a></li><li><a href="#example-4">مثال إنتاجي · مدة انتظار مفيدة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>يمنح WorkHub فريقاً حصّة لتصدير التقارير. ستحدّد عدد الطلبات المقبولة خلال فترة معلومة، وتختبر اللحظة التي تتجدد فيها الحصّة، ثم تعبّر عن الرفض برد HTTP قابل للفهم.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-15.html">البرمجيات الوسيطة</a> و<a href="lesson-17.html">رموز حالة HTTP</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تسمح سياسة المثال بطلبين خلال كل نافذة ثابتة طولها عشر ثوانٍ. تشغل الثواني من 0 إلى 9 نافذة واحدة، وتبدأ النافذة التالية عند الثانية 10. تمثّل الأمثلة الزمن بأعداد صحيحة متزايدة حتى تتمكن من اختبار الحدود دون انتظار حقيقي.</p><h2 id="example-1">مثال مبتدئ · استهلاك الحصّة</h2><p>مرّر ثلاث محاولات في النافذة الأولى وراقب قرار كل محاولة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	window, used := -1, 0
+	allow := func(second int) bool {
+		current := second / 10
+		if current != window {
+			window = current
+			used = 0
+		}
+		if used &gt;= 2 {
+			return false
+		}
+		used++
+		return true
+	}
+	for _, s := range []int{1, 2, 3} {
+		fmt.Println(allow(s))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · تجدّد الحصّة</h2><p>اختبر الثانية الأخيرة من النافذة والثانية الأولى من التالية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	window, used := -1, 0
+	allow := func(second int) bool {
+		current := second / 10
+		if current != window {
+			window = current
+			used = 0
+		}
+		if used &gt;= 2 {
+			return false
+		}
+		used++
+		return true
+	}
+	for _, s := range []int{8, 9, 9, 10} {
+		fmt.Println(s, allow(s))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">8 true ثم 9 true ثم 9 false ثم 10 true</samp>.</p><h2 id="example-3">مثال مهني · عزل الحصص</h2><p>داخل نافذة واحدة يملك كل فريق عداده. استهلاك حصة الفريق الأول يترك طلب الفريق الثاني مقبولاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	used := map[string]int{}
+	for _, team := range []string{&quot;core&quot;, &quot;core&quot;, &quot;core&quot;, &quot;web&quot;} {
+		ok := used[team] &lt; 2
+		if ok {
+			used[team]++
+		}
+		fmt.Println(team, ok)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">core true ثم core true ثم core false ثم web true</samp>.</p><h2 id="example-4">مثال إنتاجي · مدة انتظار مفيدة</h2><p>رُفض طلب عند الثانية 8. احسب الثواني المتبقية حتى التجدد وسجّلها قبل كتابة الحالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	second := 8
+	w := httptest.NewRecorder()
+	w.Header().Set(&quot;Retry-After&quot;, strconv.Itoa(10-second%10))
+	w.WriteHeader(http.StatusTooManyRequests)
+	fmt.Println(w.Code, w.Header().Get(&quot;Retry-After&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">429 2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>النافذة الثابتة تسمح بتجمّع طلبات عند حد نافذتين متجاورتين. اختر السياسة بحسب السلوك المطلوب. في معالج متزامن اجمع فحص العداد وتحديثه داخل العملية المحمية نفسها. إذا كانت الحصة مشتركة بين عدة نسخ من الخدمة فعدّاد الذاكرة في نسخة واحدة يقيس طلباتها فقط.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اطلب مرة واحدة في نافذة فارغة.</li><li>استنفد الحصة في الثانية الأولى.</li><li>اختبر الانتقال من الثانية 9 إلى 10.</li><li>تحقق من استقلال حصص الفرق.</li><li>احسب مدة انتظار العميل المرفوض.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تصل طلبات عند الثواني 1 و5 و8 و10. اطبع 204 للطلب المقبول، و429 ومدة الانتظار للمرفوض، ثم تحقّق من قبول أول طلب في النافذة الجديدة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	window, used := -1, 0
+	allow := func(second int) bool {
+		current := second / 10
+		if current != window {
+			window = current
+			used = 0
+		}
+		if used &gt;= 2 {
+			return false
+		}
+		used++
+		return true
+	}
+	for _, second := range []int{1, 5, 8, 10} {
+		if allow(second) {
+			fmt.Println(http.StatusNoContent)
+			continue
+		}
+		w := httptest.NewRecorder()
+		w.Header().Set(&quot;Retry-After&quot;, strconv.Itoa(10-second%10))
+		w.WriteHeader(http.StatusTooManyRequests)
+		fmt.Println(w.Code, w.Header().Get(&quot;Retry-After&quot;))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>ما الفرق بين عدد الطلبات في النافذة وعدد الطلبات المتزامنة؟</summary><p>يقيس الأول عدد مرات القبول ضمن فترة. أما الثاني فيقيس العمليات النشطة في اللحظة نفسها. قد تنتهي الطلبات بسرعة وتستهلك الحصة كلها مع بقاء التزامن منخفضاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#StatusTooManyRequests">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> تحقق من استقلال حصص الفرق.</li><li><input type="checkbox" disabled> احسب مدة انتظار العميل المرفوض.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-26.html">السابق · توثيق الواجهة باستخدام OpenAPI وSwagger</a><a href="lesson-28.html">التالي · مشاركة الموارد بين الأصول</a></nav></main></div>
+</body></html>

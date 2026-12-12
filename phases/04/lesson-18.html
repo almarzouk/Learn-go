@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحقق من بيانات الطلب · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-18.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>التحقق من بيانات الطلب</h1><p class="term" lang="en" dir="ltr">Request Validation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عنوان مطلوب</a></li><li><a href="#example-2">مثال متوسط · حدود الأولوية</a></li><li><a href="#example-3">مثال مهني · حقل غائب أم صفر؟</a></li><li><a href="#example-4">مثال إنتاجي · جميع الحقول المخالفة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تتلقى WorkHub طلب إنشاء مهمة فيه عنوان وأولوية. ستفرّق بين جسم يتعذر قراءته وجسم صحيح البنية يخالف قواعد المهمة، وتعيد أسماء الحقول التي تحتاج إلى التصحيح قبل التخزين.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-13.html">قراءة طلبات JSON</a> و<a href="lesson-17.html">رموز حالة HTTP</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تبدأ العملية بفك JSON إلى نوع محدد. بعد نجاح القراءة، طبّق قواعد المجال بترتيب ثابت. يشترط عقد هذا الدرس عنواناً يحتوي حرفاً غير الفراغ وأولوية صحيحة بين 1 و3 شاملة. اختبر القيم عند طرفَي المجال وعلى جانبيهما.</p><h2 id="example-1">مثال مبتدئ · عنوان مطلوب</h2><p>أزل الفراغات المحيطة قبل الحكم على وجود عنوان.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	for _, title := range []string{&quot;  &quot;, &quot; اجتماع &quot;} {
+		fmt.Println(strings.TrimSpace(title) != &quot;&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true</samp>.</p><h2 id="example-2">مثال متوسط · حدود الأولوية</h2><p>ضع الحد الأدنى والأعلى ضمن حالات الاختبار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, p := range []int{0, 1, 3, 4} {
+		fmt.Println(p, p &gt;= 1 &amp;&amp; p &lt;= 3)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">0 false ثم 1 true ثم 3 true ثم 4 false</samp>.</p><h2 id="example-3">مثال مهني · حقل غائب أم صفر؟</h2><p>تسمح سياسة التقدير بقيمة صفر ساعة، لكنها تشترط إرسال القيمة. يحتفظ المؤشر بالفرق بين صفر صريح وغياب الحقل. ويعامل هذا العقد null معاملة الغياب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, raw := range []string{`{}`, `{&quot;hours&quot;:0}`, `{&quot;hours&quot;:null}`} {
+		var input struct {
+			Hours *int `json:&quot;hours&quot;`
+		}
+		if err := json.Unmarshal([]byte(raw), &amp;input); err != nil {
+			panic(err)
+		}
+		fmt.Println(input.Hours != nil)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · جميع الحقول المخالفة</h2><p>تستطيع الواجهة ربط كل اسم بالحقل الموافق في النموذج. ترتيب القواعد يثبت ترتيب الأخطاء.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	validate := func(title string, priority int) []string {
+		var fields []string
+		if strings.TrimSpace(title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if priority &lt; 1 || priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	fmt.Println(validate(&quot; &quot;, 4))
+	fmt.Println(validate(&quot;Review&quot;, 2))
+}
+</code></pre><p>الناتج <samp dir="ltr">[title priority] ثم []</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>التوقف عند أول مخالفة يجبر القارئ على إرسال النموذج عدة مرات لتصحيح أخطاء مستقلة. اجمعها عندما تكون قراءة الجسم ناجحة. اختر في عقد الخدمة رموزاً مستقرة للحقول ودع واجهة المستخدم تترجم الرسائل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>جرّب عنواناً يحتوي سطراً جديداً فقط.</li><li>اختبر الأولوية 2.</li><li>قارن الحقل الغائب بالصفر الصريح.</li><li>أعد أكثر من مخالفة بترتيب ثابت.</li><li>تحقق من عدم قبول جسم تالف قبل فحص الحقول.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>صنّف ثلاثة طلبات. اختر 400 عند فشل قراءة JSON، و422 عند مخالفة قواعد المهمة، و201 بعد محاكاة قبول المهمة الصحيحة. اطبع أسماء الحقول المخالفة عند وجودها.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	validate := func(title string, priority int) []string {
+		var fields []string
+		if strings.TrimSpace(title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if priority &lt; 1 || priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	for _, raw := range []string{`{`, `{&quot;title&quot;:&quot;&quot;,&quot;priority&quot;:4}`, `{&quot;title&quot;:&quot;Review&quot;,&quot;priority&quot;:2}`} {
+		var in struct {
+			Title    string
+			Priority int
+		}
+		if err := json.Unmarshal([]byte(raw), &amp;in); err != nil {
+			fmt.Println(400)
+			continue
+		}
+		if fields := validate(in.Title, in.Priority); len(fields) &gt; 0 {
+			fmt.Println(422, fields)
+			continue
+		}
+		fmt.Println(201)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا لا يكفي التحقق من نجاح فك JSON؟</summary><p>قد يكون الجسم كائناً صالحاً يحتوي قيمة أولوية مثل 4. ينجح تحويل العدد إلى int، لكن العقد يحصر القيم بين 1 و3.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/encoding/json#Unmarshal">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> أعد أكثر من مخالفة بترتيب ثابت.</li><li><input type="checkbox" disabled> تحقق من عدم قبول جسم تالف قبل فحص الحقول.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-17.html">السابق · رموز حالة HTTP</a><a href="lesson-19.html">التالي · تمثيل بيانات الرد</a></nav></main></div>
+</body></html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تمثيل بيانات الرد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-19.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>تمثيل بيانات الرد</h1><p class="term" lang="en" dir="ltr">Response Serialization</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اختيار الحقول</a></li><li><a href="#example-2">مثال متوسط · حقل اختياري</a></li><li><a href="#example-3">مثال مهني · ضبط صيغة الوقت</a></li><li><a href="#example-4">مثال إنتاجي · اختبار بنية الرد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تخزّن WorkHub تفاصيل داخلية للمهمة بينما تحتاج شاشة القائمة إلى المعرّف وحالة الإنجاز فقط. ستصمّم بنية رد مستقلة وتتحقق مما يصل إلى العميل عند وجود القيم الاختيارية وغيابها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-14.html">إرسال ردود JSON</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يحوّل الترميز قيمة داخل البرنامج إلى صيغة يمكن نقلها. اختر أسماء المفاتيح وأنواعها، وحدّد معنى الصفر والغياب. ثم حوّل سجل التخزين إلى بنية الرد قبل ترميزها. بهذه الخطوة يمكن تغيير السجل الداخلي مع الحفاظ على عقد العميل.</p><h2 id="example-1">مثال مبتدئ · اختيار الحقول</h2><p>أنشئ عرضاً عاماً من سجل يحتوي ملاحظة داخلية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	type TaskView struct {
+		ID   int  `json:&quot;id&quot;`
+		Done bool `json:&quot;done&quot;`
+	}
+	row := struct {
+		ID   int
+		Done bool
+		Note string
+	}{7, false, &quot;pending review&quot;}
+	show(TaskView{ID: row.ID, Done: row.Done})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;id&quot;:7,&quot;done&quot;:false}</samp>.</p><h2 id="example-2">مثال متوسط · حقل اختياري</h2><p>يمثل المؤشر تفضيلاً اختيارياً. قارن غياب التقدير بتقدير صفري معلن.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	type Estimate struct {
+		Hours *int `json:&quot;hours,omitempty&quot;`
+	}
+	zero := 0
+	show(Estimate{})
+	show(Estimate{Hours: &amp;zero})
+}
+</code></pre><p>الناتج <samp dir="ltr">{} ثم {&quot;hours&quot;:0}</samp>.</p><h2 id="example-3">مثال مهني · ضبط صيغة الوقت</h2><p>يطلب عقد التصدير وقتاً موحداً بتوقيت UTC وبدقة ثانية. حوّل منطقة الوقت قبل التنسيق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	local := time.Date(2026, 1, 1, 12, 30, 0, 0, time.FixedZone(&quot;UTC+2&quot;, 7200))
+	show(map[string]string{&quot;created_at&quot;: local.UTC().Format(time.RFC3339)})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;created_at&quot;:&quot;2026-01-01T10:30:00Z&quot;}</samp>.</p><h2 id="example-4">مثال إنتاجي · اختبار بنية الرد</h2><p>افحص وجود الحقل done حتى عند false. تكشف الخريطة غياب المفتاح، الذي قد تخفيه قراءة JSON إلى قيمة bool صفرية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type TaskView struct {
+		ID   int  `json:&quot;id&quot;`
+		Done bool `json:&quot;done&quot;`
+	}
+	b, err := json.Marshal(TaskView{ID: 7})
+	if err != nil {
+		panic(err)
+	}
+	var fields map[string]json.RawMessage
+	if err = json.Unmarshal(b, &amp;fields); err != nil {
+		panic(err)
+	}
+	value, ok := fields[&quot;done&quot;]
+	fmt.Println(ok, string(value), len(fields))
+}
+</code></pre><p>الناتج <samp dir="ltr">true false 2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قد يسقط omitempty قيمة false يحتاج إليها العميل لعرض خانة غير محددة. اختبر القيم الصفرية صراحة. اجعل اختبار العقد يفحص الأسماء والأنواع والغياب عندما تكون هذه الخصائص جزءاً من الاتفاق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>سمّ المعرّف task_id باستخدام وسم.</li><li>أضف ملاحظة إلى سجل التخزين دون تغيير الرد.</li><li>جرّب تقديراً يساوي صفراً وآخر غائباً.</li><li>افحص وجود done عند false.</li><li>أعد مصفوفة فارغة عند غياب المهام.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حوّل قائمة معرّفات إلى قائمة عروض عامة. اختبر قائمة فارغة ثم قائمة بمعرّف واحد، واحفظ صيغة المصفوفة في الحالتين.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	type TaskView struct {
+		ID   int  `json:&quot;id&quot;`
+		Done bool `json:&quot;done&quot;`
+	}
+	for _, ids := range [][]int{nil, {7}} {
+		items := make([]TaskView, 0, len(ids))
+		for _, id := range ids {
+			items = append(items, TaskView{ID: id})
+		}
+		show(items)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى تختلف قيمة غائبة عن الصفر في عقد الواجهة؟</summary><p>تقدير صفر ساعة قرار صريح، بينما قد يعني الغياب أن التقدير لم يُحدّد بعد. يتيح المؤشر مع omitempty تمثيل الحالتين.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/encoding/json#Marshal">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> افحص وجود done عند false.</li><li><input type="checkbox" disabled> أعد مصفوفة فارغة عند غياب المهام.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-18.html">السابق · التحقق من بيانات الطلب</a><a href="lesson-20.html">التالي · ردود الأخطاء</a></nav></main></div>
+</body></html>

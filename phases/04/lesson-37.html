@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أمن واجهات البرمجة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-37.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>أمن واجهات البرمجة</h1><p class="term" lang="en" dir="ltr">API Security</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · صلاحية القراءة</a></li><li><a href="#example-2">مثال متوسط · الفعل جزء من القرار</a></li><li><a href="#example-3">مثال مهني · الحقول المسموح بتغييرها</a></li><li><a href="#example-4">مثال إنتاجي · سجل قرار محدود</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تعمل عدة فرق في WorkHub. ستكتب سياسة تسمح للقارئ برؤية مهمة فريقه وللمحرّر بتعديلها، ثم تختبر أن قرار الرفض يحفظ عنوان المهمة كما كان.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-15.html">البرمجيات الوسيطة</a> و<a href="lesson-19.html">تمثيل بيانات الرد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تثبت المصادقة هوية صاحب الطلب، ويحدد التفويض العمليات التي يستطيع تنفيذها على المورد المحدد. في الأمثلة، تمثّل Member بيانات موثوقة بعد المصادقة واسترجاع العضوية، وتمثّل Task سجلاً قرأه الخادم. افحص العضوية والفعل على الخادم عند كل عملية. استخدم الرفض الافتراضي لأي فعل أو دور جديد حتى تُحدّد سياسته.</p><h2 id="example-1">مثال مبتدئ · صلاحية القراءة</h2><p>جرّب قراءة المهمة بحساب موثّق من الفريق نفسه وآخر من فريق مختلف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Member struct{ ID, Team, Role string }
+	type Task struct{ Team, Title string }
+	allowed := func(m Member, t Task, action string) bool {
+		if m.ID == &quot;&quot; || m.Team == &quot;&quot; || m.Team != t.Team {
+			return false
+		}
+		switch action {
+		case &quot;read&quot;:
+			return m.Role == &quot;reader&quot; || m.Role == &quot;editor&quot;
+		case &quot;edit&quot;:
+			return m.Role == &quot;editor&quot;
+		default:
+			return false
+		}
+	}
+	t := Task{&quot;core&quot;, &quot;Draft&quot;}
+	for _, team := range []string{&quot;core&quot;, &quot;web&quot;} {
+		fmt.Println(allowed(Member{&quot;u1&quot;, team, &quot;reader&quot;}, t, &quot;read&quot;))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · الفعل جزء من القرار</h2><p>اقرأ قرارات الأفعال الثلاثة للحساب نفسه. يدعم العقد القراءة والتحرير فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Member struct{ ID, Team, Role string }
+	type Task struct{ Team, Title string }
+	allowed := func(m Member, t Task, action string) bool {
+		if m.ID == &quot;&quot; || m.Team == &quot;&quot; || m.Team != t.Team {
+			return false
+		}
+		switch action {
+		case &quot;read&quot;:
+			return m.Role == &quot;reader&quot; || m.Role == &quot;editor&quot;
+		case &quot;edit&quot;:
+			return m.Role == &quot;editor&quot;
+		default:
+			return false
+		}
+	}
+	m := Member{&quot;u1&quot;, &quot;core&quot;, &quot;editor&quot;}
+	for _, a := range []string{&quot;read&quot;, &quot;edit&quot;, &quot;archive&quot;} {
+		fmt.Println(a, allowed(m, Task{&quot;core&quot;, &quot;Draft&quot;}, a))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">read true ثم edit true ثم archive false</samp>.</p><h2 id="example-3">مثال مهني · الحقول المسموح بتغييرها</h2><p>يمنح طلب إعادة التسمية حق تعديل العنوان وحده. حدد نوعاً للمدخل يقبل هذا الحقل ثم حدّث السجل صراحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Rename struct {
+		Title string `json:&quot;title&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;title&quot;:&quot;Review&quot;}`))
+	d.DisallowUnknownFields()
+	var input Rename
+	if err := d.Decode(&amp;input); err != nil {
+		panic(err)
+	}
+	task := struct{ Team, Title string }{&quot;core&quot;, &quot;Draft&quot;}
+	task.Title = input.Title
+	fmt.Println(task.Team, task.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">core Review</samp>.</p><h2 id="example-4">مثال إنتاجي · سجل قرار محدود</h2><p>احفظ معرّف العملية والفعل والقرار حتى يستطيع المشغّل تتبّع حالة الرفض. يبني المثال السجل من حقول مختارة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Member struct{ ID, Team, Role string }
+	type Task struct{ Team, Title string }
+	allowed := func(m Member, t Task, action string) bool {
+		if m.ID == &quot;&quot; || m.Team == &quot;&quot; || m.Team != t.Team {
+			return false
+		}
+		switch action {
+		case &quot;read&quot;:
+			return m.Role == &quot;reader&quot; || m.Role == &quot;editor&quot;
+		case &quot;edit&quot;:
+			return m.Role == &quot;editor&quot;
+		default:
+			return false
+		}
+	}
+	m := Member{&quot;u8&quot;, &quot;web&quot;, &quot;editor&quot;}
+	ok := allowed(m, Task{&quot;core&quot;, &quot;Draft&quot;}, &quot;edit&quot;)
+	fmt.Printf(&quot;request=%s actor=%s action=edit allowed=%t\n&quot;, &quot;r7&quot;, m.ID, ok)
+}
+</code></pre><p>الناتج <samp dir="ltr">request=r7 actor=u8 action=edit allowed=false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اجلب عضوية المستخدم من مصدر الخادم، وحدّد الفريق المالك للمهمة من سجلها. إخفاء زر التعديل في الواجهة يحسّن تجربة القارئ، ويتطلب المسار نفسه فحص الصلاحية عند التنفيذ. عند التحديث المتزامن، ضمّن قيد الفريق في عملية التخزين كي يظل القرار مرتبطاً بالمورد الذي عُدّل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تحقق من رفض هوية فارغة.</li><li>اختبر دوراً غير معروف.</li><li>اختبر قارئاً من فريق المهمة.</li><li>تحقق من منع تعديل مهمة فريق آخر.</li><li>افحص عنوان المهمة بعد كل قرار رفض.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>مرّر طلب تعديل من قارئ الفريق، ثم محرّر فريق آخر، ثم محرّر الفريق المالك. اعرض قرار كل طلب وعنوان المهمة بعده.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Member struct{ ID, Team, Role string }
+	type Task struct{ Team, Title string }
+	allowed := func(m Member, t Task, action string) bool {
+		if m.ID == &quot;&quot; || m.Team == &quot;&quot; || m.Team != t.Team {
+			return false
+		}
+		switch action {
+		case &quot;read&quot;:
+			return m.Role == &quot;reader&quot; || m.Role == &quot;editor&quot;
+		case &quot;edit&quot;:
+			return m.Role == &quot;editor&quot;
+		default:
+			return false
+		}
+	}
+	task := Task{&quot;core&quot;, &quot;Draft&quot;}
+	for _, m := range []Member{{&quot;u1&quot;, &quot;core&quot;, &quot;reader&quot;}, {&quot;u2&quot;, &quot;web&quot;, &quot;editor&quot;}, {&quot;u3&quot;, &quot;core&quot;, &quot;editor&quot;}} {
+		ok := allowed(m, task, &quot;edit&quot;)
+		if ok {
+			task.Title = &quot;Review&quot;
+		}
+		fmt.Println(ok, task.Title)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تكفي معرفة أن المستخدم محرّر حتى يُسمح له بتعديل مهمة؟</summary><p>يتعلق التفويض هنا بدور المستخدم وعضويته والمهمة المستهدفة معاً. يفحص الخادم هذه الشروط قبل تنفيذ التعديل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">دليل OWASP للتفويض</a></p><ul><li><input type="checkbox" disabled> تحقق من منع تعديل مهمة فريق آخر.</li><li><input type="checkbox" disabled> افحص عنوان المهمة بعد كل قرار رفض.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-36.html">السابق · التكامل مع واجهات البرمجة الخارجية</a><a href="lesson-38.html">التالي · توجيه الطلبات باستخدام Chi</a></nav></main></div>
+</body></html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ردود الأخطاء · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-20.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>ردود الأخطاء</h1><p class="term" lang="en" dir="ltr">Error Responses</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رمز معروف للعميل</a></li><li><a href="#example-2">مثال متوسط · خطأ على مستوى المورد</a></li><li><a href="#example-3">مثال مهني · ربط الخطأ بالحالة</a></li><li><a href="#example-4">مثال إنتاجي · ترجمة خطأ داخلي</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>عندما يفشل حفظ مهمة يحتاج العميل إلى معرفة الإجراء المناسب. ستكتب رداً له حالة HTTP ورمز ثابت وحقل اختياري، ثم تختبر أن حالات الفشل تستخدم العقد نفسه.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-18.html">التحقق من بيانات الطلب</a> و<a href="lesson-19.html">تمثيل بيانات الرد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تصنّف حالة HTTP نتيجة الطلب عموماً. يوضّح رمز تطبيقي مثل title_required سبباً يمكن للعميل ربطه برسالة بلغته. يحدد field موضع المشكلة عندما ترتبط بحقل بعينه.</p><h2 id="example-1">مثال مبتدئ · رمز معروف للعميل</h2><p>أنشئ رداً يمكن لواجهة عربية أو إنجليزية ترجمته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Problem struct {
+		Code  string `json:&quot;code&quot;`
+		Field string `json:&quot;field,omitempty&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	show(Problem{Code: &quot;title_required&quot;, Field: &quot;title&quot;})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;code&quot;:&quot;title_required&quot;,&quot;field&quot;:&quot;title&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · خطأ على مستوى المورد</h2><p>عند غياب المهمة لا يوجد حقل إدخال بعينه يحتاج تصحيحاً. احذف field من التمثيل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Problem struct {
+		Code  string `json:&quot;code&quot;`
+		Field string `json:&quot;field,omitempty&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	show(Problem{Code: &quot;task_not_found&quot;})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;code&quot;:&quot;task_not_found&quot;}</samp>.</p><h2 id="example-3">مثال مهني · ربط الخطأ بالحالة</h2><p>افحص ما استلمه العميل عند غياب مهمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type Problem struct {
+		Code  string `json:&quot;code&quot;`
+		Field string `json:&quot;field,omitempty&quot;`
+	}
+	send := func(w http.ResponseWriter, status int, p Problem) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		w.WriteHeader(status)
+		if err := json.NewEncoder(w).Encode(p); err != nil {
+			fmt.Println(err)
+		}
+	}
+	w := httptest.NewRecorder()
+	send(w, http.StatusNotFound, Problem{Code: &quot;task_not_found&quot;})
+	r := w.Result()
+	defer r.Body.Close()
+	fmt.Println(r.StatusCode, r.Header.Get(&quot;Content-Type&quot;))
+	fmt.Print(w.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">404 application/json ثم {&quot;code&quot;:&quot;task_not_found&quot;}</samp>.</p><h2 id="example-4">مثال إنتاجي · ترجمة خطأ داخلي</h2><p>تضيف طبقة التخزين سياقاً إلى خطئها. تعرّف السبب باستخدام errors.Is ثم اختر رمزاً عاماً مستقراً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	missing := errors.New(&quot;missing&quot;)
+	err := fmt.Errorf(&quot;read task 7: %w&quot;, missing)
+	code := &quot;internal_error&quot;
+	if errors.Is(err, missing) {
+		code = &quot;task_not_found&quot;
+	}
+	fmt.Println(code)
+}
+</code></pre><p>الناتج <samp dir="ltr">task_not_found</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قد يتغير النص الداخلي عند تحديث المكتبة أو إضافة سياق تشخيصي. إبقاء التصنيف العام مستقلاً عن النص يسمح للعميل بالتصرف باستقرار. أعد كتابة الرد مرة واحدة وانهِ مسار المعالجة بعد إرساله.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أضف رمز priority_invalid.</li><li>اختبر غياب field عن خطأ عام.</li><li>اقرأ Content-Type من الرد.</li><li>اربط خطأ الحقل بالحالة 422.</li><li>تحقق من أن الخطأ الداخلي يعيد رمزاً عاماً.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اختبر جدولاً فيه خطأ حقل وخطأ داخلي. فك JSON كما يفعل العميل واطبع حالة كل رد ورمزه.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type Problem struct {
+		Code  string `json:&quot;code&quot;`
+		Field string `json:&quot;field,omitempty&quot;`
+	}
+	send := func(w http.ResponseWriter, status int, p Problem) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		w.WriteHeader(status)
+		if err := json.NewEncoder(w).Encode(p); err != nil {
+			fmt.Println(err)
+		}
+	}
+	for _, c := range []struct {
+		status int
+		p      Problem
+	}{{422, Problem{&quot;title_required&quot;, &quot;title&quot;}}, {500, Problem{Code: &quot;internal_error&quot;}}} {
+		w := httptest.NewRecorder()
+		send(w, c.status, c.p)
+		var got Problem
+		if err := json.Unmarshal(w.Body.Bytes(), &amp;got); err != nil {
+			panic(err)
+		}
+		fmt.Println(w.Code, got.Code)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا يحتاج عميل النموذج إلى رمز تطبيقي عندما يعرف الحالة 422؟</summary><p>قد تشترك عدة مخالفات في الحالة نفسها. الرمز يحدد القاعدة التي أخفق الطلب فيها، والحقل يحدد أين تعرض واجهة المستخدم الرسالة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#ResponseWriter">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اربط خطأ الحقل بالحالة 422.</li><li><input type="checkbox" disabled> تحقق من أن الخطأ الداخلي يعيد رمزاً عاماً.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-19.html">السابق · تمثيل بيانات الرد</a><a href="lesson-21.html">التالي · تقسيم النتائج إلى صفحات</a></nav></main></div>
+</body></html>
