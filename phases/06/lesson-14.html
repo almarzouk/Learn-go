@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تفويض الوصول باستخدام OAuth 2.0 · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>تفويض الوصول باستخدام OAuth 2.0</h1><p class="term" lang="en" dir="ltr">OAuth 2.0</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · طلب التفويض</a></li><li><a href="#example-2">مثال متوسط · النطاق المطلوب</a></li><li><a href="#example-3">مثال مهني · تحدي PKCE</a></li><li><a href="#example-4">مثال إنتاجي · ربط العودة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تريد WorkHub قراءة مهام من خدمة يختارها المستخدم. ستبني طلب تفويض محدد النطاق، وتربط محاولة المتصفح بالعودة، وتختبر تطابق تحدي PKCE مع السر المحتفظ به للمحاولة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-07.html">رموز الوصول</a> و<a href="lesson-08.html">رموز التجديد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تشارك في التدفق جهة تملك المورد وعميل وخادم تفويض وخادم مورد. يذهب المتصفح إلى خادم التفويض، ثم يعود برمز authorization code قصير العمر. يحتفظ العميل بسجل محاولة يربط state وPKCE verifier والجلسة والجهة المصدرة وعنوان العودة ووقت الانتهاء. بعد تحقق العودة يستبدل code بالرموز عبر قناة خلفية إلى جهة الإصدار الموثوقة. تستخدم الأمثلة عناوين افتراضية وتختبر بناء الطلب فقط.</p><h2 id="example-1">مثال مبتدئ · طلب التفويض</h2><p>تحقق من نوع الاستجابة والعميل وعنوان العودة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;golang.org/x/oauth2&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	cfg := oauth2.Config{ClientID: &quot;workhub&quot;, RedirectURL: &quot;https://app.example/callback&quot;, Scopes: []string{&quot;tasks:read&quot;}, Endpoint: oauth2.Endpoint{AuthURL: &quot;https://issuer.example/authorize&quot;, TokenURL: &quot;https://issuer.example/token&quot;}}
+	verifier := oauth2.GenerateVerifier()
+	state := oauth2.GenerateVerifier()
+	raw := cfg.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+	u, err := url.Parse(raw)
+	if err != nil {
+		panic(err)
+	}
+	q := u.Query()
+	fmt.Println(q.Get(&quot;response_type&quot;), q.Get(&quot;client_id&quot;), q.Get(&quot;redirect_uri&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">code workhub https://app.example/callback</samp>.</p><h2 id="example-2">مثال متوسط · النطاق المطلوب</h2><p>احصر الطلب في قراءة المهام. افحص النطاق المرسل ثم تحقق من النطاق الممنوح عند استلام الرموز.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;golang.org/x/oauth2&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	cfg := oauth2.Config{ClientID: &quot;workhub&quot;, RedirectURL: &quot;https://app.example/callback&quot;, Scopes: []string{&quot;tasks:read&quot;}, Endpoint: oauth2.Endpoint{AuthURL: &quot;https://issuer.example/authorize&quot;, TokenURL: &quot;https://issuer.example/token&quot;}}
+	verifier := oauth2.GenerateVerifier()
+	state := oauth2.GenerateVerifier()
+	raw := cfg.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+	u, err := url.Parse(raw)
+	if err != nil {
+		panic(err)
+	}
+	q := u.Query()
+	fmt.Println(q.Get(&quot;scope&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">tasks:read</samp>.</p><h2 id="example-3">مثال مهني · تحدي PKCE</h2><p>تحقق من أن المكتبة أرسلت تحدياً SHA-256 مشفراً بطريقة base64url دون حشو.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;encoding/base64&quot;
+	&quot;fmt&quot;
+	&quot;golang.org/x/oauth2&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	cfg := oauth2.Config{ClientID: &quot;workhub&quot;, RedirectURL: &quot;https://app.example/callback&quot;, Scopes: []string{&quot;tasks:read&quot;}, Endpoint: oauth2.Endpoint{AuthURL: &quot;https://issuer.example/authorize&quot;, TokenURL: &quot;https://issuer.example/token&quot;}}
+	verifier := oauth2.GenerateVerifier()
+	state := oauth2.GenerateVerifier()
+	raw := cfg.AuthCodeURL(state, oauth2.S256ChallengeOption(verifier))
+	u, err := url.Parse(raw)
+	if err != nil {
+		panic(err)
+	}
+	q := u.Query()
+	sum := sha256.Sum256([]byte(verifier))
+	expected := base64.RawURLEncoding.EncodeToString(sum[:])
+	fmt.Println(q.Get(&quot;code_challenge_method&quot;), q.Get(&quot;code_challenge&quot;) == expected)
+}
+</code></pre><p>الناتج <samp dir="ltr">S256 true</samp>.</p><h2 id="example-4">مثال إنتاجي · ربط العودة</h2><p>يمثل expected قيمة state مرتبطة بجلسة محاولة قائمة. قارنها ثم استهلك سجل المحاولة عند نجاح العودة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;golang.org/x/oauth2&quot;
+)
+
+func main() {
+	expected := oauth2.GenerateVerifier()
+	for _, received := range []string{expected, &quot;wrong&quot;} {
+		fmt.Println(received != &quot;&quot; &amp;&amp; received == expected)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>سجّل redirect URI مطابقاً لدى المزوّد واستخدمه ثابتاً من الإعدادات. تحقق من state وسجل المحاولة والجهة المصدرة قبل تبادل code، واستخدم verifier الخاص بالمحاولة نفسها. إذا أعاد المزوّد خطأ فأنهِ المحاولة دون إصدار جلسة. في عميل عام لا يمكن اعتبار سر مضمّن بالتطبيق سراً محفوظاً. تفويض API لا يمنح تلقائياً إثبات هوية المستخدم؛ يشرح الدرس التالي OpenID Connect.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل الأمثلة باستخدام golang.org/x/oauth2. لا تتصل التجارب بمزوّد فعلي، بل تفحص الرابط وبيانات المحاولة محلياً.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص response_type.</li><li>اقرأ redirect_uri المرسل.</li><li>تحقق من scope.</li><li>احسب تحدي PKCE بنفسك.</li><li>ارفض إعادة استعمال محاولة مستهلكة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يحمل سجل المحاولة state متوقعاً. تقبل العودة المطابقة مرة واحدة فقط، وترفض القيمة المخالفة وإعادة الاستعمال. يمثل النموذج معالجة متتابعة؛ اجعل الاستهلاك ذرياً في المخزن المشترك.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;golang.org/x/oauth2&quot;
+)
+
+func main() {
+	expected := oauth2.GenerateVerifier()
+	used := false
+	for _, received := range []string{&quot;wrong&quot;, expected, expected} {
+		ok := !used &amp;&amp; received == expected
+		if ok {
+			used = true
+		}
+		fmt.Println(ok)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>ماذا يرسل العميل عند تبادل code مع مزوّد يدعم PKCE؟</summary><p>يرسل code وعنوان العودة المتفق عليه وverifier المرتبط بالمحاولة، مع مصادقة العميل التي يفرضها نوعه وعقد المزوّد. تستخدم مكتبة oauth2 الخيار oauth2.VerifierOption(verifier) مع Exchange.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/golang.org/x/oauth2">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> احسب تحدي PKCE بنفسك.</li><li><input type="checkbox" disabled> ارفض إعادة استعمال محاولة مستهلكة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-13.html">السابق · التفويض حسب الصلاحيات</a><a href="lesson-15.html">التالي · تسجيل الهوية باستخدام OpenID Connect</a></nav></main></div>
+</body></html>

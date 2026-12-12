@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل Middleware من Laravel إلى Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل Middleware من Laravel إلى Go</h1><p class="term" lang="en" dir="ltr">Middleware</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · ترتيب طبقتين</a></li><li><a href="#example-2">مثال متوسط · ترويسة قبل الرد</a></li><li><a href="#example-3">مثال مهني · التوقف عند الرفض</a></li><li><a href="#example-4">مثال إنتاجي · حالة خاصة بالطلب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل سلسلة طبقات WorkHub إلى أغلفة http.Handler. ستتبع دخول الطلب وخروجه، وتضع ترويسة قبل إرسال الجسم، وتختبر التوقف عند رفض التفويض.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../04/lesson-15.html">البرمجيات الوسيطة</a> و<a href="lesson-02.html">المعالجات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تستقبل Middleware في Laravel الطلب والمعالج التالي وقد تعالج الرد بعد عودة المعالج. في Go تقبل دالة الغلاف http.Handler وتعيد معالجاً جديداً يستدعي next.ServeHTTP. ترتيب تركيب الأغلفة يحدد ترتيب الدخول والعكس عند العودة. تمثل قيمة authorized قراراً موثوقاً ثابتاً للاختبار، بينما يستخرجه التشغيل من هوية الطلب وموارده.</p><h2 id="example-1">مثال مبتدئ · ترتيب طبقتين</h2><p>الغلاف الأول يدخل أولاً ويخرج أخيراً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	wrap := func(name string, next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			fmt.Println(&quot;before&quot;, name)
+			next.ServeHTTP(w, r)
+			fmt.Println(&quot;after&quot;, name)
+		})
+	}
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	wrap(&quot;outer&quot;, wrap(&quot;inner&quot;, end)).ServeHTTP(w, r)
+}
+</code></pre><p>الناتج <samp dir="ltr">before outer ثم before inner ثم after inner ثم after outer</samp>.</p><h2 id="example-2">مثال متوسط · ترويسة قبل الرد</h2><p>اضبط الترويسة قبل استدعاء التالي لأن التالي قد يرسل الحالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;X-Service&quot;, &quot;WorkHub&quot;)
+		end.ServeHTTP(w, r)
+	})
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	h.ServeHTTP(w, r)
+	res := w.Result()
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, res.Header.Get(&quot;X-Service&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">204 WorkHub</samp>.</p><h2 id="example-3">مثال مهني · التوقف عند الرفض</h2><p>افحص أن منطق المهمة لم يُستدعَ عند رد 403.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	require := func(authorized bool, next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !authorized {
+				w.WriteHeader(403)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	calls := 0
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls++ })
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	require(false, end).ServeHTTP(w, r)
+	fmt.Println(w.Code, calls)
+}
+</code></pre><p>الناتج <samp dir="ltr">403 0</samp>.</p><h2 id="example-4">مثال إنتاجي · حالة خاصة بالطلب</h2><p>مرر اللغة عبر سياق نسخة الطلب. يظل الطلب الأصلي دون تلك القيمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	type langKey struct{}
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil)
+	ctx := context.WithValue(r.Context(), langKey{}, &quot;ar&quot;)
+	next := r.WithContext(ctx)
+	fmt.Println(next.Context().Value(langKey{}), r.Context().Value(langKey{}) == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">ar true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>استدعاء التالي ليس إلزامياً بعد كتابة رد نهائي، لكن يجب أن يعود فرع الرفض بوضوح. لا تحفظ بيانات المستخدم في حقول مشتركة بين الطلبات. عند تغليف ResponseWriter لمراقبة الحالات، راجع الواجهات الاختيارية مثل Flusher وما يحتاجه البث أو ترقية الاتصال. اختبر تدفق HTTP الكامل بعد نقل ترتيب الطبقات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تتبع الدخول والعودة.</li><li>اضبط ترويسة قبل الكتابة.</li><li>ارفض الطلب دون استدعاء التالي.</li><li>مرر قيمة خاصة بالطلب.</li><li>اختبر قرارين مع عدد الاستدعاءات.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>مرّر طلباً مرفوضاً ثم مقبولاً. اطبع الحالة وعدد مرات تشغيل المعالج بعد كل طلب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	require := func(authorized bool, next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if !authorized {
+				w.WriteHeader(403)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+	calls := 0
+	end := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { calls++; w.WriteHeader(204) })
+	for _, allowed := range []bool{false, true} {
+		w := httptest.NewRecorder()
+		require(allowed, end).ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, &quot;/tasks&quot;, nil))
+		fmt.Println(w.Code, calls)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا قد تختلف ترويسة الرد عند وضع الغلاف داخل طبقة ترفض الطلب؟</summary><p>قد تنهي طبقة الرفض الطلب قبل استدعاء الغلاف الداخلي. إذا احتاج كل رد إلى الترويسة فركّب غلافها خارج الطبقات التي قد تعود مبكراً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/middleware">توثيق Middleware في Laravel 12</a></p><ul><li><input type="checkbox" disabled> مرر قيمة خاصة بالطلب.</li><li><input type="checkbox" disabled> اختبر قرارين مع عدد الاستدعاءات.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · من API Resources إلى تمثيل الرد في Go</a><a href="lesson-07.html">التالي · من Service Container إلى تركيب الاعتماديات</a></nav></main></div>
+</body></html>

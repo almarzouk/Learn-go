@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أحداث المجال · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>أحداث المجال</h1><p class="term" lang="en" dir="ltr">Domain Events</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حدث بعد انتقال</a></li><li><a href="#example-2">مثال متوسط · حقائق الحدث</a></li><li><a href="#example-3">مثال مهني · رفض دون حدث</a></li><li><a href="#example-4">مثال إنتاجي · النشر بعد الحفظ</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستجعل WorkHub تصف إتمام المهمة كحقيقة حدثت في المجال. ستسجل هوية المورد والمستأجر ووقت الحدث، وتختبر ارتباطه بالتغيير دون نشر خارجي داخل كائن المهمة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-09.html">نمذجة المجال</a> و<a href="../07/lesson-12.html">الأحداث</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يسمّي حدث المجال حقيقة ذات معنى مثل TaskCompleted، ويحمل البيانات التي يحتاجها المستهلك وفق العقد. يمكن أن يجمع النموذج الأحداث المعلّقة ثم تتولى حالة الاستخدام حفظ التغيير وتسليمها حسب الضمانات المطلوبة. استخدام أحداث المجال لا يفرض Event Sourcing أو وسيط شبكة.</p><h2 id="example-1">مثال مبتدئ · حدث بعد انتقال</h2><p>تنجح العملية وتضيف حدثاً واحداً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type Completed struct {
+	TaskID int
+	Tenant string
+	At     time.Time
+}
+type Task struct {
+	ID            int
+	Tenant, State string
+	events        []Completed
+}
+
+func (t *Task) Complete(at time.Time) error {
+	if t.State != &quot;open&quot; {
+		return fmt.Errorf(&quot;must be open&quot;)
+	}
+	t.State = &quot;done&quot;
+	t.events = append(t.events, Completed{t.ID, t.Tenant, at})
+	return nil
+}
+
+func main() {
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	task := Task{ID: 7, Tenant: &quot;core&quot;, State: &quot;open&quot;}
+	if err := task.Complete(at); err != nil {
+		panic(err)
+	}
+	fmt.Println(task.State, len(task.events))
+}
+</code></pre><p>الناتج <samp dir="ltr">done 1</samp>.</p><h2 id="example-2">مثال متوسط · حقائق الحدث</h2><p>اقرأ هوية المورد والنطاق ووقت الحدوث من الحدث.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type Completed struct {
+	TaskID int
+	Tenant string
+	At     time.Time
+}
+type Task struct {
+	ID            int
+	Tenant, State string
+	events        []Completed
+}
+
+func (t *Task) Complete(at time.Time) error {
+	if t.State != &quot;open&quot; {
+		return fmt.Errorf(&quot;must be open&quot;)
+	}
+	t.State = &quot;done&quot;
+	t.events = append(t.events, Completed{t.ID, t.Tenant, at})
+	return nil
+}
+
+func main() {
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	task := Task{ID: 7, Tenant: &quot;core&quot;, State: &quot;open&quot;}
+	if err := task.Complete(at); err != nil {
+		panic(err)
+	}
+	e := task.events[0]
+	fmt.Println(e.TaskID, e.Tenant, e.At.Format(time.RFC3339))
+}
+</code></pre><p>الناتج <samp dir="ltr">7 core 2026-01-01T12:00:00Z</samp>.</p><h2 id="example-3">مثال مهني · رفض دون حدث</h2><p>تتطلب السياسة أن تكون المهمة مفتوحة. يرفض التكرار دون إنشاء حدث ثانٍ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type Completed struct {
+	TaskID int
+	Tenant string
+	At     time.Time
+}
+type Task struct {
+	ID            int
+	Tenant, State string
+	events        []Completed
+}
+
+func (t *Task) Complete(at time.Time) error {
+	if t.State != &quot;open&quot; {
+		return fmt.Errorf(&quot;must be open&quot;)
+	}
+	t.State = &quot;done&quot;
+	t.events = append(t.events, Completed{t.ID, t.Tenant, at})
+	return nil
+}
+
+func main() {
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	task := Task{ID: 7, Tenant: &quot;core&quot;, State: &quot;open&quot;}
+	if err := task.Complete(at); err != nil {
+		panic(err)
+	}
+	err := task.Complete(at)
+	fmt.Println(err != nil, len(task.events))
+}
+</code></pre><p>الناتج <samp dir="ltr">true 1</samp>.</p><h2 id="example-4">مثال إنتاجي · النشر بعد الحفظ</h2><p>يحفظ العقد نموذجاً متسقاً قبل نقل الأحداث إلى وجهة دائمة. تحاكي العينة عدم نقلها عند فشل الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type Completed struct {
+	TaskID int
+	Tenant string
+	At     time.Time
+}
+type Task struct {
+	ID            int
+	Tenant, State string
+	events        []Completed
+}
+
+func (t *Task) Complete(at time.Time) error {
+	if t.State != &quot;open&quot; {
+		return fmt.Errorf(&quot;must be open&quot;)
+	}
+	t.State = &quot;done&quot;
+	t.events = append(t.events, Completed{t.ID, t.Tenant, at})
+	return nil
+}
+
+func main() {
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	task := Task{ID: 7, Tenant: &quot;core&quot;, State: &quot;open&quot;}
+	if err := task.Complete(at); err != nil {
+		panic(err)
+	}
+	persistOK := false
+	published := 0
+	if persistOK {
+		published = len(task.events)
+	}
+	fmt.Println(published)
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد متى تُعد الحقيقة معتمدة، وكيف تحفظها مع حالة المورد. إذا نشرتها خارج العملية فصمّم حدث تكامل بإصدار وهوية تسليم ونطاق واضح، ولا تسرّب كل حقول النموذج الداخلية. حافظ على معالجة تحتمل التكرار عند المستهلك، وراجع سياسة مسح الأحداث المعلقة بعد الحفظ والنشر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أنشئ حدثاً عند النجاح.</li><li>احفظ وقت الحدوث.</li><li>ضمّن نطاق المستأجر.</li><li>ارفض تكرار الانتقال بلا حدث جديد.</li><li>تحقق من ارتباط الحدث بالحفظ.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاكِ نجاح حفظ المهمة والحدث في سجل صادر، ثم اعرض عدد الأحداث الدائمة ونوع الحقيقة المقروءة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type Completed struct {
+	TaskID int
+	Tenant string
+	At     time.Time
+}
+type Task struct {
+	ID            int
+	Tenant, State string
+	events        []Completed
+}
+
+func (t *Task) Complete(at time.Time) error {
+	if t.State != &quot;open&quot; {
+		return fmt.Errorf(&quot;must be open&quot;)
+	}
+	t.State = &quot;done&quot;
+	t.events = append(t.events, Completed{t.ID, t.Tenant, at})
+	return nil
+}
+
+func main() {
+	at := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	task := Task{ID: 7, Tenant: &quot;core&quot;, State: &quot;open&quot;}
+	if err := task.Complete(at); err != nil {
+		panic(err)
+	}
+	outbox := append([]Completed{}, task.events...)
+	task.events = nil
+	fmt.Println(len(outbox), len(task.events), outbox[0].TaskID)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يسمح وجود حدث في ذاكرة النموذج بإبلاغ خدمة أخرى أن العملية اعتمدت؟</summary><p>قد يفشل الحفظ بعد إنشاء الحدث. يحدد حد المعاملة ونتيجة الاعتماد متى يصبح تسليمه للخارج صحيحاً، ويحفظ سجل الصادر ضمان عدم فقده عند الحاجة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#methods">دليل Go للطرائق</a></p><ul><li><input type="checkbox" disabled> ارفض تكرار الانتقال بلا حدث جديد.</li><li><input type="checkbox" disabled> تحقق من ارتباط الحدث بالحفظ.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · قلب اتجاه الاعتماد</a><a href="lesson-17.html">التالي · المعمارية القائمة على الأحداث</a></nav></main></div>
+</body></html>

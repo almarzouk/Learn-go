@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عزل بيانات المستأجرين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-26.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>عزل بيانات المستأجرين</h1><p class="term" lang="en" dir="ltr">Multi-tenant Security</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · هوية مركبة</a></li><li><a href="#example-2">مثال متوسط · موارد غائبة ضمن النطاق</a></li><li><a href="#example-3">مثال مهني · مفتاح الذاكرة المؤقتة</a></li><li><a href="#example-4">مثال إنتاجي · عمل خلفي محدد النطاق</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تستعمل شركتان WorkHub، ولكل منهما مهمة رقمها 7. ستربط القراءة والتعديل بالمستأجر الموثوق، وتختبر ألا تنتقل نتيجة أو رسالة أو ملف إلى شركة أخرى.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-13.html">التفويض حسب الصلاحيات</a> و<a href="../05/lesson-27.html">إبطال الذاكرة المؤقتة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تستخرج الخدمة المستأجر من عضوية أو سياق موثوق وتتحقق من اختيار المستخدم قبل استعماله. يضم مفتاح المورد tenant_id وid عند مشاركة الجدول. اجعل شرط المستأجر جزءاً من استعلام القراءة والتعديل، وأضف قيوداً مركبة للعلاقات التي يجب أن تبقى داخل المستأجر.</p><h2 id="example-1">مثال مبتدئ · هوية مركبة</h2><p>يختار المستأجر الموثوق الصف الموافق حتى عندما تتساوى الأرقام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Key struct {
+		Tenant string
+		ID     int
+	}
+	tasks := map[Key]string{{&quot;core&quot;, 7}: &quot;Review&quot;, {&quot;web&quot;, 7}: &quot;Plan&quot;}
+	for _, tenant := range []string{&quot;core&quot;, &quot;web&quot;} {
+		fmt.Println(tasks[Key{tenant, 7}])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Review ثم Plan</samp>.</p><h2 id="example-2">مثال متوسط · موارد غائبة ضمن النطاق</h2><p>البحث عن مهمة موجودة لدى مستأجر آخر يظل غائباً في نطاق core.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Key struct {
+		Tenant string
+		ID     int
+	}
+	tasks := map[Key]string{{&quot;core&quot;, 7}: &quot;Review&quot;, {&quot;web&quot;, 7}: &quot;Plan&quot;}
+	tasks[Key{&quot;web&quot;, 8}] = &quot;Ship&quot;
+	_, ok := tasks[Key{&quot;core&quot;, 8}]
+	fmt.Println(ok)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · مفتاح الذاكرة المؤقتة</h2><p>يجب أن يضم المفتاح نطاق المستأجر إذا كان المحتوى تابعاً له.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	cacheKey := func(tenant string, id int) string { return fmt.Sprintf(&quot;tenant:%s:task:%d&quot;, tenant, id) }
+	fmt.Println(cacheKey(&quot;core&quot;, 7) == cacheKey(&quot;web&quot;, 7))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · عمل خلفي محدد النطاق</h2><p>احفظ المستأجر مع المهمة الخلفية وأعد فحص الموارد عند التنفيذ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Key struct {
+		Tenant string
+		ID     int
+	}
+	tasks := map[Key]string{{&quot;core&quot;, 7}: &quot;Review&quot;, {&quot;web&quot;, 7}: &quot;Plan&quot;}
+	job := struct {
+		Tenant string
+		Task   int
+	}{&quot;core&quot;, 7}
+	fmt.Println(tasks[Key{job.Tenant, job.Task}])
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>راجع نطاق المستأجر في البحث والتصدير والتخزين والرسائل والمفاتيح المخبأة. قد تساعد سياسات Row-Level Security في PostgreSQL كطبقة إضافية، وتحتاج إعداد دور الاتصال وسياق المستأجر بحذر مع المجمّع واختبار العزل. لا تجعل الحساب الإداري المشترك يتجاوز السياسة دون صلاحية صريحة وسجل تدقيق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ معرّفاً متشابهاً في مستأجرين.</li><li>ارفض قراءة مورد خارج النطاق.</li><li>ضمّن المستأجر في مفتاح cache.</li><li>احفظ النطاق مع العمل الخلفي.</li><li>اختبر بقاء صف المستأجر الآخر بعد التعديل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>عدّل عنوان المهمة 7 في core فقط. اعرض عنوان المهمتين بعد العملية للتحقق من العزل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Key struct {
+		Tenant string
+		ID     int
+	}
+	tasks := map[Key]string{{&quot;core&quot;, 7}: &quot;Review&quot;, {&quot;web&quot;, 7}: &quot;Plan&quot;}
+	trustedTenant := &quot;core&quot;
+	k := Key{trustedTenant, 7}
+	if _, ok := tasks[k]; ok {
+		tasks[k] = &quot;Updated&quot;
+	}
+	fmt.Println(tasks[Key{&quot;core&quot;, 7}], tasks[Key{&quot;web&quot;, 7}])
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي أن يرسل العميل tenant_id في جسم الطلب؟</summary><p>يتحقق الخادم من علاقة الهوية بالمستأجر المطلوب ثم يحدد السياق الموثوق. إرسال الرقم وحده لا يثبت حق الوصول.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Multi_Tenant_Security_Cheat_Sheet.html">دليل OWASP لعزل المستأجرين</a></p><ul><li><input type="checkbox" disabled> احفظ النطاق مع العمل الخلفي.</li><li><input type="checkbox" disabled> اختبر بقاء صف المستأجر الآخر بعد التعديل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-25.html">السابق · مراجعة أمن الواجهة وفق OWASP</a><a href="lesson-27.html">التالي · سجل التدقيق</a></nav></main></div>
+</body></html>

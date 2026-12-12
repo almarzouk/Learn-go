@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قلب اتجاه الاعتماد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>قلب اتجاه الاعتماد</h1><p class="term" lang="en" dir="ltr">Dependency Inversion</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · سياسة تعتمد على عقد</a></li><li><a href="#example-2">مثال متوسط · محول يترجم للمزوّد</a></li><li><a href="#example-3">مثال مهني · اختبار خطأ النقل</a></li><li><a href="#example-4">مثال إنتاجي · حماية المدخل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستفصل سياسة إشعار التقرير في WorkHub عن مكتبة القناة الخارجية. ستعرّف عقداً يحتاجه المستهلك وتكتب محولاً يطبقه ثم تختبر الخطأ والإلغاء.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-08.html">المنافذ والمحولات</a> و<a href="lesson-02.html">SOLID</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع سياسة العمل العقد الذي تحتاجه ولا تستورد تفاصيل المزود لتنفيذ قرارها. يطبّق المحول الخارجي العقد وتربطهما نقطة التركيب. حقن الاعتماد طريقة لتمرير التنفيذ، وقلب الاعتماد قرار في اتجاه تبعيات الشيفرة. توضح الأمثلة العقد والتنفيذ في مقطع مستقل لسهولة النسخ.</p><h2 id="example-1">مثال مبتدئ · سياسة تعتمد على عقد</h2><p>يحدد ReportNotice نص الإشعار ويستعمل Delivery للإرسال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+type Delivery interface {
+	Send(context.Context, string) error
+}
+type DeliveryFunc func(context.Context, string) error
+
+func (f DeliveryFunc) Send(ctx context.Context, text string) error { return f(ctx, text) }
+
+type ReportNotice struct{ Delivery Delivery }
+
+func (n ReportNotice) Run(ctx context.Context, id int) error {
+	if id &lt; 1 {
+		return fmt.Errorf(&quot;invalid report&quot;)
+	}
+	return n.Delivery.Send(ctx, fmt.Sprintf(&quot;Report %d ready&quot;, id))
+}
+
+func main() {
+	n := ReportNotice{Delivery: DeliveryFunc(func(ctx context.Context, text string) error { fmt.Println(text); return nil })}
+	if err := n.Run(context.Background(), 7); err != nil {
+		panic(err)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Report 7 ready</samp>.</p><h2 id="example-2">مثال متوسط · محول يترجم للمزوّد</h2><p>يحوّل التنفيذ النص إلى نموذج محلي يماثل ما ينتظره المزوّد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+type Delivery interface {
+	Send(context.Context, string) error
+}
+type DeliveryFunc func(context.Context, string) error
+
+func (f DeliveryFunc) Send(ctx context.Context, text string) error { return f(ctx, text) }
+
+type ReportNotice struct{ Delivery Delivery }
+
+func (n ReportNotice) Run(ctx context.Context, id int) error {
+	if id &lt; 1 {
+		return fmt.Errorf(&quot;invalid report&quot;)
+	}
+	return n.Delivery.Send(ctx, fmt.Sprintf(&quot;Report %d ready&quot;, id))
+}
+
+func main() {
+	type Payload struct{ Body string }
+	n := ReportNotice{Delivery: DeliveryFunc(func(ctx context.Context, text string) error {
+		p := Payload{Body: text}
+		fmt.Println(p.Body)
+		return nil
+	})}
+	if err := n.Run(context.Background(), 8); err != nil {
+		panic(err)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Report 8 ready</samp>.</p><h2 id="example-3">مثال مهني · اختبار خطأ النقل</h2><p>يمكن للبديل إرجاع خطأ معلوم لفحص تعامل السياسة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Delivery interface {
+	Send(context.Context, string) error
+}
+type DeliveryFunc func(context.Context, string) error
+
+func (f DeliveryFunc) Send(ctx context.Context, text string) error { return f(ctx, text) }
+
+type ReportNotice struct{ Delivery Delivery }
+
+func (n ReportNotice) Run(ctx context.Context, id int) error {
+	if id &lt; 1 {
+		return fmt.Errorf(&quot;invalid report&quot;)
+	}
+	return n.Delivery.Send(ctx, fmt.Sprintf(&quot;Report %d ready&quot;, id))
+}
+
+func main() {
+	failure := errors.New(&quot;delivery unavailable&quot;)
+	n := ReportNotice{Delivery: DeliveryFunc(func(context.Context, string) error { return failure })}
+	err := n.Run(context.Background(), 7)
+	fmt.Println(errors.Is(err, failure))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · حماية المدخل</h2><p>يرفض التقرير غير الصالح قبل استدعاء العقد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+type Delivery interface {
+	Send(context.Context, string) error
+}
+type DeliveryFunc func(context.Context, string) error
+
+func (f DeliveryFunc) Send(ctx context.Context, text string) error { return f(ctx, text) }
+
+type ReportNotice struct{ Delivery Delivery }
+
+func (n ReportNotice) Run(ctx context.Context, id int) error {
+	if id &lt; 1 {
+		return fmt.Errorf(&quot;invalid report&quot;)
+	}
+	return n.Delivery.Send(ctx, fmt.Sprintf(&quot;Report %d ready&quot;, id))
+}
+
+func main() {
+	calls := 0
+	n := ReportNotice{Delivery: DeliveryFunc(func(context.Context, string) error { calls++; return nil })}
+	err := n.Run(context.Background(), 0)
+	fmt.Println(err != nil, calls)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اجعل العقد يصف دلالة يحتاجها المستهلك، ولا تنسخ واجهة المزوّد كاملة إلى الداخل. عرّف معنى القبول والإرسال والانتهاء والأخطاء، ومرّر السياق والمهل عبر المحول. إذا كان التنفيذ يتطلب موارد مشتركة فلتملك نقطة التركيب فتحها وإغلاقها.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد حاجة المستهلك.</li><li>عرّف عقد الإرسال.</li><li>ركّب محولاً خارجياً.</li><li>اختبر خطأه.</li><li>تحقق من وصول الإلغاء إلى التنفيذ.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ركّب محولاً يفحص ctx.Err. ألغِ السياق قبل استدعاء السياسة ثم تحقق من عودة context.Canceled.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Delivery interface {
+	Send(context.Context, string) error
+}
+type DeliveryFunc func(context.Context, string) error
+
+func (f DeliveryFunc) Send(ctx context.Context, text string) error { return f(ctx, text) }
+
+type ReportNotice struct{ Delivery Delivery }
+
+func (n ReportNotice) Run(ctx context.Context, id int) error {
+	if id &lt; 1 {
+		return fmt.Errorf(&quot;invalid report&quot;)
+	}
+	return n.Delivery.Send(ctx, fmt.Sprintf(&quot;Report %d ready&quot;, id))
+}
+
+func main() {
+	n := ReportNotice{Delivery: DeliveryFunc(func(ctx context.Context, text string) error { return ctx.Err() })}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := n.Run(ctx, 7)
+	fmt.Println(errors.Is(err, context.Canceled))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود interface لتحقيق قلب الاعتماد؟</summary><p>راجع من يملك العقد والأنواع التي يتضمنها واتجاه الاستيراد. قد تبقى السياسة مرتبطة بتفاصيل المزود إذا تسربت أنواعه وقواعده إلى الواجهة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#interfaces">دليل Go للواجهات</a></p><ul><li><input type="checkbox" disabled> اختبر خطأه.</li><li><input type="checkbox" disabled> تحقق من وصول الإلغاء إلى التنفيذ.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · حالات الاستخدام وعقود العمليات</a><a href="lesson-16.html">التالي · أحداث المجال</a></nav></main></div>
+</body></html>

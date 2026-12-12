@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الخدمات المصغرة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>الخدمات المصغرة</h1><p class="term" lang="en" dir="ltr">Microservices</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رد عبر الشبكة</a></li><li><a href="#example-2">مثال متوسط · فشل خدمة تابعة</a></li><li><a href="#example-3">مثال مهني · سياق ملغى</a></li><li><a href="#example-4">مثال إنتاجي · عقد إصدار</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ واجهة WorkHub مهمة من خدمة مستقلة عبر HTTP. ستختبر شكل الرد والمهلة والفشل، وتحدد المسؤوليات التي تنتقل إلى حدود الشبكة عند فصل الوحدة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-10.html">التطبيق الأحادي المعياري</a> و<a href="../04/lesson-36.html">التكامل الخارجي</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع الخدمات المصغرة قدرات ذات ملكية ونشر مستقلين خلف عقود شبكة. يصبح الاتصال قابلاً للفشل والتأخر وتكرار المحاولة، وتحتاج البيانات إلى ملكية وحدود اتساق واضحة. تشغّل الأمثلة خوادم اختبار مؤقتة داخل العملية لإثبات السلوك ولا تنشئ خدمة نشر دائمة.</p><h2 id="example-1">مثال مبتدئ · رد عبر الشبكة</h2><p>افحص خطأ النقل والحالة قبل فك الجسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		fmt.Fprint(w, `{&quot;title&quot;:&quot;Review&quot;}`)
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = time.Second
+	res, err := client.Get(server.URL + &quot;/tasks/7&quot;)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		panic(&quot;unexpected status&quot;)
+	}
+	var body struct{ Title string }
+	if err = json.NewDecoder(res.Body).Decode(&amp;body); err != nil {
+		panic(err)
+	}
+	fmt.Println(body.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="example-2">مثال متوسط · فشل خدمة تابعة</h2><p>يستطيع طلب HTTP النجاح نقلياً بينما تعيد الخدمة 503.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
+	defer server.Close()
+	res, err := server.Client().Get(server.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	fmt.Println(res.StatusCode, err == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">503 true</samp>.</p><h2 id="example-3">مثال مهني · سياق ملغى</h2><p>اربط الطلب بسياق العملية حتى لا يستمر بعد إلغائها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		fmt.Fprint(w, `{&quot;title&quot;:&quot;Review&quot;}`)
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = time.Second
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req, err := http.NewRequestWithContext(ctx, &quot;GET&quot;, server.URL, nil)
+	if err != nil {
+		panic(err)
+	}
+	_, err = client.Do(req)
+	fmt.Println(errors.Is(err, context.Canceled))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · عقد إصدار</h2><p>افحص الحقل المطلوب بعد قراءة JSON. قد يقبل المفكك حقلاً غير معروف وتظل قيمة title فارغة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var reply struct{ Title string }
+	err := json.Unmarshal([]byte(`{&quot;name&quot;:&quot;Review&quot;}`), &amp;reply)
+	fmt.Println(err == nil, reply.Title != &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تعدد الخدمات يزيد الحاجة إلى مراقبة موزعة وهوية خدمة وسياسة إعادة محاولة وميزانية مهلة. تجنب معاملة قاعدة واحدة تمتد إلى ملكية خدمة أخرى، وحدد كيف تتعافى العمليات متعددة الخطوات. اختر حدود النشر وفق الملكية والحاجة التشغيلية المقاسة، واحتفظ باختبارات العقد بين الفرق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص النقل والحالة.</li><li>أغلق جسم الرد.</li><li>اربط السياق بالطلب.</li><li>تحقق من الحقل المطلوب.</li><li>اختبر رد نجاح ورد فشل من التابع.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاكِ خدمة تعيد 200 ثم 503 بحسب الحالة التجريبية. يطبع العميل قبول النتيجة فقط عند الحالة 200. أغلق الجسم في كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	for _, status := range []int{200, 503} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) }))
+		res, err := server.Client().Get(server.URL)
+		if err != nil {
+			server.Close()
+			panic(err)
+		}
+		fmt.Println(res.StatusCode == 200)
+		res.Body.Close()
+		server.Close()
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تكفي إعادة المحاولة لكل فشل؟</summary><p>قد تكرر العملية أثراً سبق اعتماده، وقد تزيد ضغط خدمة متعثرة. اربط المحاولة بدلالة العملية وهوية ثابتة وميزانية وقت وحدود تحميل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#Client">توثيق عميل HTTP في Go</a></p><ul><li><input type="checkbox" disabled> تحقق من الحقل المطلوب.</li><li><input type="checkbox" disabled> اختبر رد نجاح ورد فشل من التابع.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · التطبيق الأحادي المعياري</a><a href="lesson-12.html">التالي · عقود المستودع وحدود الاتساق</a></nav></main></div>
+</body></html>

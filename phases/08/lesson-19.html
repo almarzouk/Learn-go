@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمط سجل الصادر Outbox · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-19.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>نمط سجل الصادر Outbox</h1><p class="term" lang="en" dir="ltr">Outbox Pattern</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حفظ ذري</a></li><li><a href="#example-2">مثال متوسط · تراجع كامل</a></li><li><a href="#example-3">مثال مهني · انتظار النشر</a></li><li><a href="#example-4">مثال إنتاجي · إرسال مكرر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستربط WorkHub إتمام المهمة بحدث يجب أن يصل إلى المستهلك. ستختبر حفظ الاثنين معاً وتراجعهما، ثم تحاكي تعطل الناشر بعد إرسال الحدث وقبل تسجيل إرساله.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-16.html">أحداث المجال</a> و<a href="lesson-17.html">المعمارية القائمة على الأحداث</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يسجل التطبيق الحدث في جدول صادر ضمن معاملة تغيير بيانات العمل نفسها. يقرأ ناشر مستقل الأحداث غير المنشورة ويرسلها ثم يسجل تأكيد النشر وفق عقد الوسيط. لا تجمع هذه الآلية قاعدة البيانات والوسيط في معاملة واحدة، ولذلك تتوقع التكرار لدى المستهلك. نفّذ SQL بالترتيب في جلسة تجريبية.</p><pre><code class="language-sql">CREATE TEMP TABLE ob_tasks(id integer PRIMARY KEY,done boolean NOT NULL);
+CREATE TEMP TABLE ob_events(id text PRIMARY KEY,task_id integer NOT NULL,published boolean NOT NULL DEFAULT false);
+INSERT INTO ob_tasks VALUES(7,false);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · حفظ ذري</h2><p>اعتمد المهمة وسجل الحدث معاً.</p><pre><code class="language-sql">BEGIN;
+UPDATE ob_tasks SET done=true WHERE id=7;
+INSERT INTO ob_events(id,task_id) VALUES(&#x27;evt-7&#x27;,7);
+COMMIT;
+SELECT done,(SELECT COUNT(*) FROM ob_events) FROM ob_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	done := true
+	events := []string{&quot;evt-7&quot;}
+	fmt.Println(done, len(events))
+}
+</code></pre><p>الناتج <samp dir="ltr">true 1</samp>.</p><h2 id="example-2">مثال متوسط · تراجع كامل</h2><p>ألغِ حدثاً جديداً وتغييراً إضافياً داخل المعاملة.</p><pre><code class="language-sql">BEGIN;
+UPDATE ob_tasks SET done=false WHERE id=7;
+INSERT INTO ob_events(id,task_id) VALUES(&#x27;evt-8&#x27;,7);
+ROLLBACK;
+SELECT done,(SELECT COUNT(*) FROM ob_events) FROM ob_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	savedDone := true
+	savedEvents := 1
+	fmt.Println(savedDone, savedEvents)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 1</samp>.</p><h2 id="example-3">مثال مهني · انتظار النشر</h2><p>يقرأ الناشر السجلات المعلقة.</p><pre><code class="language-sql">SELECT id FROM ob_events WHERE NOT published ORDER BY id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	pending := []string{&quot;evt-7&quot;}
+	for _, id := range pending {
+		fmt.Println(id)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">evt-7</samp>.</p><h2 id="example-4">مثال إنتاجي · إرسال مكرر</h2><p>قد يرسل الناشر الحدث ثم يتعطل قبل تحديث published. يمنع المستهلك أثره المكرر بسجل معالجة متسق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	seen := map[string]bool{}
+	effects := 0
+	for _, id := range []string{&quot;evt-7&quot;, &quot;evt-7&quot;} {
+		if !seen[id] {
+			effects++
+			seen[id] = true
+		}
+	}
+	fmt.Println(effects)
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد ملكية دفعة النشر ومدة حجزها عند تعدد العمال حتى لا يبقى حدث عالقاً بعد التعطل. انتظر تأكيد الوسيط المناسب قبل تعليم السجل منشوراً، واحتفظ بتنسيق رسالة ثابت وإصدار ومصدر وهوية. راقب عمر أقدم سجل معلق وخطة تنظيف السجلات المنشورة وإعادة تشغيل العالقة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احفظ الحدث مع التغيير.</li><li>اختبر التراجع عنهما.</li><li>اقرأ الأحداث غير المنشورة.</li><li>تحمل إعادة إرسال الحدث.</li><li>علّم الحدث بعد تأكيد نشره.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاكِ تأكيد نشر evt-7 ثم اقرأ عدد الأحداث التي ما زالت تنتظر.</p><pre><code class="language-sql">UPDATE ob_events SET published=true WHERE id=&#x27;evt-7&#x27;;
+SELECT COUNT(*) FROM ob_events WHERE NOT published;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	published := map[string]bool{&quot;evt-7&quot;: false}
+	published[&quot;evt-7&quot;] = true
+	pending := 0
+	for _, done := range published {
+		if !done {
+			pending++
+		}
+	}
+	fmt.Println(pending)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يجعل Outbox كل مستهلك ينفذ الأثر مرة واحدة تلقائياً؟</summary><p>قد يصل الحدث أكثر من مرة. يحتاج المستهلك إلى عقد يمنع تكرار أثره، مع ربط سجل الاستهلاك وتغيير حالته عندما يشتركان في مخزن.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://microservices.io/patterns/data/transactional-outbox.html">شرح نمط Transactional Outbox</a></p><ul><li><input type="checkbox" disabled> تحمل إعادة إرسال الحدث.</li><li><input type="checkbox" disabled> علّم الحدث بعد تأكيد نشره.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-18.html">السابق · فصل نماذج الأوامر والاستعلامات باستخدام CQRS</a><a href="lesson-20.html">التالي · تنسيق العمليات والتعويض باستخدام Saga</a></nav></main></div>
+</body></html>

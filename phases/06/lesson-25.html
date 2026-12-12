@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مراجعة أمن الواجهة وفق OWASP · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-25.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>مراجعة أمن الواجهة وفق OWASP</h1><p class="term" lang="en" dir="ltr">OWASP API Security</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تفويض المورد</a></li><li><a href="#example-2">مثال متوسط · تفويض الحقل</a></li><li><a href="#example-3">مثال مهني · حد استهلاك المورد</a></li><li><a href="#example-4">مثال إنتاجي · جرد المسارات</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستراجع واجهة WorkHub من خلال مخاطر OWASP API Security Top 10 إصدار 2023. ستربط كل خطر بعملية قابلة للاختبار وتفحص آثار الرفض على البيانات والموارد.</p><h2 id="before">قبل البدء</h2><p>راجع دروس <a href="lesson-13.html">التفويض</a> و<a href="lesson-21.html">SSRF</a> و<a href="../04/lesson-36.html">التكامل الخارجي</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تساعد القائمة على تنظيم المراجعة بحسب أصول الخدمة ومساراتها. دوّن لكل مسار هوية المستدعي والمورد والخصائص القابلة للتغيير والحدود والواجهات التابعة. تربط الخريطة التالية إصدار 2023 بأمثلة تعليمية.<table><thead><tr><th>الفئة</th><th>موضوع المراجعة</th><th>حالة في WorkHub</th></tr></thead><tbody><tr><td>API1</td><td>تفويض المورد</td><td>قراءة مهمة بتغيير معرّفها</td></tr><tr><td>API2</td><td>المصادقة</td><td>قبول جلسة منتهية</td></tr><tr><td>API3</td><td>تفويض خصائص الكائن</td><td>تعديل حقل دور غير مسموح</td></tr><tr><td>API4</td><td>استهلاك الموارد</td><td>تصدير بلا حد حجم أو وقت</td></tr><tr><td>API5</td><td>تفويض الوظيفة</td><td>استدعاء إدارة الأعضاء من قارئ</td></tr><tr><td>API6</td><td>التدفقات التجارية الحساسة</td><td>حجز موارد آلي متكرر</td></tr><tr><td>API7</td><td>SSRF</td><td>جلب رابط يحدده العميل بحرية</td></tr><tr><td>API8</td><td>الإعداد الأمني</td><td>كشف تفاصيل داخلية في رد الخطأ</td></tr><tr><td>API9</td><td>جرد الواجهات</td><td>مسار إصدار قديم منسي</td></tr><tr><td>API10</td><td>استهلاك الواجهات الخارجية</td><td>الثقة برد المزوّد دون تحقق</td></tr></tbody></table>المراجعة تحتاج دليلاً من السلوك الفعلي لكل مسار.</p><h2 id="example-1">مثال مبتدئ · تفويض المورد</h2><p>تحقق من الفريق المالك عند كل هوية مهمة مطلوبة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	memberTeam := &quot;core&quot;
+	tasks := map[int]string{7: &quot;core&quot;, 8: &quot;web&quot;}
+	for _, id := range []int{7, 8} {
+		team, ok := tasks[id]
+		fmt.Println(ok &amp;&amp; team == memberTeam)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · تفويض الحقل</h2><p>اسمح بتغيير العنوان فقط ضمن هذا الطلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	allowed := map[string]bool{&quot;title&quot;: true}
+	for _, field := range []string{&quot;title&quot;, &quot;role&quot;} {
+		fmt.Println(allowed[field])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-3">مثال مهني · حد استهلاك المورد</h2><p>ارفض حجم صفحة يتجاوز حد الخدمة قبل جلب البيانات. القيمة 100 تعليمية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, size := range []int{20, 100, 101} {
+		fmt.Println(size &gt;= 1 &amp;&amp; size &lt;= 100)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · جرد المسارات</h2><p>اجعل كل مسار منشور مرتبطاً بمالك وحالة دعم. تكشف العينة مساراً بلا مالك.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	owners := map[string]string{&quot;/v1/tasks&quot;: &quot;tasks-team&quot;, &quot;/legacy/export&quot;: &quot;&quot;}
+	for _, path := range []string{&quot;/v1/tasks&quot;, &quot;/legacy/export&quot;} {
+		fmt.Println(path, owners[path] != &quot;&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">/v1/tasks true ثم /legacy/export false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اختبر الوظائف الإدارية والموارد والحقول بصورة مستقلة. أضف مراجعة الحدود والتدفقات الحساسة والمزوّدين والإصدارات المنشورة. احتفظ بنتائج المراجعة والقرارات والمسؤول عن كل معالجة، وأعد الاختبار عند تغيير العقد أو إضافة مسار.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ارفض مورد فريق آخر.</li><li>ارفض حقلاً محمياً.</li><li>اختبر حد حجم الصفحة.</li><li>حدّد مالك المسار المنشور.</li><li>ارفض كتابة المورد قبل حصول التفويض.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاول تعديل مهمتين من عضو core. الأولى له والثانية لفريق آخر. اطبع القرار ثم العنوان المحفوظ لكل مهمة للتأكد من عدم حدوث أثر عند الرفض.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct{ Team, Title string }
+	tasks := map[int]Task{7: {&quot;core&quot;, &quot;Review&quot;}, 8: {&quot;web&quot;, &quot;Plan&quot;}}
+	for _, id := range []int{7, 8} {
+		t := tasks[id]
+		ok := t.Team == &quot;core&quot;
+		if ok {
+			t.Title = &quot;Updated&quot;
+			tasks[id] = t
+		}
+		fmt.Println(ok, tasks[id].Title)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تكفي مراجعة المصادقة لتغطية مخاطر القائمة؟</summary><p>تشمل القائمة تفويض الموارد والحقول والوظائف واستهلاك الموارد والإعداد والتكاملات وغيرها. يحتاج كل جانب إلى حالات واختبارات تناسب سلوكه.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://owasp.org/API-Security/editions/2023/en/0x11-t10/">قائمة OWASP API Security Top 10 لعام 2023</a></p><ul><li><input type="checkbox" disabled> حدّد مالك المسار المنشور.</li><li><input type="checkbox" disabled> ارفض كتابة المورد قبل حصول التفويض.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-24.html">السابق · إدارة الأسرار</a><a href="lesson-26.html">التالي · عزل بيانات المستأجرين</a></nav></main></div>
+</body></html>

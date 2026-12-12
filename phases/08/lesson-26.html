@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طوابير العمل باستخدام RabbitMQ · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-26.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>طوابير العمل باستخدام RabbitMQ</h1><p class="term" lang="en" dir="ltr">RabbitMQ</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رسالة معلومة الهوية</a></li><li><a href="#example-2">مثال متوسط · ترويسات النطاق</a></li><li><a href="#example-3">مثال مهني · إقرار بعد الحفظ</a></li><li><a href="#example-4">مثال إنتاجي · تأكيد الناشر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستجهّز WorkHub رسالة تقرير ذات هوية وتقرأ خيارات التسليم والإقرار في عميل RabbitMQ. ستفرق بين نجاح الكتابة إلى العميل وتأكيد الوسيط ومعالجة المستهلك.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-25.html">وسطاء الرسائل</a> و<a href="lesson-19.html">Outbox</a>. تستخدم الأمثلة github.com/rabbitmq/amqp091-go.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يعلن الناشر والمستهلك طوبولوجيا متوافقة للصف والتبادل والربط. في صف عمل دائم استعمل الرسائل المستديمة وسياسة تكرار مناسبة بحسب الضمان المطلوب. فعّل publisher confirms وراقب الرسائل غير القابلة للتوجيه عند الحاجة. يحدد autoAck=false أن العامل مسؤول عن الإقرار بعد حفظ الأثر. الأمثلة التالية تفحص أنواع العميل محلياً دون وسيط.</p><h2 id="example-1">مثال مبتدئ · رسالة معلومة الهوية</h2><p>يحمل MessageId هوية ثابتة للعملية، وتحدد DeliveryMode طلب الاستدامة لدى الوسيط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/rabbitmq/amqp091-go&quot;
+)
+
+func main() {
+	m := amqp091.Publishing{MessageId: &quot;report-7&quot;, ContentType: &quot;application/json&quot;, DeliveryMode: amqp091.Persistent, Body: []byte(`{&quot;report&quot;:7}`)}
+	fmt.Println(m.MessageId, m.DeliveryMode == amqp091.Persistent, m.ContentType)
+}
+</code></pre><p>الناتج <samp dir="ltr">report-7 true application/json</samp>.</p><h2 id="example-2">مثال متوسط · ترويسات النطاق</h2><p>احفظ سياق المستأجر وإصدار المخطط بقيم محدودة واضحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/rabbitmq/amqp091-go&quot;
+)
+
+func main() {
+	headers := amqp091.Table{&quot;tenant&quot;: &quot;core&quot;, &quot;schema_version&quot;: int32(1)}
+	fmt.Println(headers[&quot;tenant&quot;], headers[&quot;schema_version&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">core 1</samp>.</p><h2 id="example-3">مثال مهني · إقرار بعد الحفظ</h2><p>يمثل الاختبار قرار الإقرار فقط. في المستهلك الفعلي استدع Ack وافحص خطأه بعد الاعتماد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, saved := range []bool{false, true} {
+		if saved {
+			fmt.Println(&quot;ack&quot;)
+		} else {
+			fmt.Println(&quot;retry&quot;)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">retry ثم ack</samp>.</p><h2 id="example-4">مثال إنتاجي · تأكيد الناشر</h2><p>يمثل Confirmation نتيجة تأكيد رسالة داخل قناة مؤكدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/rabbitmq/amqp091-go&quot;
+)
+
+func main() {
+	confirmation := amqp091.Confirmation{DeliveryTag: 7, Ack: true}
+	fmt.Println(confirmation.DeliveryTag, confirmation.Ack)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>عند إعادة الاتصال أعد إنشاء القناة والطوبولوجيا والاشتراكات وفق سياسة آمنة. DeliveryTag مرتبط بقناته، فلا تقره على قناة أخرى. حدّد Qos لمنع احتجاز رسائل أكثر من سعة العامل، ولا تستخدم requeue متكرراً بلا تأخير وحدود ومحطة عزل. الإعداد durable وحده لا يحدد كل ضمانات الفشل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل الأمثلة باستخدام amqp091-go. تفحص البرامج أنواع العميل محلياً. يحتاج مقطع الاتصال التالي إلى وسيط تجريبي ورابط AMQP_URL، ويعلن صفاً فعلياً عند تشغيله.</p><details class="panel"><summary>مقطع اتصال وإعلان صف للتجربة</summary><pre><code class="language-gointegration">package main
+import (
+ &quot;fmt&quot;
+ &quot;os&quot;
+ amqp091 &quot;github.com/rabbitmq/amqp091-go&quot;
+)
+func main(){
+ conn,err:=amqp091.Dial(os.Getenv(&quot;AMQP_URL&quot;));if err!=nil{panic(err)};defer conn.Close()
+ ch,err:=conn.Channel();if err!=nil{panic(err)};defer ch.Close()
+ q,err:=ch.QueueDeclare(&quot;workhub.reports&quot;,true,false,false,false,nil);if err!=nil{panic(err)}
+ if err=ch.Qos(1,0,false);err!=nil{panic(err)}
+ fmt.Println(q.Name)
+}
+</code></pre></details><h2 id="exercises">تمارين عملية</h2><ol><li>حدد MessageId.</li><li>اضبط ContentType.</li><li>احمل المستأجر في الترويسات.</li><li>أقر بعد الحفظ.</li><li>تحقق من هوية الرسالة عند إعادة التسليم.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تصل الرسالة report-7 مرتين. يمنع المستهلك أثرها المكرر باستخدام سجل محلي تعليمي. يربط التنفيذ الدائم هذا السجل بتغيير بياناته.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/rabbitmq/amqp091-go&quot;
+)
+
+func main() {
+	seen := map[string]bool{}
+	effects := 0
+	for _, m := range []amqp091.Delivery{{MessageId: &quot;report-7&quot;}, {MessageId: &quot;report-7&quot;}} {
+		if !seen[m.MessageId] {
+			effects++
+			seen[m.MessageId] = true
+		}
+	}
+	fmt.Println(effects)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يؤكد publisher confirm أن المستخدم استلم التقرير؟</summary><p>يتعلق التأكيد بقبول الوسيط وفق إعداداته. يبقى تنفيذ العامل وحفظ النتيجة وتسليم الإشعار مراحل مستقلة تحتاج متابعة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.rabbitmq.com/tutorials/tutorial-two-go">دليل RabbitMQ لطوابير العمل</a></p><ul><li><input type="checkbox" disabled> أقر بعد الحفظ.</li><li><input type="checkbox" disabled> تحقق من هوية الرسالة عند إعادة التسليم.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-25.html">السابق · وسطاء الرسائل وضمانات التسليم</a><a href="lesson-27.html">التالي · سجلات الأحداث باستخدام Kafka</a></nav></main></div>
+</body></html>

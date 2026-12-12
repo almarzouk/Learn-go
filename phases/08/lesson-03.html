@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توحيد المعرفة المتكررة باستخدام DRY · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>توحيد المعرفة المتكررة باستخدام DRY</h1><p class="term" lang="en" dir="ltr">DRY</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قاعدة مشتركة</a></li><li><a href="#example-2">مثال متوسط · مستهلكان</a></li><li><a href="#example-3">مثال مهني · اختبار حد الطول</a></li><li><a href="#example-4">مثال إنتاجي · سياسات مستقلة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تتحقق WorkHub من عنوان المهمة في الإنشاء وإعادة التسمية. ستجمع القاعدة المشتركة وتختبر تطابق المسارين، وتحتفظ بحدود سياسة أخرى مستقلة عندما يختلف سبب تغيرها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">فصل المسؤوليات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يركز DRY على تمثيل المعرفة المتفق عليها في موضع واضح. إذا كان الإنشاء وإعادة التسمية يخضعان لقاعدة العنوان نفسها، اجعل الدالة الواحدة مسؤولة عنها. تشابه سطرين لا يكفي وحده لإثبات أن السياسات واحدة. توضح العينة عنواناً مطلوباً بحد 80 نقطة يونيكود، وهو تعريف طول معلن يحتاج ملاءمة لمنتجك.</p><h2 id="example-1">مثال مبتدئ · قاعدة مشتركة</h2><p>استدع القاعدة للعنوان الصحيح والفارغ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	validateTitle := func(title string) error {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return fmt.Errorf(&quot;title required&quot;)
+		}
+		if utf8.RuneCountInString(title) &gt; 80 {
+			return fmt.Errorf(&quot;title too long&quot;)
+		}
+		return nil
+	}
+	fmt.Println(validateTitle(&quot;Review&quot;) == nil, validateTitle(&quot; &quot;) == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-2">مثال متوسط · مستهلكان</h2><p>تستعمل عمليتا الإنشاء وإعادة التسمية القاعدة نفسها قبل الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	validateTitle := func(title string) error {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return fmt.Errorf(&quot;title required&quot;)
+		}
+		if utf8.RuneCountInString(title) &gt; 80 {
+			return fmt.Errorf(&quot;title too long&quot;)
+		}
+		return nil
+	}
+	create := func(title string) error { return validateTitle(title) }
+	rename := func(title string) error { return validateTitle(title) }
+	fmt.Println(create(&quot;Review&quot;) == nil, rename(&quot;Review&quot;) == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-3">مثال مهني · اختبار حد الطول</h2><p>افحص الحد نفسه وبايتاته التالية بحسب تعريف النقاط، دون الخلط بين طول UTF-8 وعدد النقاط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	validateTitle := func(title string) error {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return fmt.Errorf(&quot;title required&quot;)
+		}
+		if utf8.RuneCountInString(title) &gt; 80 {
+			return fmt.Errorf(&quot;title too long&quot;)
+		}
+		return nil
+	}
+	fmt.Println(validateTitle(strings.Repeat(&quot;م&quot;, 80)) == nil)
+	fmt.Println(validateTitle(strings.Repeat(&quot;م&quot;, 81)) == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · سياسات مستقلة</h2><p>يختلف حد عنوان المهمة عن حد اسم مساحة العمل في هذا العقد. أبقِ الاختلاف معلناً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	taskLimit, workspaceLimit := 80, 40
+	length := 60
+	fmt.Println(length &lt;= taskLimit, length &lt;= workspaceLimit)
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>توحيد نسختين من قاعدة مختلفة قد يربط تغيرات غير مترابطة ويجعل معاملات الدالة كثيرة. راجع سبب التغيير والمعنى والضمانات قبل الاستخراج. حافظ على اختبارات المستهلكين عند توحيد القاعدة حتى لا تفقد اختلافاً مقصوداً مثل الإلزام أو التطبيع أو الصلاحيات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد قاعدة العنوان المشتركة.</li><li>اختبر مستهلكَي الإنشاء وإعادة التسمية.</li><li>افحص الحد عند 80 و81.</li><li>وثّق سياسة اسم مساحة العمل المستقلة.</li><li>تحقق من توافق المسارين على المدخلات نفسها.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اختبر ثلاثة عناوين في مسارَي الإنشاء وإعادة التسمية، وتحقق من تطابق القرار لكل عنوان.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	validateTitle := func(title string) error {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return fmt.Errorf(&quot;title required&quot;)
+		}
+		if utf8.RuneCountInString(title) &gt; 80 {
+			return fmt.Errorf(&quot;title too long&quot;)
+		}
+		return nil
+	}
+	create := func(s string) bool { return validateTitle(s) == nil }
+	rename := func(s string) bool { return validateTitle(s) == nil }
+	for _, title := range []string{&quot;Review&quot;, &quot; &quot;, strings.Repeat(&quot;a&quot;, 81)} {
+		fmt.Println(create(title) == rename(title))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يجب توحيد كل كتلتين متشابهتين فوراً؟</summary><p>افحص هل تمثلان القاعدة نفسها وتحتاجان إلى التغير معاً. إذا كان المعنى مستقلاً فقد يحافظ الفصل على وضوح كل سياسة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#functions">دليل Go للدوال</a></p><ul><li><input type="checkbox" disabled> وثّق سياسة اسم مساحة العمل المستقلة.</li><li><input type="checkbox" disabled> تحقق من توافق المسارين على المدخلات نفسها.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-02.html">السابق · مبادئ SOLID في Go</a><a href="lesson-04.html">التالي · بساطة التصميم باستخدام KISS</a></nav></main></div>
+</body></html>

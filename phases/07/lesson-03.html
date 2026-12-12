@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>من Form Requests إلى التحقق في Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>من Form Requests إلى التحقق في Go</h1><p class="term" lang="en" dir="ltr">Form Requests</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قواعد الحقول</a></li><li><a href="#example-2">مثال متوسط · الحقول المجهولة</a></li><li><a href="#example-3">مثال مهني · جسم واحد</a></li><li><a href="#example-4">مثال إنتاجي · التفويض قبل العمل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل قواعد إنشاء مهمة في WorkHub إلى نوع مدخل ودالة تحقق، وتختبر الجسم التالف والحقول المجهولة والتفويض والحفظ.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-02.html">المعالجات</a> و<a href="../04/lesson-18.html">التحقق من بيانات الطلب</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتيح Form Requests في Laravel جمع قواعد التحقق والتفويض وتحضير المدخلات ضمن صنف مخصص. في Go يمكنك تعريف بنية للمدخل ودوال صريحة لقراءة الجسم والتحقق والتفويض. اختبر ترتيبها ومعنى الأخطاء، ثم مرّر القيم المقبولة وحدها إلى خدمة العمل. تحد هذه الصفحة العنوان والرقم وفق عقد المثال.</p><h2 id="example-1">مثال مبتدئ · قواعد الحقول</h2><p>أعد أسماء الحقول المخالفة بترتيب ثابت.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Input struct {
+		Title    string `json:&quot;title&quot;`
+		Priority int    `json:&quot;priority&quot;`
+	}
+	validate := func(in Input) []string {
+		fields := []string{}
+		if strings.TrimSpace(in.Title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if in.Priority &lt; 1 || in.Priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	fmt.Println(validate(Input{&quot; &quot;, 4}))
+	fmt.Println(validate(Input{&quot;Review&quot;, 2}))
+}
+</code></pre><p>الناتج <samp dir="ltr">[title priority] ثم []</samp>.</p><h2 id="example-2">مثال متوسط · الحقول المجهولة</h2><p>ارفض حقلاً محمياً بدلاً من ربطه تلقائياً بنموذج التخزين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Input struct {
+		Title    string `json:&quot;title&quot;`
+		Priority int    `json:&quot;priority&quot;`
+	}
+	validate := func(in Input) []string {
+		fields := []string{}
+		if strings.TrimSpace(in.Title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if in.Priority &lt; 1 || in.Priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	decode := func(raw string) (Input, error) {
+		var in Input
+		d := json.NewDecoder(strings.NewReader(raw))
+		d.DisallowUnknownFields()
+		if err := d.Decode(&amp;in); err != nil {
+			return Input{}, err
+		}
+		var extra json.RawMessage
+		if err := d.Decode(&amp;extra); err != io.EOF {
+			return Input{}, fmt.Errorf(&quot;expected one object&quot;)
+		}
+		return in, nil
+	}
+	_ = validate
+	_, err := decode(`{&quot;title&quot;:&quot;Review&quot;,&quot;priority&quot;:2,&quot;role&quot;:&quot;admin&quot;}`)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · جسم واحد</h2><p>افحص أن الجسم لا يخفي كائناً آخر بعد الأول.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Input struct {
+		Title    string `json:&quot;title&quot;`
+		Priority int    `json:&quot;priority&quot;`
+	}
+	validate := func(in Input) []string {
+		fields := []string{}
+		if strings.TrimSpace(in.Title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if in.Priority &lt; 1 || in.Priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	decode := func(raw string) (Input, error) {
+		var in Input
+		d := json.NewDecoder(strings.NewReader(raw))
+		d.DisallowUnknownFields()
+		if err := d.Decode(&amp;in); err != nil {
+			return Input{}, err
+		}
+		var extra json.RawMessage
+		if err := d.Decode(&amp;extra); err != io.EOF {
+			return Input{}, fmt.Errorf(&quot;expected one object&quot;)
+		}
+		return in, nil
+	}
+	_ = validate
+	for _, raw := range []string{`{&quot;title&quot;:&quot;Review&quot;,&quot;priority&quot;:2}`, `{&quot;title&quot;:&quot;Review&quot;,&quot;priority&quot;:2} {}`} {
+		_, err := decode(raw)
+		fmt.Println(err == nil)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · التفويض قبل العمل</h2><p>يمثل mayCreate قراراً من هوية وعضوية موثوقتين. لا تبدأ الحفظ عند رفضه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Input struct {
+		Title    string `json:&quot;title&quot;`
+		Priority int    `json:&quot;priority&quot;`
+	}
+	validate := func(in Input) []string {
+		fields := []string{}
+		if strings.TrimSpace(in.Title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if in.Priority &lt; 1 || in.Priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	writes := 0
+	mayCreate := false
+	in := Input{&quot;Review&quot;, 2}
+	if mayCreate &amp;&amp; len(validate(in)) == 0 {
+		writes++
+	}
+	fmt.Println(writes)
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>عند قراءة HTTP حدّد حجم الجسم ونوع المحتوى قبل فك JSON، ثم افحص قواعد العمل. صمّم ردود الأخطاء بأسماء حقول ورموز مستقرة. إذا احتجت مطابقة عقد Laravel القائم، اختبر شكل رسالة 422 وترميز الحقول والتحويلات التي كانت تُنفّذ قبل التحقق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اجمع أخطاء الحقول.</li><li>ارفض حقلاً مجهولاً.</li><li>ارفض كائن JSON إضافياً.</li><li>اختبر التفويض قبل الحفظ.</li><li>ميّز فشل القراءة عن فشل قواعد العمل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>صنّف ثلاثة أجسام إلى 400 للصيغة، و422 لقواعد المهمة، و201 لمحاكاة نجاح الإنشاء. لا تنفّذ الحفظ إلا في الحالة الأخيرة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Input struct {
+		Title    string `json:&quot;title&quot;`
+		Priority int    `json:&quot;priority&quot;`
+	}
+	validate := func(in Input) []string {
+		fields := []string{}
+		if strings.TrimSpace(in.Title) == &quot;&quot; {
+			fields = append(fields, &quot;title&quot;)
+		}
+		if in.Priority &lt; 1 || in.Priority &gt; 3 {
+			fields = append(fields, &quot;priority&quot;)
+		}
+		return fields
+	}
+	decode := func(raw string) (Input, error) {
+		var in Input
+		d := json.NewDecoder(strings.NewReader(raw))
+		d.DisallowUnknownFields()
+		if err := d.Decode(&amp;in); err != nil {
+			return Input{}, err
+		}
+		var extra json.RawMessage
+		if err := d.Decode(&amp;extra); err != io.EOF {
+			return Input{}, fmt.Errorf(&quot;expected one object&quot;)
+		}
+		return in, nil
+	}
+	writes := 0
+	for _, raw := range []string{&quot;{&quot;, `{&quot;title&quot;:&quot; &quot;,&quot;priority&quot;:2}`, `{&quot;title&quot;:&quot;Review&quot;,&quot;priority&quot;:2}`} {
+		in, err := decode(raw)
+		if err != nil {
+			fmt.Println(400)
+			continue
+		}
+		if len(validate(in)) &gt; 0 {
+			fmt.Println(422)
+			continue
+		}
+		writes++
+		fmt.Println(201)
+	}
+	fmt.Println(&quot;writes&quot;, writes)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نستخدم نوع مدخل مستقلاً عن بنية الحساب أو المهمة المخزّنة؟</summary><p>يحدد الحقول التي يجوز للعميل التحكم بها. تبقى حقول الملكية والدور والحالة الداخلية تحت مسؤولية الخدمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/validation#form-request-validation">توثيق Form Requests في Laravel 12</a></p><ul><li><input type="checkbox" disabled> اختبر التفويض قبل الحفظ.</li><li><input type="checkbox" disabled> ميّز فشل القراءة عن فشل قواعد العمل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-02.html">السابق · من Controllers إلى معالجات Go</a><a href="lesson-04.html">التالي · من Eloquent إلى طبقة البيانات في Go</a></nav></main></div>
+</body></html>

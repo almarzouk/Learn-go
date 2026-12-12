@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المعمارية الطبقية · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>المعمارية الطبقية</h1><p class="term" lang="en" dir="ltr">Layered Architecture</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · خدمة فوق مستودع</a></li><li><a href="#example-2">مثال متوسط · فشل قاعدة العمل</a></li><li><a href="#example-3">مثال مهني · طبقة النقل</a></li><li><a href="#example-4">مثال إنتاجي · قراءة من نتيجة التخزين</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقسم إعادة تسمية مهمة WorkHub إلى نقل وخدمة عمل ومستودع. ستتبع المدخل حتى الحفظ وتختبر مسار النجاح والرفض دون ربط قاعدة العمل بترويسات HTTP.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">فصل المسؤوليات</a> و<a href="../05/lesson-23.html">المستودع</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع طبقة النقل تفاصيل الطلب والرد، وطبقة الخدمة تنسيق حالة العمل، وطبقة التخزين تفاصيل الحفظ. تحدد العقود بين الطبقات البيانات والأخطاء وحدود المعاملة. تستعمل الأمثلة مستودع ذاكرة لتوضيح الاتصال، وتحتاج العملية الحقيقية إلى تحميل المورد والتفويض والتعامل مع غيابه قبل التحديث.</p><h2 id="example-1">مثال مبتدئ · خدمة فوق مستودع</h2><p>تنفّذ الخدمة التحقق ثم تستدعي Store.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Store interface{ Save(int, string) error }
+type Memory struct {
+	Rows   map[int]string
+	Writes int
+}
+
+func (m *Memory) Save(id int, title string) error { m.Rows[id] = title; m.Writes++; return nil }
+
+type Service struct{ Store Store }
+
+func (s Service) Rename(id int, title string) error {
+	if id &lt; 1 || strings.TrimSpace(title) == &quot;&quot; {
+		return fmt.Errorf(&quot;invalid input&quot;)
+	}
+	return s.Store.Save(id, strings.TrimSpace(title))
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]string{7: &quot;Review&quot;}}
+	service := Service{Store: repo}
+	if err := service.Rename(7, &quot; Ship &quot;); err != nil {
+		panic(err)
+	}
+	fmt.Println(repo.Rows[7], repo.Writes)
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship 1</samp>.</p><h2 id="example-2">مثال متوسط · فشل قاعدة العمل</h2><p>يبقى المستودع كما كان عندما ترفض الخدمة المدخل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Store interface{ Save(int, string) error }
+type Memory struct {
+	Rows   map[int]string
+	Writes int
+}
+
+func (m *Memory) Save(id int, title string) error { m.Rows[id] = title; m.Writes++; return nil }
+
+type Service struct{ Store Store }
+
+func (s Service) Rename(id int, title string) error {
+	if id &lt; 1 || strings.TrimSpace(title) == &quot;&quot; {
+		return fmt.Errorf(&quot;invalid input&quot;)
+	}
+	return s.Store.Save(id, strings.TrimSpace(title))
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]string{7: &quot;Review&quot;}}
+	service := Service{Store: repo}
+	err := service.Rename(7, &quot; &quot;)
+	fmt.Println(err != nil, repo.Rows[7], repo.Writes)
+}
+</code></pre><p>الناتج <samp dir="ltr">true Review 0</samp>.</p><h2 id="example-3">مثال مهني · طبقة النقل</h2><p>يترجم المعالج خطأ الخدمة إلى حالة معلنة. لا تقرأ الخدمة تفاصيل Request.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+type Store interface{ Save(int, string) error }
+type Memory struct {
+	Rows   map[int]string
+	Writes int
+}
+
+func (m *Memory) Save(id int, title string) error { m.Rows[id] = title; m.Writes++; return nil }
+
+type Service struct{ Store Store }
+
+func (s Service) Rename(id int, title string) error {
+	if id &lt; 1 || strings.TrimSpace(title) == &quot;&quot; {
+		return fmt.Errorf(&quot;invalid input&quot;)
+	}
+	return s.Store.Save(id, strings.TrimSpace(title))
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]string{7: &quot;Review&quot;}}
+	service := Service{Store: repo}
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := service.Rename(7, r.URL.Query().Get(&quot;title&quot;)); err != nil {
+			w.WriteHeader(422)
+			return
+		}
+		w.WriteHeader(204)
+	})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(&quot;POST&quot;, &quot;/tasks/7?title=Ship&quot;, nil))
+	fmt.Println(w.Code, repo.Rows[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">204 Ship</samp>.</p><h2 id="example-4">مثال إنتاجي · قراءة من نتيجة التخزين</h2><p>تظل طبقة العرض مسؤولة عن اختيار الحقول التي ترجع للعميل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Store interface{ Save(int, string) error }
+type Memory struct {
+	Rows   map[int]string
+	Writes int
+}
+
+func (m *Memory) Save(id int, title string) error { m.Rows[id] = title; m.Writes++; return nil }
+
+type Service struct{ Store Store }
+
+func (s Service) Rename(id int, title string) error {
+	if id &lt; 1 || strings.TrimSpace(title) == &quot;&quot; {
+		return fmt.Errorf(&quot;invalid input&quot;)
+	}
+	return s.Store.Save(id, strings.TrimSpace(title))
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]string{7: &quot;Review&quot;}}
+	service := Service{Store: repo}
+	if err := service.Rename(7, &quot;Ship&quot;); err != nil {
+		panic(err)
+	}
+	view := struct {
+		Title string `json:&quot;title&quot;`
+	}{repo.Rows[7]}
+	b, err := json.Marshal(view)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;title&quot;:&quot;Ship&quot;}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>وجود ثلاثة مجلدات لا يثبت الفصل. راجع اتجاه الاستدعاءات ومن يملك القواعد والمعاملة وتحويل الأخطاء. إذا كانت حالة العمل تكتب عدة سجلات فاجمعها في حد معاملة واضح، واحتفظ بتفاصيل HTTP خارجها. لا تتجاوز الخدمة إلى المستودع من المسار إذا كان ذلك يتخطى قاعدة أو تفويضاً مطلوباً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تتبع استدعاء النقل للخدمة.</li><li>افحص التحقق قبل الحفظ.</li><li>اختبر بقاء البيانات عند الرفض.</li><li>اختَر حقول العرض.</li><li>اختبر مدخلين على الخدمة نفسها.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفّذ إعادة تسمية مرفوضة ثم ناجحة واطبع عدد الكتابات والعنوان بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Store interface{ Save(int, string) error }
+type Memory struct {
+	Rows   map[int]string
+	Writes int
+}
+
+func (m *Memory) Save(id int, title string) error { m.Rows[id] = title; m.Writes++; return nil }
+
+type Service struct{ Store Store }
+
+func (s Service) Rename(id int, title string) error {
+	if id &lt; 1 || strings.TrimSpace(title) == &quot;&quot; {
+		return fmt.Errorf(&quot;invalid input&quot;)
+	}
+	return s.Store.Save(id, strings.TrimSpace(title))
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]string{7: &quot;Review&quot;}}
+	service := Service{Store: repo}
+	for _, title := range []string{&quot; &quot;, &quot;Ship&quot;} {
+		err := service.Rename(7, title)
+		fmt.Println(err == nil, repo.Writes, repo.Rows[7])
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>أين يوضع تحويل خطأ التخزين إلى معنى غياب المهمة؟</summary><p>يمكن للمستودع ترجمة خطأ برنامج التشغيل إلى خطأ عقد معروف، ثم تختار الخدمة أو طبقة النقل نتيجة الاستخدام المناسبة دون الاعتماد على نص داخلي.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/modules/layout">دليل Go لتنظيم الوحدات</a></p><ul><li><input type="checkbox" disabled> اختَر حقول العرض.</li><li><input type="checkbox" disabled> اختبر مدخلين على الخدمة نفسها.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · تنفيذ الحاجة الحالية باستخدام YAGNI</a><a href="lesson-07.html">التالي · المعمارية النظيفة</a></nav></main></div>
+</body></html>

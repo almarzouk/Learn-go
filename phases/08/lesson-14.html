@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حالات الاستخدام وعقود العمليات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>حالات الاستخدام وعقود العمليات</h1><p class="term" lang="en" dir="ltr">Use Cases</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · مسار النجاح</a></li><li><a href="#example-2">مثال متوسط · فاعل غير مخول</a></li><li><a href="#example-3">مثال مهني · مدخل غير مقبول</a></li><li><a href="#example-4">مثال إنتاجي · فشل الاعتماد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصف WorkHub عملية إعادة تسمية مهمة بهدف واضح وفاعل ومدخلات ونتيجة. ستختبر السيناريو الناجح والرفض والخطأ، وتفصل النتيجة عن بروتوكول النقل.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-13.html">طبقة الخدمة</a> و<a href="lesson-09.html">نمذجة المجال</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تصف حالة الاستخدام هدفاً يحققه الفاعل وتنسق الخطوات للوصول إليه. دوّن الشروط السابقة والنجاح والبدائل وحدود الاعتماد. يحمل Command بيانات مطلوبة للعملية، وتأتي هوية Actor وTenant من سياق موثوق. يحدد Result ما يحتاجه المستهلك دون أنواع HTTP أو برنامج تشغيل قاعدة بيانات.</p><h2 id="example-1">مثال مبتدئ · مسار النجاح</h2><p>تحقق من النتيجة ومن عدد الكتابات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Command struct {
+	Actor, Tenant, Title string
+	Task                 int
+}
+type Result struct {
+	Task  int
+	Title string
+}
+type Rename struct {
+	Authorize func(string, string, int) bool
+	Save      func(int, string) error
+}
+
+func (u Rename) Run(c Command) (Result, error) {
+	if c.Task &lt; 1 || strings.TrimSpace(c.Title) == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;invalid&quot;)
+	}
+	if !u.Authorize(c.Actor, c.Tenant, c.Task) {
+		return Result{}, fmt.Errorf(&quot;forbidden&quot;)
+	}
+	title := strings.TrimSpace(c.Title)
+	if err := u.Save(c.Task, title); err != nil {
+		return Result{}, err
+	}
+	return Result{c.Task, title}, nil
+}
+
+func main() {
+	writes := 0
+	saved := &quot;Review&quot;
+	_ = saved
+	u := Rename{Authorize: func(actor, tenant string, id int) bool { return actor == &quot;u7&quot; &amp;&amp; tenant == &quot;core&quot; &amp;&amp; id == 7 }, Save: func(id int, title string) error { writes++; saved = title; return nil }}
+	result, err := u.Run(Command{&quot;u7&quot;, &quot;core&quot;, &quot; Ship &quot;, 7})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.Task, result.Title, writes)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Ship 1</samp>.</p><h2 id="example-2">مثال متوسط · فاعل غير مخول</h2><p>ارفض قبل استدعاء الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Command struct {
+	Actor, Tenant, Title string
+	Task                 int
+}
+type Result struct {
+	Task  int
+	Title string
+}
+type Rename struct {
+	Authorize func(string, string, int) bool
+	Save      func(int, string) error
+}
+
+func (u Rename) Run(c Command) (Result, error) {
+	if c.Task &lt; 1 || strings.TrimSpace(c.Title) == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;invalid&quot;)
+	}
+	if !u.Authorize(c.Actor, c.Tenant, c.Task) {
+		return Result{}, fmt.Errorf(&quot;forbidden&quot;)
+	}
+	title := strings.TrimSpace(c.Title)
+	if err := u.Save(c.Task, title); err != nil {
+		return Result{}, err
+	}
+	return Result{c.Task, title}, nil
+}
+
+func main() {
+	writes := 0
+	saved := &quot;Review&quot;
+	_ = saved
+	u := Rename{Authorize: func(actor, tenant string, id int) bool { return actor == &quot;u7&quot; &amp;&amp; tenant == &quot;core&quot; &amp;&amp; id == 7 }, Save: func(id int, title string) error { writes++; saved = title; return nil }}
+	_, err := u.Run(Command{&quot;u8&quot;, &quot;core&quot;, &quot;Ship&quot;, 7})
+	fmt.Println(err != nil, writes, saved)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 0 Review</samp>.</p><h2 id="example-3">مثال مهني · مدخل غير مقبول</h2><p>يبقى المورد كما كان عند فشل قواعد المدخل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Command struct {
+	Actor, Tenant, Title string
+	Task                 int
+}
+type Result struct {
+	Task  int
+	Title string
+}
+type Rename struct {
+	Authorize func(string, string, int) bool
+	Save      func(int, string) error
+}
+
+func (u Rename) Run(c Command) (Result, error) {
+	if c.Task &lt; 1 || strings.TrimSpace(c.Title) == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;invalid&quot;)
+	}
+	if !u.Authorize(c.Actor, c.Tenant, c.Task) {
+		return Result{}, fmt.Errorf(&quot;forbidden&quot;)
+	}
+	title := strings.TrimSpace(c.Title)
+	if err := u.Save(c.Task, title); err != nil {
+		return Result{}, err
+	}
+	return Result{c.Task, title}, nil
+}
+
+func main() {
+	writes := 0
+	saved := &quot;Review&quot;
+	_ = saved
+	u := Rename{Authorize: func(actor, tenant string, id int) bool { return actor == &quot;u7&quot; &amp;&amp; tenant == &quot;core&quot; &amp;&amp; id == 7 }, Save: func(id int, title string) error { writes++; saved = title; return nil }}
+	_, err := u.Run(Command{&quot;u7&quot;, &quot;core&quot;, &quot; &quot;, 7})
+	fmt.Println(err != nil, writes, saved)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 0 Review</samp>.</p><h2 id="example-4">مثال إنتاجي · فشل الاعتماد</h2><p>لا تصدر نتيجة نجاح إذا فشل الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Command struct {
+	Actor, Tenant, Title string
+	Task                 int
+}
+type Result struct {
+	Task  int
+	Title string
+}
+type Rename struct {
+	Authorize func(string, string, int) bool
+	Save      func(int, string) error
+}
+
+func (u Rename) Run(c Command) (Result, error) {
+	if c.Task &lt; 1 || strings.TrimSpace(c.Title) == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;invalid&quot;)
+	}
+	if !u.Authorize(c.Actor, c.Tenant, c.Task) {
+		return Result{}, fmt.Errorf(&quot;forbidden&quot;)
+	}
+	title := strings.TrimSpace(c.Title)
+	if err := u.Save(c.Task, title); err != nil {
+		return Result{}, err
+	}
+	return Result{c.Task, title}, nil
+}
+
+func main() {
+	failure := errors.New(&quot;write failed&quot;)
+	u := Rename{Authorize: func(string, string, int) bool { return true }, Save: func(int, string) error { return failure }}
+	_, err := u.Run(Command{&quot;u7&quot;, &quot;core&quot;, &quot;Ship&quot;, 7})
+	fmt.Println(errors.Is(err, failure))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تحتاج الحالة الفعلية إلى الغياب وحالة الأرشفة وتعارض الإصدار والإلغاء حسب العقد. اجعل فحص التفويض مرتبطاً بالمورد الذي يُكتب، خصوصاً إذا تغيّرت عضوية أو ملكية بين القراءة والحفظ. وثّق أثر إعادة المحاولة ومعنى النجاح عند نشر أحداث لاحقة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>دوّن هدف العملية.</li><li>حدد المدخل والنتيجة.</li><li>اختبر رفض الفاعل.</li><li>اختبر المدخل غير المقبول.</li><li>تحقق من النتيجة النهائية بعد سيناريوهات بديلة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفّذ ثلاثة أوامر، أولها من فاعل مرفوض والثاني بعنوان فارغ والثالث صالح. اطبع النجاح وعدد الكتابات بعد كل أمر.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Command struct {
+	Actor, Tenant, Title string
+	Task                 int
+}
+type Result struct {
+	Task  int
+	Title string
+}
+type Rename struct {
+	Authorize func(string, string, int) bool
+	Save      func(int, string) error
+}
+
+func (u Rename) Run(c Command) (Result, error) {
+	if c.Task &lt; 1 || strings.TrimSpace(c.Title) == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;invalid&quot;)
+	}
+	if !u.Authorize(c.Actor, c.Tenant, c.Task) {
+		return Result{}, fmt.Errorf(&quot;forbidden&quot;)
+	}
+	title := strings.TrimSpace(c.Title)
+	if err := u.Save(c.Task, title); err != nil {
+		return Result{}, err
+	}
+	return Result{c.Task, title}, nil
+}
+
+func main() {
+	writes := 0
+	saved := &quot;Review&quot;
+	_ = saved
+	u := Rename{Authorize: func(actor, tenant string, id int) bool { return actor == &quot;u7&quot; &amp;&amp; tenant == &quot;core&quot; &amp;&amp; id == 7 }, Save: func(id int, title string) error { writes++; saved = title; return nil }}
+	for _, c := range []Command{{&quot;u8&quot;, &quot;core&quot;, &quot;Ship&quot;, 7}, {&quot;u7&quot;, &quot;core&quot;, &quot; &quot;, 7}, {&quot;u7&quot;, &quot;core&quot;, &quot;Ship&quot;, 7}} {
+		_, err := u.Run(c)
+		fmt.Println(err == nil, writes)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحتاج كل مسار HTTP إلى حالة استخدام جديدة؟</summary><p>تحدد حالة الاستخدام هدف العمل وعقده. قد يستعمل HTTP وأمر وعامل خلفي الحالة نفسها عندما تتطابق دلالات العملية وشروطها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#interfaces">دليل Go للواجهات</a></p><ul><li><input type="checkbox" disabled> اختبر المدخل غير المقبول.</li><li><input type="checkbox" disabled> تحقق من النتيجة النهائية بعد سيناريوهات بديلة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-13.html">السابق · طبقة الخدمة وتنسيق عملية العمل</a><a href="lesson-15.html">التالي · قلب اتجاه الاعتماد</a></nav></main></div>
+</body></html>

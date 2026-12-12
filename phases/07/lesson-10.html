@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل ترحيلات Laravel إلى Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-10.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل ترحيلات Laravel إلى Go</h1><p class="term" lang="en" dir="ltr">Migrations</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تغيير يحفظ الصفوف</a></li><li><a href="#example-2">مثال متوسط · نسخة معلومة</a></li><li><a href="#example-3">مثال مهني · فشل داخل معاملة</a></li><li><a href="#example-4">مثال إنتاجي · مطابقة العقد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل تغيير مخطط WorkHub إلى خطوات SQL واضحة، وتحافظ على بيانات المهمة القديمة، وتحدد كيف يسجل مشغّل الترحيل النسخة المنفذة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../05/lesson-18.html">ترحيلات قاعدة البيانات</a> و<a href="lesson-09.html">الأوامر</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تصف ترحيلات Laravel عمليات المخطط وتدعم ترتيب النسخ والتنفيذ والرجوع بحسب الأداة. عند النقل اختر مشغّلاً يملك سجل النسخ وقفل التنفيذ وسياسة الفشل. تحفظ صفحات الأكاديمية المقاطع كتوضيح تعليمي. تختبر الأمثلة SQL في جلسة تجريبية واحدة، وتحاكي برامج Go سجل النسخ في الذاكرة.</p><pre><code class="language-sql">CREATE TEMP TABLE transfer_tasks(id integer PRIMARY KEY,title text NOT NULL);
+INSERT INTO transfer_tasks VALUES(7,&#x27;Review&#x27;);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · تغيير يحفظ الصفوف</h2><p>أضف عموداً بقيمة افتراضية متفق عليها.</p><pre><code class="language-sql">ALTER TABLE transfer_tasks ADD COLUMN done boolean NOT NULL DEFAULT false;
+SELECT id,title,done FROM transfer_tasks;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	task := struct {
+		ID    int
+		Title string
+		Done  bool
+	}{7, &quot;Review&quot;, false}
+	fmt.Println(task.ID, task.Title, task.Done)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Review false</samp>.</p><h2 id="example-2">مثال متوسط · نسخة معلومة</h2><p>يحفظ مشغّل الترحيل النسخة المعتمدة بعد نجاح التغيير. لا تشغّل DDL ذاتها مرتين دون سياسة الأداة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	applied := map[int]bool{}
+	runs := 0
+	for i := 0; i &lt; 2; i++ {
+		if !applied[1] {
+			runs++
+			applied[1] = true
+		}
+	}
+	fmt.Println(runs)
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-3">مثال مهني · فشل داخل معاملة</h2><p>ألغِ التغيير التجريبي لتعود حالة الجدول السابقة.</p><pre><code class="language-sql">BEGIN;
+UPDATE transfer_tasks SET done=true WHERE id=7;
+ROLLBACK;
+SELECT done FROM transfer_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := false
+	draft := true
+	_ = draft
+	fmt.Println(saved)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · مطابقة العقد</h2><p>تحقق من وجود الحقل المطلوب في التمثيل بعد تغيير المخطط، حتى عندما يكون false.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	b, err := json.Marshal(struct {
+		Done bool `json:&quot;done&quot;`
+	}{false})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;done&quot;:false}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>راجع أنواع الأعمدة والفهارس والمفاتيح والتحويلات بين قواعد البيانات. تختلف قابلية تنفيذ أوامر المخطط داخل معاملة، ويتطلب CREATE INDEX CONCURRENTLY في PostgreSQL معالجة خارج كتلة معاملة صريحة. افصل نشر المخطط المتوافق عن إزالة الحقول القديمة، وحدّد أثر الرجوع على البيانات قبل تشغيله.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ الصف القديم بعد إضافة العمود.</li><li>وثّق القيمة الافتراضية.</li><li>اختبر سجل النسخة عند التكرار.</li><li>تحقق من التراجع عن البيانات.</li><li>اعتمد تعديلاً ثم اقرأ العقد النهائي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>غيّر done للمهمة القديمة داخل معاملة ثم اعتمدها، واقرأ العنوان والحالة معاً.</p><pre><code class="language-sql">BEGIN;
+UPDATE transfer_tasks SET done=true WHERE id=7;
+COMMIT;
+SELECT title,done FROM transfer_tasks WHERE id=7;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	task := struct {
+		Title string
+		Done  bool
+	}{&quot;Review&quot;, false}
+	task.Done = true
+	fmt.Println(task.Title, task.Done)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحافظ الرجوع بحذف العمود على معلوماته؟</summary><p>حذف العمود يزيل قيمه. تحتاج خطة الرجوع إلى تقييم البيانات المحفوظة وتوافق نسخة التطبيق، وقد يلائمها إصلاح أمامي أو حفظ القيم قبل تغيير هدّام.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/migrations">توثيق Migrations في Laravel 12</a></p><ul><li><input type="checkbox" disabled> تحقق من التراجع عن البيانات.</li><li><input type="checkbox" disabled> اعتمد تعديلاً ثم اقرأ العقد النهائي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-09.html">السابق · من أوامر Artisan إلى أوامر Go</a><a href="lesson-11.html">التالي · نقل طوابير Laravel إلى Go</a></nav></main></div>
+</body></html>

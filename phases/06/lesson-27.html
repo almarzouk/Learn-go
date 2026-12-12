@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل التدقيق · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-27.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>سجل التدقيق</h1><p class="term" lang="en" dir="ltr">Audit Logging</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حدث من حقول مختارة</a></li><li><a href="#example-2">مثال متوسط · حدود السطر</a></li><li><a href="#example-3">مثال مهني · حجب بيانات الاعتماد</a></li><li><a href="#example-4">مثال إنتاجي · نتيجة بعد الاعتماد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج WorkHub إلى معرفة من حاول تعديل مهمة وما نتيجة العملية. ستبني حدثاً منظماً وتتحقق من فصل حدود السجلات وحذف الأسرار وربط الحدث بالمورد الصحيح.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-26.html">عزل المستأجرين</a> و<a href="../05/lesson-11.html">المعاملات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يضم الحدث وقتاً موثوقاً ومعرّف طلب وهوية الفاعل والمستأجر والفعل والمورد والنتيجة. تستخدم العينة حقولاً مختصرة لتوضيح الاختبار. فرّق بين محاولة مرفوضة وعملية اعتمدت بالفعل. إذا تطلب العقد تدقيقاً لا ينفصل عن التغيير، احفظ الحدث أو سجل الصادر في المعاملة نفسها.</p><h2 id="example-1">مثال مبتدئ · حدث من حقول مختارة</h2><p>ابن الحدث من قيم موثوقة بعد اتخاذ القرار دون نسخ الطلب كله.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Event struct {
+		Actor    string `json:&quot;actor&quot;`
+		Tenant   string `json:&quot;tenant&quot;`
+		Action   string `json:&quot;action&quot;`
+		Resource string `json:&quot;resource&quot;`
+		Outcome  string `json:&quot;outcome&quot;`
+	}
+	write := func(e Event) string {
+		b, err := json.Marshal(e)
+		if err != nil {
+			panic(err)
+		}
+		return string(b)
+	}
+	fmt.Println(write(Event{&quot;u7&quot;, &quot;core&quot;, &quot;task.rename&quot;, &quot;7&quot;, &quot;denied&quot;}))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;actor&quot;:&quot;u7&quot;,&quot;tenant&quot;:&quot;core&quot;,&quot;action&quot;:&quot;task.rename&quot;,&quot;resource&quot;:&quot;7&quot;,&quot;outcome&quot;:&quot;denied&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · حدود السطر</h2><p>يُهرّب JSON محرف السطر داخل القيمة. افحص أن الحدث المرمّز بقي سطراً واحداً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	type Event struct {
+		Actor    string `json:&quot;actor&quot;`
+		Tenant   string `json:&quot;tenant&quot;`
+		Action   string `json:&quot;action&quot;`
+		Resource string `json:&quot;resource&quot;`
+		Outcome  string `json:&quot;outcome&quot;`
+	}
+	write := func(e Event) string {
+		b, err := json.Marshal(e)
+		if err != nil {
+			panic(err)
+		}
+		return string(b)
+	}
+	line := write(Event{Actor: &quot;u7\nextra&quot;, Tenant: &quot;core&quot;, Action: &quot;read&quot;, Resource: &quot;7&quot;, Outcome: &quot;denied&quot;})
+	fmt.Println(strings.Contains(line, &quot;\n&quot;), json.Valid([]byte(line)))
+}
+</code></pre><p>الناتج <samp dir="ltr">false true</samp>.</p><h2 id="example-3">مثال مهني · حجب بيانات الاعتماد</h2><p>اختر الحقول المسموحة صراحة. لا تسجل Authorization أو كلمة المرور.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	request := map[string]string{&quot;actor&quot;: &quot;u7&quot;, &quot;authorization&quot;: &quot;secret&quot;}
+	record := map[string]string{&quot;actor&quot;: request[&quot;actor&quot;]}
+	_, hasSecret := record[&quot;authorization&quot;]
+	fmt.Println(hasSecret)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · نتيجة بعد الاعتماد</h2><p>حافظ على التمييز بين نجاح الحفظ وفشله عند تحديد نتيجة الحدث.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, committed := range []bool{false, true} {
+		outcome := &quot;failed&quot;
+		if committed {
+			outcome = &quot;succeeded&quot;
+		}
+		fmt.Println(outcome)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">failed ثم succeeded</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد سياسة الوصول والاحتفاظ والسلامة للسجل بحسب حساسية العمليات. أرسل الأحداث إلى وجهة يحدّ الوصول إليها وراقب فشل الإرسال والفجوات. لا تثق بالمعرّفات المدخلة دون ربطها بالهوية المصادق عليها. الترميز المنظم يضبط حدود الحقول، وتحتاج واجهة عرض السجلات أيضاً إلى تهريب مناسب.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ابن حدثاً بفعل ومورد واضحين.</li><li>اربطه بالمستأجر.</li><li>احفظ حدود JSON مع سطر داخل القيمة.</li><li>احذف بيانات الاعتماد من الحقول.</li><li>تحقق من اتساق الحدث مع تغيير البيانات.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تحاكي العملية حفظ تغيير المهمة وحدثه معاً. عند فشل الحفظ لا تعتمد أيهما. اطبع العنوان وعدد الأحداث بعد محاولة فاشلة ثم ناجحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	title := &quot;Review&quot;
+	events := []string{}
+	for _, persistOK := range []bool{false, true} {
+		nextTitle := &quot;Ship&quot;
+		nextEvents := append(append([]string{}, events...), &quot;task.rename&quot;)
+		if persistOK {
+			title = nextTitle
+			events = nextEvents
+		}
+		fmt.Println(title, len(events))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يكون تسجيل succeeded قبل COMMIT مضللاً؟</summary><p>قد يفشل الاعتماد لاحقاً فتُسجل عملية لم تصبح نافذة. اربط دلالة النجاح بنتيجة الحفظ، وحدد سياسة الحالات التي تكون نتيجتها مجهولة بعد انقطاع الاتصال.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html">دليل OWASP للتسجيل</a></p><ul><li><input type="checkbox" disabled> احذف بيانات الاعتماد من الحقول.</li><li><input type="checkbox" disabled> تحقق من اتساق الحدث مع تغيير البيانات.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-26.html">السابق · عزل بيانات المستأجرين</a><a href="../07/lesson-01.html">التالي · من مسارات Laravel إلى توجيه Go</a></nav></main></div>
+</body></html>

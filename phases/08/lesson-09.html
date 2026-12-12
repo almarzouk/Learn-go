@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التصميم الموجّه بالمجال · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-09.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>التصميم الموجّه بالمجال</h1><p class="term" lang="en" dir="ltr">Domain-driven Design</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · إنشاء يحمي القواعد</a></li><li><a href="#example-2">مثال متوسط · انتقال صحيح</a></li><li><a href="#example-3">مثال مهني · رفض انتقال</a></li><li><a href="#example-4">مثال إنتاجي · هوية مستقرة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصف WorkHub بمفردات المهمة والمشروع وعضوية الفريق. ستجعل نموذج المهمة يحمي انتقالها من مفتوحة إلى منتهية ثم مؤرشفة، وتختبر الرفض دون تغيير الحالة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-07.html">المعمارية النظيفة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ بفهم لغة العمل وحدودها مع أصحاب المجال. قد يختلف معنى المستخدم أو المشروع بين سياق المهام وسياق الفوترة. يحدد Bounded Context نموذجاً ولغة داخل حد معلوم. داخل السياق تملك Entity هوية مستمرة، وتمثل Value Object قيمة بدلالتها، ويحمي Aggregate قواعد الاتساق داخل حدوده. مثال المهمة مصغّر لتوضيح قاعدة انتقال معلنة.</p><h2 id="example-1">مثال مبتدئ · إنشاء يحمي القواعد</h2><p>يمنع الباني إنشاء مهمة بلا عنوان أو هوية صالحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Task struct {
+	id           int
+	title, state string
+}
+
+func NewTask(id int, title string) (Task, error) {
+	title = strings.TrimSpace(title)
+	if id &lt; 1 || title == &quot;&quot; {
+		return Task{}, fmt.Errorf(&quot;invalid task&quot;)
+	}
+	return Task{id, title, &quot;open&quot;}, nil
+}
+func (t *Task) Complete() error {
+	if t.state != &quot;open&quot; {
+		return fmt.Errorf(&quot;task must be open&quot;)
+	}
+	t.state = &quot;done&quot;
+	return nil
+}
+func (t *Task) Archive() error {
+	if t.state != &quot;done&quot; {
+		return fmt.Errorf(&quot;task must be done&quot;)
+	}
+	t.state = &quot;archived&quot;
+	return nil
+}
+
+func main() {
+	t, err := NewTask(7, &quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(t.id, t.title, t.state)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Review open</samp>.</p><h2 id="example-2">مثال متوسط · انتقال صحيح</h2><p>يملك النموذج قرار إتمام المهمة بدلاً من تعديل الحالة مباشرة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Task struct {
+	id           int
+	title, state string
+}
+
+func NewTask(id int, title string) (Task, error) {
+	title = strings.TrimSpace(title)
+	if id &lt; 1 || title == &quot;&quot; {
+		return Task{}, fmt.Errorf(&quot;invalid task&quot;)
+	}
+	return Task{id, title, &quot;open&quot;}, nil
+}
+func (t *Task) Complete() error {
+	if t.state != &quot;open&quot; {
+		return fmt.Errorf(&quot;task must be open&quot;)
+	}
+	t.state = &quot;done&quot;
+	return nil
+}
+func (t *Task) Archive() error {
+	if t.state != &quot;done&quot; {
+		return fmt.Errorf(&quot;task must be done&quot;)
+	}
+	t.state = &quot;archived&quot;
+	return nil
+}
+
+func main() {
+	t, err := NewTask(7, &quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	if err = t.Complete(); err != nil {
+		panic(err)
+	}
+	fmt.Println(t.state)
+}
+</code></pre><p>الناتج <samp dir="ltr">done</samp>.</p><h2 id="example-3">مثال مهني · رفض انتقال</h2><p>تتطلب سياسة الأرشفة إتمام المهمة أولاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Task struct {
+	id           int
+	title, state string
+}
+
+func NewTask(id int, title string) (Task, error) {
+	title = strings.TrimSpace(title)
+	if id &lt; 1 || title == &quot;&quot; {
+		return Task{}, fmt.Errorf(&quot;invalid task&quot;)
+	}
+	return Task{id, title, &quot;open&quot;}, nil
+}
+func (t *Task) Complete() error {
+	if t.state != &quot;open&quot; {
+		return fmt.Errorf(&quot;task must be open&quot;)
+	}
+	t.state = &quot;done&quot;
+	return nil
+}
+func (t *Task) Archive() error {
+	if t.state != &quot;done&quot; {
+		return fmt.Errorf(&quot;task must be done&quot;)
+	}
+	t.state = &quot;archived&quot;
+	return nil
+}
+
+func main() {
+	t, err := NewTask(7, &quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	err = t.Archive()
+	fmt.Println(err != nil, t.state)
+}
+</code></pre><p>الناتج <samp dir="ltr">true open</samp>.</p><h2 id="example-4">مثال إنتاجي · هوية مستقرة</h2><p>تغيير حالة المهمة لا يغير هويتها داخل المجال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Task struct {
+	id           int
+	title, state string
+}
+
+func NewTask(id int, title string) (Task, error) {
+	title = strings.TrimSpace(title)
+	if id &lt; 1 || title == &quot;&quot; {
+		return Task{}, fmt.Errorf(&quot;invalid task&quot;)
+	}
+	return Task{id, title, &quot;open&quot;}, nil
+}
+func (t *Task) Complete() error {
+	if t.state != &quot;open&quot; {
+		return fmt.Errorf(&quot;task must be open&quot;)
+	}
+	t.state = &quot;done&quot;
+	return nil
+}
+func (t *Task) Archive() error {
+	if t.state != &quot;done&quot; {
+		return fmt.Errorf(&quot;task must be done&quot;)
+	}
+	t.state = &quot;archived&quot;
+	return nil
+}
+
+func main() {
+	t, err := NewTask(7, &quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	id := t.id
+	if err = t.Complete(); err != nil {
+		panic(err)
+	}
+	fmt.Println(t.id == id)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا يكفي تسمية الحزم domain لتطبيق DDD. راجع اللغة وحدود السياقات والملكية وقواعد الاتساق. اجعل حفظ Aggregate ومعاملته مناسبين لقواعده، ولا تحمّل مجموعة ضخمة عندما لا تحتاجها العملية. المثال يجمع الأنواع في package main للنسخ، وتحتاج الحزمة الفعلية إلى حقول غير مصدّرة وواجهة عمليات تحميها.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>استخدم لغة الحالة المتفق عليها.</li><li>اختبر الباني.</li><li>أكمل المهمة عبر طريقة النموذج.</li><li>ارفض الأرشفة المبكرة.</li><li>تحقق من الانتقالات المتتابعة والتكرار.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أكمل المهمة ثم أرشفها ثم حاول إتمامها مجدداً. اطبع الحالة وقرار الخطأ في النهاية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Task struct {
+	id           int
+	title, state string
+}
+
+func NewTask(id int, title string) (Task, error) {
+	title = strings.TrimSpace(title)
+	if id &lt; 1 || title == &quot;&quot; {
+		return Task{}, fmt.Errorf(&quot;invalid task&quot;)
+	}
+	return Task{id, title, &quot;open&quot;}, nil
+}
+func (t *Task) Complete() error {
+	if t.state != &quot;open&quot; {
+		return fmt.Errorf(&quot;task must be open&quot;)
+	}
+	t.state = &quot;done&quot;
+	return nil
+}
+func (t *Task) Archive() error {
+	if t.state != &quot;done&quot; {
+		return fmt.Errorf(&quot;task must be done&quot;)
+	}
+	t.state = &quot;archived&quot;
+	return nil
+}
+
+func main() {
+	t, err := NewTask(7, &quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	if err = t.Complete(); err != nil {
+		panic(err)
+	}
+	if err = t.Archive(); err != nil {
+		panic(err)
+	}
+	err = t.Complete()
+	fmt.Println(t.state, err != nil)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يتطلب كل نظام نموذج مجال غنيّاً؟</summary><p>تعتمد الحاجة على تعقيد القواعد واللغة وحدود الاتساق. قد تكفي بيانات بسيطة وعمليات مباشرة لمجال محدود، وتراجع التصميم عند ظهور قواعد تحتاج حماية أو تفسيراً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#methods">دليل Go للطرائق</a></p><ul><li><input type="checkbox" disabled> ارفض الأرشفة المبكرة.</li><li><input type="checkbox" disabled> تحقق من الانتقالات المتتابعة والتكرار.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-08.html">السابق · المعمارية السداسية والمنافذ والمحولات</a><a href="lesson-10.html">التالي · التطبيق الأحادي المعياري</a></nav></main></div>
+</body></html>

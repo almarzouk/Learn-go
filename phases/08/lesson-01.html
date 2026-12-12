@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فصل المسؤوليات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>فصل المسؤوليات</h1><p class="term" lang="en" dir="ltr">Separation of Concerns</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قاعدة دون نقل</a></li><li><a href="#example-2">مثال متوسط · خطأ قاعدة العمل</a></li><li><a href="#example-3">مثال مهني · ترجمة HTTP</a></li><li><a href="#example-4">مثال إنتاجي · حفظ بعد النجاح</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستعيد تنظيم إتمام مهمة WorkHub إلى قراءة مدخلات وقاعدة عمل وحفظ ورد. ستختبر القاعدة دون HTTP ثم تستعملها في معالج، وتمنع الحفظ عند فشلها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../07/lesson-02.html">المعالجات</a> و<a href="../05/lesson-23.html">المستودع</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجعل الحدود بين المسؤوليات أسباب التغيير أوضح. تتحقق قاعدة العمل من معنى العملية، وتتولى طبقة النقل قراءة الطلب والرد، ويتولى التخزين الحفظ. ابدأ بحدود تحتاجها حالات العمل واختباراتها، ثم اجعل تدفق البيانات بينها ظاهراً. تمثل الأمثلة قاعدة تعليمية تشترط عنواناً ذا محتوى.</p><h2 id="example-1">مثال مبتدئ · قاعدة دون نقل</h2><p>استدع القاعدة بقيمة مباشرة لتعرف نتيجتها دون إنشاء طلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	complete := func(title string) (string, error) {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return &quot;&quot;, fmt.Errorf(&quot;title required&quot;)
+		}
+		return &quot;completed: &quot; + title, nil
+	}
+	result, err := complete(&quot;Review&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result)
+}
+</code></pre><p>الناتج <samp dir="ltr">completed: Review</samp>.</p><h2 id="example-2">مثال متوسط · خطأ قاعدة العمل</h2><p>ارفض عنواناً مؤلفاً من فراغات قبل الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	complete := func(title string) (string, error) {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return &quot;&quot;, fmt.Errorf(&quot;title required&quot;)
+		}
+		return &quot;completed: &quot; + title, nil
+	}
+	_, err := complete(&quot; &quot;)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · ترجمة HTTP</h2><p>يقرأ المعالج المدخل ويترجم خطأ القاعدة إلى حالة بحسب عقد المسار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	complete := func(title string) (string, error) {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return &quot;&quot;, fmt.Errorf(&quot;title required&quot;)
+		}
+		return &quot;completed: &quot; + title, nil
+	}
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		result, err := complete(r.URL.Query().Get(&quot;title&quot;))
+		if err != nil {
+			w.WriteHeader(422)
+			return
+		}
+		fmt.Fprint(w, result)
+	})
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, &quot;/preview?title=Review&quot;, nil))
+	fmt.Println(w.Code, w.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">200 completed: Review</samp>.</p><h2 id="example-4">مثال إنتاجي · حفظ بعد النجاح</h2><p>تستهلك طبقة التنسيق نتيجة القاعدة وتستدعي الحفظ فقط عند قبولها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	complete := func(title string) (string, error) {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return &quot;&quot;, fmt.Errorf(&quot;title required&quot;)
+		}
+		return &quot;completed: &quot; + title, nil
+	}
+	writes := 0
+	for _, title := range []string{&quot; &quot;, &quot;Review&quot;} {
+		result, err := complete(title)
+		if err != nil {
+			continue
+		}
+		_ = result
+		writes++
+	}
+	fmt.Println(writes)
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يتطلب فصل المسؤوليات الحفاظ على حدود المعاملة والتفويض. إذا أصبح القرار موزعاً بين دوال كثيرة يصعب تتبعه فراجع موضع القاعدة وتدفقها. تجنب ربط قاعدة العمل بـResponseWriter أو تفاصيل أعمدة التخزين عندما لا تحتاجها. يتيح ذلك اختبارها وإعادة استعمالها من عامل خلفي أو أمر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختبر القاعدة دون HTTP.</li><li>أعد خطأ مفهوماً.</li><li>ترجم النتيجة في طبقة النقل.</li><li>امنع الحفظ عند الرفض.</li><li>استعمل القاعدة من مدخل آخر.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>استعمل القاعدة ذاتها من عمل خلفي يحوي عنوان مهمة، واطبع النتيجة عند النجاح دون بناء HTTP.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	complete := func(title string) (string, error) {
+		if strings.TrimSpace(title) == &quot;&quot; {
+			return &quot;&quot;, fmt.Errorf(&quot;title required&quot;)
+		}
+		return &quot;completed: &quot; + title, nil
+	}
+	job := struct{ Title string }{&quot;Ship&quot;}
+	result, err := complete(job.Title)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحتاج كل فصل مسؤولية إلى خدمة مستقلة عبر الشبكة؟</summary><p>يمكن فصل الدوال والحزم داخل العملية نفسها. تحدد احتياجات النشر والملكية والاتساق إن كانت حدود الشبكة مطلوبة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#interfaces">دليل Go للواجهات</a></p><ul><li><input type="checkbox" disabled> امنع الحفظ عند الرفض.</li><li><input type="checkbox" disabled> استعمل القاعدة من مدخل آخر.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../07/lesson-21.html">السابق · من PHPUnit وPest إلى اختبارات Go</a><a href="lesson-02.html">التالي · مبادئ SOLID في Go</a></nav></main></div>
+</body></html>

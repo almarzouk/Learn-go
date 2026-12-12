@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>من مسارات Laravel إلى توجيه Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>من مسارات Laravel إلى توجيه Go</h1><p class="term" lang="en" dir="ltr">Routes</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · مسار قراءة</a></li><li><a href="#example-2">مثال متوسط · معامل المهمة</a></li><li><a href="#example-3">مثال مهني · طريقة مخالفة</a></li><li><a href="#example-4">مثال إنتاجي · بادئة إصدار</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل عقد مسار مهمة في WorkHub إلى ServeMux، مع الحفاظ على الطريقة والرابط والرد. ستختبر معاملات المسار والطرق المخالفة وتجميع بادئة إصدار.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../04/lesson-07.html">توجيه الطلبات</a>. تستخدم أنماط ServeMux في الأمثلة Go 1.22 وما بعدها.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>في Laravel تصف Routes ربط طريقة ومسار بمعالج، وتتيح مجموعات للمسارات والطبقات الوسيطة. في Go يسجّل ServeMux معالجاً يطبق http.Handler ويستخرج المعامل من Request.PathValue. قارن العقد الذي يراه عميل HTTP عند النقل، بما فيه إعادة التوجيه والشرطة الختامية وحالة الغياب.</p><h2 id="example-1">مثال مبتدئ · مسار قراءة</h2><p>سجل GET /tasks واختبر الحالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks&quot;, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;GET&quot;, &quot;/tasks&quot;).Code)
+}
+</code></pre><p>الناتج <samp dir="ltr">200</samp>.</p><h2 id="example-2">مثال متوسط · معامل المهمة</h2><p>يمثل {id} مقطعاً نصياً. يتحقق المعالج من دلالته قبل قراءة التخزين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks/{id}&quot;, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.PathValue(&quot;id&quot;)) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;GET&quot;, &quot;/tasks/7&quot;).Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">7</samp>.</p><h2 id="example-3">مثال مهني · طريقة مخالفة</h2><p>افحص عقد المسار عندما يرسل العميل POST إلى مورد يدعم القراءة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks&quot;, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	w := call(&quot;POST&quot;, &quot;/tasks&quot;)
+	fmt.Println(w.Code, w.Header().Get(&quot;Allow&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">405 GET, HEAD</samp>.</p><h2 id="example-4">مثال إنتاجي · بادئة إصدار</h2><p>سجل بادئة صريحة واختبر أن المسار غير المسبوق بها لا يطابق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /v1/tasks&quot;, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	fmt.Println(call(&quot;GET&quot;, &quot;/v1/tasks&quot;).Code, call(&quot;GET&quot;, &quot;/tasks&quot;).Code)
+}
+</code></pre><p>الناتج <samp dir="ltr">204 404</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تفترض أن تحويل صيغة تعريف المسار وحده يحافظ على كل سلوك إطار العمل. اختبر ترتيب الطبقات الوسيطة وتحويل المعاملات والردود والشرطة الختامية. في ServeMux الحديث تطابق GET أيضاً HEAD. احتفظ بفحوص التفويض في المعالج أو طبقة مشتركة وفق نطاق المورد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>سجل طريقة GET.</li><li>اقرأ PathValue.</li><li>اختبر POST على مسار قراءة.</li><li>تحقق من بادئة الإصدار.</li><li>اختبر عقد المسار مع قيم صحيحة وخاطئة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>انقل مسار GET /tasks/{id} الذي يشترط عدداً صحيحاً موجباً. اطبع حالات المعرّف 7 ثم x ثم المسار الغائب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /tasks/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.PathValue(&quot;id&quot;))
+		if err != nil || id &lt; 1 {
+			w.WriteHeader(400)
+			return
+		}
+		w.WriteHeader(200)
+	})
+	call := func(method, path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest(method, path, nil))
+		return w
+	}
+	for _, path := range []string{&quot;/tasks/7&quot;, &quot;/tasks/x&quot;, &quot;/missing&quot;} {
+		fmt.Println(call(&quot;GET&quot;, path).Code)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>كيف تتحقق من نجاح نقل مسار موجود؟</summary><p>مرّر حالات العقد نفسها عبر المسارين وقارن الحالة والترويسات والجسم والتحويلات وآثار التخزين والصلاحيات المطلوبة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/routing">توثيق مسارات Laravel 12</a> · <a href="https://pkg.go.dev/net/http#ServeMux">توثيق ServeMux</a></p><ul><li><input type="checkbox" disabled> تحقق من بادئة الإصدار.</li><li><input type="checkbox" disabled> اختبر عقد المسار مع قيم صحيحة وخاطئة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../06/lesson-27.html">السابق · سجل التدقيق</a><a href="lesson-02.html">التالي · من Controllers إلى معالجات Go</a></nav></main></div>
+</body></html>

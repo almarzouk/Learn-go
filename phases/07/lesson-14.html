@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل Gates إلى قرارات تفويض في Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل Gates إلى قرارات تفويض في Go</h1><p class="term" lang="en" dir="ltr">Gates</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قدرة ممنوحة</a></li><li><a href="#example-2">مثال متوسط · صلاحية مسحوبة</a></li><li><a href="#example-3">مثال مهني · نطاق مختلف</a></li><li><a href="#example-4">مثال إنتاجي · حدود العملية</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل قدرة تشغيل تقرير WorkHub إلى دالة قرار معلومة المدخلات. ستختبر الصلاحية ونطاق الفريق وحد حجم التقرير، ثم تمنع إرسال المهمة الخلفية عند الرفض.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-13.html">Policies</a> و<a href="../06/lesson-13.html">التفويض حسب الصلاحيات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتيح Gates في Laravel تعريف قدرات وفحصها مع المستخدم ووسائط إضافية، وقد تفوض القدرة إلى Policy. في Go يمكنك التعبير عن القدرة بدالة صريحة أو خدمة تفويض صغيرة. اختبر المدخلات التي تؤثر في القرار ومرّر قيم المورد من مصدر موثوق. يحدد المثال حداً تعليمياً من ألف صف.</p><h2 id="example-1">مثال مبتدئ · قدرة ممنوحة</h2><p>اسمح بتصدير مئة صف لعضو يحمل الصلاحية في الفريق نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct {
+		ID, Team    string
+		Permissions map[string]bool
+	}
+	canExport := func(a Actor, team string, rows int) bool {
+		return a.ID != &quot;&quot; &amp;&amp; a.Team == team &amp;&amp; a.Permissions[&quot;reports:export&quot;] &amp;&amp; rows &gt; 0 &amp;&amp; rows &lt;= 1000
+	}
+	a := Actor{&quot;u7&quot;, &quot;core&quot;, map[string]bool{&quot;reports:export&quot;: true}}
+	fmt.Println(canExport(a, &quot;core&quot;, 100))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · صلاحية مسحوبة</h2><p>يُرفض الطلب بعد تحديث الصلاحيات الموثوقة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct {
+		ID, Team    string
+		Permissions map[string]bool
+	}
+	canExport := func(a Actor, team string, rows int) bool {
+		return a.ID != &quot;&quot; &amp;&amp; a.Team == team &amp;&amp; a.Permissions[&quot;reports:export&quot;] &amp;&amp; rows &gt; 0 &amp;&amp; rows &lt;= 1000
+	}
+	a := Actor{&quot;u7&quot;, &quot;core&quot;, map[string]bool{&quot;reports:export&quot;: true}}
+	delete(a.Permissions, &quot;reports:export&quot;)
+	fmt.Println(canExport(a, &quot;core&quot;, 100))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · نطاق مختلف</h2><p>لا تسمح قدرة الفريق core بتصدير بيانات web.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct {
+		ID, Team    string
+		Permissions map[string]bool
+	}
+	canExport := func(a Actor, team string, rows int) bool {
+		return a.ID != &quot;&quot; &amp;&amp; a.Team == team &amp;&amp; a.Permissions[&quot;reports:export&quot;] &amp;&amp; rows &gt; 0 &amp;&amp; rows &lt;= 1000
+	}
+	a := Actor{&quot;u7&quot;, &quot;core&quot;, map[string]bool{&quot;reports:export&quot;: true}}
+	fmt.Println(canExport(a, &quot;web&quot;, 100))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · حدود العملية</h2><p>اختبر صفر صف والحد الأقصى وما بعده.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct {
+		ID, Team    string
+		Permissions map[string]bool
+	}
+	canExport := func(a Actor, team string, rows int) bool {
+		return a.ID != &quot;&quot; &amp;&amp; a.Team == team &amp;&amp; a.Permissions[&quot;reports:export&quot;] &amp;&amp; rows &gt; 0 &amp;&amp; rows &lt;= 1000
+	}
+	a := Actor{&quot;u7&quot;, &quot;core&quot;, map[string]bool{&quot;reports:export&quot;: true}}
+	for _, rows := range []int{0, 1000, 1001} {
+		fmt.Println(canExport(a, &quot;core&quot;, rows))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true ثم false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تحدد بعض التطبيقات تجاوزات قبلية أو معالجة خاصة للمستخدم المجهول. انقل هذه الدلالات صراحة واختبرها مع القدرات التي تعتمد عليها. واجهة المستخدم قد تخفي زر التصدير، ويظل مسار الإنشاء مسؤولاً عن فحص القدرة قبل جدولة العمل. أعد الفحص عند تنفيذ مهمة مؤجلة إذا كانت السياسة تتطلب صلاحية حالية.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص القدرة الممنوحة.</li><li>اختبر سحب الصلاحية.</li><li>ارفض الفريق المختلف.</li><li>تحقق من حدود الصفوف.</li><li>لا تضع مهمة مرفوضة في الطابور.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أرسل ثلاثة طلبات تصدير، أحدها مشروع ثم طلب فريق آخر ثم طلب يتجاوز الحد. اطبع القرار وعدد المهام التي وصلت إلى الطابور بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct {
+		ID, Team    string
+		Permissions map[string]bool
+	}
+	canExport := func(a Actor, team string, rows int) bool {
+		return a.ID != &quot;&quot; &amp;&amp; a.Team == team &amp;&amp; a.Permissions[&quot;reports:export&quot;] &amp;&amp; rows &gt; 0 &amp;&amp; rows &lt;= 1000
+	}
+	a := Actor{&quot;u7&quot;, &quot;core&quot;, map[string]bool{&quot;reports:export&quot;: true}}
+	queued := 0
+	for _, r := range []struct {
+		Team string
+		Rows int
+	}{{&quot;core&quot;, 100}, {&quot;web&quot;, 100}, {&quot;core&quot;, 1001}} {
+		ok := canExport(a, r.Team, r.Rows)
+		if ok {
+			queued++
+		}
+		fmt.Println(ok, queued)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يسمح نجاح فحص القدرة بتجاوز سياسات المورد داخل التقرير؟</summary><p>يحدد فحص القدرة السماح بالعملية ضمن شروطها. يجب أن يطبق استعلام البيانات نطاق المستأجر ومرشحات الوصول اللازمة حتى يظل محتوى التقرير مخولاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/authorization#gates">توثيق Gates في Laravel 12</a></p><ul><li><input type="checkbox" disabled> تحقق من حدود الصفوف.</li><li><input type="checkbox" disabled> لا تضع مهمة مرفوضة في الطابور.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-13.html">السابق · نقل سياسات Laravel إلى Go</a><a href="lesson-15.html">التالي · نقل عقود Laravel Sanctum إلى Go</a></nav></main></div>
+</body></html>

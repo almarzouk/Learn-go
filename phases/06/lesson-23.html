@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ارتباطات الجلسة الآمنة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>ارتباطات الجلسة الآمنة</h1><p class="term" lang="en" dir="ltr">Secure Cookies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · خصائص الجلسة</a></li><li><a href="#example-2">مثال متوسط · نطاق المضيف</a></li><li><a href="#example-3">مثال مهني · حذف الجلسة</a></li><li><a href="#example-4">مثال إنتاجي · قراءة الطلب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصدر WorkHub ارتباط جلسة وتقرأ خصائصه من الرد. ستختبر نطاق المضيف والحذف وتحدد دور كل خاصية في حماية بيانات الاعتماد التي يرسلها المتصفح تلقائياً.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../04/lesson-12.html">ملفات تعريف الارتباط</a> و<a href="lesson-20.html">CSRF</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع Secure قيد الإرسال الآمن وفق قواعد المتصفح، وتمنع HttpOnly قراءة الارتباط عبر document.cookie. تضبط SameSite سلوك إرساله في السياقات بين المواقع. يتطلب بادئ الاسم __Host- رابطاً آمناً ومسار / وغياب Domain. يستخدم المثال Lax كاختيار تعليمي، وتراجع الخدمة توافقه مع تدفقات الدخول والتكامل.</p><h2 id="example-1">مثال مبتدئ · خصائص الجلسة</h2><p>افحص القيم التي تصل في ترويسة Set-Cookie بعد تحليلها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	c := &amp;http.Cookie{Name: &quot;__Host-session&quot;, Value: &quot;example-session&quot;, Path: &quot;/&quot;, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+	w := httptest.NewRecorder()
+	http.SetCookie(w, c)
+	res := w.Result()
+	defer res.Body.Close()
+	cookies := res.Cookies()
+	if len(cookies) != 1 {
+		panic(&quot;expected one cookie&quot;)
+	}
+	got := cookies[0]
+	fmt.Println(got.Secure, got.HttpOnly, got.SameSite == http.SameSiteLaxMode)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true true</samp>.</p><h2 id="example-2">مثال متوسط · نطاق المضيف</h2><p>يبقى Domain غائباً لتكون الجلسة خاصة بالمضيف المصدر. لا تستخدم Path كبديل عن التفويض.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	c := &amp;http.Cookie{Name: &quot;__Host-session&quot;, Value: &quot;example-session&quot;, Path: &quot;/&quot;, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+	w := httptest.NewRecorder()
+	http.SetCookie(w, c)
+	res := w.Result()
+	defer res.Body.Close()
+	cookies := res.Cookies()
+	if len(cookies) != 1 {
+		panic(&quot;expected one cookie&quot;)
+	}
+	got := cookies[0]
+	fmt.Println(got.Name, got.Path, got.Domain == &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">__Host-session / true</samp>.</p><h2 id="example-3">مثال مهني · حذف الجلسة</h2><p>أرسل انتهاءً فورياً بالاسم والمسار نفسيهما واحتفظ بخصائص بادئة __Host-. أبطل السجل على الخادم قبل ذلك.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	c := &amp;http.Cookie{Name: &quot;__Host-session&quot;, Value: &quot;example-session&quot;, Path: &quot;/&quot;, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode}
+	c.Value = &quot;&quot;
+	c.MaxAge = -1
+	w := httptest.NewRecorder()
+	http.SetCookie(w, c)
+	res := w.Result()
+	defer res.Body.Close()
+	cookies := res.Cookies()
+	if len(cookies) != 1 {
+		panic(&quot;expected one cookie&quot;)
+	}
+	got := cookies[0]
+	fmt.Println(got.Value == &quot;&quot;, got.MaxAge &lt; 0, got.Path)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true /</samp>.</p><h2 id="example-4">مثال إنتاجي · قراءة الطلب</h2><p>يحمل الطلب الاسم والقيمة. ترسل المتصفحات خصائص السياسة في الرد وتحفظها محلياً؛ لا يستنتج الخادم منها صلاحية الجلسة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;https://app.example/tasks&quot;, nil)
+	r.AddCookie(&amp;http.Cookie{Name: &quot;__Host-session&quot;, Value: &quot;example-session&quot;})
+	got, err := r.Cookie(&quot;__Host-session&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(got.Name, got.Value != &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">__Host-session true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تحتاج SameSite=None إلى Secure، وراجع الحاجة إلى إرسال الجلسة بين المواقع بدقة. HTTPS ضروري لحماية النقل. HttpOnly يقلل إمكانية استخراج السر عبر JavaScript، وتظل شيفرة XSS قادرة على إرسال طلبات من الصفحة. افحص حماية CSRF والتفويض وصلاحية سجل الجلسة مع خصائص الارتباط.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص Secure وHttpOnly.</li><li>تحقق من SameSite المعلن.</li><li>احتفظ بغياب Domain مع __Host-.</li><li>احذف الارتباط بالمسار نفسه.</li><li>استخرج القيمة ثم تحقق منها في مخزن الجلسة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يحمل الطلب هوية مثال، لكن سجلها أُلغي. اقرأ الارتباط ثم ابحث عنه في مخزن خالٍ، واطبع قرار القبول.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	sessions := map[string]string{}
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;https://app.example/tasks&quot;, nil)
+	r.AddCookie(&amp;http.Cookie{Name: &quot;__Host-session&quot;, Value: &quot;example-session&quot;})
+	c, err := r.Cookie(&quot;__Host-session&quot;)
+	if err != nil {
+		panic(err)
+	}
+	_, ok := sessions[c.Value]
+	fmt.Println(ok)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يثبت وجود Secure وHttpOnly صلاحية الحساب المرتبط؟</summary><p>تحكم الخصائص تعامل المتصفح مع الارتباط. يتحقق الخادم من السجل والانتهاء والإلغاء وحالة الحساب عند الطلب.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie">توثيق Set-Cookie في MDN</a></p><ul><li><input type="checkbox" disabled> احذف الارتباط بالمسار نفسه.</li><li><input type="checkbox" disabled> استخرج القيمة ثم تحقق منها في مخزن الجلسة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · الحماية من محاولات الدخول المتكررة</a><a href="lesson-24.html">التالي · إدارة الأسرار</a></nav></main></div>
+</body></html>

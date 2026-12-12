@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل طوابير Laravel إلى Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل طوابير Laravel إلى Go</h1><p class="term" lang="en" dir="ltr">Queues</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رسالة قابلة للتتبع</a></li><li><a href="#example-2">مثال متوسط · نجاح بعد فشل مؤقت</a></li><li><a href="#example-3">مثال مهني · فشل نهائي</a></li><li><a href="#example-4">مثال إنتاجي · أثر واحد للتسليم المتكرر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل مهمة تصدير تقرير WorkHub إلى رسالة واضحة تحمل هوية المستأجر وهوية العملية. ستختبر المحاولات والفشل النهائي وإعادة التسليم، وتحدد متى يجوز تأكيد الاستلام.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../04/lesson-34.html">المهام الخلفية</a> و<a href="../05/lesson-28.html">الأقفال الموزعة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتيح Queues في Laravel إرسال jobs ومعالجتها بعمال وفق إعدادات المحاولات والمهل. في Go اختَر وسيطاً وعقد تسليم معلومين ثم اكتب عاملاً يحفظ الحالة ويصنّف الفشل. تمثل الأمثلة دورة الرسالة محلياً، وتحتاج الخدمة الفعلية إلى طابور دائم ومعالجة متسقة للتأكيد وإعادة التسليم.</p><h2 id="example-1">مثال مبتدئ · رسالة قابلة للتتبع</h2><p>احمل معرّف العملية والمستأجر ومرجع التقرير دون تمرير جلسة المستخدم أو كلمة مروره.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Job struct {
+		ID, Tenant string
+		Report     int
+	}
+	j := Job{&quot;report-7&quot;, &quot;core&quot;, 7}
+	fmt.Println(j.ID, j.Tenant, j.Report)
+}
+</code></pre><p>الناتج <samp dir="ltr">report-7 core 7</samp>.</p><h2 id="example-2">مثال متوسط · نجاح بعد فشل مؤقت</h2><p>أعد المهمة إلى الانتظار ضمن ميزانية المحاولات. تحفظ المنظومة الحقيقية موعد المحاولة التالية خارج حلقة الطلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Job struct {
+		ID, Tenant string
+		Attempts   int
+		State      string
+	}
+	job := Job{&quot;report-7&quot;, &quot;core&quot;, 0, &quot;queued&quot;}
+	run := func(ok bool) {
+		if job.State != &quot;queued&quot; {
+			return
+		}
+		job.Attempts++
+		if ok {
+			job.State = &quot;succeeded&quot;
+		} else if job.Attempts &gt;= 3 {
+			job.State = &quot;failed&quot;
+		}
+	}
+	for _, ok := range []bool{false, true} {
+		run(ok)
+		fmt.Println(job.State, job.Attempts)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">queued 1 ثم succeeded 2</samp>.</p><h2 id="example-3">مثال مهني · فشل نهائي</h2><p>بعد بلوغ الحد لا ينفذ النموذج محاولة أخرى حتى قرار إعادة تشغيل صريح.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Job struct {
+		ID, Tenant string
+		Attempts   int
+		State      string
+	}
+	job := Job{&quot;report-7&quot;, &quot;core&quot;, 0, &quot;queued&quot;}
+	run := func(ok bool) {
+		if job.State != &quot;queued&quot; {
+			return
+		}
+		job.Attempts++
+		if ok {
+			job.State = &quot;succeeded&quot;
+		} else if job.Attempts &gt;= 3 {
+			job.State = &quot;failed&quot;
+		}
+	}
+	for _, ok := range []bool{false, false, false, true} {
+		run(ok)
+		fmt.Println(job.State, job.Attempts)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">queued 1 ثم queued 2 ثم failed 3 ثم failed 3</samp>.</p><h2 id="example-4">مثال إنتاجي · أثر واحد للتسليم المتكرر</h2><p>اجمع سجل العملية وأثرها في معاملة عند توفر مخزن معاملات واحد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	processed := map[string]bool{}
+	effects := 0
+	for _, id := range []string{&quot;report-7&quot;, &quot;report-7&quot;} {
+		if !processed[id] {
+			effects++
+			processed[id] = true
+		}
+		fmt.Println(effects)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 ثم 1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد المهلة ومدة حجز الرسالة ووقت الإيقاف المنظم حتى لا يعالج عاملان الأثر بلا تنسيق. لا ترسل تأكيد الاستلام قبل حفظ النتيجة وفق ضمان الوسيط. إذا كان الأثر خدمة خارجية، استخدم مفتاح منع التكرار لدى المزوّد أو استعلام النتيجة. نسّق إرسال المهمة مع اعتماد البيانات عبر سجل صادر عند الحاجة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احفظ هوية العملية والمستأجر.</li><li>اختبر فشلاً ثم نجاحاً.</li><li>تحقق من حد المحاولات.</li><li>امنَع تكرار الأثر.</li><li>تحقق من إعادة التسليم عند فشل الحفظ.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاكِ فشل الحفظ أول مرة ثم نجاحه ثم وصول نسخة مكررة. سجّل العملية كمكتملة فقط بعد نجاح الحفظ.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := false
+	effects := 0
+	for _, persistOK := range []bool{false, true, true} {
+		if saved {
+			fmt.Println(&quot;duplicate&quot;, effects)
+			continue
+		}
+		if !persistOK {
+			fmt.Println(&quot;retry&quot;, effects)
+			continue
+		}
+		effects++
+		saved = true
+		fmt.Println(&quot;ack&quot;, effects)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحافظ تشغيل goroutine وحده على مهمة قبل إعادة تشغيل الخدمة؟</summary><p>ذاكرة العملية لا تبقى بعد توقفها. يحدد الطابور الدائم وسجل الحالة ضمانات الاستعادة وإعادة التسليم.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/queues">توثيق Queues في Laravel 12</a></p><ul><li><input type="checkbox" disabled> امنَع تكرار الأثر.</li><li><input type="checkbox" disabled> تحقق من إعادة التسليم عند فشل الحفظ.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · نقل ترحيلات Laravel إلى Go</a><a href="lesson-12.html">التالي · نقل أحداث Laravel إلى Go</a></nav></main></div>
+</body></html>

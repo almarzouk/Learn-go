@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منع تكرار أثر الطلب باستخدام Idempotency · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-21.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>منع تكرار أثر الطلب باستخدام Idempotency</h1><p class="term" lang="en" dir="ltr">Idempotency</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · طلب مكرر</a></li><li><a href="#example-2">مثال متوسط · محتوى مختلف</a></li><li><a href="#example-3">مثال مهني · نطاق المستأجر</a></li><li><a href="#example-4">مثال إنتاجي · نتيجة مخزنة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>قد تعيد واجهة WorkHub طلب إنشاء التقرير بعد ضياع الرد. ستربط مفتاح العملية بنطاق المستأجر ومحتوى الطلب ونتيجته، وتختبر إعادة الطلب واختلاف محتواه والتزامن.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-19.html">Outbox</a> و<a href="lesson-20.html">Saga</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجعل خاصية idempotency تكرار العملية ضمن العقد يحافظ على الأثر المقصود. يحتفظ المثال بنتيجة أول طلب ويعيدها عند تكرار المفتاح والمحتوى. يرفض استعمال المفتاح نفسه لمحتوى آخر. يحمي mutex نموذج الذاكرة داخل عملية واحدة، ويحتاج التنفيذ المشترك إلى سجل دائم وقيد فريد ومعاملة تربط السجل بالأثر.</p><h2 id="example-1">مثال مبتدئ · طلب مكرر</h2><p>أعد النتيجة المحفوظة دون زيادة الأثر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Scope struct{ Tenant, Operation, Key string }
+	type Saved struct {
+		Hash   [32]byte
+		Result int
+	}
+	var mu sync.Mutex
+	saved := map[Scope]Saved{}
+	effects := 0
+	execute := func(scope Scope, body string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		hash := sha256.Sum256([]byte(body))
+		if old, ok := saved[scope]; ok {
+			if old.Hash != hash {
+				return 0, fmt.Errorf(&quot;key reused with different input&quot;)
+			}
+			return old.Result, nil
+		}
+		effects++
+		result := effects
+		saved[scope] = Saved{hash, result}
+		return result, nil
+	}
+	scope := Scope{&quot;core&quot;, &quot;report.create&quot;, &quot;key-7&quot;}
+	for i := 0; i &lt; 2; i++ {
+		result, err := execute(scope, &quot;report=7&quot;)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(result, effects)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 1 ثم 1 1</samp>.</p><h2 id="example-2">مثال متوسط · محتوى مختلف</h2><p>يحمي رفض المحتوى المختلف العميل من استعمال مفتاح قديم لعملية أخرى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Scope struct{ Tenant, Operation, Key string }
+	type Saved struct {
+		Hash   [32]byte
+		Result int
+	}
+	var mu sync.Mutex
+	saved := map[Scope]Saved{}
+	effects := 0
+	execute := func(scope Scope, body string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		hash := sha256.Sum256([]byte(body))
+		if old, ok := saved[scope]; ok {
+			if old.Hash != hash {
+				return 0, fmt.Errorf(&quot;key reused with different input&quot;)
+			}
+			return old.Result, nil
+		}
+		effects++
+		result := effects
+		saved[scope] = Saved{hash, result}
+		return result, nil
+	}
+	scope := Scope{&quot;core&quot;, &quot;report.create&quot;, &quot;key-7&quot;}
+	if _, err := execute(scope, &quot;report=7&quot;); err != nil {
+		panic(err)
+	}
+	_, err := execute(scope, &quot;report=8&quot;)
+	fmt.Println(err != nil, effects)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 1</samp>.</p><h2 id="example-3">مثال مهني · نطاق المستأجر</h2><p>لا يشترك مستأجران في سجل المفتاح المنطقي نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Scope struct{ Tenant, Operation, Key string }
+	type Saved struct {
+		Hash   [32]byte
+		Result int
+	}
+	var mu sync.Mutex
+	saved := map[Scope]Saved{}
+	effects := 0
+	execute := func(scope Scope, body string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		hash := sha256.Sum256([]byte(body))
+		if old, ok := saved[scope]; ok {
+			if old.Hash != hash {
+				return 0, fmt.Errorf(&quot;key reused with different input&quot;)
+			}
+			return old.Result, nil
+		}
+		effects++
+		result := effects
+		saved[scope] = Saved{hash, result}
+		return result, nil
+	}
+	for _, tenant := range []string{&quot;core&quot;, &quot;web&quot;} {
+		_, err := execute(Scope{tenant, &quot;report.create&quot;, &quot;key-7&quot;}, &quot;report=7&quot;)
+		if err != nil {
+			panic(err)
+		}
+	}
+	fmt.Println(effects)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-4">مثال إنتاجي · نتيجة مخزنة</h2><p>يُعاد معرّف المورد السابق بعد انقطاع الرد في محاكاة إعادة المحاولة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Scope struct{ Tenant, Operation, Key string }
+	type Saved struct {
+		Hash   [32]byte
+		Result int
+	}
+	var mu sync.Mutex
+	saved := map[Scope]Saved{}
+	effects := 0
+	execute := func(scope Scope, body string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		hash := sha256.Sum256([]byte(body))
+		if old, ok := saved[scope]; ok {
+			if old.Hash != hash {
+				return 0, fmt.Errorf(&quot;key reused with different input&quot;)
+			}
+			return old.Result, nil
+		}
+		effects++
+		result := effects
+		saved[scope] = Saved{hash, result}
+		return result, nil
+	}
+	scope := Scope{&quot;core&quot;, &quot;report.create&quot;, &quot;key-7&quot;}
+	first, err := execute(scope, &quot;report=7&quot;)
+	if err != nil {
+		panic(err)
+	}
+	retry, err := execute(scope, &quot;report=7&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(first == retry)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد مدة الاحتفاظ وحدود حجم المفتاح ودلالة الطلب الجاري والفشل قبل الاعتماد وبعده. إذا كانت الأجسام JSON فقد تختلف البايتات مع بقاء المعنى، لذا عرّف تجزئة للمدخل الدلالي أو اعلن المطابقة الحرفية كما في العينة. للأثر الخارجي استعمل ضمان المزوّد أو تنسيقاً دائماً يعالج النتيجة المجهولة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أعد طلباً بالمفتاح نفسه.</li><li>ارفض محتوى مختلفاً.</li><li>افصل نطاق المستأجر والعملية.</li><li>أعد النتيجة السابقة.</li><li>اختبر عدة طلبات متزامنة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أرسل عشر محاولات للمفتاح والمحتوى نفسيهما. انتظرها جميعاً ثم تحقق من أثر واحد ونتيجة واحدة مشتركة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Scope struct{ Tenant, Operation, Key string }
+	type Saved struct {
+		Hash   [32]byte
+		Result int
+	}
+	var mu sync.Mutex
+	saved := map[Scope]Saved{}
+	effects := 0
+	execute := func(scope Scope, body string) (int, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		hash := sha256.Sum256([]byte(body))
+		if old, ok := saved[scope]; ok {
+			if old.Hash != hash {
+				return 0, fmt.Errorf(&quot;key reused with different input&quot;)
+			}
+			return old.Result, nil
+		}
+		effects++
+		result := effects
+		saved[scope] = Saved{hash, result}
+		return result, nil
+	}
+	scope := Scope{&quot;core&quot;, &quot;report.create&quot;, &quot;key-7&quot;}
+	var wg sync.WaitGroup
+	results := make(chan int, 10)
+	for i := 0; i &lt; 10; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			result, err := execute(scope, &quot;report=7&quot;)
+			if err != nil {
+				panic(err)
+			}
+			results &lt;- result
+		}()
+	}
+	wg.Wait()
+	close(results)
+	unique := map[int]bool{}
+	for result := range results {
+		unique[result] = true
+	}
+	fmt.Println(effects, len(unique))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يمنع مفتاح محفوظ منفصلاً عن الأثر كل حالات التكرار؟</summary><p>قد يحدث تعطل بين حفظ المفتاح وتنفيذ الأثر أو العكس. يجب ربطهما بضمان اتساق مناسب وتحديد طريقة استعادة العملية الجارية.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/">دليل AWS لإعادة المحاولة الآمنة</a></p><ul><li><input type="checkbox" disabled> أعد النتيجة السابقة.</li><li><input type="checkbox" disabled> اختبر عدة طلبات متزامنة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-20.html">السابق · تنسيق العمليات والتعويض باستخدام Saga</a><a href="lesson-22.html">التالي · حدود معاملات قاعدة البيانات</a></nav></main></div>
+</body></html>

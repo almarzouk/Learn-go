@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>من Service Container إلى تركيب الاعتماديات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>من Service Container إلى تركيب الاعتماديات</h1><p class="term" lang="en" dir="ltr">Service Container</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تركيب صريح</a></li><li><a href="#example-2">مثال متوسط · اعتماد مفقود</a></li><li><a href="#example-3">مثال مهني · عمر مشترك</a></li><li><a href="#example-4">مثال إنتاجي · بديل مستقل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستركّب خدمة WorkHub من مستودع معلوم، وتختبر استبداله وتحديد عمر حالته. ستفحص خطأ التهيئة قبل بدء استقبال الطلبات.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-02.html">المعالجات</a> و<a href="../05/lesson-23.html">المستودع</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتيح Service Container في Laravel تسجيل ربط الأنواع وحل الاعتماديات وإدارة أعمارها. في Go يمكنك إنشاء القيم صراحة في نقطة تركيب عند البدء وتمريرها إلى البواني. توضح الواجهة ما يحتاجه المستهلك، وتوضح البنية التنفيذ المختار. تستخدم العينة مستودع ذاكرة للقراءة.</p><h2 id="example-1">مثال مبتدئ · تركيب صريح</h2><p>أنشئ المستودع ثم الخدمة قبل استعمالها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Reader interface{ Title(int) (string, error) }
+type Memory struct{ Tasks map[int]string }
+
+func (m *Memory) Title(id int) (string, error) {
+	v, ok := m.Tasks[id]
+	if !ok {
+		return &quot;&quot;, fmt.Errorf(&quot;missing&quot;)
+	}
+	return v, nil
+}
+
+type Service struct{ reader Reader }
+
+func NewService(r Reader) (*Service, error) {
+	if r == nil {
+		return nil, fmt.Errorf(&quot;reader required&quot;)
+	}
+	return &amp;Service{reader: r}, nil
+}
+func (s *Service) Show(id int) (string, error) { return s.reader.Title(id) }
+
+func main() {
+	repo := &amp;Memory{Tasks: map[int]string{7: &quot;Review&quot;}}
+	service, err := NewService(repo)
+	if err != nil {
+		panic(err)
+	}
+	title, err := service.Show(7)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="example-2">مثال متوسط · اعتماد مفقود</h2><p>يرفض الباني واجهة فارغة. يحتاج التنفيذ الحقيقي أيضاً إلى التحقق من إعداد الاتصال وصحته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Reader interface{ Title(int) (string, error) }
+type Memory struct{ Tasks map[int]string }
+
+func (m *Memory) Title(id int) (string, error) {
+	v, ok := m.Tasks[id]
+	if !ok {
+		return &quot;&quot;, fmt.Errorf(&quot;missing&quot;)
+	}
+	return v, nil
+}
+
+type Service struct{ reader Reader }
+
+func NewService(r Reader) (*Service, error) {
+	if r == nil {
+		return nil, fmt.Errorf(&quot;reader required&quot;)
+	}
+	return &amp;Service{reader: r}, nil
+}
+func (s *Service) Show(id int) (string, error) { return s.reader.Title(id) }
+
+func main() {
+	_, err := NewService(nil)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · عمر مشترك</h2><p>تشترك الخدمتان في المستودع نفسه عندما تمرر القيمة نفسها. لا تعدّل الخريطة متزامناً دون حماية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Reader interface{ Title(int) (string, error) }
+type Memory struct{ Tasks map[int]string }
+
+func (m *Memory) Title(id int) (string, error) {
+	v, ok := m.Tasks[id]
+	if !ok {
+		return &quot;&quot;, fmt.Errorf(&quot;missing&quot;)
+	}
+	return v, nil
+}
+
+type Service struct{ reader Reader }
+
+func NewService(r Reader) (*Service, error) {
+	if r == nil {
+		return nil, fmt.Errorf(&quot;reader required&quot;)
+	}
+	return &amp;Service{reader: r}, nil
+}
+func (s *Service) Show(id int) (string, error) { return s.reader.Title(id) }
+
+func main() {
+	repo := &amp;Memory{Tasks: map[int]string{7: &quot;Review&quot;}}
+	service, err := NewService(repo)
+	if err != nil {
+		panic(err)
+	}
+	second, err := NewService(repo)
+	if err != nil {
+		panic(err)
+	}
+	repo.Tasks[7] = &quot;Ship&quot;
+	a, _ := service.Show(7)
+	b, _ := second.Show(7)
+	fmt.Println(a, b)
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship Ship</samp>.</p><h2 id="example-4">مثال إنتاجي · بديل مستقل</h2><p>ركّب مستودعاً آخر للاختبار دون تغيير الخدمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Reader interface{ Title(int) (string, error) }
+type Memory struct{ Tasks map[int]string }
+
+func (m *Memory) Title(id int) (string, error) {
+	v, ok := m.Tasks[id]
+	if !ok {
+		return &quot;&quot;, fmt.Errorf(&quot;missing&quot;)
+	}
+	return v, nil
+}
+
+type Service struct{ reader Reader }
+
+func NewService(r Reader) (*Service, error) {
+	if r == nil {
+		return nil, fmt.Errorf(&quot;reader required&quot;)
+	}
+	return &amp;Service{reader: r}, nil
+}
+func (s *Service) Show(id int) (string, error) { return s.reader.Title(id) }
+
+func main() {
+	repo := &amp;Memory{Tasks: map[int]string{7: &quot;Review&quot;}}
+	service, err := NewService(repo)
+	if err != nil {
+		panic(err)
+	}
+	other, err := NewService(&amp;Memory{Tasks: map[int]string{7: &quot;Plan&quot;}})
+	if err != nil {
+		panic(err)
+	}
+	a, _ := service.Show(7)
+	b, _ := other.Show(7)
+	fmt.Println(a, b)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review Plan</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تجعل الخدمات تبحث عن اعتمادياتها في خريطة عامة داخل كل عملية، لأن ذلك يخفي المتطلبات ويؤخر اكتشاف الأخطاء. اجعل نقطة التركيب تملك فتح الموارد وإغلاقها. انتبه إلى واجهة تحمل مؤشراً typed nil؛ المقارنة مع nil وحدها لا تكتشفه، فركّب قيماً صالحة وافحصها عند إنشائها.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>مرّر التنفيذ إلى الباني.</li><li>اختبر اعتماداً مفقوداً.</li><li>حدّد الموارد المشتركة.</li><li>استبدل التنفيذ في الاختبار.</li><li>مرّر خطأ القراءة إلى المستهلك.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ركّب الخدمة بمستودع يضم المهمة 7 فقط. اطبع العنوان للموجودة وافحص الخطأ للغائبة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Reader interface{ Title(int) (string, error) }
+type Memory struct{ Tasks map[int]string }
+
+func (m *Memory) Title(id int) (string, error) {
+	v, ok := m.Tasks[id]
+	if !ok {
+		return &quot;&quot;, fmt.Errorf(&quot;missing&quot;)
+	}
+	return v, nil
+}
+
+type Service struct{ reader Reader }
+
+func NewService(r Reader) (*Service, error) {
+	if r == nil {
+		return nil, fmt.Errorf(&quot;reader required&quot;)
+	}
+	return &amp;Service{reader: r}, nil
+}
+func (s *Service) Show(id int) (string, error) { return s.reader.Title(id) }
+
+func main() {
+	repo := &amp;Memory{Tasks: map[int]string{7: &quot;Review&quot;}}
+	service, err := NewService(repo)
+	if err != nil {
+		panic(err)
+	}
+	for _, id := range []int{7, 8} {
+		title, err := service.Show(id)
+		if err != nil {
+			fmt.Println(&quot;missing&quot;)
+			continue
+		}
+		fmt.Println(title)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>أين نغلق مجمّع قاعدة البيانات المشترك؟</summary><p>في المكوّن الذي يملك دورة حياته عند بدء الخدمة وإيقافها، بعد انتهاء الطلبات والعمال الذين يعتمدون عليه. لا يغلقه مستهلك لكل طلب.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/container">توثيق Service Container في Laravel 12</a></p><ul><li><input type="checkbox" disabled> استبدل التنفيذ في الاختبار.</li><li><input type="checkbox" disabled> مرّر خطأ القراءة إلى المستهلك.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · نقل Middleware من Laravel إلى Go</a><a href="lesson-08.html">التالي · من Service Providers إلى تهيئة Go</a></nav></main></div>
+</body></html>

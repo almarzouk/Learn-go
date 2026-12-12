@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجلات الأحداث باستخدام Kafka · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-27.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>سجلات الأحداث باستخدام Kafka</h1><p class="term" lang="en" dir="ltr">Kafka</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · مفتاح المورد</a></li><li><a href="#example-2">مثال متوسط · موضع داخل قسم</a></li><li><a href="#example-3">مثال مهني · اعتماد بعد المعالجة</a></li><li><a href="#example-4">مثال إنتاجي · فشل قبل الاعتماد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستضع WorkHub أحداث المهمة في سجل مقسّم، وتقرأ هوية القسم والإزاحة. ستحدد كيف يرتبط ترتيب المورد بمفتاحه وكيف يحفظ المستهلك موضع القراءة بعد معالجة آمنة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-25.html">وسطاء الرسائل</a> و<a href="lesson-21.html">Idempotency</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ينظم Kafka الرسائل في topics وأقسام مرتبة داخلياً. تحدد الإزاحة موضعاً داخل قسم، وتتيح مجموعات المستهلكين توزيع القراءة. يختار المنتج مفتاح المورد وسياسة التقسيم، ويحتاج العقد إلى مراجعة أثر تغيير عدد الأقسام أو سياسة الموازنة. تفحص الأمثلة أنواع kafka-go وحسابات المواضع محلياً دون وسيط.</p><h2 id="example-1">مثال مبتدئ · مفتاح المورد</h2><p>استخدم مفتاحاً ثابتاً للمستأجر والمهمة مع عقد تقسيم معلوم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/segmentio/kafka-go&quot;
+)
+
+func main() {
+	m := kafka.Message{Topic: &quot;tasks.events&quot;, Key: []byte(&quot;core/task/7&quot;), Value: []byte(`{&quot;type&quot;:&quot;task.completed&quot;}`)}
+	fmt.Println(m.Topic, string(m.Key))
+}
+</code></pre><p>الناتج <samp dir="ltr">tasks.events core/task/7</samp>.</p><h2 id="example-2">مثال متوسط · موضع داخل قسم</h2><p>لا تقارن إزاحات قسمين باعتبارها ترتيباً عالمياً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/segmentio/kafka-go&quot;
+)
+
+func main() {
+	m := kafka.Message{Topic: &quot;tasks.events&quot;, Partition: 2, Offset: 41}
+	fmt.Println(m.Partition, m.Offset)
+}
+</code></pre><p>الناتج <samp dir="ltr">2 41</samp>.</p><h2 id="example-3">مثال مهني · اعتماد بعد المعالجة</h2><p>يمثل الاختبار موضع الاستئناف المنطقي بعد حفظ الأثر. عند استعمال kafka-go مرّر الرسالة المعالجة إلى CommitMessages حسب عقد المجموعة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	nextOffset := int64(41)
+	saved := true
+	if saved {
+		nextOffset = 42
+	}
+	fmt.Println(nextOffset)
+}
+</code></pre><p>الناتج <samp dir="ltr">42</samp>.</p><h2 id="example-4">مثال إنتاجي · فشل قبل الاعتماد</h2><p>يبقى موضع الاستئناف السابق عند فشل الحفظ لتكون إعادة القراءة ممكنة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	nextOffset := int64(41)
+	saved := false
+	if saved {
+		nextOffset = 42
+	}
+	fmt.Println(nextOffset)
+}
+</code></pre><p>الناتج <samp dir="ltr">41</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>في kafka-go مع GroupID استعمل FetchMessage ثم معالجة ثم CommitMessages عندما تحتاج تحكماً في وقت الاعتماد. قد يؤدي ReadMessage في وضع المجموعة إلى اعتماد تلقائي وفق إعداداته. اعتماد رسالة بإزاحة أعلى قد يعتمد ما قبلها في القسم، فاحفظ التقدم المتصل عند المعالجة المتوازية. راقب lag وإعادة الموازنة والاحتفاظ ونسخ الرسائل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل الأمثلة باستخدام github.com/segmentio/kafka-go. تفحص الأمثلة الرسائل ومواضع التقدم محلياً، وتحتاج تجربة النشر والاستهلاك إلى وسيط تجريبي وإعداداته.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد مفتاح المورد.</li><li>اقرأ القسم والإزاحة.</li><li>اعتمد بعد نجاح الحفظ.</li><li>أعد الرسالة عند الفشل.</li><li>لا تتجاوز فجوة معالجة في القسم.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اكتملت الرسائل 10 و12 لكن 11 لم تكتمل. احسب موضع الاستئناف من التقدم المتصل فقط. يجب أن يكون 11 حتى لا تضيع الرسالة غير المحفوظة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	done := map[int64]bool{10: true, 11: false, 12: true}
+	next := int64(10)
+	for done[next] {
+		next++
+	}
+	fmt.Println(next)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحمي نجاح اعتماد الإزاحة أثراً خارج Kafka من التكرار وحده؟</summary><p>قد يحفظ المستهلك الأثر ثم يتعطل قبل الاعتماد فتصل الرسالة مجدداً. اربط الأثر بسجل استهلاك متسق أو ضمان آخر يناسب وجهته.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/segmentio/kafka-go">توثيق kafka-go</a></p><ul><li><input type="checkbox" disabled> أعد الرسالة عند الفشل.</li><li><input type="checkbox" disabled> لا تتجاوز فجوة معالجة في القسم.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-26.html">السابق · طوابير العمل باستخدام RabbitMQ</a></nav></main></div>
+</body></html>

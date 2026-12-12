@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عقود المستودع وحدود الاتساق · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>عقود المستودع وحدود الاتساق</h1><p class="term" lang="en" dir="ltr">Repository Pattern</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تحميل نسخة</a></li><li><a href="#example-2">مثال متوسط · حفظ مشروط</a></li><li><a href="#example-3">مثال مهني · قارئ قديم</a></li><li><a href="#example-4">مثال إنتاجي · دلالة الغياب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحمّل WorkHub مهمة بإصدار معلوم وتحدّثها بشرط بقاء الإصدار. ستختبر قارئين متداخلين حتى لا يكتب الثاني فوق تعديل الأول دون اكتشاف التعارض.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../05/lesson-23.html">أساسيات المستودع</a> و<a href="lesson-07.html">المعمارية النظيفة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يحدد المستودع عمليات التخزين التي تحتاجها حالة الاستخدام ودلالة أخطائها. يضيف عقد المثال expectedVersion إلى Save ويعيد تعارضاً إذا تغير المورد. يحاكي Memory طلبات متتابعة تكشف تداخلاً منطقياً. يحتاج المخزن الحقيقي إلى شرط ذري مثل UPDATE مع WHERE id وversion وفحص عدد الصفوف.</p><h2 id="example-1">مثال مبتدئ · تحميل نسخة</h2><p>اقرأ هوية المورد وإصداره دون تسريب تفاصيل برنامج تشغيل التخزين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID, Version int
+	Title       string
+}
+
+var ErrConflict = errors.New(&quot;conflict&quot;)
+
+type Repository interface {
+	Load(int) (Task, error)
+	Save(Task, int) error
+}
+type Memory struct{ Rows map[int]Task }
+
+func (m *Memory) Load(id int) (Task, error) {
+	t, ok := m.Rows[id]
+	if !ok {
+		return Task{}, fmt.Errorf(&quot;missing&quot;)
+	}
+	return t, nil
+}
+func (m *Memory) Save(next Task, expected int) error {
+	current, ok := m.Rows[next.ID]
+	if !ok {
+		return fmt.Errorf(&quot;missing&quot;)
+	}
+	if current.Version != expected {
+		return ErrConflict
+	}
+	next.Version = current.Version + 1
+	m.Rows[next.ID] = next
+	return nil
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]Task{7: {ID: 7, Version: 1, Title: &quot;Review&quot;}}}
+	t, err := repo.Load(7)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(t.ID, t.Version, t.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 1 Review</samp>.</p><h2 id="example-2">مثال متوسط · حفظ مشروط</h2><p>احفظ التعديل عند تطابق الإصدار ثم اقرأ الإصدار التالي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID, Version int
+	Title       string
+}
+
+var ErrConflict = errors.New(&quot;conflict&quot;)
+
+type Repository interface {
+	Load(int) (Task, error)
+	Save(Task, int) error
+}
+type Memory struct{ Rows map[int]Task }
+
+func (m *Memory) Load(id int) (Task, error) {
+	t, ok := m.Rows[id]
+	if !ok {
+		return Task{}, fmt.Errorf(&quot;missing&quot;)
+	}
+	return t, nil
+}
+func (m *Memory) Save(next Task, expected int) error {
+	current, ok := m.Rows[next.ID]
+	if !ok {
+		return fmt.Errorf(&quot;missing&quot;)
+	}
+	if current.Version != expected {
+		return ErrConflict
+	}
+	next.Version = current.Version + 1
+	m.Rows[next.ID] = next
+	return nil
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]Task{7: {ID: 7, Version: 1, Title: &quot;Review&quot;}}}
+	t, _ := repo.Load(7)
+	expected := t.Version
+	t.Title = &quot;Ship&quot;
+	if err := repo.Save(t, expected); err != nil {
+		panic(err)
+	}
+	saved, _ := repo.Load(7)
+	fmt.Println(saved.Version, saved.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">2 Ship</samp>.</p><h2 id="example-3">مثال مهني · قارئ قديم</h2><p>حصل قارئان على الإصدار نفسه. اعتمد الأول ثم اختبر رفض الثاني.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID, Version int
+	Title       string
+}
+
+var ErrConflict = errors.New(&quot;conflict&quot;)
+
+type Repository interface {
+	Load(int) (Task, error)
+	Save(Task, int) error
+}
+type Memory struct{ Rows map[int]Task }
+
+func (m *Memory) Load(id int) (Task, error) {
+	t, ok := m.Rows[id]
+	if !ok {
+		return Task{}, fmt.Errorf(&quot;missing&quot;)
+	}
+	return t, nil
+}
+func (m *Memory) Save(next Task, expected int) error {
+	current, ok := m.Rows[next.ID]
+	if !ok {
+		return fmt.Errorf(&quot;missing&quot;)
+	}
+	if current.Version != expected {
+		return ErrConflict
+	}
+	next.Version = current.Version + 1
+	m.Rows[next.ID] = next
+	return nil
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]Task{7: {ID: 7, Version: 1, Title: &quot;Review&quot;}}}
+	a, _ := repo.Load(7)
+	b := a
+	a.Title = &quot;Ship&quot;
+	if err := repo.Save(a, a.Version); err != nil {
+		panic(err)
+	}
+	b.Title = &quot;Plan&quot;
+	err := repo.Save(b, b.Version)
+	fmt.Println(errors.Is(err, ErrConflict), repo.Rows[7].Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">true Ship</samp>.</p><h2 id="example-4">مثال إنتاجي · دلالة الغياب</h2><p>يبقى الغياب مختلفاً عن نجاح تحميل بنية صفرية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID, Version int
+	Title       string
+}
+
+var ErrConflict = errors.New(&quot;conflict&quot;)
+
+type Repository interface {
+	Load(int) (Task, error)
+	Save(Task, int) error
+}
+type Memory struct{ Rows map[int]Task }
+
+func (m *Memory) Load(id int) (Task, error) {
+	t, ok := m.Rows[id]
+	if !ok {
+		return Task{}, fmt.Errorf(&quot;missing&quot;)
+	}
+	return t, nil
+}
+func (m *Memory) Save(next Task, expected int) error {
+	current, ok := m.Rows[next.ID]
+	if !ok {
+		return fmt.Errorf(&quot;missing&quot;)
+	}
+	if current.Version != expected {
+		return ErrConflict
+	}
+	next.Version = current.Version + 1
+	m.Rows[next.ID] = next
+	return nil
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]Task{7: {ID: 7, Version: 1, Title: &quot;Review&quot;}}}
+	_, err := repo.Load(8)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اتفق على ما إذا كانت عمليات المستودع تعيد Aggregate أو تمثيل قراءة، وعلى حدود المعاملة بين عدة كتابات. لا تجعل الواجهة نسخة آلية من كل أوامر ORM. في التنفيذ المتزامن يجب أن يكون فحص الإصدار والكتابة ذريين، وتحمي الخرائط عند استخدامها من عدة goroutines.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ إصدار المورد.</li><li>احفظ عند التطابق.</li><li>ارفض الإصدار القديم.</li><li>ميّز الغياب عن النجاح.</li><li>تحقق من بقاء نتيجة الكاتب الأول.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفّذ كاتبين من الإصدار الأول ثم اطبع نتيجة حفظ كل منهما والإصدار النهائي. يجب أن ينجح الأول فقط.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID, Version int
+	Title       string
+}
+
+var ErrConflict = errors.New(&quot;conflict&quot;)
+
+type Repository interface {
+	Load(int) (Task, error)
+	Save(Task, int) error
+}
+type Memory struct{ Rows map[int]Task }
+
+func (m *Memory) Load(id int) (Task, error) {
+	t, ok := m.Rows[id]
+	if !ok {
+		return Task{}, fmt.Errorf(&quot;missing&quot;)
+	}
+	return t, nil
+}
+func (m *Memory) Save(next Task, expected int) error {
+	current, ok := m.Rows[next.ID]
+	if !ok {
+		return fmt.Errorf(&quot;missing&quot;)
+	}
+	if current.Version != expected {
+		return ErrConflict
+	}
+	next.Version = current.Version + 1
+	m.Rows[next.ID] = next
+	return nil
+}
+
+func main() {
+	repo := &amp;Memory{Rows: map[int]Task{7: {ID: 7, Version: 1, Title: &quot;Review&quot;}}}
+	a, _ := repo.Load(7)
+	b := a
+	a.Title = &quot;A&quot;
+	b.Title = &quot;B&quot;
+	fmt.Println(repo.Save(a, 1) == nil)
+	fmt.Println(repo.Save(b, 1) == nil)
+	fmt.Println(repo.Rows[7].Version)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تكفي مقارنة الإصدار في Go قبل UPDATE غير مشروط؟</summary><p>قد يتغير الصف بين المقارنة والكتابة. يجب ربط الشرط بالتحديث الذري أو حماية العملية بمعاملة وقفل مناسبين.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/sql-update.html">توثيق UPDATE في PostgreSQL</a></p><ul><li><input type="checkbox" disabled> ميّز الغياب عن النجاح.</li><li><input type="checkbox" disabled> تحقق من بقاء نتيجة الكاتب الأول.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · الخدمات المصغرة</a><a href="lesson-13.html">التالي · طبقة الخدمة وتنسيق عملية العمل</a></nav></main></div>
+</body></html>

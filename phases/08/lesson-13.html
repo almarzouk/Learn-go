@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طبقة الخدمة وتنسيق عملية العمل · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>طبقة الخدمة وتنسيق عملية العمل</h1><p class="term" lang="en" dir="ltr">Service Layer</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · نتيجة نجاح</a></li><li><a href="#example-2">مثال متوسط · تحقق قبل الحفظ</a></li><li><a href="#example-3">مثال مهني · خطأ الاعتماد</a></li><li><a href="#example-4">مثال إنتاجي · عقد الحفظ المتسق</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستنسق WorkHub إعادة تسمية مهمة عبر خدمة تتلقى مدخلاً وتعيد نتيجة. ستختبر رفض العنوان وفشل الحفظ ونتيجة النجاح، وتوضح من يملك جمع التغيير والحدث في معاملة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-12.html">عقد المستودع</a> و<a href="lesson-06.html">المعمارية الطبقية</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تنسق طبقة الخدمة حالة العمل واعتمادياتها وحدودها، ويمكن لقواعد المجال أن تبقى داخل كائناته. تحدد الدالة Persist في العينة عقد حفظ متسق للتغيير والحدث وتعيد إصدار النتيجة. تنفذ الخرائط والمتغيرات نموذجاً محلياً؛ يحقق التخزين الحقيقي هذا العقد بمعاملة أو آلية مناسبة.</p><h2 id="example-1">مثال مبتدئ · نتيجة نجاح</h2><p>أعد تمثيلاً مستقلاً عن HTTP يحوي العنوان والإصدار الجديد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Result struct {
+	Title   string
+	Version int
+}
+type Service struct{ Persist func(string) (Result, error) }
+
+func (s Service) Rename(title string) (Result, error) {
+	title = strings.TrimSpace(title)
+	if title == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;title required&quot;)
+	}
+	return s.Persist(title)
+}
+
+func main() {
+	saved := &quot;Review&quot;
+	version := 1
+	events := []string{}
+	service := Service{Persist: func(title string) (Result, error) {
+		saved = title
+		version++
+		events = append(events, &quot;task.renamed&quot;)
+		return Result{saved, version}, nil
+	}}
+	result, err := service.Rename(&quot; Ship &quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(result.Title, result.Version, len(events))
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship 2 1</samp>.</p><h2 id="example-2">مثال متوسط · تحقق قبل الحفظ</h2><p>لا ينفذ Persist عندما يرفض المدخل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Result struct {
+	Title   string
+	Version int
+}
+type Service struct{ Persist func(string) (Result, error) }
+
+func (s Service) Rename(title string) (Result, error) {
+	title = strings.TrimSpace(title)
+	if title == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;title required&quot;)
+	}
+	return s.Persist(title)
+}
+
+func main() {
+	saved := &quot;Review&quot;
+	version := 1
+	events := []string{}
+	service := Service{Persist: func(title string) (Result, error) {
+		saved = title
+		version++
+		events = append(events, &quot;task.renamed&quot;)
+		return Result{saved, version}, nil
+	}}
+	_, err := service.Rename(&quot; &quot;)
+	fmt.Println(err != nil, saved, version, len(events))
+}
+</code></pre><p>الناتج <samp dir="ltr">true Review 1 0</samp>.</p><h2 id="example-3">مثال مهني · خطأ الاعتماد</h2><p>مرر سبب الفشل مع بقاء قرار ترجمته إلى HTTP عند حد النقل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Result struct {
+	Title   string
+	Version int
+}
+type Service struct{ Persist func(string) (Result, error) }
+
+func (s Service) Rename(title string) (Result, error) {
+	title = strings.TrimSpace(title)
+	if title == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;title required&quot;)
+	}
+	return s.Persist(title)
+}
+
+func main() {
+	unavailable := errors.New(&quot;store unavailable&quot;)
+	service := Service{Persist: func(string) (Result, error) { return Result{}, unavailable }}
+	_, err := service.Rename(&quot;Ship&quot;)
+	fmt.Println(errors.Is(err, unavailable))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · عقد الحفظ المتسق</h2><p>يحاكي الفرع الفاشل عدم اعتماد أي من البيانات أو الحدث.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := &quot;Review&quot;
+	events := []string{}
+	persistOK := false
+	if persistOK {
+		saved = &quot;Ship&quot;
+		events = append(events, &quot;task.renamed&quot;)
+	}
+	fmt.Println(saved, len(events))
+}
+</code></pre><p>الناتج <samp dir="ltr">Review 0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اجعل ملكية المعاملة ظاهرة عند تعدد المستودعات. إذا احتاج الحدث إلى النشر الخارجي، احفظ سجل الصادر ضمن المعاملة ثم انشره لاحقاً. لا تخلط قواعد المجال مع تنسيق النقل أو تسلسل مكتبة بعينها. اختبر التفويض والغياب والتعارض والإلغاء في خدمة كاملة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص نتيجة الخدمة.</li><li>ارفض المدخل قبل الحفظ.</li><li>مرر خطأ الاعتماد.</li><li>احفظ الحدث والتغيير معاً.</li><li>اختبر تسلسل فشل ثم نجاح.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفذ إعادة تسمية فارغة ثم صحيحة. اطبع النجاح وعدد الأحداث بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+type Result struct {
+	Title   string
+	Version int
+}
+type Service struct{ Persist func(string) (Result, error) }
+
+func (s Service) Rename(title string) (Result, error) {
+	title = strings.TrimSpace(title)
+	if title == &quot;&quot; {
+		return Result{}, fmt.Errorf(&quot;title required&quot;)
+	}
+	return s.Persist(title)
+}
+
+func main() {
+	saved := &quot;Review&quot;
+	version := 1
+	events := []string{}
+	service := Service{Persist: func(title string) (Result, error) {
+		saved = title
+		version++
+		events = append(events, &quot;task.renamed&quot;)
+		return Result{saved, version}, nil
+	}}
+	for _, title := range []string{&quot; &quot;, &quot;Ship&quot;} {
+		_, err := service.Rename(title)
+		fmt.Println(err == nil, len(events))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تستدعي طبقة الخدمة ResponseWriter لإرجاع 409؟</summary><p>تعيد الخدمة خطأ تعارض معروفاً أو نتيجة عقدية، وتترجم طبقة HTTP ذلك إلى الحالة والجسم المناسبين.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#errors">دليل Go للأخطاء</a></p><ul><li><input type="checkbox" disabled> احفظ الحدث والتغيير معاً.</li><li><input type="checkbox" disabled> اختبر تسلسل فشل ثم نجاح.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · عقود المستودع وحدود الاتساق</a><a href="lesson-14.html">التالي · حالات الاستخدام وعقود العمليات</a></nav></main></div>
+</body></html>

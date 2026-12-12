@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التطبيق الأحادي المعياري · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-10.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>التطبيق الأحادي المعياري</h1><p class="term" lang="en" dir="ltr">Modular Monolith</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عملية وحدة المهام</a></li><li><a href="#example-2">مثال متوسط · عقد بين وحدتين</a></li><li><a href="#example-3">مثال مهني · فشل قبل الحدث</a></li><li><a href="#example-4">مثال إنتاجي · تركيب واحد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقسم WorkHub إلى وحدتَي مهام وإشعارات داخل عملية ونشر واحدين. ستوضح ملكية البيانات والعقد بينهما وتختبر انتقال حدث دون وصول مباشر إلى مخزن الوحدة الأخرى.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-09.html">التصميم الموجّه بالمجال</a> و<a href="lesson-08.html">المنافذ والمحولات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع الوحدات حدوداً وظيفية وعقوداً معلنة داخل تطبيق واحد. يمكن لكل وحدة امتلاك حزمها وجداولها وواجهتها العامة، وتنسق نقطة التركيب الاتصال. اعرض عمليات الوحدة بدلاً من السماح لكل حزمة بتعديل جداول الأخرى. تجمع الأمثلة الأنواع في مقطع واحد للتعلم، ويحتاج التنظيم الفعلي إلى حزم تحمي الحقول غير المصدّرة.</p><h2 id="example-1">مثال مبتدئ · عملية وحدة المهام</h2><p>أتم المهمة ثم اقرأ الحدث الذي يصف النتيجة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Completed struct {
+	Task   int
+	Tenant string
+}
+type TaskModule struct{ done map[int]bool }
+
+func (m *TaskModule) Complete(id int, tenant string) (Completed, error) {
+	if id &lt; 1 || tenant == &quot;&quot; {
+		return Completed{}, fmt.Errorf(&quot;invalid input&quot;)
+	}
+	m.done[id] = true
+	return Completed{id, tenant}, nil
+}
+
+type Notifications struct{ received []Completed }
+
+func (n *Notifications) OnCompleted(e Completed) { n.received = append(n.received, e) }
+
+func main() {
+	tasks := &amp;TaskModule{done: map[int]bool{}}
+	event, err := tasks.Complete(7, &quot;core&quot;)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(event.Task, event.Tenant, tasks.done[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">7 core true</samp>.</p><h2 id="example-2">مثال متوسط · عقد بين وحدتين</h2><p>مرّر الحدث إلى واجهة الوحدة المستقبلة بعد نجاح العملية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Completed struct {
+	Task   int
+	Tenant string
+}
+type TaskModule struct{ done map[int]bool }
+
+func (m *TaskModule) Complete(id int, tenant string) (Completed, error) {
+	if id &lt; 1 || tenant == &quot;&quot; {
+		return Completed{}, fmt.Errorf(&quot;invalid input&quot;)
+	}
+	m.done[id] = true
+	return Completed{id, tenant}, nil
+}
+
+type Notifications struct{ received []Completed }
+
+func (n *Notifications) OnCompleted(e Completed) { n.received = append(n.received, e) }
+
+func main() {
+	tasks := &amp;TaskModule{done: map[int]bool{}}
+	notifications := &amp;Notifications{}
+	event, err := tasks.Complete(7, &quot;core&quot;)
+	if err != nil {
+		panic(err)
+	}
+	notifications.OnCompleted(event)
+	fmt.Println(len(notifications.received))
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-3">مثال مهني · فشل قبل الحدث</h2><p>لا تُبلغ وحدة الإشعارات بعملية لم تنجح.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Completed struct {
+	Task   int
+	Tenant string
+}
+type TaskModule struct{ done map[int]bool }
+
+func (m *TaskModule) Complete(id int, tenant string) (Completed, error) {
+	if id &lt; 1 || tenant == &quot;&quot; {
+		return Completed{}, fmt.Errorf(&quot;invalid input&quot;)
+	}
+	m.done[id] = true
+	return Completed{id, tenant}, nil
+}
+
+type Notifications struct{ received []Completed }
+
+func (n *Notifications) OnCompleted(e Completed) { n.received = append(n.received, e) }
+
+func main() {
+	tasks := &amp;TaskModule{done: map[int]bool{}}
+	notifications := &amp;Notifications{}
+	event, err := tasks.Complete(0, &quot;core&quot;)
+	if err == nil {
+		notifications.OnCompleted(event)
+	}
+	fmt.Println(err != nil, len(notifications.received))
+}
+</code></pre><p>الناتج <samp dir="ltr">true 0</samp>.</p><h2 id="example-4">مثال إنتاجي · تركيب واحد</h2><p>تجتمع الوحدات عند نقطة البناء، ويمكن اختبار ربطها دون شبكة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Completed struct {
+	Task   int
+	Tenant string
+}
+type TaskModule struct{ done map[int]bool }
+
+func (m *TaskModule) Complete(id int, tenant string) (Completed, error) {
+	if id &lt; 1 || tenant == &quot;&quot; {
+		return Completed{}, fmt.Errorf(&quot;invalid input&quot;)
+	}
+	m.done[id] = true
+	return Completed{id, tenant}, nil
+}
+
+type Notifications struct{ received []Completed }
+
+func (n *Notifications) OnCompleted(e Completed) { n.received = append(n.received, e) }
+
+func main() {
+	tasks := &amp;TaskModule{done: map[int]bool{}}
+	notifications := &amp;Notifications{}
+	for _, id := range []int{7, 8} {
+		event, err := tasks.Complete(id, &quot;core&quot;)
+		if err != nil {
+			panic(err)
+		}
+		notifications.OnCompleted(event)
+	}
+	fmt.Println(len(tasks.done), len(notifications.received))
+}
+</code></pre><p>الناتج <samp dir="ltr">2 2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>الاستدعاء المباشر داخل العملية لا يمنح تلقائياً ضماناً دائماً لتسليم الحدث بعد التعطل. إذا احتاج العقد إلى ذلك، احفظ سجل الصادر مع التغيير ثم عالجه. راجع الاعتماديات الدائرية ومشاركة الجداول والأنواع الداخلية. توسيع وحدات التطبيق معاً قرار نشر واضح يحتاج مراقبة السعة والأثر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد مالك بيانات المهام.</li><li>اعرض عملية عامة للوحدة.</li><li>مرّر حدثاً بعقد معلوم.</li><li>امنع إشعاراً لعملية مرفوضة.</li><li>اختبر الربط الكامل بين الوحدتين.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفّذ ثلاث محاولات إتمام، إحداها بمعرّف غير صالح. احتفظ بالأحداث الناجحة فقط، ثم اطبع معرّفاتها بالترتيب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+type Completed struct {
+	Task   int
+	Tenant string
+}
+type TaskModule struct{ done map[int]bool }
+
+func (m *TaskModule) Complete(id int, tenant string) (Completed, error) {
+	if id &lt; 1 || tenant == &quot;&quot; {
+		return Completed{}, fmt.Errorf(&quot;invalid input&quot;)
+	}
+	m.done[id] = true
+	return Completed{id, tenant}, nil
+}
+
+type Notifications struct{ received []Completed }
+
+func (n *Notifications) OnCompleted(e Completed) { n.received = append(n.received, e) }
+
+func main() {
+	tasks := &amp;TaskModule{done: map[int]bool{}}
+	notifications := &amp;Notifications{}
+	for _, id := range []int{7, 0, 8} {
+		e, err := tasks.Complete(id, &quot;core&quot;)
+		if err == nil {
+			notifications.OnCompleted(e)
+		}
+	}
+	for _, e := range notifications.received {
+		fmt.Println(e.Task)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يفترض امتلاك الوحدة جداولها أن لها قاعدة بيانات مستقلة؟</summary><p>يمكن أن تشترك الوحدات في مثيل قاعدة واحد مع ملكية وجداول وصلاحيات معلنة. يحدد التصميم كيف تنسق المعاملات والقراءات العابرة للحدود.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/modules/layout">دليل Go لتنظيم الوحدات</a></p><ul><li><input type="checkbox" disabled> امنع إشعاراً لعملية مرفوضة.</li><li><input type="checkbox" disabled> اختبر الربط الكامل بين الوحدتين.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-09.html">السابق · التصميم الموجّه بالمجال</a><a href="lesson-11.html">التالي · الخدمات المصغرة</a></nav></main></div>
+</body></html>

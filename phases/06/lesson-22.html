@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحماية من محاولات الدخول المتكررة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-22.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>الحماية من محاولات الدخول المتكررة</h1><p class="term" lang="en" dir="ltr">Brute Force Protection</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · استنفاد الحد</a></li><li><a href="#example-2">مثال متوسط · تجدد النافذة</a></li><li><a href="#example-3">مثال مهني · عزل المفاتيح</a></li><li><a href="#example-4">مثال إنتاجي · خطأ عام للعميل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحد WorkHub عدد المحاولات المكلفة للتحقق من كلمة المرور خلال نافذة زمنية. ستختبر استنفاد الحد وتجدد النافذة وعزل مفاتيح العد وطلبات متزامنة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../04/lesson-27.html">تحديد معدل الطلبات</a> و<a href="lesson-02.html">تجزئة كلمات المرور</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تسمح سياسة العينة بثلاث محاولات لكل مفتاح خلال نافذة ثابتة طولها دقيقة. هذه أرقام تعليمية، ويحتاج العقد الفعلي إلى معايرة حسب المخاطر والاستعمال. طبق حدوداً متكاملة للحساب ومصدر الطلب وسعة الخدمة، مع سياسة لا تسمح للمهاجم بإيقاف حساب الضحية إلى أجل غير محدد.</p><h2 id="example-1">مثال مبتدئ · استنفاد الحد</h2><p>عدّ المحاولة قبل بدء التحقق المكلف. راقب الطلب الرابع في النافذة نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Bucket struct{ Window, Used int }
+	var mu sync.Mutex
+	buckets := map[string]Bucket{}
+	allow := func(key string, second int) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		b := buckets[key]
+		window := second / 60
+		if b.Window != window {
+			b = Bucket{Window: window}
+		}
+		if b.Used &gt;= 3 {
+			return false
+		}
+		b.Used++
+		buckets[key] = b
+		return true
+	}
+	for i := 0; i &lt; 4; i++ {
+		fmt.Println(allow(&quot;account:7&quot;, 1))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم true ثم true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · تجدد النافذة</h2><p>تبدأ نافذة جديدة عند الثانية 60 في هذا النموذج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Bucket struct{ Window, Used int }
+	var mu sync.Mutex
+	buckets := map[string]Bucket{}
+	allow := func(key string, second int) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		b := buckets[key]
+		window := second / 60
+		if b.Window != window {
+			b = Bucket{Window: window}
+		}
+		if b.Used &gt;= 3 {
+			return false
+		}
+		b.Used++
+		buckets[key] = b
+		return true
+	}
+	for i := 0; i &lt; 3; i++ {
+		allow(&quot;account:7&quot;, 59)
+	}
+	fmt.Println(allow(&quot;account:7&quot;, 59), allow(&quot;account:7&quot;, 60))
+}
+</code></pre><p>الناتج <samp dir="ltr">false true</samp>.</p><h2 id="example-3">مثال مهني · عزل المفاتيح</h2><p>استنفاد مفتاح واحد لا يستهلك ميزانية آخر. يستخدم التنفيذ الحقيقي هوية حساب موحدة ومصدر طلب موثوقاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Bucket struct{ Window, Used int }
+	var mu sync.Mutex
+	buckets := map[string]Bucket{}
+	allow := func(key string, second int) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		b := buckets[key]
+		window := second / 60
+		if b.Window != window {
+			b = Bucket{Window: window}
+		}
+		if b.Used &gt;= 3 {
+			return false
+		}
+		b.Used++
+		buckets[key] = b
+		return true
+	}
+	for i := 0; i &lt; 3; i++ {
+		allow(&quot;account:7&quot;, 1)
+	}
+	fmt.Println(allow(&quot;account:7&quot;, 1), allow(&quot;account:8&quot;, 1))
+}
+</code></pre><p>الناتج <samp dir="ltr">false true</samp>.</p><h2 id="example-4">مثال إنتاجي · خطأ عام للعميل</h2><p>حافظ على رسالة عامة لفشل المصادقة. راجع أيضاً فرق الزمن والرموز والحدود حتى لا تكشف وجود الحساب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, known := range []bool{false, true} {
+		_ = known
+		fmt.Println(&quot;Invalid credentials&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Invalid credentials ثم Invalid credentials</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يضبط mutex العينة داخل عملية واحدة. في خدمة متعددة النسخ استخدم عداداً مشتركاً بتحديث ذري وانتهاء معلوم. لا تثق بعناوين X-Forwarded-For إلا ضمن إعداد وكلاء موثوقين. راقب محاولات موزعة على حسابات كثيرة، وحد سعة عمليات الاشتقاق، وأضف تحققاً إضافياً أو MFA عند الحاجة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختبر أول ثلاث محاولات.</li><li>ارفض الرابعة في النافذة نفسها.</li><li>تحقق من التجدد عند الحد.</li><li>اختبر استقلال مفاتيح العد.</li><li>تحقق من الحد تحت طلبات متزامنة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أرسل عشر محاولات متزامنة للمفتاح نفسه والوقت نفسه. عدّ المقبول، ويجب أن يكون ثلاثاً فقط.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	type Bucket struct{ Window, Used int }
+	var mu sync.Mutex
+	buckets := map[string]Bucket{}
+	allow := func(key string, second int) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		b := buckets[key]
+		window := second / 60
+		if b.Window != window {
+			b = Bucket{Window: window}
+		}
+		if b.Used &gt;= 3 {
+			return false
+		}
+		b.Used++
+		buckets[key] = b
+		return true
+	}
+	var wg sync.WaitGroup
+	results := make(chan bool, 10)
+	for i := 0; i &lt; 10; i++ {
+		wg.Add(1)
+		go func() { defer wg.Done(); results &lt;- allow(&quot;account:7&quot;, 1) }()
+	}
+	wg.Wait()
+	close(results)
+	accepted := 0
+	for ok := range results {
+		if ok {
+			accepted++
+		}
+	}
+	fmt.Println(accepted)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي عدّ المحاولات حسب IP فقط؟</summary><p>قد يشترك مستخدمون كثيرون بعنوان واحد، وقد تتوزع المحاولات على عناوين عدة. تجمع السياسة إشارات الحساب والمصدر والسعة العامة وتراجع أثرها على المستخدمين.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">دليل OWASP لحماية المصادقة</a></p><ul><li><input type="checkbox" disabled> اختبر استقلال مفاتيح العد.</li><li><input type="checkbox" disabled> تحقق من الحد تحت طلبات متزامنة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-21.html">السابق · منع تزوير طلبات الخادم SSRF</a><a href="lesson-23.html">التالي · ارتباطات الجلسة الآمنة</a></nav></main></div>
+</body></html>

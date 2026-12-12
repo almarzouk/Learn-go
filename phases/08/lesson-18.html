@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فصل نماذج الأوامر والاستعلامات باستخدام CQRS · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-18.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>فصل نماذج الأوامر والاستعلامات باستخدام CQRS</h1><p class="term" lang="en" dir="ltr">CQRS</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · أمر يغيّر النموذج</a></li><li><a href="#example-2">مثال متوسط · استعلام بلا أثر</a></li><li><a href="#example-3">مثال مهني · تأخر الإسقاط</a></li><li><a href="#example-4">مثال إنتاجي · إسقاط يحتمل التكرار</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستنفّذ WorkHub أمر إتمام مهمة وتحافظ على نموذج قراءة مناسب للتقرير. ستختبر أن الأمر يغيّر مصدره وأن الاستعلام يقرأ إسقاطاً قد يتأخر حتى معالجة الحدث.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-17.html">المعمارية القائمة على الأحداث</a> و<a href="lesson-14.html">حالات الاستخدام</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يفصل CQRS مسؤولية الأوامر التي تغيّر الحالة عن الاستعلامات التي تعرضها. يمكن أن يبقيا في عملية وقاعدة بيانات واحدة، أو يستخدم نموذج القراءة إسقاطاً مستقلاً. لا يتطلب الفصل Event Sourcing. حدد في العقد زمن ظهور التغيير للمستخدم وكيف يتابع إصدار الإسقاط.</p><h2 id="example-1">مثال مبتدئ · أمر يغيّر النموذج</h2><p>اكتب الحالة في نموذج الأوامر واقرأ نتيجته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID   int
+		Done bool
+	}
+	writeModel := map[int]Task{7: {ID: 7}}
+	readModel := map[int]string{7: &quot;open&quot;}
+	t := writeModel[7]
+	t.Done = true
+	writeModel[7] = t
+	fmt.Println(writeModel[7].Done)
+	_ = readModel
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · استعلام بلا أثر</h2><p>لا يغير الاستعلام حالة المهمة عند عرض التقرير.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID   int
+		Done bool
+	}
+	writeModel := map[int]Task{7: {ID: 7}}
+	readModel := map[int]string{7: &quot;open&quot;}
+	fmt.Println(readModel[7], writeModel[7].Done)
+}
+</code></pre><p>الناتج <samp dir="ltr">open false</samp>.</p><h2 id="example-3">مثال مهني · تأخر الإسقاط</h2><p>يتغير المصدر قبل الإسقاط في هذا السيناريو غير المتزامن.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID   int
+		Done bool
+	}
+	writeModel := map[int]Task{7: {ID: 7}}
+	readModel := map[int]string{7: &quot;open&quot;}
+	t := writeModel[7]
+	t.Done = true
+	writeModel[7] = t
+	fmt.Println(writeModel[7].Done, readModel[7])
+	readModel[7] = &quot;done&quot;
+	fmt.Println(readModel[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">true open ثم done</samp>.</p><h2 id="example-4">مثال إنتاجي · إسقاط يحتمل التكرار</h2><p>عند حمل الحدث الحالة النهائية يمكن تعيينها أكثر من مرة دون زيادة أثر عددي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	readModel := map[int]string{7: &quot;open&quot;}
+	for i := 0; i &lt; 2; i++ {
+		readModel[7] = &quot;done&quot;
+	}
+	fmt.Println(readModel[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">done</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قد يحتاج إسقاط عداد إلى سجل استهلاك لمنع جمع الحدث مرتين، بعكس تعيين لقطة حالة. حافظ على نطاق المستأجر والتفويض في استعلامات القراءة أيضاً. إذا كانت القراءة الفورية بعد الكتابة مطلوبة، فحدد إعادة نتيجة الأمر أو انتظار إصدار الإسقاط أو مسار قراءة متسق مناسباً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افصل أمر التغيير عن الاستعلام.</li><li>اختبر الاستعلام بلا أثر.</li><li>اعرض التأخر بين النموذجين.</li><li>اختبر إسقاطاً مكرراً.</li><li>حدّث التقرير من نتيجة معتمدة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يصدر أمر الإتمام نسخة 2. يحمل الإسقاط نسخاً معلومة. افحص أولاً أنه لم يلحق بالأمر، ثم حدّثه إلى نسخة 2 وتحقق من اللحاق.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	commandVersion := 2
+	projectionVersion := 1
+	fmt.Println(projectionVersion &gt;= commandVersion)
+	projectionVersion = 2
+	fmt.Println(projectionVersion &gt;= commandVersion)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يصبح CQRS مكلفاً دون فائدة كافية؟</summary><p>عندما تكون نماذج القراءة والكتابة بسيطة ومتقاربة، قد تضيف الإسقاطات والتزامن وإعادة البناء عبئاً أكبر من فائدتها. قيّم الحاجة من تعقيد العقد وحجم القراءة ومتطلبات الاتساق.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://martinfowler.com/bliki/CQRS.html">شرح CQRS من Martin Fowler</a></p><ul><li><input type="checkbox" disabled> اختبر إسقاطاً مكرراً.</li><li><input type="checkbox" disabled> حدّث التقرير من نتيجة معتمدة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-17.html">السابق · المعمارية القائمة على الأحداث</a><a href="lesson-19.html">التالي · نمط سجل الصادر Outbox</a></nav></main></div>
+</body></html>

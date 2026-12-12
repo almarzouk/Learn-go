@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل سياسات Laravel إلى Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل سياسات Laravel إلى Go</h1><p class="term" lang="en" dir="ltr">Policies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · صاحب المهمة المحرر</a></li><li><a href="#example-2">مثال متوسط · المدير داخل فريقه</a></li><li><a href="#example-3">مثال مهني · المؤرشفة</a></li><li><a href="#example-4">مثال إنتاجي · هوية غائبة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل سياسة تعديل مهمة WorkHub إلى دالة قرار صريحة. تسمح السياسة للمدير أو للمحرر صاحب المهمة داخل فريقها، وتمنع تعديل المؤرشفة. ستختبر القرار وأثر الرفض على البيانات.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../06/lesson-13.html">التفويض حسب الصلاحيات</a> و<a href="lesson-02.html">المعالجات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجمع Policies في Laravel قواعد التفويض المرتبطة بمورد أو نموذج. في Go يمكنك جمع دوال السياسة في حزمة أو نوع يتلقى هوية موثوقة ومورداً محمّلاً. يعالج المعالج قرار الرفض قبل تنفيذ أمر التعديل. يصف هذا الدرس سياسة نموذجية معلنة للمهمة، ثم يحافظ على ترتيب شروطها عند النقل.</p><h2 id="example-1">مثال مبتدئ · صاحب المهمة المحرر</h2><p>اختبر المحرر المالك ومحرراً آخر داخل الفريق نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct{ ID, Team, Role string }
+	type Task struct {
+		Owner, Team, Title string
+		Archived           bool
+	}
+	canUpdate := func(a Actor, t Task) bool {
+		if a.ID == &quot;&quot; || a.Team != t.Team || t.Archived {
+			return false
+		}
+		return a.Role == &quot;manager&quot; || (a.Role == &quot;editor&quot; &amp;&amp; a.ID == t.Owner)
+	}
+	t := Task{Owner: &quot;u7&quot;, Team: &quot;core&quot;, Title: &quot;Review&quot;}
+	for _, id := range []string{&quot;u7&quot;, &quot;u8&quot;} {
+		fmt.Println(canUpdate(Actor{id, &quot;core&quot;, &quot;editor&quot;}, t))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · المدير داخل فريقه</h2><p>يسمح الدور بإدارة المهمة ضمن نطاق الفريق فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct{ ID, Team, Role string }
+	type Task struct {
+		Owner, Team, Title string
+		Archived           bool
+	}
+	canUpdate := func(a Actor, t Task) bool {
+		if a.ID == &quot;&quot; || a.Team != t.Team || t.Archived {
+			return false
+		}
+		return a.Role == &quot;manager&quot; || (a.Role == &quot;editor&quot; &amp;&amp; a.ID == t.Owner)
+	}
+	t := Task{Owner: &quot;u7&quot;, Team: &quot;core&quot;, Title: &quot;Review&quot;}
+	for _, team := range []string{&quot;core&quot;, &quot;web&quot;} {
+		fmt.Println(canUpdate(Actor{&quot;manager-1&quot;, team, &quot;manager&quot;}, t))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-3">مثال مهني · المؤرشفة</h2><p>يمنع شرط الأرشفة التعديل حتى على المدير في هذه السياسة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct{ ID, Team, Role string }
+	type Task struct {
+		Owner, Team, Title string
+		Archived           bool
+	}
+	canUpdate := func(a Actor, t Task) bool {
+		if a.ID == &quot;&quot; || a.Team != t.Team || t.Archived {
+			return false
+		}
+		return a.Role == &quot;manager&quot; || (a.Role == &quot;editor&quot; &amp;&amp; a.ID == t.Owner)
+	}
+	t := Task{Owner: &quot;u7&quot;, Team: &quot;core&quot;, Title: &quot;Review&quot;}
+	t.Archived = true
+	fmt.Println(canUpdate(Actor{&quot;manager-1&quot;, &quot;core&quot;, &quot;manager&quot;}, t))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · هوية غائبة</h2><p>لا يتيح اجتماع حقول أخرى صحيحة تجاوز شرط الهوية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct{ ID, Team, Role string }
+	type Task struct {
+		Owner, Team, Title string
+		Archived           bool
+	}
+	canUpdate := func(a Actor, t Task) bool {
+		if a.ID == &quot;&quot; || a.Team != t.Team || t.Archived {
+			return false
+		}
+		return a.Role == &quot;manager&quot; || (a.Role == &quot;editor&quot; &amp;&amp; a.ID == t.Owner)
+	}
+	t := Task{Owner: &quot;u7&quot;, Team: &quot;core&quot;, Title: &quot;Review&quot;}
+	fmt.Println(canUpdate(Actor{&quot;&quot;, &quot;core&quot;, &quot;manager&quot;}, t))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>راجع before وafter وأي تجاوزات إدارية في سياسة Laravel القائمة قبل النقل. قد يغير تجاوز عام ترتيب الرفض وشروط الأرشفة، لذلك اختبر الجدول الكامل. اربط القرار بكتابة المورد نفسها عند احتمال تغير الملكية أو الحالة بالتزامن، وسجل القرارات الحساسة دون كشف محتوى سري.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقبل المحرر صاحب المهمة.</li><li>ارفض محرراً آخر.</li><li>اقبل مدير الفريق وفق العقد.</li><li>ارفض تعديل المؤرشفة.</li><li>افحص بقاء العنوان بعد الرفض.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاول إعادة تسمية المهمة بمحرر غير مالك ثم مالكها. اطبع القرار والعنوان بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Actor struct{ ID, Team, Role string }
+	type Task struct {
+		Owner, Team, Title string
+		Archived           bool
+	}
+	canUpdate := func(a Actor, t Task) bool {
+		if a.ID == &quot;&quot; || a.Team != t.Team || t.Archived {
+			return false
+		}
+		return a.Role == &quot;manager&quot; || (a.Role == &quot;editor&quot; &amp;&amp; a.ID == t.Owner)
+	}
+	t := Task{Owner: &quot;u7&quot;, Team: &quot;core&quot;, Title: &quot;Review&quot;}
+	for _, a := range []Actor{{&quot;u8&quot;, &quot;core&quot;, &quot;editor&quot;}, {&quot;u7&quot;, &quot;core&quot;, &quot;editor&quot;}} {
+		ok := canUpdate(a, t)
+		if ok {
+			t.Title = &quot;Ship&quot;
+		}
+		fmt.Println(ok, t.Title)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل فحص السياسة في زر الواجهة يكفي لحماية مسار التعديل؟</summary><p>يتحقق المسار نفسه من السياسة عند كل طلب. يستعمل عرض الزر القرار لتحسين التجربة، ويظل العميل قادراً على استدعاء المسار مباشرة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/authorization#creating-policies">توثيق Policies في Laravel 12</a></p><ul><li><input type="checkbox" disabled> ارفض تعديل المؤرشفة.</li><li><input type="checkbox" disabled> افحص بقاء العنوان بعد الرفض.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · نقل أحداث Laravel إلى Go</a><a href="lesson-14.html">التالي · نقل Gates إلى قرارات تفويض في Go</a></nav></main></div>
+</body></html>

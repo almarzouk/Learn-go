@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل مراقبة Horizon إلى عمال Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-17.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>نقل مراقبة Horizon إلى عمال Go</h1><p class="term" lang="en" dir="ltr">Horizon</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عمر الانتظار</a></li><li><a href="#example-2">مثال متوسط · معدل الإتمام</a></li><li><a href="#example-3">مثال مهني · الفشل النهائي</a></li><li><a href="#example-4">مثال إنتاجي · نبض العامل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج WorkHub إلى معرفة لماذا يتأخر تقرير في الطابور. ستقيس عمر الانتظار وحالة العامل ومعدل الإتمام، وتختبر إنذاراً يعتمد على حد خدمة واضح.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-11.html">الطوابير</a> و<a href="../04/lesson-34.html">المهام الخلفية</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يوفر Horizon في Laravel لوحة وإعدادات لمراقبة طوابير Redis وعمالها. عند الانتقال إلى Go اجرد المقاييس والعمليات التي يعتمد عليها الفريق، مثل إعادة المحاولة والإيقاف المنظم وتوازن العمال. تعرض الأمثلة حساب المقاييس من أحداث تعليمية، وتحتاج الخدمة الفعلية إلى مصدر أحداث ومراقبة محميين.</p><h2 id="example-1">مثال مبتدئ · عمر الانتظار</h2><p>احسب الزمن من إدراج المهمة حتى بدء تنفيذها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	queued := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	started := queued.Add(8 * time.Second)
+	fmt.Println(started.Sub(queued).Seconds())
+}
+</code></pre><p>الناتج <samp dir="ltr">8</samp>.</p><h2 id="example-2">مثال متوسط · معدل الإتمام</h2><p>احسب عدد الإتمامات في نافذة معلومة. افصل المحاولات عن المهمات المنطقية حتى لا تضاعف العد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	completed := 120
+	seconds := 60.0
+	fmt.Println(float64(completed) / seconds)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-3">مثال مهني · الفشل النهائي</h2><p>ميّز الفشل المؤقت الذي سيعاد عن النهائي الذي يحتاج مراجعة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	counts := map[string]int{}
+	for _, state := range []string{&quot;retry&quot;, &quot;failed&quot;, &quot;succeeded&quot;, &quot;failed&quot;} {
+		counts[state]++
+	}
+	fmt.Println(counts[&quot;retry&quot;], counts[&quot;failed&quot;], counts[&quot;succeeded&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">1 2 1</samp>.</p><h2 id="example-4">مثال إنتاجي · نبض العامل</h2><p>حدد غياب النبض قياساً إلى ساعة موثوقة وحد متفق عليه. القيمة 30 ثانية تعليمية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	for _, age := range []time.Duration{10 * time.Second, 40 * time.Second} {
+		last := now.Add(-age)
+		fmt.Println(now.Sub(last) &gt; 30*time.Second)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>زيادة عدد العمال قد تزيد حمل قاعدة البيانات أو المزوّد الخارجي. راقب الذاكرة والوقت ومعدل الوصول وسعة الاعتماديات قبل التوسيع. احمِ لوحة التشغيل وإعادة المحاولة بصلاحيات وسجل تدقيق. عند النشر أوقف استقبال مهام جديدة وانتظر الجارية ضمن مهلة معلومة قبل إنهاء العامل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احسب وقت الانتظار.</li><li>افصل عدد المحاولات عن الإتمامات.</li><li>راقب الفشل النهائي.</li><li>اختبر العامل ذي النبض القديم.</li><li>أنذر عند تجاوز أقدم مهمة حد الانتظار.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يمثل عمر أقدم مهمة في ثلاث عينات 5 و35 و80 ثانية. حد الانتظار التعليمي 30 ثانية. اطبع قرار الإنذار لكل عينة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, age := range []int{5, 35, 80} {
+		fmt.Println(age &gt; 30)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يعني طول الطابور وحده أن الخدمة متعطلة؟</summary><p>قد يكون الطابور طويلاً مع معدل إنجاز يناسب هدف الانتظار، أو قصيراً مع عامل متوقف. قارن عمر الانتظار ومعدل الوصول والإنجاز وصحة العمال.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/horizon">توثيق Horizon في Laravel 12</a></p><ul><li><input type="checkbox" disabled> اختبر العامل ذي النبض القديم.</li><li><input type="checkbox" disabled> أنذر عند تجاوز أقدم مهمة حد الانتظار.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-16.html">السابق · نقل عقود Laravel Passport إلى Go</a><a href="lesson-18.html">التالي · نقل جدولة Laravel إلى Go</a></nav></main></div>
+</body></html>

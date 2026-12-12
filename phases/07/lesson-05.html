@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>من API Resources إلى تمثيل الرد في Go · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/07/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من Laravel إلى Go</a></nav>
+<h1>من API Resources إلى تمثيل الرد في Go</h1><p class="term" lang="en" dir="ltr">API Resources</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حقول الرد العامة</a></li><li><a href="#example-2">مثال متوسط · غلاف المورد</a></li><li><a href="#example-3">مثال مهني · قائمة فارغة</a></li><li><a href="#example-4">مثال إنتاجي · حقل اختياري</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستعرض WorkHub مهمة ضمن غلاف data وتمنع خروج ملاحظة داخلية. ستختبر الحقول الاختيارية والقائمة الفارغة والعلاقة المحمّلة قبل ترميز JSON.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../05/lesson-22.html">مشكلة N+1</a> و<a href="../04/lesson-19.html">تمثيل بيانات الرد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتيح API Resources في Laravel تحديد الحقول والعلاقات والبيانات المصاحبة للرد. في Go يمكنك بناء بنية عرض مستقلة وتحويل النتيجة إليها قبل الترميز. صمّم وسوم JSON ودلالة omitempty والغلاف بما يطابق العميل. لا تضف استعلامات خفية داخل التحويل.</p><h2 id="example-1">مثال مبتدئ · حقول الرد العامة</h2><p>انقل الحقول المعلنة فقط من سجل داخلي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type TaskView struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+		Done  bool   `json:&quot;done&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	row := struct {
+		ID              int
+		Title, Internal string
+	}{7, &quot;Review&quot;, &quot;private note&quot;}
+	show(TaskView{ID: row.ID, Title: row.Title})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;id&quot;:7,&quot;title&quot;:&quot;Review&quot;,&quot;done&quot;:false}</samp>.</p><h2 id="example-2">مثال متوسط · غلاف المورد</h2><p>يراقب العميل data للوصول إلى تمثيل المهمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type TaskView struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+		Done  bool   `json:&quot;done&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	show(struct {
+		Data TaskView `json:&quot;data&quot;`
+	}{TaskView{7, &quot;Review&quot;, false}})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;data&quot;:{&quot;id&quot;:7,&quot;title&quot;:&quot;Review&quot;,&quot;done&quot;:false}}</samp>.</p><h2 id="example-3">مثال مهني · قائمة فارغة</h2><p>هيئ الشريحة الفارغة لتبقى data مصفوفة بدلاً من null.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type TaskView struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+		Done  bool   `json:&quot;done&quot;`
+	}
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	show(struct {
+		Data []TaskView `json:&quot;data&quot;`
+	}{make([]TaskView, 0)})
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;data&quot;:[]}</samp>.</p><h2 id="example-4">مثال إنتاجي · حقل اختياري</h2><p>يمثل المؤشر علاقة محمّلة أو غيابها في هذا العقد. تحقّق من قرار الحذف من الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	show := func(v any) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(string(b))
+	}
+	type Project struct {
+		Name string `json:&quot;name&quot;`
+	}
+	type View struct {
+		Project *Project `json:&quot;project,omitempty&quot;`
+	}
+	show(View{})
+	show(View{&amp;Project{&quot;Atlas&quot;}})
+}
+</code></pre><p>الناتج <samp dir="ltr">{} ثم {&quot;project&quot;:{&quot;name&quot;:&quot;Atlas&quot;}}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قارن الغلاف وأسماء الحقول وأنواعها والتواريخ ومعنى NULL وحالة العلاقة غير المحمّلة. إذا اشترط العقد إخفاء حقل وفق الصلاحية فاحسم القرار قبل التحويل. افحص أن قائمة النتائج لا تتسبب في قراءة علاقة لكل عنصر. أضف links وmeta عندما يحتاجها عقد التقسيم إلى صفحات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احذف الملاحظة الداخلية.</li><li>احفظ غلاف data.</li><li>أعد مصفوفة فارغة عند عدم وجود مهام.</li><li>اختبر العلاقة غير المحمّلة.</li><li>تحقق من وجود done حتى عندما تساوي false.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>رمّز المهمة ثم افحص وجود done وفك قيمتها. يتطلب العميل الحقل حتى في الحالة غير المكتملة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type TaskView struct {
+		ID    int    `json:&quot;id&quot;`
+		Title string `json:&quot;title&quot;`
+		Done  bool   `json:&quot;done&quot;`
+	}
+	b, err := json.Marshal(TaskView{7, &quot;Review&quot;, false})
+	if err != nil {
+		panic(err)
+	}
+	var fields map[string]json.RawMessage
+	if err = json.Unmarshal(b, &amp;fields); err != nil {
+		panic(err)
+	}
+	value, present := fields[&quot;done&quot;]
+	fmt.Println(present, string(value))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا قد يكسر omitempty على bool عقد العميل؟</summary><p>يُحذف الحقل عند false، بينما قد يميز العميل بين قيمة false معلنة وغياب الحقل عن التمثيل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://laravel.com/docs/12.x/eloquent-resources">توثيق API Resources في Laravel 12</a></p><ul><li><input type="checkbox" disabled> اختبر العلاقة غير المحمّلة.</li><li><input type="checkbox" disabled> تحقق من وجود done حتى عندما تساوي false.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-04.html">السابق · من Eloquent إلى طبقة البيانات في Go</a><a href="lesson-06.html">التالي · نقل Middleware من Laravel إلى Go</a></nav></main></div>
+</body></html>

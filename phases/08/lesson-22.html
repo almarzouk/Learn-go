@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حدود معاملات قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-22.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>حدود معاملات قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Database Transaction Boundaries</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تغيير مع أثر تابع</a></li><li><a href="#example-2">مثال متوسط · إلغاء وحدة العمل</a></li><li><a href="#example-3">مثال مهني · إصدار قديم</a></li><li><a href="#example-4">مثال إنتاجي · أثر خارجي</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد WorkHub ما يجب أن يعتمد مع إعادة تسمية المهمة، وما يمكن تسليمه لاحقاً. ستجمع التعديل والتدقيق في معاملة واحدة وتفحص تعارض الإصدار قبل إنشاء سجل نجاح.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-12.html">عقد المستودع</a> و<a href="lesson-19.html">Outbox</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ من قاعدة الاتساق المطلوبة. إذا تعهدت العملية بأن كل تغيير عنوان له سجل تدقيق، اجعل الكتابتين داخل معاملة واحدة على اتصال المعاملة. لا يشمل اعتماد قاعدة البيانات تلقائياً إرسال البريد أو نشر الرسالة خارجها. نفّذ SQL بالترتيب في جلسة تجريبية.</p><pre><code class="language-sql">CREATE TEMP TABLE boundary_tasks(id integer PRIMARY KEY,title text NOT NULL,version integer NOT NULL);
+CREATE TEMP TABLE boundary_audit(task_id integer NOT NULL,title text NOT NULL);
+INSERT INTO boundary_tasks VALUES(7,&#x27;Review&#x27;,1);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · تغيير مع أثر تابع</h2><p>يحفظ الاستعلام المشروط العنوان ثم ينشئ سجل التدقيق من الصف المعدّل نفسه.</p><pre><code class="language-sql">BEGIN;
+WITH changed AS (UPDATE boundary_tasks SET title=&#x27;Ship&#x27;,version=version+1 WHERE id=7 AND version=1 RETURNING id,title)
+INSERT INTO boundary_audit SELECT id,title FROM changed;
+COMMIT;
+SELECT title,version,(SELECT COUNT(*) FROM boundary_audit) FROM boundary_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	title, version, audits := &quot;Ship&quot;, 2, 1
+	fmt.Println(title, version, audits)
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship 2 1</samp>.</p><h2 id="example-2">مثال متوسط · إلغاء وحدة العمل</h2><p>تراجع عن الكتابتين ليبقى العنوان وسجل التدقيق على الحالة السابقة.</p><pre><code class="language-sql">BEGIN;
+UPDATE boundary_tasks SET title=&#x27;Draft&#x27;,version=3 WHERE id=7;
+INSERT INTO boundary_audit VALUES(7,&#x27;Draft&#x27;);
+ROLLBACK;
+SELECT title,version,(SELECT COUNT(*) FROM boundary_audit) FROM boundary_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := struct {
+		Title           string
+		Version, Audits int
+	}{&quot;Ship&quot;, 2, 1}
+	fmt.Println(saved.Title, saved.Version, saved.Audits)
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship 2 1</samp>.</p><h2 id="example-3">مثال مهني · إصدار قديم</h2><p>لا يتولد سجل نجاح عندما لم يطابق التحديث شرط الإصدار.</p><pre><code class="language-sql">WITH changed AS (UPDATE boundary_tasks SET title=&#x27;Old&#x27;,version=version+1 WHERE id=7 AND version=1 RETURNING id,title)
+INSERT INTO boundary_audit SELECT id,title FROM changed;
+SELECT COUNT(*) FROM boundary_audit;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	current, expected := 2, 1
+	newAudit := current == expected
+	fmt.Println(newAudit)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · أثر خارجي</h2><p>حفظ إشعار في سجل صادر ضمن المعاملة يتيح تسليمه لاحقاً. تحاكي العينة الترتيب المنطقي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	committed := false
+	published := 0
+	if committed {
+		published++
+	}
+	fmt.Println(published)
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قصّر مدة المعاملة بإعداد المدخلات قبل فتحها، مع إبقاء فحوص الاتساق اللازمة مرتبطة بالكتابة. لا تستعمل db العام في منتصف عملية يفترض أنها تنفذ على tx. افحص خطأ Commit وحدد طريقة الاستعلام عن عملية قد تكون نتيجتها مجهولة بعد انقطاع الرد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد الكتابات التي يجب جمعها.</li><li>اربط التدقيق بالصف المعدل.</li><li>اختبر التراجع.</li><li>ارفض الإصدار القديم دون سجل نجاح.</li><li>تحقق من النتيجة المعتمدة النهائية.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اقرأ المهمة وسجل التدقيق بعد التجارب. يجب أن يطابق عنوان السجل عنوان المهمة.</p><pre><code class="language-sql">SELECT t.title=a.title FROM boundary_tasks t JOIN boundary_audit a ON a.task_id=t.id WHERE t.id=7;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	taskTitle, auditTitle := &quot;Ship&quot;, &quot;Ship&quot;
+	fmt.Println(taskTitle == auditTitle)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحافظ إرسال البريد داخل المعاملة على ذرية قاعدة البيانات والبريد؟</summary><p>قد يُرسل البريد ثم تتراجع المعاملة، أو تعتمد البيانات مع نتيجة إرسال مجهولة. يفصل سجل صادر متسق قرار الإرسال عن تنفيذه وفق عقد إعادة المحاولة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/database/execute-transactions">دليل Go لتنفيذ المعاملات</a></p><ul><li><input type="checkbox" disabled> ارفض الإصدار القديم دون سجل نجاح.</li><li><input type="checkbox" disabled> تحقق من النتيجة المعتمدة النهائية.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-21.html">السابق · منع تكرار أثر الطلب باستخدام Idempotency</a><a href="lesson-23.html">التالي · معمارية تعدد المستأجرين</a></nav></main></div>
+</body></html>
