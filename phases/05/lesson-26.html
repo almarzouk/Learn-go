@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استراتيجيات التخزين المؤقت · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-26.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>استراتيجيات التخزين المؤقت</h1><p class="term" lang="en" dir="ltr">Caching Strategies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · التحميل عند القراءة</a></li><li><a href="#example-2">مثال متوسط · تحديث المصدر والنسخة</a></li><li><a href="#example-3">مثال مهني · فشل الذاكرة المؤقتة</a></li><li><a href="#example-4">مثال إنتاجي · مفتاح يصف المورد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تقرأ لوحة WorkHub ملخص المهمة مرات عديدة بين تعديلين. ستختار متى تُملأ النسخة المؤقتة ومتى تتغير، وتختبر مسار القراءة عندما تكون الذاكرة المؤقتة غير متاحة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-25.html">Redis</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>في cache-aside يقرأ التطبيق الذاكرة المؤقتة ثم يعود إلى المصدر عند الغياب ويملأ النسخة. في write-through تنسّق طبقة الكتابة تحديث المصدر والنسخة ضمن سياسة نجاح معلنة. وفي write-behind تؤجل الكتابة إلى المصدر، ما يتطلب طابوراً دائماً ومعالجة للفشل. تحاكي الأمثلة الاستراتيجيات بخرائط محلية أحادية التنفيذ.</p><h2 id="example-1">مثال مبتدئ · التحميل عند القراءة</h2><p>اقرأ المهمة مرتين وعدّ عدد مرات الرجوع إلى المصدر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	source := map[int]string{7: &quot;Review&quot;}
+	cache := map[int]string{}
+	loads := 0
+	read := func(id int) (string, bool) {
+		if v, ok := cache[id]; ok {
+			return v, true
+		}
+		loads++
+		v, ok := source[id]
+		if ok {
+			cache[id] = v
+		}
+		return v, ok
+	}
+	for i := 0; i &lt; 2; i++ {
+		v, ok := read(7)
+		fmt.Println(v, ok)
+	}
+	fmt.Println(loads)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review true ثم Review true ثم 1</samp>.</p><h2 id="example-2">مثال متوسط · تحديث المصدر والنسخة</h2><p>حدّث المصدر أولاً ثم النسخة في نموذج ينجح فيه الطرفان. توضح النتيجة ما يجب أن تراه القراءة التالية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	source := map[int]string{7: &quot;Review&quot;}
+	cache := map[int]string{7: &quot;Review&quot;}
+	source[7] = &quot;Ship&quot;
+	cache[7] = source[7]
+	fmt.Println(source[7], cache[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship Ship</samp>.</p><h2 id="example-3">مثال مهني · فشل الذاكرة المؤقتة</h2><p>يختار عقد هذه القراءة الرجوع إلى المصدر عند خطأ cache. راقب عدد عمليات المصدر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	loads := 0
+	cacheErr := fmt.Errorf(&quot;cache unavailable&quot;)
+	value := &quot;&quot;
+	if cacheErr != nil {
+		loads++
+		value = &quot;Review&quot;
+	}
+	fmt.Println(value, loads)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review 1</samp>.</p><h2 id="example-4">مثال إنتاجي · مفتاح يصف المورد</h2><p>ضمّن هوية الفريق عندما يمكن أن يختلف المحتوى باختلافه. يحدد إصدار التمثيل شكل القيمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	key := func(team string, id int) string { return fmt.Sprintf(&quot;team:%s:task:%d:summary:v1&quot;, team, id) }
+	fmt.Println(key(&quot;core&quot;, 7) == key(&quot;web&quot;, 7))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدّد مدة مقبولة للبيانات القديمة قبل اختيار السياسة. عند عطل Redis قد يؤدي الرجوع الجماعي إلى زيادة حمل المصدر، لذا راقب السعة وحدّد حدوداً للطلبات. عند تحديث المصدر ثم فشل تحديث النسخة، أعد إبطال النسخة أو سجّل عملية قابلة لإعادة المحاولة وفق العقد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>عدّ قراءات المصدر بعد طلبين.</li><li>غيّر المصدر دون تغيير النسخة ولاحظ القيمة القديمة.</li><li>جرّب إعادة التعبئة بعد حذف المفتاح.</li><li>اختبر خطأ الذاكرة المؤقتة.</li><li>تحقق من أن غياب مورد لا يملأ قيمة نجاح.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اقرأ مورداً غائباً مرتين. في سياسة هذا المثال لا نخزن الغياب، لذا يجب أن يقرأ الطلبان المصدر وأن يبقى cache فارغاً.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	source := map[int]string{7: &quot;Review&quot;}
+	cache := map[int]string{}
+	loads := 0
+	read := func(id int) (string, bool) {
+		if v, ok := cache[id]; ok {
+			return v, true
+		}
+		loads++
+		v, ok := source[id]
+		if ok {
+			cache[id] = v
+		}
+		return v, ok
+	}
+	for i := 0; i &lt; 2; i++ {
+		_, ok := read(8)
+		fmt.Println(ok)
+	}
+	fmt.Println(loads, len(cache))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يكون تخزين الغياب مؤقتاً مفيداً؟</summary><p>عند تكرار طلبات مورد غائب يمكن أن يقلل قراءات المصدر. يحتاج مدة قصيرة أو إبطالاً عند الإنشاء، وتمييزاً واضحاً بين نتيجة الغياب وخطأ المصدر.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://redis.io/docs/latest/develop/use/caching/">دليل Redis للتخزين المؤقت</a></p><ul><li><input type="checkbox" disabled> اختبر خطأ الذاكرة المؤقتة.</li><li><input type="checkbox" disabled> تحقق من أن غياب مورد لا يملأ قيمة نجاح.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-25.html">السابق · قراءة البيانات المؤقتة باستخدام Redis</a><a href="lesson-27.html">التالي · إبطال الذاكرة المؤقتة</a></nav></main></div>
+</body></html>

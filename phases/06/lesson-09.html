@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تدوير رموز التجديد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-09.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>تدوير رموز التجديد</h1><p class="term" lang="en" dir="ltr">Token Rotation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · إصدار الخلف</a></li><li><a href="#example-2">مثال متوسط · التجديد التالي</a></li><li><a href="#example-3">مثال مهني · إعادة استخدام معروف</a></li><li><a href="#example-4">مثال إنتاجي · قيمة مجهولة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستستبدل WorkHub رمز التجديد بعد استخدامه وتحتفظ بعلاقته بالرمز السابق. ستختبر إعادة استخدام رمز مستهلك ومحاولتين متزامنتين، وتحدد أثر ذلك على العائلة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-08.html">رموز التجديد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجعل سياسة المثال كل رمز قابلاً للاستهلاك مرة واحدة. تحفظ الخدمة بصمات الرموز وروابط عائلتها حتى تستطيع كشف إعادة استعمال رمز معروف. تستهلك المعاملة الرمز الحالي وتنشئ الخلف معاً. تمثل a وb وc بصمات تعليمية ثابتة، ويولّد التنفيذ الحقيقي الأسرار عشوائياً كما في الدرس السابق.</p><h2 id="example-1">مثال مبتدئ · إصدار الخلف</h2><p>استعمل الرمز الحالي مرة واحدة ثم تحقق من حالته وحالة الخلف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	used := map[string]bool{&quot;a&quot;: false}
+	revoked := false
+	rotate := func(old, next string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if revoked {
+			return &quot;revoked&quot;
+		}
+		spent, known := used[old]
+		if !known {
+			return &quot;unknown&quot;
+		}
+		if spent {
+			revoked = true
+			return &quot;reuse&quot;
+		}
+		used[old] = true
+		used[next] = false
+		return &quot;issued&quot;
+	}
+	fmt.Println(rotate(&quot;a&quot;, &quot;b&quot;))
+	fmt.Println(used[&quot;a&quot;], used[&quot;b&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">issued ثم true false</samp>.</p><h2 id="example-2">مثال متوسط · التجديد التالي</h2><p>يمكن استهلاك الخلف لإصدار رمز آخر ضمن العائلة نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	used := map[string]bool{&quot;a&quot;: false}
+	revoked := false
+	rotate := func(old, next string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if revoked {
+			return &quot;revoked&quot;
+		}
+		spent, known := used[old]
+		if !known {
+			return &quot;unknown&quot;
+		}
+		if spent {
+			revoked = true
+			return &quot;reuse&quot;
+		}
+		used[old] = true
+		used[next] = false
+		return &quot;issued&quot;
+	}
+	fmt.Println(rotate(&quot;a&quot;, &quot;b&quot;))
+	fmt.Println(rotate(&quot;b&quot;, &quot;c&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">issued ثم issued</samp>.</p><h2 id="example-3">مثال مهني · إعادة استخدام معروف</h2><p>تبطل السياسة العائلة عند تقديم الرمز المستهلك مجدداً، ثم ترفض الخلف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	used := map[string]bool{&quot;a&quot;: false}
+	revoked := false
+	rotate := func(old, next string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if revoked {
+			return &quot;revoked&quot;
+		}
+		spent, known := used[old]
+		if !known {
+			return &quot;unknown&quot;
+		}
+		if spent {
+			revoked = true
+			return &quot;reuse&quot;
+		}
+		used[old] = true
+		used[next] = false
+		return &quot;issued&quot;
+	}
+	fmt.Println(rotate(&quot;a&quot;, &quot;b&quot;))
+	fmt.Println(rotate(&quot;a&quot;, &quot;x&quot;))
+	fmt.Println(rotate(&quot;b&quot;, &quot;c&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">issued ثم reuse ثم revoked</samp>.</p><h2 id="example-4">مثال إنتاجي · قيمة مجهولة</h2><p>لا تثبت قيمة عشوائية مجهولة هوية عائلة، لذلك لا تبطل هذه السياسة العائلة عند تقديمها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	used := map[string]bool{&quot;a&quot;: false}
+	revoked := false
+	rotate := func(old, next string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if revoked {
+			return &quot;revoked&quot;
+		}
+		spent, known := used[old]
+		if !known {
+			return &quot;unknown&quot;
+		}
+		if spent {
+			revoked = true
+			return &quot;reuse&quot;
+		}
+		used[old] = true
+		used[next] = false
+		return &quot;issued&quot;
+	}
+	fmt.Println(rotate(&quot;unknown&quot;, &quot;x&quot;))
+	fmt.Println(rotate(&quot;a&quot;, &quot;b&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">unknown ثم issued</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يحمي mutex النموذج داخل عملية واحدة فقط. في مخزن مشترك استخدم معاملة أو عملية ذرية بشرط أن الرمز لم يُستهلك، مع سجل عائلة متسق. إذا وصل طلبان مشروعان بالرمز نفسه فقد تنجح واحدة وتؤدي الثانية إلى إبطال العائلة وفق هذه السياسة الصارمة. نسّق التجديد في العميل وحدد طريقة التعافي عند ضياع الرد بعد الاعتماد.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>استهلك الرمز مرة واحدة.</li><li>تحقق من صلاحية الخلف.</li><li>اكشف إعادة استعمال الرمز القديم.</li><li>ارفض العائلة الملغاة.</li><li>اختبر طلبين متزامنين دون تسابق بيانات.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>شغّل طلبين متزامنين بالرمز a. بعد انتظار انتهائهما، عدّ نتائج issued وreuse وتحقق من إبطال العائلة. لا تعتمد على ترتيب انتهاء الطلبين.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+)
+
+func main() {
+	var mu sync.Mutex
+	used := map[string]bool{&quot;a&quot;: false}
+	revoked := false
+	rotate := func(old, next string) string {
+		mu.Lock()
+		defer mu.Unlock()
+		if revoked {
+			return &quot;revoked&quot;
+		}
+		spent, known := used[old]
+		if !known {
+			return &quot;unknown&quot;
+		}
+		if spent {
+			revoked = true
+			return &quot;reuse&quot;
+		}
+		used[old] = true
+		used[next] = false
+		return &quot;issued&quot;
+	}
+	var wg sync.WaitGroup
+	results := make(chan string, 2)
+	for _, next := range []string{&quot;b&quot;, &quot;c&quot;} {
+		wg.Add(1)
+		go func(next string) { defer wg.Done(); results &lt;- rotate(&quot;a&quot;, next) }(next)
+	}
+	wg.Wait()
+	close(results)
+	counts := map[string]int{}
+	for r := range results {
+		counts[r]++
+	}
+	fmt.Println(counts[&quot;issued&quot;], counts[&quot;reuse&quot;], revoked)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نحتفظ ببصمة الرمز المستهلك مدة مناسبة؟</summary><p>إذا حذفنا كل أثر له فقد يظهر كقيمة مجهولة، ويصعب اكتشاف أنه نسخة قديمة من عائلة ما زالت نشطة. تحدد سياسة الاحتفاظ نطاق اكتشاف إعادة الاستخدام.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14">إرشادات OAuth لتدوير رموز التجديد</a></p><ul><li><input type="checkbox" disabled> ارفض العائلة الملغاة.</li><li><input type="checkbox" disabled> اختبر طلبين متزامنين دون تسابق بيانات.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-08.html">السابق · رموز التجديد</a><a href="lesson-10.html">التالي · تأكيد البريد الإلكتروني</a></nav></main></div>
+</body></html>

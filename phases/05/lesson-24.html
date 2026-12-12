@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-24.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>اختبار قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Database Testing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حفظ واسترجاع</a></li><li><a href="#example-2">مثال متوسط · رفض قيمة مخالفة</a></li><li><a href="#example-3">مثال مهني · تحقق من التنظيف</a></li><li><a href="#example-4">مثال إنتاجي · عزل الاختبارات المتزامنة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستختبر حفظ مهمة WorkHub واسترجاعها، ورفض عنوان فارغ، ثم تتأكد من اختفاء بيانات التجربة بعد التراجع. ستفرّق بين اختبار عقد المستودع واختبار قيود PostgreSQL.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-23.html">نمط المستودع</a> و<a href="lesson-11.html">المعاملات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ بقاعدة مخصصة للاختبارات وطبّق المخطط الذي تستخدمه الخدمة. أنشئ بيانات صغيرة توضح الشرط المطلوب. يمكن لاختبار يعمل على اتصال واحد ومعاملة واحدة تنظيف تغييرات بياناته بالتراجع. أما العمليات التي تستعمل اتصالات أخرى أو تعتمد معاملاتها بنفسها فتحتاج عزلاً وتنظيفاً مناسبين.</p><pre><code class="language-sql">CREATE TEMP TABLE test_tasks(id integer PRIMARY KEY,title text NOT NULL CHECK(length(trim(title))&gt;0));</code></pre><p>نفّذ كتل SQL بالترتيب في جلسة تجريبية واحدة.</p><h2 id="example-1">مثال مبتدئ · حفظ واسترجاع</h2><p>افحص القيم التي قرأتها من الجدول بعد الإدخال.</p><pre><code class="language-sql">BEGIN;
+INSERT INTO test_tasks VALUES(7,&#x27;Review&#x27;);
+SELECT title=&#x27;Review&#x27; FROM test_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := map[int]string{7: &quot;Review&quot;}
+	fmt.Println(saved[7] == &quot;Review&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · رفض قيمة مخالفة</h2><p>تلتقط الكتلة مخالفة CHECK فقط وتفشل إذا قُبل العنوان الفارغ.</p><pre><code class="language-sql">DO $$ BEGIN
+ BEGIN
+  INSERT INTO test_tasks VALUES(8,&#x27; &#x27;);
+  RAISE EXCEPTION &#x27;expected rejection&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $$;
+SELECT COUNT(*) FROM test_tasks;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	rows := map[int]string{7: &quot;Review&quot;}
+	candidate := &quot; &quot;
+	if strings.TrimSpace(candidate) != &quot;&quot; {
+		rows[8] = candidate
+	}
+	fmt.Println(len(rows))
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-3">مثال مهني · تحقق من التنظيف</h2><p>ألغِ معاملة البيانات ثم اقرأ العدد خارجها.</p><pre><code class="language-sql">ROLLBACK;
+SELECT COUNT(*) FROM test_tasks;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	baseline := map[int]string{}
+	draft := map[int]string{7: &quot;Review&quot;}
+	_ = draft
+	fmt.Println(len(baseline))
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="example-4">مثال إنتاجي · عزل الاختبارات المتزامنة</h2><p>قد يتعارض اختباران يستعملان المفتاح نفسه في جدول مشترك. يستعمل هذا النموذج مجموعتي بيانات مستقلتين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	a := map[int]string{7: &quot;Review&quot;}
+	b := map[int]string{7: &quot;Ship&quot;}
+	fmt.Println(a[7], b[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">Review Ship</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قد يخفي البديل في الذاكرة اختلاف أنواع الأعمدة والقيود وسلوك المعاملات. اختبر تنفيذ المستودع على PostgreSQL. لا تجعل نجاح اختبار يعتمد على بيانات خلفها اختبار سابق. افحص أخطاء التنظيف وأبقِ ترتيب نتائج المقارنة محدداً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تحقق من عنوان المهمة بعد حفظها.</li><li>اختبر رفض عنوان فارغ.</li><li>اقرأ عدد الصفوف بعد الرفض.</li><li>تحقق من خلو الجدول بعد التراجع.</li><li>اختبر حالة نجاح جديدة مستقلة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ابدأ معاملة جديدة وأدخل مهمة باسم Ship. تحقق من الاسم ثم تراجع واقرأ العدد. يجب أن ينجح الاختبار بعد التجربة السابقة وحده أيضاً.</p><pre><code class="language-sql">BEGIN;
+INSERT INTO test_tasks VALUES(7,&#x27;Ship&#x27;);
+SELECT title=&#x27;Ship&#x27; FROM test_tasks WHERE id=7;
+ROLLBACK;
+SELECT COUNT(*) FROM test_tasks;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	run := func(title string) bool { rows := map[int]string{}; rows[7] = title; return rows[7] == title }
+	fmt.Println(run(&quot;Ship&quot;))
+	fmt.Println(len(map[int]string{}))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحمي ROLLBACK في اتصال الاختبار بيانات حفظها عامل على اتصال آخر واعتمدها؟</summary><p>لكل معاملة نطاقها. تراجع اتصال الاختبار لا يلغي معاملة مستقلة اعتمدها العامل. استخدم قاعدة أو مخططاً معزولاً وخطة تنظيف تغطي تلك العمليات.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-transactions.html">دليل PostgreSQL للمعاملات</a></p><ul><li><input type="checkbox" disabled> تحقق من خلو الجدول بعد التراجع.</li><li><input type="checkbox" disabled> اختبر حالة نجاح جديدة مستقلة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-23.html">السابق · نمط المستودع</a><a href="lesson-25.html">التالي · قراءة البيانات المؤقتة باستخدام Redis</a></nav></main></div>
+</body></html>

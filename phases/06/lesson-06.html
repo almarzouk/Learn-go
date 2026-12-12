@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الرموز الموقعة JWT · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>الرموز الموقعة JWT</h1><p class="term" lang="en" dir="ltr">JWT</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رمز صحيح</a></li><li><a href="#example-2">مثال متوسط · جمهور مختلف</a></li><li><a href="#example-3">مثال مهني · عند الانتهاء</a></li><li><a href="#example-4">مثال إنتاجي · مفتاح آخر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصدر WorkHub رمزاً يحمل هوية المستخدم ومدة صلاحية، ثم تتحقق منه وفق عقد محدد. ستختبر رفض جمهور مختلف وتوقيع غير صحيح وانتهاء المدة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-05.html">الجلسات</a>. تستخدم الأمثلة github.com/golang-jwt/jwt/v5 ومفتاح HS256 عشوائياً داخل كل تجربة.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يتكون JWT الموقّع في هذه الأمثلة من ترويسة وحمولة وتوقيع. ترميز الحمولة يسمح بقراءتها، لذلك احفظ فيها المطالبات اللازمة فقط. تحدد الخدمة الخوارزمية المقبولة والمصدر والجمهور ووجوب الانتهاء قبل قبول الهوية. لا تستخدم المطالبات لاتخاذ قرار قبل نجاح التحقق. الساعة ثابتة لتسهيل اختبار الحدود.</p><h2 id="example-1">مثال مبتدئ · رمز صحيح</h2><p>تحقق ثم اقرأ subject من نوع المطالبات المتوقع.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+	&quot;github.com/golang-jwt/jwt/v5&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		panic(err)
+	}
+	sign := func(issuer, audience string, expiry time.Time) string {
+		claims := jwt.RegisteredClaims{Subject: &quot;u7&quot;, Issuer: issuer, Audience: jwt.ClaimStrings{audience}, ExpiresAt: jwt.NewNumericDate(expiry)}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
+		if err != nil {
+			panic(err)
+		}
+		return raw
+	}
+	parse := func(raw string) (*jwt.Token, error) {
+		return jwt.ParseWithClaims(raw, &amp;jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) { return key, nil }, jwt.WithValidMethods([]string{&quot;HS256&quot;}), jwt.WithIssuer(&quot;workhub&quot;), jwt.WithAudience(&quot;tasks&quot;), jwt.WithExpirationRequired(), jwt.WithTimeFunc(func() time.Time { return now }))
+	}
+	raw := sign(&quot;workhub&quot;, &quot;tasks&quot;, now.Add(time.Minute))
+	t, err := parse(raw)
+	if err != nil {
+		panic(err)
+	}
+	claims := t.Claims.(*jwt.RegisteredClaims)
+	fmt.Println(t.Valid, claims.Subject)
+}
+</code></pre><p>الناتج <samp dir="ltr">true u7</samp>.</p><h2 id="example-2">مثال متوسط · جمهور مختلف</h2><p>الرمز الموجه إلى خدمة التقارير لا يطابق عقد خدمة المهام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+	&quot;github.com/golang-jwt/jwt/v5&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		panic(err)
+	}
+	sign := func(issuer, audience string, expiry time.Time) string {
+		claims := jwt.RegisteredClaims{Subject: &quot;u7&quot;, Issuer: issuer, Audience: jwt.ClaimStrings{audience}, ExpiresAt: jwt.NewNumericDate(expiry)}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
+		if err != nil {
+			panic(err)
+		}
+		return raw
+	}
+	parse := func(raw string) (*jwt.Token, error) {
+		return jwt.ParseWithClaims(raw, &amp;jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) { return key, nil }, jwt.WithValidMethods([]string{&quot;HS256&quot;}), jwt.WithIssuer(&quot;workhub&quot;), jwt.WithAudience(&quot;tasks&quot;), jwt.WithExpirationRequired(), jwt.WithTimeFunc(func() time.Time { return now }))
+	}
+	_, err := parse(sign(&quot;workhub&quot;, &quot;reports&quot;, now.Add(time.Minute)))
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · عند الانتهاء</h2><p>اختبر لحظة الانتهاء نفسها باستخدام ساعة تحقق ثابتة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+	&quot;github.com/golang-jwt/jwt/v5&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		panic(err)
+	}
+	sign := func(issuer, audience string, expiry time.Time) string {
+		claims := jwt.RegisteredClaims{Subject: &quot;u7&quot;, Issuer: issuer, Audience: jwt.ClaimStrings{audience}, ExpiresAt: jwt.NewNumericDate(expiry)}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
+		if err != nil {
+			panic(err)
+		}
+		return raw
+	}
+	parse := func(raw string) (*jwt.Token, error) {
+		return jwt.ParseWithClaims(raw, &amp;jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) { return key, nil }, jwt.WithValidMethods([]string{&quot;HS256&quot;}), jwt.WithIssuer(&quot;workhub&quot;), jwt.WithAudience(&quot;tasks&quot;), jwt.WithExpirationRequired(), jwt.WithTimeFunc(func() time.Time { return now }))
+	}
+	_, err := parse(sign(&quot;workhub&quot;, &quot;tasks&quot;, now))
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · مفتاح آخر</h2><p>غيّر مفتاح التحقق بعد التوقيع. يجب أن يرفض المحلل التوقيع.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+	&quot;github.com/golang-jwt/jwt/v5&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		panic(err)
+	}
+	sign := func(issuer, audience string, expiry time.Time) string {
+		claims := jwt.RegisteredClaims{Subject: &quot;u7&quot;, Issuer: issuer, Audience: jwt.ClaimStrings{audience}, ExpiresAt: jwt.NewNumericDate(expiry)}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
+		if err != nil {
+			panic(err)
+		}
+		return raw
+	}
+	parse := func(raw string) (*jwt.Token, error) {
+		return jwt.ParseWithClaims(raw, &amp;jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) { return key, nil }, jwt.WithValidMethods([]string{&quot;HS256&quot;}), jwt.WithIssuer(&quot;workhub&quot;), jwt.WithAudience(&quot;tasks&quot;), jwt.WithExpirationRequired(), jwt.WithTimeFunc(func() time.Time { return now }))
+	}
+	raw := sign(&quot;workhub&quot;, &quot;tasks&quot;, now.Add(time.Minute))
+	key = make([]byte, 32)
+	_, err := parse(raw)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يمكن لمن يملك مفتاح HS256 التوقيع والتحقق، فحدد من يجوز له حمله. عند تعدد الخدمات قد يلائمك توقيع غير متماثل مع توزيع مفاتيح تحقق. قِصر عمر الرمز وحده لا يحقق إلغاءً فورياً؛ إذا كان العقد يتطلب ذلك فصمّم فحص إلغاء أو إصدار حساب. لا تطبع الرمز في السجلات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل كل مثال منفرداً في بيئة Go تحتوي github.com/golang-jwt/jwt/v5. يُولّد المفتاح داخل التجربة وتظل الساعة ثابتة.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تحقق من subject بعد نجاح الفحص.</li><li>ارفض جمهوراً آخر.</li><li>اختبر حد الانتهاء.</li><li>ارفض توقيعاً بمفتاح مختلف.</li><li>ارفض مصدراً لا تعرفه الخدمة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>وقّع رمزين بالجمهور نفسه، أحدهما من workhub والآخر من جهة مختلفة. اطبع قرار التحقق لكليهما.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+	&quot;github.com/golang-jwt/jwt/v5&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	key := make([]byte, 32)
+	if _, err := rand.Read(key); err != nil {
+		panic(err)
+	}
+	sign := func(issuer, audience string, expiry time.Time) string {
+		claims := jwt.RegisteredClaims{Subject: &quot;u7&quot;, Issuer: issuer, Audience: jwt.ClaimStrings{audience}, ExpiresAt: jwt.NewNumericDate(expiry)}
+		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(key)
+		if err != nil {
+			panic(err)
+		}
+		return raw
+	}
+	parse := func(raw string) (*jwt.Token, error) {
+		return jwt.ParseWithClaims(raw, &amp;jwt.RegisteredClaims{}, func(t *jwt.Token) (any, error) { return key, nil }, jwt.WithValidMethods([]string{&quot;HS256&quot;}), jwt.WithIssuer(&quot;workhub&quot;), jwt.WithAudience(&quot;tasks&quot;), jwt.WithExpirationRequired(), jwt.WithTimeFunc(func() time.Time { return now }))
+	}
+	for _, issuer := range []string{&quot;workhub&quot;, &quot;other&quot;} {
+		_, err := parse(sign(issuer, &quot;tasks&quot;, now.Add(time.Minute)))
+		fmt.Println(err == nil)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي فك Base64 لقراءة هوية موثوقة؟</summary><p>تحتاج الخدمة إلى فحص التوقيع والخوارزمية والمطالبات المتفق عليها قبل قبول الهوية. فك الترميز وحده يعرض البيانات دون إثبات مصدرها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/golang-jwt/jwt/v5">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> ارفض توقيعاً بمفتاح مختلف.</li><li><input type="checkbox" disabled> ارفض مصدراً لا تعرفه الخدمة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-05.html">السابق · إدارة الجلسات</a><a href="lesson-07.html">التالي · رموز الوصول</a></nav></main></div>
+</body></html>

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المعاملات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>المعاملات</h1><p class="term" lang="en" dir="ltr">Transactions</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اعتماد تغييرين</a></li><li><a href="#example-2">مثال متوسط · إلغاء المحاولة</a></li><li><a href="#example-3">مثال مهني · نقطة حفظ</a></li><li><a href="#example-4">مثال إنتاجي · تحقق من المورد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>عند نقل مهمة في WorkHub يتغير مشروعها ويُضاف سجل للعملية. ستجمع التغييرين في معاملة، وتختبر التراجع ونقطة الحفظ، ثم تتأكد من بقاء المهمة والسجل متوافقين.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-03.html">التعامل مع PostgreSQL</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تبدأ BEGIN المعاملة، وتعتمد COMMIT نتائجها، وتلغي ROLLBACK تغييراتها. تشمل معاملة النقل تعديل المهمة وإدخال سجل الحركة. عند استخدام Go مع قاعدة البيانات نفّذ العمليات على كائن المعاملة نفسه، وافحص خطأ الاعتماد. تعرض أمثلة Go نسخة عمل محلية لتوضيح اعتماد الحالة.</p><pre><code class="language-sql">CREATE TEMP TABLE tx_tasks(id integer PRIMARY KEY,project_id integer NOT NULL);
+CREATE TEMP TABLE tx_audit(task_id integer NOT NULL,old_project integer NOT NULL,new_project integer NOT NULL);
+INSERT INTO tx_tasks VALUES(7,1);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · اعتماد تغييرين</h2><p>انقل المهمة من المشروع 1 إلى 2 وأضف سجل النقل.</p><pre><code class="language-sql">BEGIN;
+UPDATE tx_tasks SET project_id=2 WHERE id=7;
+INSERT INTO tx_audit VALUES(7,1,2);
+COMMIT;
+SELECT project_id,(SELECT COUNT(*) FROM tx_audit) FROM tx_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	project, audits := 1, 0
+	nextProject, nextAudits := 2, audits+1
+	project, audits = nextProject, nextAudits
+	fmt.Println(project, audits)
+}
+</code></pre><p>الناتج <samp dir="ltr">2 1</samp>.</p><h2 id="example-2">مثال متوسط · إلغاء المحاولة</h2><p>جرّب نقلاً ثانياً ثم ألغِ التغييرين.</p><pre><code class="language-sql">BEGIN;
+UPDATE tx_tasks SET project_id=3 WHERE id=7;
+INSERT INTO tx_audit VALUES(7,2,3);
+ROLLBACK;
+SELECT project_id,(SELECT COUNT(*) FROM tx_audit) FROM tx_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	project, audits := 2, 1
+	draft := struct{ Project, Audits int }{3, 2}
+	_ = draft
+	fmt.Println(project, audits)
+}
+</code></pre><p>الناتج <samp dir="ltr">2 1</samp>.</p><h2 id="example-3">مثال مهني · نقطة حفظ</h2><p>تراجع عن خطوة داخل المعاملة مع الاحتفاظ بما سبقها.</p><pre><code class="language-sql">BEGIN;
+SAVEPOINT before_move;
+UPDATE tx_tasks SET project_id=4 WHERE id=7;
+ROLLBACK TO before_move;
+COMMIT;
+SELECT project_id FROM tx_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	project := 2
+	saved := project
+	project = 4
+	project = saved
+	fmt.Println(project)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-4">مثال إنتاجي · تحقق من المورد</h2><p>قبل تسجيل النقل، تأكد من أن التعديل وجد مهمة. في SQL يمكن استخدام RETURNING لقراءة الصف المعدّل.</p><pre><code class="language-sql">UPDATE tx_tasks SET project_id=project_id WHERE id=99 RETURNING id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	tasks := map[int]int{7: 2}
+	_, exists := tasks[99]
+	fmt.Println(exists)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إذا فشل إدخال سجل الحركة، ألغِ نقل المهمة معه. إذا انقطع الاتصال أثناء COMMIT فقد تكون النتيجة غير معلومة للعميل. أعط العملية هوية ثابتة تتيح الاستعلام عن نتيجتها قبل إعادة تنفيذ أثرها. قصّر مدة المعاملة بإعداد المدخلات قبل بدئها.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ المشروع بعد COMMIT.</li><li>اقرأ عدد السجلات بعد ROLLBACK.</li><li>اختبر ROLLBACK TO لنقطة حفظ.</li><li>تحقق من وجود المهمة قبل النقل.</li><li>نفّذ نقلاً نهائياً مع سجل واحد إضافي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>انقل المهمة من المشروع 2 إلى 5، وأضف سجل الحركة في المعاملة نفسها. اعرض المشروع وعدد سجلات النقل بعد الاعتماد.</p><pre><code class="language-sql">BEGIN;
+UPDATE tx_tasks SET project_id=5 WHERE id=7;
+INSERT INTO tx_audit VALUES(7,2,5);
+COMMIT;
+SELECT project_id,(SELECT COUNT(*) FROM tx_audit) FROM tx_tasks WHERE id=7;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	state := struct{ Project, Audits int }{2, 1}
+	next := state
+	next.Project = 5
+	next.Audits++
+	state = next
+	fmt.Println(state.Project, state.Audits)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>ماذا نفعل إذا فشل إدخال السجل بعد نجاح UPDATE داخل المعاملة؟</summary><p>نتراجع عن المعاملة. نجاح أمر UPDATE داخلها لا يكفي لاعتماد التغيير قبل نجاح بقية الأوامر وCOMMIT.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-transactions.html">دليل PostgreSQL للمعاملات</a></p><ul><li><input type="checkbox" disabled> تحقق من وجود المهمة قبل النقل.</li><li><input type="checkbox" disabled> نفّذ نقلاً نهائياً مع سجل واحد إضافي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · فهارس قاعدة البيانات</a><a href="lesson-12.html">التالي · مستويات عزل المعاملات</a></nav></main></div>
+</body></html>

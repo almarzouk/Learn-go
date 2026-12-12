@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رموز التجديد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-08.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>رموز التجديد</h1><p class="term" lang="en" dir="ltr">Refresh Tokens</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رمز عشوائي وبصمة</a></li><li><a href="#example-2">مثال متوسط · استرجاع سجل</a></li><li><a href="#example-3">مثال مهني · انتهاء الصلاحية</a></li><li><a href="#example-4">مثال إنتاجي · إلغاء التجديد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج WorkHub إلى تجديد رمز وصول قصير العمر دون مطالبة المستخدم بإدخال كلمة المرور في كل مرة. ستنشئ رمز تجديد عشوائياً وتخزن بصمته وتختبر صلاحية سجله وإلغاءه.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-07.html">رموز الوصول</a> و<a href="lesson-05.html">الجلسات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يُقدّم رمز التجديد إلى مسار التجديد لدى الجهة المصدرة وفق عقد العميل. لا تمنحه خدمة المهام صلاحيات قراءة بمجرد استلامه. في نموذج الرمز المعتم تنشئ الخدمة سراً عشوائياً عالي الإنتروبيا وتحفظ بصمته مع الحساب والعائلة والانتهاء وحالة الإلغاء. المدة في المثال تعليمية وتحدد سياسة الخدمة المدة المناسبة.</p><h2 id="example-1">مثال مبتدئ · رمز عشوائي وبصمة</h2><p>يصل السر إلى العميل ويستعمل الخادم البصمة للبحث عن السجل. افحص الأطوال دون طباعة السر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/base64&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		panic(err)
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	fingerprint := sha256.Sum256([]byte(token))
+	fmt.Println(len(raw), len(fingerprint))
+}
+</code></pre><p>الناتج <samp dir="ltr">32 32</samp>.</p><h2 id="example-2">مثال متوسط · استرجاع سجل</h2><p>احسب البصمة من الرمز المقدم لتبحث في المخزن. يحتاج التنفيذ الحقيقي إلى قيود فريدة وعمليات ذرية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/base64&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		panic(err)
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	fingerprint := sha256.Sum256([]byte(token))
+	records := map[[32]byte]string{fingerprint: &quot;u7&quot;}
+	presented := sha256.Sum256([]byte(token))
+	fmt.Println(records[presented])
+}
+</code></pre><p>الناتج <samp dir="ltr">u7</samp>.</p><h2 id="example-3">مثال مهني · انتهاء الصلاحية</h2><p>تحقق من السجل قبل إصدار رمز وصول جديد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Refresh struct {
+		User    string
+		Expires time.Time
+		Revoked bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	record := Refresh{&quot;u7&quot;, now.Add(24 * time.Hour), false}
+	valid := func(r Refresh, at time.Time) bool { return r.User != &quot;&quot; &amp;&amp; !r.Revoked &amp;&amp; at.Before(r.Expires) }
+	fmt.Println(valid(record, now), valid(record, record.Expires))
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-4">مثال إنتاجي · إلغاء التجديد</h2><p>ألغِ السجل ثم اختبر رفض الرمز رغم بقاء وقته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Refresh struct {
+		User    string
+		Expires time.Time
+		Revoked bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	record := Refresh{&quot;u7&quot;, now.Add(24 * time.Hour), false}
+	valid := func(r Refresh, at time.Time) bool { return r.User != &quot;&quot; &amp;&amp; !r.Revoked &amp;&amp; at.Before(r.Expires) }
+	record.Revoked = true
+	fmt.Println(valid(record, now))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>بصمة SHA-256 هنا مناسبة للبحث عن سر عشوائي عالي الإنتروبيا. تختلف كلمات المرور البشرية وتحتاج اشتقاقاً مثل Argon2id كما في درسها. احمِ رمز التجديد وفق نوع العميل، وطبّق حماية CSRF إذا نُقل بارتباط متصفح تلقائي. تحقّق من سريان الحساب والعميل والنطاق قبل الإصدار. يشرح الدرس التالي التدوير واكتشاف إعادة الاستخدام.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أنشئ رمزاً من 32 بايت عشوائي.</li><li>احفظ بصمته مع الحساب.</li><li>ابحث بالبصمة من الرمز المقدم.</li><li>ارفض السجل المنتهي.</li><li>ارفض رمزاً عشوائياً لم يصدر عن المخزن.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أصدر رمزاً واحداً ثم جرّب البحث عنه وعن قيمة أخرى. اطبع قرار وجود السجل دون كشف أي من الرمزين.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/base64&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		panic(err)
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	fingerprint := sha256.Sum256([]byte(token))
+	records := map[[32]byte]string{fingerprint: &quot;u7&quot;}
+	for _, candidate := range []string{token, &quot;unknown&quot;} {
+		sum := sha256.Sum256([]byte(candidate))
+		_, ok := records[sum]
+		fmt.Println(ok)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يلغي إبطال رمز التجديد كل رموز الوصول السابقة فوراً؟</summary><p>يمنع الإبطال إصدار رموز جديدة عبر ذلك السجل. تستمر رموز الوصول حسب آلية تحققها وعمرها، وتحتاج الخدمة سياسة إلغاء إضافية إذا كان الرفض الفوري مطلوباً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14">إرشادات OAuth لحماية رموز التجديد</a></p><ul><li><input type="checkbox" disabled> ارفض السجل المنتهي.</li><li><input type="checkbox" disabled> ارفض رمزاً عشوائياً لم يصدر عن المخزن.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-07.html">السابق · رموز الوصول</a><a href="lesson-09.html">التالي · تدوير رموز التجديد</a></nav></main></div>
+</body></html>

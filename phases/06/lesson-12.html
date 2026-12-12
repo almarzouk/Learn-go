@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحكم بالوصول حسب الأدوار · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>التحكم بالوصول حسب الأدوار</h1><p class="term" lang="en" dir="ltr">RBAC</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · صلاحية واحدة</a></li><li><a href="#example-2">مثال متوسط · رفض دور مجهول</a></li><li><a href="#example-3">مثال مهني · عملية غير مسجلة</a></li><li><a href="#example-4">مثال إنتاجي · نطاق الفريق</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستمنح WorkHub القارئ حق عرض المهام، والمحرر حق تعديلها، ومدير الفريق حق إدارة الأعضاء. ستختبر المصفوفة ثم تضيف شرط ملكية الفريق إلى قرار الدور.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">المصادقة والتفويض</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجمع الأدوار صلاحيات معلومة وتربط العضوية بدور ضمن فريق. يسترجع الخادم العضوية الحالية من مصدر موثوق ويترجم الفعل إلى صلاحية محددة. ينطبق دور المدير في هذه الصفحة على فريق العضوية.</p><table><thead><tr><th>الدور</th><th>القراءة</th><th>التعديل</th><th>إدارة الأعضاء</th></tr></thead><tbody><tr><td>reader</td><td>مسموح</td><td>مرفوض</td><td>مرفوض</td></tr><tr><td>editor</td><td>مسموح</td><td>مسموح</td><td>مرفوض</td></tr><tr><td>manager</td><td>مسموح</td><td>مسموح</td><td>مسموح</td></tr></tbody></table><p>تمثل الخرائط تعريف السياسة داخل الذاكرة.</p><h2 id="example-1">مثال مبتدئ · صلاحية واحدة</h2><p>اقرأ قرار تعديل المهام لكل دور معروف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	grants := map[string]map[string]bool{&quot;reader&quot;: {&quot;tasks:read&quot;: true}, &quot;editor&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true}, &quot;manager&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true, &quot;members:manage&quot;: true}}
+	allowed := func(role, permission string) bool { return grants[role][permission] }
+	for _, role := range []string{&quot;reader&quot;, &quot;editor&quot;, &quot;manager&quot;} {
+		fmt.Println(role, allowed(role, &quot;tasks:write&quot;))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">reader false ثم editor true ثم manager true</samp>.</p><h2 id="example-2">مثال متوسط · رفض دور مجهول</h2><p>ترجع قراءة خريطة مفقودة false، فتحافظ السياسة على الرفض الافتراضي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	grants := map[string]map[string]bool{&quot;reader&quot;: {&quot;tasks:read&quot;: true}, &quot;editor&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true}, &quot;manager&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true, &quot;members:manage&quot;: true}}
+	allowed := func(role, permission string) bool { return grants[role][permission] }
+	fmt.Println(allowed(&quot;owner-unknown&quot;, &quot;members:manage&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · عملية غير مسجلة</h2><p>لا يحصل مدير الفريق على فعل جديد تلقائياً. أضفه إلى السياسة بعد تعريف معناه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	grants := map[string]map[string]bool{&quot;reader&quot;: {&quot;tasks:read&quot;: true}, &quot;editor&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true}, &quot;manager&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true, &quot;members:manage&quot;: true}}
+	allowed := func(role, permission string) bool { return grants[role][permission] }
+	fmt.Println(allowed(&quot;manager&quot;, &quot;billing:refund&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · نطاق الفريق</h2><p>يتطلب قرار إدارة الأعضاء تطابق فريق العضوية مع فريق المورد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	grants := map[string]map[string]bool{&quot;reader&quot;: {&quot;tasks:read&quot;: true}, &quot;editor&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true}, &quot;manager&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true, &quot;members:manage&quot;: true}}
+	allowed := func(role, permission string) bool { return grants[role][permission] }
+	memberTeam := &quot;core&quot;
+	for _, target := range []string{&quot;core&quot;, &quot;web&quot;} {
+		fmt.Println(memberTeam == target &amp;&amp; allowed(&quot;manager&quot;, &quot;members:manage&quot;))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تجنّب مقارنة أسماء الأدوار بترتيب نصي أو رقم يمنح صلاحيات ضمنية غير موثقة. اختبر كل دور مع الصلاحيات المطلوبة. عند سحب دور حدّد كيف يصل التغيير إلى فحص الطلبات والجلسات والنسخ المخبأة. امنع تغيير الدور عبر حقول تسجيل أو تعديل ملف شخصي غير مخولة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختبر قراءة القارئ.</li><li>ارفض تعديله للمهام.</li><li>اسمح للمحرر بتعديل المهام.</li><li>ارفض دوراً وفعلاً غير معروفين.</li><li>اختبر مصفوفة الأدوار كاملة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>احسب عدد الصلاحيات الممنوحة لكل دور عبر القائمة المعروفة، واطبعه بترتيب reader ثم editor ثم manager.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	grants := map[string]map[string]bool{&quot;reader&quot;: {&quot;tasks:read&quot;: true}, &quot;editor&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true}, &quot;manager&quot;: {&quot;tasks:read&quot;: true, &quot;tasks:write&quot;: true, &quot;members:manage&quot;: true}}
+	allowed := func(role, permission string) bool { return grants[role][permission] }
+	permissions := []string{&quot;tasks:read&quot;, &quot;tasks:write&quot;, &quot;members:manage&quot;}
+	for _, role := range []string{&quot;reader&quot;, &quot;editor&quot;, &quot;manager&quot;} {
+		count := 0
+		for _, p := range permissions {
+			if allowed(role, p) {
+				count++
+			}
+		}
+		fmt.Println(role, count)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يسمح دور manager في core بإدارة أعضاء web؟</summary><p>يفحص العقد دور العضوية ونطاق الفريق معاً. لا يمنح الدور في فريق واحد سلطة تلقائية على فريق آخر.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">دليل OWASP للتفويض</a></p><ul><li><input type="checkbox" disabled> ارفض دوراً وفعلاً غير معروفين.</li><li><input type="checkbox" disabled> اختبر مصفوفة الأدوار كاملة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · استرجاع كلمة المرور</a><a href="lesson-13.html">التالي · التفويض حسب الصلاحيات</a></nav></main></div>
+</body></html>

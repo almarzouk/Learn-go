@@ -87,11 +87,23 @@ for (const code of document.querySelectorAll('pre code')) {
   const copy = document.createElement('button');
   copy.type = 'button';
   copy.textContent = 'نسخ الكود';
+  copy.setAttribute('aria-live', 'polite');
+  const pre = code.parentElement;
+  const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'code';
+  pre.tabIndex = 0;
+  pre.setAttribute('aria-label', 'مثال ' + language);
+  const tools = document.createElement('div');
+  tools.className = 'code-tools';
+  const languageLabel = document.createElement('span');
+  languageLabel.lang = 'en';
+  languageLabel.dir = 'ltr';
+  languageLabel.textContent = language === 'go' ? 'Go' : language.toUpperCase();
+  tools.append(languageLabel, copy);
   copy.onclick = async () => {
     try { await navigator.clipboard.writeText(raw); copy.textContent = 'تم النسخ'; }
     catch { copy.textContent = 'تعذّر النسخ'; }
   };
-  code.parentElement.before(copy);
+  pre.before(tools);
   if (!code.classList.contains('language-go')) continue;
   const token = /("(?:[^"\\]|\\.)*"|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer)\b)/g;
   code.replaceChildren();

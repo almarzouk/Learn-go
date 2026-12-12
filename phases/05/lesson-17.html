@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة بيانات المهام باستخدام GORM · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-17.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>إدارة بيانات المهام باستخدام GORM</h1><p class="term" lang="en" dir="ltr">GORM</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة مهمة</a></li><li><a href="#example-2">مثال متوسط · غياب صف</a></li><li><a href="#example-3">مثال مهني · بنية تحتوي قيمة صفرية</a></li><li><a href="#example-4">مثال إنتاجي · تحديث صريح</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ مهمة WorkHub وتحدّث حالة الإنجاز. ستختبر فرق التحديث ببنية عن التحديث بخريطة عندما تكون القيمة المطلوبة false.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-14.html">database/sql</a>. تستخدم الأمثلة GORM مع SQLite داخل الذاكرة لتشغيل كل تجربة بصورة مستقلة. عند استهداف PostgreSQL اختر برنامج تشغيله واختبر القيود والاستعلامات على PostgreSQL.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يربط GORM البنية بجدول ويعيد نتيجة تحمل Error وRowsAffected. افحص Error قبل الاعتماد على النتيجة. يستخدم هذا الدرس AutoMigrate لإعداد عينة مؤقتة. خطّط تغييرات مخطط الإنتاج بترحيلات قابلة للمراجعة.</p><h2 id="example-1">مثال مبتدئ · قراءة مهمة</h2><p>ابحث بالمفتاح ثم اقرأ العنوان.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;gorm.io/driver/sqlite&quot;
+	&quot;gorm.io/gorm&quot;
+	&quot;gorm.io/gorm/logger&quot;
+)
+
+type Task struct {
+	ID    uint `gorm:&quot;primaryKey&quot;`
+	Title string
+	Done  bool
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(&quot;:memory:&quot;), &amp;gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		panic(err)
+	}
+	if err = db.AutoMigrate(&amp;Task{}); err != nil {
+		panic(err)
+	}
+	if err = db.Create(&amp;Task{ID: 7, Title: &quot;Review&quot;, Done: true}).Error; err != nil {
+		panic(err)
+	}
+	var t Task
+	if err = db.First(&amp;t, 7).Error; err != nil {
+		panic(err)
+	}
+	fmt.Println(t.ID, t.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Review</samp>.</p><h2 id="example-2">مثال متوسط · غياب صف</h2><p>استعمل errors.Is لفحص سبب الغياب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;gorm.io/driver/sqlite&quot;
+	&quot;gorm.io/gorm&quot;
+	&quot;gorm.io/gorm/logger&quot;
+)
+
+type Task struct {
+	ID    uint `gorm:&quot;primaryKey&quot;`
+	Title string
+	Done  bool
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(&quot;:memory:&quot;), &amp;gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		panic(err)
+	}
+	if err = db.AutoMigrate(&amp;Task{}); err != nil {
+		panic(err)
+	}
+	if err = db.Create(&amp;Task{ID: 7, Title: &quot;Review&quot;, Done: true}).Error; err != nil {
+		panic(err)
+	}
+	var t Task
+	err = db.First(&amp;t, 8).Error
+	fmt.Println(errors.Is(err, gorm.ErrRecordNotFound))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · بنية تحتوي قيمة صفرية</h2><p>يتجاهل Updates بالبنية القيم الصفرية افتراضياً. افحص بقاء done بعد محاولة تعيين false.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;gorm.io/driver/sqlite&quot;
+	&quot;gorm.io/gorm&quot;
+	&quot;gorm.io/gorm/logger&quot;
+)
+
+type Task struct {
+	ID    uint `gorm:&quot;primaryKey&quot;`
+	Title string
+	Done  bool
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(&quot;:memory:&quot;), &amp;gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		panic(err)
+	}
+	if err = db.AutoMigrate(&amp;Task{}); err != nil {
+		panic(err)
+	}
+	if err = db.Create(&amp;Task{ID: 7, Title: &quot;Review&quot;, Done: true}).Error; err != nil {
+		panic(err)
+	}
+	if err = db.Model(&amp;Task{}).Where(&quot;id = ?&quot;, 7).Updates(Task{Done: false}).Error; err != nil {
+		panic(err)
+	}
+	var t Task
+	db.First(&amp;t, 7)
+	fmt.Println(t.Done)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · تحديث صريح</h2><p>تتضمن الخريطة قيمة false فتصل إلى الجدول.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;gorm.io/driver/sqlite&quot;
+	&quot;gorm.io/gorm&quot;
+	&quot;gorm.io/gorm/logger&quot;
+)
+
+type Task struct {
+	ID    uint `gorm:&quot;primaryKey&quot;`
+	Title string
+	Done  bool
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(&quot;:memory:&quot;), &amp;gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		panic(err)
+	}
+	if err = db.AutoMigrate(&amp;Task{}); err != nil {
+		panic(err)
+	}
+	if err = db.Create(&amp;Task{ID: 7, Title: &quot;Review&quot;, Done: true}).Error; err != nil {
+		panic(err)
+	}
+	r := db.Model(&amp;Task{}).Where(&quot;id = ?&quot;, 7).Updates(map[string]any{&quot;done&quot;: false})
+	if r.Error != nil {
+		panic(r.Error)
+	}
+	var t Task
+	if err = db.First(&amp;t, 7).Error; err != nil {
+		panic(err)
+	}
+	fmt.Println(r.RowsAffected, t.Done)
+}
+</code></pre><p>الناتج <samp dir="ltr">1 false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تجنّب تمرير بنية الطلب كاملة إلى التحديث. اختر الحقول المسموحة صراحة وأضف شرط المورد والفريق المناسب. لا تستنتج الغياب من قيم البنية الصفرية قبل فحص Error. تختلف دلالة عدد الصفوف المتأثرة بحسب قاعدة البيانات ونوع العملية.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل كل مثال منفرداً في بيئة Go تحتوي gorm.io/gorm وgorm.io/driver/sqlite وأدوات C اللازمة لبرنامج تشغيل SQLite.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ المهمة بالمفتاح.</li><li>اختبر ErrRecordNotFound.</li><li>قارن تحديث false بالبنية والخريطة.</li><li>افحص Error قبل RowsAffected.</li><li>حدّث عنوان مهمة موجودة وأخرى غائبة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاول إعادة تسمية المعرّفين 7 و8 ثم اطبع عدد الصفوف المتأثرة. نفّذ كل تحديث بشرط واضح.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;gorm.io/driver/sqlite&quot;
+	&quot;gorm.io/gorm&quot;
+	&quot;gorm.io/gorm/logger&quot;
+)
+
+type Task struct {
+	ID    uint `gorm:&quot;primaryKey&quot;`
+	Title string
+	Done  bool
+}
+
+func main() {
+	db, err := gorm.Open(sqlite.Open(&quot;:memory:&quot;), &amp;gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		panic(err)
+	}
+	if err = db.AutoMigrate(&amp;Task{}); err != nil {
+		panic(err)
+	}
+	if err = db.Create(&amp;Task{ID: 7, Title: &quot;Review&quot;, Done: true}).Error; err != nil {
+		panic(err)
+	}
+	for _, id := range []int{7, 8} {
+		r := db.Model(&amp;Task{}).Where(&quot;id = ?&quot;, id).Update(&quot;title&quot;, &quot;Ship&quot;)
+		if r.Error != nil {
+			panic(r.Error)
+		}
+		fmt.Println(r.RowsAffected)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>كيف تشمل قيمة false عند استخدام بنية للتحديث؟</summary><p>يمكن اختيار الحقل صراحة باستخدام Select("Done").Updates(Task{Done:false}) أو استعمال خريطة تحدد القيمة المطلوبة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://gorm.io/docs/update.html">دليل تحديث GORM</a></p><ul><li><input type="checkbox" disabled> افحص Error قبل RowsAffected.</li><li><input type="checkbox" disabled> حدّث عنوان مهمة موجودة وأخرى غائبة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-16.html">السابق · توليد دوال الاستعلام باستخدام sqlc</a><a href="lesson-18.html">التالي · ترحيلات قاعدة البيانات</a></nav></main></div>
+</body></html>

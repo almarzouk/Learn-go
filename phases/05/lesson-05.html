@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العلاقات بين الجداول · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>العلاقات بين الجداول</h1><p class="term" lang="en" dir="ltr">Relationships</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · مشاريع المستخدم</a></li><li><a href="#example-2">مثال متوسط · أعضاء المشروع</a></li><li><a href="#example-3">مثال مهني · اختبار التكرار</a></li><li><a href="#example-4">مثال إنتاجي · مشروع بلا أعضاء</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تشترك Lina في مشروعين داخل WorkHub، ويضم Atlas عضوين. ستصمّم جدول عضوية يربط المستخدم بالمشروع ويحتفظ بالدور الذي يخص هذه العضوية.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-04.html">تصميم قاعدة البيانات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع علاقة واحد إلى متعدد مفتاح الأب في جدول الأبناء، مثل project_id في المهام. تحتاج علاقة متعدد إلى متعدد جدول ربط، لأن المستخدم قد يشترك في مشاريع عدة والمشروع يضم مستخدمين عدة. يفرض المفتاح المركب عضوية واحدة للمستخدم في كل مشروع.</p><pre><code class="language-sql">CREATE TEMP TABLE rel_projects(id integer PRIMARY KEY,name text NOT NULL);
+CREATE TEMP TABLE rel_users(id integer PRIMARY KEY,name text NOT NULL);
+CREATE TEMP TABLE rel_members(
+ project_id integer REFERENCES rel_projects(id),
+ user_id integer REFERENCES rel_users(id),
+ role text NOT NULL CHECK(role IN (&#x27;reader&#x27;,&#x27;editor&#x27;)),
+ PRIMARY KEY(project_id,user_id)
+);
+INSERT INTO rel_projects VALUES(1,&#x27;Atlas&#x27;),(2,&#x27;Orbit&#x27;),(3,&#x27;Nova&#x27;);
+INSERT INTO rel_users VALUES(10,&#x27;Lina&#x27;),(11,&#x27;Sami&#x27;);
+INSERT INTO rel_members VALUES(1,10,&#x27;editor&#x27;),(1,11,&#x27;reader&#x27;),(2,10,&#x27;reader&#x27;);</code></pre><p>نفّذ أمثلة SQL بالترتيب في جلسة واحدة. تشرح أمثلة Go عمليات الربط على بيانات في الذاكرة.</p><h2 id="example-1">مثال مبتدئ · مشاريع المستخدم</h2><p>اختر عضويات Lina ثم اقرأ اسم كل مشروع.</p><pre><code class="language-sql">SELECT p.name FROM rel_members m JOIN rel_projects p ON p.id=m.project_id WHERE m.user_id=10 ORDER BY p.id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Membership struct {
+		Project, User int
+		Role          string
+	}
+	members := []Membership{{1, 10, &quot;editor&quot;}, {1, 11, &quot;reader&quot;}, {2, 10, &quot;reader&quot;}}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	for _, m := range members {
+		if m.User == 10 {
+			fmt.Println(projects[m.Project])
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Atlas ثم Orbit</samp>.</p><h2 id="example-2">مثال متوسط · أعضاء المشروع</h2><p>اعرض الدور من صف العضوية، لأنه يختلف باختلاف المشروع.</p><pre><code class="language-sql">SELECT u.name,m.role FROM rel_members m JOIN rel_users u ON u.id=m.user_id WHERE m.project_id=1 ORDER BY u.id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Membership struct {
+		Project, User int
+		Role          string
+	}
+	members := []Membership{{1, 10, &quot;editor&quot;}, {1, 11, &quot;reader&quot;}, {2, 10, &quot;reader&quot;}}
+	users := map[int]string{10: &quot;Lina&quot;, 11: &quot;Sami&quot;}
+	for _, m := range members {
+		if m.Project == 1 {
+			fmt.Println(users[m.User], m.Role)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Lina editor ثم Sami reader</samp>.</p><h2 id="example-3">مثال مهني · اختبار التكرار</h2><p>يحمي المفتاح المركب الزوج نفسه، مع السماح بعضوية المستخدم في مشروع آخر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Pair struct{ Project, User int }
+	seen := map[Pair]bool{}
+	for _, k := range []Pair{{1, 10}, {2, 10}, {1, 10}} {
+		fmt.Println(!seen[k])
+		seen[k] = true
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · مشروع بلا أعضاء</h2><p>ابدأ من المشاريع واحتفظ بالصف الذي لا يملك عضوية.</p><pre><code class="language-sql">SELECT p.name,COUNT(m.user_id) FROM rel_projects p LEFT JOIN rel_members m ON m.project_id=p.id GROUP BY p.id,p.name ORDER BY p.id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Membership struct {
+		Project, User int
+		Role          string
+	}
+	members := []Membership{{1, 10, &quot;editor&quot;}, {1, 11, &quot;reader&quot;}, {2, 10, &quot;reader&quot;}}
+	counts := map[int]int{}
+	for _, m := range members {
+		counts[m.Project]++
+	}
+	for _, id := range []int{1, 2, 3} {
+		fmt.Println(id, counts[id])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 2 ثم 2 1 ثم 3 0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إذا خزّنت قائمة معرّفات المستخدمين في نص واحد أصبح فحص المرجع والفردية أصعب. خصّص صفاً لكل عضوية. عند حذف مشروع حدّد هل تمنع حذفه أثناء وجود عضويات أم تحذف العضويات المرتبطة تلقائياً، ثم صرّح بالسياسة في المفتاح الأجنبي.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>استخرج مشروعات مستخدم.</li><li>اقرأ دور العضو في مشروع محدد.</li><li>امنع تكرار زوج العضوية.</li><li>اعرض المشروع الخالي من الأعضاء.</li><li>احسب عدد المشاريع لكل مستخدم.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اعرض اسم المستخدم وعدد المشاريع التي يشترك فيها. ابدأ من المستخدمين حتى يبقى من لا يملك عضوية ظاهراً.</p><pre><code class="language-sql">SELECT u.name,COUNT(m.project_id) FROM rel_users u LEFT JOIN rel_members m ON m.user_id=u.id GROUP BY u.id,u.name ORDER BY u.id;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Membership struct {
+		Project, User int
+		Role          string
+	}
+	members := []Membership{{1, 10, &quot;editor&quot;}, {1, 11, &quot;reader&quot;}, {2, 10, &quot;reader&quot;}}
+	counts := map[int]int{}
+	for _, m := range members {
+		counts[m.User]++
+	}
+	for _, id := range []int{10, 11} {
+		fmt.Println(id, counts[id])
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>أين نخزن دور المستخدم عندما يختلف بين مشروعين؟</summary><p>في صف العضوية الذي يربط المستخدم بالمشروع، لأن الدور خاص بالعلاقة بينهما.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-join.html">دليل PostgreSQL للربط</a></p><ul><li><input type="checkbox" disabled> اعرض المشروع الخالي من الأعضاء.</li><li><input type="checkbox" disabled> احسب عدد المشاريع لكل مستخدم.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-04.html">السابق · تصميم قاعدة البيانات</a><a href="lesson-06.html">التالي · تطبيع البيانات</a></nav></main></div>
+</body></html>

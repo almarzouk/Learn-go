@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترحيلات قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-18.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>ترحيلات قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Database Migrations</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · توسيع المخطط</a></li><li><a href="#example-2">مثال متوسط · ملء البيانات القديمة</a></li><li><a href="#example-3">مثال مهني · فرض العقد</a></li><li><a href="#example-4">مثال إنتاجي · حدود التراجع</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستضيف WorkHub حالة للمهمة مع الحفاظ على الصفوف الموجودة. ستقسم التغيير إلى توسيع المخطط وملء البيانات ثم فرض القيد، وتختبر أن كل خطوة قابلة للفهم قبل اعتمادها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-11.html">المعاملات</a> و<a href="lesson-07.html">القيود</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تسجل الترحيلات تغييرات المخطط بترتيب معروف. يحفظ مشغّل الترحيل النسخ المنفذة ويمنع تنفيذها المتزامن، ويفحص حالة الفشل. تعرض هذه الصفحة SQL للتعلم يمكن تشغيله بالتتابع في جلسة تجريبية واحدة.</p><pre><code class="language-sql">CREATE TEMP TABLE migration_tasks(id integer PRIMARY KEY,title text NOT NULL);
+INSERT INTO migration_tasks VALUES(7,&#x27;Review&#x27;),(8,&#x27;Ship&#x27;);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · توسيع المخطط</h2><p>أضف عموداً يقبل الغياب مؤقتاً حتى تتمكن النسخة القديمة من التطبيق من الاستمرار.</p><pre><code class="language-sql">ALTER TABLE migration_tasks ADD COLUMN state text;
+SELECT COUNT(*) FROM migration_tasks WHERE state IS NULL;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	oldRows := 2
+	filled := 0
+	fmt.Println(oldRows - filled)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-2">مثال متوسط · ملء البيانات القديمة</h2><p>اختارت قواعد WorkHub أن تبدأ كل المهام القديمة بالحالة open.</p><pre><code class="language-sql">UPDATE migration_tasks SET state=&#x27;open&#x27; WHERE state IS NULL;
+SELECT id,state FROM migration_tasks ORDER BY id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	states := []string{&quot;&quot;, &quot;&quot;}
+	for i := range states {
+		if states[i] == &quot;&quot; {
+			states[i] = &quot;open&quot;
+		}
+	}
+	fmt.Println(states)
+}
+</code></pre><p>الناتج <samp dir="ltr">[open open]</samp>.</p><h2 id="example-3">مثال مهني · فرض العقد</h2><p>بعد التحقق من خلو العمود من NULL، أضف الافتراضي والقيد. تستفيد الكتابات الجديدة التي لا ترسل حالة من الافتراضي.</p><pre><code class="language-sql">ALTER TABLE migration_tasks ALTER COLUMN state SET DEFAULT &#x27;open&#x27;;
+ALTER TABLE migration_tasks ALTER COLUMN state SET NOT NULL;
+ALTER TABLE migration_tasks ADD CONSTRAINT migration_state CHECK(state IN (&#x27;open&#x27;,&#x27;done&#x27;));
+INSERT INTO migration_tasks(id,title) VALUES(9,&#x27;Plan&#x27;);
+SELECT state FROM migration_tasks WHERE id=9;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	state := &quot;&quot;
+	if state == &quot;&quot; {
+		state = &quot;open&quot;
+	}
+	fmt.Println(state)
+}
+</code></pre><p>الناتج <samp dir="ltr">open</samp>.</p><h2 id="example-4">مثال إنتاجي · حدود التراجع</h2><p>غيّر صفاً داخل معاملة ثم ألغِها لتختبر بقاء البيانات السابقة.</p><pre><code class="language-sql">BEGIN;
+UPDATE migration_tasks SET state=&#x27;done&#x27; WHERE id=7;
+ROLLBACK;
+SELECT state FROM migration_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	saved := &quot;open&quot;
+	draft := &quot;done&quot;
+	_ = draft
+	fmt.Println(saved)
+}
+</code></pre><p>الناتج <samp dir="ltr">open</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>قد يحتاج ALTER TABLE إلى أقفال تعطل عمليات أخرى. قِس مدة التغيير على حجم قريب من الإنتاج، وحدد مهلة انتظار وخطة نشر متوافقة. افصل ملء كميات كبيرة إلى دفعات مناسبة. حذف العمود في ترحيل عكسي يفقد قيمه، لذلك راجع حفظ البيانات وخطة الرجوع قبل اعتماد تغيير هدّام.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص الصفوف القديمة بعد إضافة العمود.</li><li>املأ الغياب بقيمة متفق عليها.</li><li>تحقق من الافتراضي للصف الجديد.</li><li>اختبر بقاء القيمة بعد ROLLBACK.</li><li>تحقق من رفض حالة لا يعرفها العقد.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>جرّب إدخال حالة archived التي لم يدعمها المخطط. التقط مخالفة CHECK المتوقعة فقط، ثم عدّ الصفوف للتأكد من عدم حفظ الصف المخالف.</p><pre><code class="language-sql">DO $$ BEGIN
+ BEGIN
+  INSERT INTO migration_tasks VALUES(10,&#x27;Invalid&#x27;,&#x27;archived&#x27;);
+  RAISE EXCEPTION &#x27;expected rejection&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $$;
+SELECT COUNT(*) FROM migration_tasks;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	states := []string{&quot;open&quot;, &quot;open&quot;, &quot;open&quot;}
+	candidate := &quot;archived&quot;
+	if candidate == &quot;open&quot; || candidate == &quot;done&quot; {
+		states = append(states, candidate)
+	}
+	fmt.Println(len(states))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يجعل DEFAULT الصفوف القديمة غير الغائبة تلقائياً؟</summary><p>تغيير الافتراضي بعد إنشاء العمود يحدد سلوك الكتابات التالية. تتولى خطوة الملء في المثال تحديث الصفوف القديمة التي كانت NULL.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/ddl-alter.html">دليل PostgreSQL لتعديل الجداول</a></p><ul><li><input type="checkbox" disabled> اختبر بقاء القيمة بعد ROLLBACK.</li><li><input type="checkbox" disabled> تحقق من رفض حالة لا يعرفها العقد.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-17.html">السابق · إدارة بيانات المهام باستخدام GORM</a><a href="lesson-19.html">التالي · تهيئة البيانات الأولية</a></nav></main></div>
+</body></html>

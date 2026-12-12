@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رموز الوصول · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>رموز الوصول</h1><p class="term" lang="en" dir="ltr">Access Tokens</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رمز لخدمة محددة</a></li><li><a href="#example-2">مثال متوسط · نطاق العملية</a></li><li><a href="#example-3">مثال مهني · انتهاء الرمز</a></li><li><a href="#example-4">مثال إنتاجي · طلب HTTP</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تحتاج خدمة المهام في WorkHub إلى قبول رمز صادر لها ويسمح بالقراءة. ستفحص الجمهور والانتهاء والنطاق، وتفصل ذلك عن صلاحية المستخدم على المهمة المحددة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-06.html">JWT</a> و<a href="lesson-01.html">المصادقة والتفويض</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تمنح رموز الوصول حاملها حق تقديم طلبات ضمن عقد معلوم. قد تكون قيمة معتمة تُفحص لدى المصدر أو JWT يخضع للتحقق من درس JWT. تمثّل Access في هذه الأمثلة نتيجة تحقق موثوقة، ولا تُنشأ من حمولة غير مفحوصة. تقتصر مدة المثال على خمس دقائق لأغراض الاختبار، ويحدد عقد الخدمة العمر المناسب.</p><h2 id="example-1">مثال مبتدئ · رمز لخدمة محددة</h2><p>تحقق من الجمهور قبل استخدام النطاق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Access struct {
+		Subject, Audience string
+		Scopes            []string
+		Expires           time.Time
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	token := Access{&quot;u7&quot;, &quot;tasks&quot;, []string{&quot;tasks:read&quot;}, now.Add(5 * time.Minute)}
+	permit := func(t Access, audience, scope string, at time.Time) bool {
+		if t.Subject == &quot;&quot; || t.Audience != audience || !at.Before(t.Expires) {
+			return false
+		}
+		return slices.Contains(t.Scopes, scope)
+	}
+	fmt.Println(permit(token, &quot;tasks&quot;, &quot;tasks:read&quot;, now), permit(token, &quot;reports&quot;, &quot;tasks:read&quot;, now))
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-2">مثال متوسط · نطاق العملية</h2><p>يسمح نطاق القراءة بالقراءة فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Access struct {
+		Subject, Audience string
+		Scopes            []string
+		Expires           time.Time
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	token := Access{&quot;u7&quot;, &quot;tasks&quot;, []string{&quot;tasks:read&quot;}, now.Add(5 * time.Minute)}
+	permit := func(t Access, audience, scope string, at time.Time) bool {
+		if t.Subject == &quot;&quot; || t.Audience != audience || !at.Before(t.Expires) {
+			return false
+		}
+		return slices.Contains(t.Scopes, scope)
+	}
+	for _, scope := range []string{&quot;tasks:read&quot;, &quot;tasks:write&quot;} {
+		fmt.Println(permit(token, &quot;tasks&quot;, scope, now))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-3">مثال مهني · انتهاء الرمز</h2><p>لا تقبل الرمز عند لحظة انتهاء صلاحيته نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Access struct {
+		Subject, Audience string
+		Scopes            []string
+		Expires           time.Time
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	token := Access{&quot;u7&quot;, &quot;tasks&quot;, []string{&quot;tasks:read&quot;}, now.Add(5 * time.Minute)}
+	permit := func(t Access, audience, scope string, at time.Time) bool {
+		if t.Subject == &quot;&quot; || t.Audience != audience || !at.Before(t.Expires) {
+			return false
+		}
+		return slices.Contains(t.Scopes, scope)
+	}
+	fmt.Println(permit(token, &quot;tasks&quot;, &quot;tasks:read&quot;, token.Expires))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · طلب HTTP</h2><p>اقرأ طريقة تقديم الرمز في طلب HTTPS اختباري، دون طباعة قيمته. القيمة ثابتة لتوضيح هيئة الترويسة فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;https://api.example/tasks&quot;, nil)
+	r.Header.Set(&quot;Authorization&quot;, &quot;Bearer example-token&quot;)
+	scheme, value, ok := strings.Cut(r.Header.Get(&quot;Authorization&quot;), &quot; &quot;)
+	fmt.Println(ok, scheme == &quot;Bearer&quot;, value != &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>كل من يحمل رمز Bearer قد يستطيع استعماله ضمن صلاحيته. أرسله عبر HTTPS واحفظه وفق نموذج العميل وتجنب وضعه في الرابط أو السجلات. نجاح فحص النطاق لا يثبت ملكية المهمة. يتحقق المعالج من الفريق والمورد بعد استخراج الهوية الموثوقة. حدّد طريقة الإلغاء عندما يحتاج العقد إلى رفض الرمز قبل موعد انتهائه.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>تحقق من جمهور خدمة المهام.</li><li>ارفض نطاق تعديل غير ممنوح.</li><li>اختبر حد الانتهاء.</li><li>اقرأ ترويسة Authorization.</li><li>اربط قبول الرمز بقرار الوصول إلى المورد.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يحمل المستخدم نطاق القراءة، لكنه عضو في core فقط. اختبر مهمة core ثم مهمة web. يجب أن ينجح فحص الرمز في الحالتين ويمنع فحص المورد الثانية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Access struct {
+		Subject, Audience string
+		Scopes            []string
+		Expires           time.Time
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	token := Access{&quot;u7&quot;, &quot;tasks&quot;, []string{&quot;tasks:read&quot;}, now.Add(5 * time.Minute)}
+	permit := func(t Access, audience, scope string, at time.Time) bool {
+		if t.Subject == &quot;&quot; || t.Audience != audience || !at.Before(t.Expires) {
+			return false
+		}
+		return slices.Contains(t.Scopes, scope)
+	}
+	memberTeam := &quot;core&quot;
+	for _, resourceTeam := range []string{&quot;core&quot;, &quot;web&quot;} {
+		tokenOK := permit(token, &quot;tasks&quot;, &quot;tasks:read&quot;, now)
+		fmt.Println(tokenOK, tokenOK &amp;&amp; memberTeam == resourceTeam)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود scope يساوي tasks:read لقبول طلب أي مهمة؟</summary><p>يدل النطاق على نوع العملية المسموحة. يبقى على الخادم التحقق من علاقة الهوية بالمهمة المقصودة وسياسة الفريق.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.rfc-editor.org/rfc/rfc6750">مواصفة رموز Bearer</a></p><ul><li><input type="checkbox" disabled> اقرأ ترويسة Authorization.</li><li><input type="checkbox" disabled> اربط قبول الرمز بقرار الوصول إلى المورد.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · الرموز الموقعة JWT</a><a href="lesson-08.html">التالي · رموز التجديد</a></nav></main></div>
+</body></html>

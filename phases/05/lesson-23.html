@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمط المستودع · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>نمط المستودع</h1><p class="term" lang="en" dir="ltr">Repository Pattern</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة منطق الخدمة</a></li><li><a href="#example-2">مثال متوسط · خطأ الغياب</a></li><li><a href="#example-3">مثال مهني · إلغاء القراءة</a></li><li><a href="#example-4">مثال إنتاجي · حماية الحالة في البديل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ خدمة WorkHub عنوان مهمة دون أن تعرف صيغة استعلام SQL. ستعرّف عقد قراءة صغيراً وتختبر النجاح والغياب والإلغاء باستخدام مستودع داخل الذاكرة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-14.html">database/sql</a> و<a href="lesson-15.html">pgx</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع طبقة المستودع عمليات التخزين التي يحتاجها المستهلك خلف عقد محدد. يحتاج هذا المثال Find واحدة، لذلك تحتوي الواجهة عليها فقط. يحوّل تنفيذ PostgreSQL نتيجة pgx.ErrNoRows إلى ErrMissing، ويعيد بقية الأخطاء مع سياق مفيد. تعرض الأمثلة بديلاً في الذاكرة لاختبار دلالة العقد.</p><h2 id="example-1">مثال مبتدئ · قراءة منطق الخدمة</h2><p>تستهلك الدالة title واجهة TaskReader وتعيد عنوان المهمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID    int
+	Title string
+}
+
+var ErrMissing = errors.New(&quot;task missing&quot;)
+
+type TaskReader interface {
+	Find(context.Context, int) (Task, error)
+}
+type Memory struct{ Tasks map[int]Task }
+
+func (m Memory) Find(ctx context.Context, id int) (Task, error) {
+	if err := ctx.Err(); err != nil {
+		return Task{}, err
+	}
+	t, ok := m.Tasks[id]
+	if !ok {
+		return Task{}, ErrMissing
+	}
+	return t, nil
+}
+func title(ctx context.Context, r TaskReader, id int) (string, error) {
+	t, err := r.Find(ctx, id)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	return t.Title, nil
+}
+
+func main() {
+	r := Memory{Tasks: map[int]Task{7: {ID: 7, Title: &quot;Review&quot;}}}
+	name, err := title(context.Background(), r, 7)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(name)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="example-2">مثال متوسط · خطأ الغياب</h2><p>يفحص المستهلك سبب الغياب باستخدام errors.Is.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID    int
+	Title string
+}
+
+var ErrMissing = errors.New(&quot;task missing&quot;)
+
+type TaskReader interface {
+	Find(context.Context, int) (Task, error)
+}
+type Memory struct{ Tasks map[int]Task }
+
+func (m Memory) Find(ctx context.Context, id int) (Task, error) {
+	if err := ctx.Err(); err != nil {
+		return Task{}, err
+	}
+	t, ok := m.Tasks[id]
+	if !ok {
+		return Task{}, ErrMissing
+	}
+	return t, nil
+}
+func title(ctx context.Context, r TaskReader, id int) (string, error) {
+	t, err := r.Find(ctx, id)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	return t.Title, nil
+}
+
+func main() {
+	r := Memory{Tasks: map[int]Task{7: {ID: 7, Title: &quot;Review&quot;}}}
+	_, err := title(context.Background(), r, 8)
+	fmt.Println(errors.Is(err, ErrMissing))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · إلغاء القراءة</h2><p>يمرّر المستهلك السياق إلى المستودع. يحترم البديل الإلغاء كي يستطيع الاختبار كشف فقد السياق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID    int
+	Title string
+}
+
+var ErrMissing = errors.New(&quot;task missing&quot;)
+
+type TaskReader interface {
+	Find(context.Context, int) (Task, error)
+}
+type Memory struct{ Tasks map[int]Task }
+
+func (m Memory) Find(ctx context.Context, id int) (Task, error) {
+	if err := ctx.Err(); err != nil {
+		return Task{}, err
+	}
+	t, ok := m.Tasks[id]
+	if !ok {
+		return Task{}, ErrMissing
+	}
+	return t, nil
+}
+func title(ctx context.Context, r TaskReader, id int) (string, error) {
+	t, err := r.Find(ctx, id)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	return t.Title, nil
+}
+
+func main() {
+	r := Memory{Tasks: map[int]Task{7: {ID: 7, Title: &quot;Review&quot;}}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := title(ctx, r, 7)
+	fmt.Println(errors.Is(err, context.Canceled))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · حماية الحالة في البديل</h2><p>يعيد المستودع نسخة قيمة من البنية. تعديل النتيجة المحلية لا يغيّر السجل المحفوظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID    int
+	Title string
+}
+
+var ErrMissing = errors.New(&quot;task missing&quot;)
+
+type TaskReader interface {
+	Find(context.Context, int) (Task, error)
+}
+type Memory struct{ Tasks map[int]Task }
+
+func (m Memory) Find(ctx context.Context, id int) (Task, error) {
+	if err := ctx.Err(); err != nil {
+		return Task{}, err
+	}
+	t, ok := m.Tasks[id]
+	if !ok {
+		return Task{}, ErrMissing
+	}
+	return t, nil
+}
+func title(ctx context.Context, r TaskReader, id int) (string, error) {
+	t, err := r.Find(ctx, id)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	return t.Title, nil
+}
+
+func main() {
+	r := Memory{Tasks: map[int]Task{7: {ID: 7, Title: &quot;Review&quot;}}}
+	t, err := r.Find(context.Background(), 7)
+	if err != nil {
+		panic(err)
+	}
+	t.Title = &quot;Draft&quot;
+	again, err := r.Find(context.Background(), 7)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(t.Title, again.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Draft Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>احتفظ بالاستعلامات المركبة التي تحتاجها الشاشة كعمليات واضحة تتجنب N+1. إذا شملت العملية التجارية عدة كتابات فصمّم حدود المعاملة كي تنفذها على الاتصال المعاملي نفسه. البديل في الذاكرة لا يثبت صحة SQL أو قيود PostgreSQL، لذا اختبر التنفيذ الحقيقي أيضاً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>مرّر السياق إلى Find.</li><li>اختبر عنوان المهمة الموجودة.</li><li>افحص خطأ الغياب.</li><li>اختبر الإلغاء قبل القراءة.</li><li>تحقق من استقلال نتيجة القراءة عن المخزن.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>شغّل عقد القراءة على معرّفين. اطبع العنوان للموجودة وكلمة missing للغائبة، وافحص بقية الأخطاء صراحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+type Task struct {
+	ID    int
+	Title string
+}
+
+var ErrMissing = errors.New(&quot;task missing&quot;)
+
+type TaskReader interface {
+	Find(context.Context, int) (Task, error)
+}
+type Memory struct{ Tasks map[int]Task }
+
+func (m Memory) Find(ctx context.Context, id int) (Task, error) {
+	if err := ctx.Err(); err != nil {
+		return Task{}, err
+	}
+	t, ok := m.Tasks[id]
+	if !ok {
+		return Task{}, ErrMissing
+	}
+	return t, nil
+}
+func title(ctx context.Context, r TaskReader, id int) (string, error) {
+	t, err := r.Find(ctx, id)
+	if err != nil {
+		return &quot;&quot;, err
+	}
+	return t.Title, nil
+}
+
+func main() {
+	r := Memory{Tasks: map[int]Task{7: {ID: 7, Title: &quot;Review&quot;}}}
+	for _, id := range []int{7, 8} {
+		name, err := title(context.Background(), r, id)
+		switch {
+		case errors.Is(err, ErrMissing):
+			fmt.Println(&quot;missing&quot;)
+		case err != nil:
+			panic(err)
+		default:
+			fmt.Println(name)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نعرّف واجهة صغيرة عند المستهلك؟</summary><p>تحدد العمليات التي يحتاجها منطق الخدمة فعلياً. يسهل تنفيذها بمخزن حقيقي وبديل اختباري دون إدخال عمليات غير مستخدمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/effective_go#interfaces">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر الإلغاء قبل القراءة.</li><li><input type="checkbox" disabled> تحقق من استقلال نتيجة القراءة عن المخزن.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · مشكلة N+1 في الاستعلامات</a><a href="lesson-24.html">التالي · اختبار قاعدة البيانات</a></nav></main></div>
+</body></html>

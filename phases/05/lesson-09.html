@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معرّفات UUID · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-09.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>معرّفات UUID</h1><p class="term" lang="en" dir="ltr">UUID</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عرض الهوية</a></li><li><a href="#example-2">مثال متوسط · فحص التمثيل النصي</a></li><li><a href="#example-3">مثال مهني · التوحيد في قاعدة البيانات</a></li><li><a href="#example-4">مثال إنتاجي · البحث بالهوية</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستمنح مهمة WorkHub هوية من نوع UUID، وتفحص طريقة تمثيلها في JSON وقاعدة البيانات. ستختبر رفض الصيغة غير الصالحة وتفصل هوية المهمة عن ترتيب إنشائها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-08.html">المفاتيح الأساسية والأجنبية</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تخزن UUID قيمة بحجم 128 بت. الصيغة النصية المعتادة تحتوي مجموعات ست عشرية مفصولة بشرطات. يتوفر نوع uuid في PostgreSQL، ويمكنه قبول صيغ نصية إضافية وإعادة عرض صيغة موحدة. يفرض PRIMARY KEY الفردية حتى لو اختارت الخدمة طريقة توليد احتمالية.</p><pre><code class="language-sql">CREATE TEMP TABLE uuid_tasks(id uuid PRIMARY KEY,title text NOT NULL);
+INSERT INTO uuid_tasks VALUES(&#x27;550e8400-e29b-41d4-a716-446655440000&#x27;,&#x27;Review&#x27;);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · عرض الهوية</h2><p>يحافظ JSON على المعرّف كنص.</p><pre><code class="language-sql">SELECT id::text FROM uuid_tasks;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	b, err := json.Marshal(map[string]string{&quot;id&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;id&quot;:&quot;550e8400-e29b-41d4-a716-446655440000&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · فحص التمثيل النصي</h2><p>هذا الفاحص التعليمي يقبل الصيغة المعتادة فقط. استخدم محللاً مخصصاً عند دعم صيغ إضافية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;regexp&quot;
+)
+
+func main() {
+	valid := regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	for _, id := range []string{&quot;550e8400-e29b-41d4-a716-446655440000&quot;, &quot;not-an-id&quot;} {
+		fmt.Println(valid.MatchString(id))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-3">مثال مهني · التوحيد في قاعدة البيانات</h2><p>اطلب الصيغة الكبيرة للأحرف، ثم لاحظ التمثيل الذي تعيده قاعدة البيانات.</p><pre><code class="language-sql">SELECT upper(&#x27;550e8400-e29b-41d4-a716-446655440000&#x27;)::uuid::text;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	fmt.Println(strings.ToLower(&quot;550E8400-E29B-41D4-A716-446655440000&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">550e8400-e29b-41d4-a716-446655440000</samp>.</p><h2 id="example-4">مثال إنتاجي · البحث بالهوية</h2><p>استعلم بالمفتاح وتوقّع صفاً محدداً.</p><pre><code class="language-sql">SELECT title FROM uuid_tasks WHERE id=&#x27;550e8400-e29b-41d4-a716-446655440000&#x27;::uuid;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	tasks := map[string]string{&quot;550e8400-e29b-41d4-a716-446655440000&quot;: &quot;Review&quot;}
+	title, ok := tasks[&quot;550e8400-e29b-41d4-a716-446655440000&quot;]
+	fmt.Println(title, ok)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تعتمد خصائص الترتيب والتوليد على إصدار UUID المختار. استخدم عمود وقت إنشاء ومفتاحاً لكسر التعادل عندما يحتاج التقرير ترتيباً زمنياً. إذا كان المعرّف عاماً في الرابط فافحص صلاحية الوصول إلى المورد بعد تحليله.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ معرّف المهمة كنص.</li><li>مرّر قيمة غير مطابقة للصيغة.</li><li>قارن الحروف الكبيرة والصغيرة بعد التوحيد.</li><li>ابحث عن المهمة الموجودة.</li><li>ميّز بين معرّف صالح ومورد غائب.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ابحث عن هويتين صحيحتَي الصيغة، إحداهما موجودة والأخرى غائبة. احتفظ بفحص الصيغة منفصلاً عن فحص وجود المهمة.</p><pre><code class="language-sql">SELECT COUNT(*) FROM uuid_tasks WHERE id=&#x27;550e8400-e29b-41d4-a716-446655440001&#x27;::uuid;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	tasks := map[string]string{&quot;550e8400-e29b-41d4-a716-446655440000&quot;: &quot;Review&quot;}
+	for _, id := range []string{&quot;550e8400-e29b-41d4-a716-446655440000&quot;, &quot;550e8400-e29b-41d4-a716-446655440001&quot;} {
+		_, ok := tasks[id]
+		fmt.Println(ok)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يثبت نجاح تحويل النص إلى uuid وجود المهمة؟</summary><p>يثبت التحويل أن القيمة قابلة للتمثيل بهذا النوع. يتطلب وجود المورد استعلاماً، ويتطلب عرضه فحص الصلاحية.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/datatype-uuid.html">توثيق نوع UUID في PostgreSQL</a></p><ul><li><input type="checkbox" disabled> ابحث عن المهمة الموجودة.</li><li><input type="checkbox" disabled> ميّز بين معرّف صالح ومورد غائب.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-08.html">السابق · المفاتيح الأساسية والأجنبية</a><a href="lesson-10.html">التالي · فهارس قاعدة البيانات</a></nav></main></div>
+</body></html>

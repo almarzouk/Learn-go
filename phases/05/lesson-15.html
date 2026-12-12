@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التعامل مع PostgreSQL باستخدام pgx · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>التعامل مع PostgreSQL باستخدام pgx</h1><p class="term" lang="en" dir="ltr">pgx</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة صف</a></li><li><a href="#example-2">مثال متوسط · غياب المورد</a></li><li><a href="#example-3">مثال مهني · عدد الصفوف المعدّلة</a></li><li><a href="#example-4">مثال إنتاجي · معاملة متراجَع عنها</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ مهمة WorkHub باستخدام عميل pgx، وتختبر تحديث عنوانها والتراجع عن محاولة تعديل. تستخدم الأمثلة جدولاً مؤقتاً مستقلاً داخل اتصال كل مثال.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-14.html">database/sql</a>. تحتاج الأمثلة PostgreSQL متاحة ورابط اتصال في DATABASE_URL وحزمة github.com/jackc/pgx/v5.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يوفر pgx عميلاً لبروتوكول PostgreSQL. افتح الاتصال بسياق، وافحص الخطأ، وأغلق الاتصال عند انتهاء الاستخدام. في خدمة تتلقى طلبات متزامنة استخدم pgxpool للمشاركة وإدارة السعة. تنشئ الأمثلة جدولاً مؤقتاً ينتهي مع اتصالها.</p><h2 id="example-1">مثال مبتدئ · قراءة صف</h2><p>يمرّر $1 قيمة المعرّف إلى PostgreSQL مستقلة عن نص الاستعلام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close(ctx)
+	if _, err = conn.Exec(ctx, &quot;CREATE TEMP TABLE pgx_tasks(id integer PRIMARY KEY,title text NOT NULL); INSERT INTO pgx_tasks VALUES(7,&#x27;Review&#x27;)&quot;); err != nil {
+		panic(err)
+	}
+	var title string
+	if err = conn.QueryRow(ctx, &quot;SELECT title FROM pgx_tasks WHERE id=$1&quot;, 7).Scan(&amp;title); err != nil {
+		panic(err)
+	}
+	fmt.Println(title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="example-2">مثال متوسط · غياب المورد</h2><p>يظهر غياب النتيجة عند Scan.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close(ctx)
+	if _, err = conn.Exec(ctx, &quot;CREATE TEMP TABLE pgx_tasks(id integer PRIMARY KEY,title text NOT NULL); INSERT INTO pgx_tasks VALUES(7,&#x27;Review&#x27;)&quot;); err != nil {
+		panic(err)
+	}
+	var title string
+	err = conn.QueryRow(ctx, &quot;SELECT title FROM pgx_tasks WHERE id=$1&quot;, 8).Scan(&amp;title)
+	fmt.Println(err == pgx.ErrNoRows)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · عدد الصفوف المعدّلة</h2><p>اقرأ RowsAffected من وسم الأمر عند نجاح Exec.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close(ctx)
+	if _, err = conn.Exec(ctx, &quot;CREATE TEMP TABLE pgx_tasks(id integer PRIMARY KEY,title text NOT NULL); INSERT INTO pgx_tasks VALUES(7,&#x27;Review&#x27;)&quot;); err != nil {
+		panic(err)
+	}
+	tag, err := conn.Exec(ctx, &quot;UPDATE pgx_tasks SET title=$1 WHERE id=$2&quot;, &quot;Ship&quot;, 7)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(tag.RowsAffected())
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-4">مثال إنتاجي · معاملة متراجَع عنها</h2><p>نفّذ التغيير على tx ثم ألغِه واقرأ العنوان من الاتصال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close(ctx)
+	if _, err = conn.Exec(ctx, &quot;CREATE TEMP TABLE pgx_tasks(id integer PRIMARY KEY,title text NOT NULL); INSERT INTO pgx_tasks VALUES(7,&#x27;Review&#x27;)&quot;); err != nil {
+		panic(err)
+	}
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		panic(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err = tx.Exec(ctx, &quot;UPDATE pgx_tasks SET title=$1 WHERE id=$2&quot;, &quot;Draft&quot;, 7); err != nil {
+		panic(err)
+	}
+	if err = tx.Rollback(ctx); err != nil {
+		panic(err)
+	}
+	var title string
+	if err = conn.QueryRow(ctx, &quot;SELECT title FROM pgx_tasks WHERE id=7&quot;).Scan(&amp;title); err != nil {
+		panic(err)
+	}
+	fmt.Println(title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>افحص خطأ Exec قبل قراءة RowsAffected. يشير نجاح الأمر بعدد صفوف صفر إلى أن شرط التعديل لم يجد صفاً. أغلق Rows وافحص Err عند قراءة مجموعات، وأنهِ المعاملة قبل إعادة الاتصال إلى المجمّع.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل كل مثال في بيئة Go متصلة بقاعدة تجريبية بعد ضبط DATABASE_URL. ينشئ المثال جدوله المؤقت بنفسه ويزيله إغلاق الاتصال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ المهمة الموجودة.</li><li>اختبر ErrNoRows.</li><li>غيّر العنوان باستخدام وسيط.</li><li>تحقق من رجوع العنوان بعد التراجع.</li><li>اختبر تحديثاً لمعرّف غائب.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاول إعادة تسمية مهمتين، إحداهما موجودة والأخرى غائبة. اطبع عدد الصفوف المتأثرة لكل طلب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, os.Getenv(&quot;DATABASE_URL&quot;))
+	if err != nil {
+		panic(err)
+	}
+	defer conn.Close(ctx)
+	if _, err = conn.Exec(ctx, &quot;CREATE TEMP TABLE pgx_tasks(id integer PRIMARY KEY,title text NOT NULL); INSERT INTO pgx_tasks VALUES(7,&#x27;Review&#x27;)&quot;); err != nil {
+		panic(err)
+	}
+	for _, id := range []int{7, 8} {
+		tag, err := conn.Exec(ctx, &quot;UPDATE pgx_tasks SET title=$1 WHERE id=$2&quot;, &quot;Ship&quot;, id)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(tag.RowsAffected())
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تعني نتيجة صفر صفوف أن Exec أعاد خطأ؟</summary><p>يمكن أن ينفذ PostgreSQL الأمر بنجاح مع عدم مطابقة أي صف. يفحص المعالج العدد ليقرر كيف يبلغ العميل بغياب المهمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/jackc/pgx/v5">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> تحقق من رجوع العنوان بعد التراجع.</li><li><input type="checkbox" disabled> اختبر تحديثاً لمعرّف غائب.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · قراءة البيانات باستخدام database/sql</a><a href="lesson-16.html">التالي · توليد دوال الاستعلام باستخدام sqlc</a></nav></main></div>
+</body></html>

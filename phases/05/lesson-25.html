@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قراءة البيانات المؤقتة باستخدام Redis · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-25.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>قراءة البيانات المؤقتة باستخدام Redis</h1><p class="term" lang="en" dir="ltr">Redis</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حفظ الملخص</a></li><li><a href="#example-2">مثال متوسط · مفتاح غائب</a></li><li><a href="#example-3">مثال مهني · انتهاء الصلاحية</a></li><li><a href="#example-4">مثال إنتاجي · إبطال الملخص</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستضع WorkHub ملخص المهمة في مفتاح له مدة صلاحية. ستقرأه وتختبر الغياب وانتهاء المدة والحذف، وتحدد متى تعود الخدمة إلى مصدر البيانات الأصلي.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-23.html">نمط المستودع</a>. تستخدم الأمثلة عميل go-redis وخادم miniredis محلياً للاختبار، مع ساعة يمكن تقديمها دون انتظار.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ينظم Redis البيانات في مفاتيح تدعم أنواعاً متعددة. نستخدم هنا قيمة نصية وSET مع مدة صلاحية. يعيد GET خطأ redis.Nil عند غياب المفتاح. في خدمة فعلية افتح العميل مرة واحدة واضبط الاتصال والمهل وفق بيئتك. الخادم التعليمي يعزل التجربة عن أي بيانات موجودة.</p><h2 id="example-1">مثال مبتدئ · حفظ الملخص</h2><p>عيّن القيمة ومدة الصلاحية في الأمر نفسه ثم اقرأها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	_ = time.Second
+	if err = client.Set(ctx, &quot;task:7:summary&quot;, &quot;Review&quot;, time.Minute).Err(); err != nil {
+		panic(err)
+	}
+	value, err := client.Get(ctx, &quot;task:7:summary&quot;).Result()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(value)
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="example-2">مثال متوسط · مفتاح غائب</h2><p>ميّز الغياب عن خطأ اتصال يحتاج معالجة مختلفة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	_ = time.Second
+	_, err = client.Get(ctx, &quot;task:8:summary&quot;).Result()
+	fmt.Println(err == redis.Nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · انتهاء الصلاحية</h2><p>قدّم ساعة خادم الاختبار دقيقة واحدة ثم تحقق من اختفاء القيمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	_ = time.Second
+	if err = client.Set(ctx, &quot;task:7:summary&quot;, &quot;Review&quot;, time.Minute).Err(); err != nil {
+		panic(err)
+	}
+	server.FastForward(time.Minute)
+	_, err = client.Get(ctx, &quot;task:7:summary&quot;).Result()
+	fmt.Println(err == redis.Nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · إبطال الملخص</h2><p>بعد تعديل المهمة احذف المفتاح حتى يعاد تحميل الملخص عند القراءة التالية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	_ = time.Second
+	if err = client.Set(ctx, &quot;task:7:summary&quot;, &quot;Review&quot;, time.Minute).Err(); err != nil {
+		panic(err)
+	}
+	removed, err := client.Del(ctx, &quot;task:7:summary&quot;).Result()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(removed)
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد مسار القراءة عندما تكون القيمة غائبة ومسار التعامل مع خطأ Redis. قد تختار الخدمة العودة إلى قاعدة البيانات في الحالتين مع مراقبة الحمل. تحقق من أثر انتهاء الصلاحية الجماعي، ولا تستنتج بقاء المفتاح إلى الأبد من نجاح SET.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل كل مثال في بيئة Go تحتوي go-redis/v9 وminiredis/v2. يبدأ المثال خادم اختبار محلياً ويغلقه عند الانتهاء.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احفظ ملخصاً لمدة دقيقة.</li><li>افحص redis.Nil عند الغياب.</li><li>قدّم ساعة الاختبار.</li><li>احذف المفتاح بعد تعديل المصدر.</li><li>اقرأ من المصدر عند غياب الملخص.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>نفّذ قراءتين بأسلوب cache-aside. عند الغياب اقرأ العنوان من مصدر تعليمي واحفظه. اطبع عدد قراءات المصدر في النهاية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	_ = time.Second
+	loads := 0
+	for i := 0; i &lt; 2; i++ {
+		value, err := client.Get(ctx, &quot;task:7:summary&quot;).Result()
+		if err == redis.Nil {
+			loads++
+			value = &quot;Review&quot;
+			if err = client.Set(ctx, &quot;task:7:summary&quot;, value, time.Minute).Err(); err != nil {
+				panic(err)
+			}
+		} else if err != nil {
+			panic(err)
+		}
+		fmt.Println(value)
+	}
+	fmt.Println(loads)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يثبت redis.Nil أن المهمة غير موجودة في قاعدة البيانات؟</summary><p>يعني غياب المفتاح من Redis في تلك القراءة. قد تبقى المهمة في مصدرها الأصلي وتحتاج الخدمة إلى تحميلها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://redis.io/docs/latest/develop/clients/go/">دليل عميل Redis في Go</a></p><ul><li><input type="checkbox" disabled> احذف المفتاح بعد تعديل المصدر.</li><li><input type="checkbox" disabled> اقرأ من المصدر عند غياب الملخص.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-24.html">السابق · اختبار قاعدة البيانات</a><a href="lesson-26.html">التالي · استراتيجيات التخزين المؤقت</a></nav></main></div>
+</body></html>

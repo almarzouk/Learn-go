@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توليد دوال الاستعلام باستخدام sqlc · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>توليد دوال الاستعلام باستخدام sqlc</h1><p class="term" lang="en" dir="ltr">sqlc</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · نوع نتيجة الصف</a></li><li><a href="#example-2">مثال متوسط · وسائط التعديل</a></li><li><a href="#example-3">مثال مهني · نتيجة متعددة</a></li><li><a href="#example-4">مثال إنتاجي · دلالة execrows</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصف استعلامات WorkHub في SQL ثم تقرأ الأنواع التي يولّدها sqlc. ستفهم الفرق بين عملية تعيد صفاً واحداً وعملية تعيد عدة صفوف وأخرى تعيد عدد الصفوف المعدّلة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-15.html">pgx</a>. المقاطع التالية تعرض محتويات schema.sql وquery.sql وsqlc.yaml داخل التوثيق.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يحلل sqlc المخطط والاستعلامات ويولّد شيفرة استدعاء ذات أنواع محددة. يبدأ كل استعلام بتعليق يحدد اسمه ودلالة نتيجته. يختار هذا الإعداد pgx/v5 للاتصال. شغّل sqlc generate في تجربة منفصلة بعد نسخ المقاطع إلى الأسماء المشار إليها.</p><h3>schema.sql</h3><pre><code class="language-sql">CREATE TABLE tasks (id bigint PRIMARY KEY,title text NOT NULL);</code></pre><h3>query.sql</h3><pre><code class="language-sql">-- name: GetTask :one
+SELECT id,title FROM tasks WHERE id=$1;
+
+-- name: ListTasks :many
+SELECT id,title FROM tasks ORDER BY id;
+
+-- name: RenameTask :execrows
+UPDATE tasks SET title=$2 WHERE id=$1;</code></pre><h3>sqlc.yaml</h3><pre><code class="language-yaml">version: &quot;2&quot;
+sql:
+  - engine: &quot;postgresql&quot;
+    schema: &quot;schema.sql&quot;
+    queries: &quot;query.sql&quot;
+    gen:
+      go:
+        package: &quot;taskdb&quot;
+        out: &quot;taskdb&quot;
+        sql_package: &quot;pgx/v5&quot;</code></pre><p>تشرح البرامج المستقلة التالية شكل البيانات ودلالة النتائج. تحتاج الدوال المولّدة الفعلية إلى ملفات الحزمة المولّدة واتصال pgx.</p><h2 id="example-1">مثال مبتدئ · نوع نتيجة الصف</h2><p>يتحول bigint في هذا المخطط إلى int64 ويصبح title غير القابل للغياب string.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int64
+		Title string
+	}
+	row := Task{7, &quot;Review&quot;}
+	fmt.Printf(&quot;%T %T\n&quot;, row.ID, row.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">int64 string</samp>.</p><h2 id="example-2">مثال متوسط · وسائط التعديل</h2><p>عند وجود أكثر من وسيط، يجمعها sqlc في نوع معاملات. يمثّل النموذج الآتي حقلي id وtitle.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type RenameTaskParams struct {
+		ID    int64
+		Title string
+	}
+	p := RenameTaskParams{ID: 7, Title: &quot;Ship&quot;}
+	fmt.Println(p.ID, p.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Ship</samp>.</p><h2 id="example-3">مثال مهني · نتيجة متعددة</h2><p>اقرأ عدة صفوف بالترتيب الذي يضمنه ORDER BY في الاستعلام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int64
+		Title string
+	}
+	rows := []Task{{7, &quot;Review&quot;}, {8, &quot;Ship&quot;}}
+	for _, r := range rows {
+		fmt.Println(r.ID, r.Title)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Review ثم 8 Ship</samp>.</p><h2 id="example-4">مثال إنتاجي · دلالة execrows</h2><p>يحتاج العميل إلى عدد الصفوف المتأثرة لتمييز النجاح مع مورد موجود عن غيابه. يحاكي المثال تلك النتيجة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	rows := map[int64]string{7: &quot;Review&quot;}
+	for _, id := range []int64{7, 8} {
+		var affected int64
+		if _, ok := rows[id]; ok {
+			rows[id] = &quot;Ship&quot;
+			affected = 1
+		}
+		fmt.Println(affected)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 ثم 0</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>بعد تغيير المخطط أو SQL أعد التوليد وراجع الفرق ثم أجر اختبارات قاعدة البيانات. قد ينجح التوليد مع غياب ترحيل المخطط عن قاعدة التشغيل. اربط النسخة المولّدة بترحيلات المشروع، واستعمل WithTx عندما تنفّذ الاستعلامات داخل معاملة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد دلالة :one.</li><li>قارن :many مع :execrows.</li><li>اقرأ النوع الناتج عن bigint.</li><li>حدد حقلي معاملات إعادة التسمية.</li><li>ميّز صفاً غائباً عن خطأ قراءة آخر.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اكتب GetTask على طبقة مستقلة ترجع صفاً أو خطأً ثابتاً عند الغياب. النموذج التالي يشرح عقد النتيجة في الذاكرة؛ تعيد حزمة pgx.ErrNoRows دلالة الغياب عند تنفيذ GetTask المولّدة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID    int64
+		Title string
+	}
+	missing := errors.New(&quot;missing&quot;)
+	get := func(id int64) (Task, error) {
+		if id == 7 {
+			return Task{7, &quot;Review&quot;}, nil
+		}
+		return Task{}, missing
+	}
+	for _, id := range []int64{7, 8} {
+		row, err := get(id)
+		if errors.Is(err, missing) {
+			fmt.Println(&quot;missing&quot;)
+		} else if err != nil {
+			panic(err)
+		} else {
+			fmt.Println(row.Title)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تعفي الأنواع المولّدة من اختبار قواعد العمل؟</summary><p>تحدد الأنواع شكل القيم المتبادلة مع قاعدة البيانات. يبقى التحقق من صلاحية المستخدم ومعنى العنوان وسياسة التعديل جزءاً من منطق الخدمة واختباراتها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://docs.sqlc.dev/en/stable/tutorials/getting-started-postgresql.html">دليل sqlc مع PostgreSQL</a></p><ul><li><input type="checkbox" disabled> حدد حقلي معاملات إعادة التسمية.</li><li><input type="checkbox" disabled> ميّز صفاً غائباً عن خطأ قراءة آخر.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · التعامل مع PostgreSQL باستخدام pgx</a><a href="lesson-17.html">التالي · إدارة بيانات المهام باستخدام GORM</a></nav></main></div>
+</body></html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجزئة كلمات المرور · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>تجزئة كلمات المرور</h1><p class="term" lang="en" dir="ltr">Password Hashing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · ملح مستقل</a></li><li><a href="#example-2">مثال متوسط · اشتقاق قابل للتحقق</a></li><li><a href="#example-3">مثال مهني · محاولة خاطئة</a></li><li><a href="#example-4">مثال إنتاجي · تغيير الملح</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحفظ WorkHub ناتج اشتقاق كلمة المرور مع ملح عشوائي ومعاملات Argon2id، ثم تتحقق من محاولة دخول من دون الاحتفاظ بكلمة المرور الأصلية.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">المصادقة والتفويض</a>. تحتاج أمثلة الاشتقاق إلى golang.org/x/crypto/argon2.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تستخدم الأمثلة Argon2id بذاكرة 19 MiB ودورتين وتوازٍ واحد وطول ناتج 32 بايت. هذه معاملات بداية تعليمية وفق إرشادات OWASP، وتحتاج معايرة تحت حمل الخدمة. أنشئ ملحاً عشوائياً مستقلاً لكل كلمة مرور واحفظه مع الخوارزمية وإصدارها ومعاملاتها والناتج في تمثيل موحد.</p><h2 id="example-1">مثال مبتدئ · ملح مستقل</h2><p>اقرأ بايتات الملح من مولّد عشوائي مناسب للتشفير. افحص الطول فقط بدلاً من طباعة قيمة عشوائية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		panic(err)
+	}
+	fmt.Println(len(salt))
+}
+</code></pre><p>الناتج <samp dir="ltr">16</samp>.</p><h2 id="example-2">مثال متوسط · اشتقاق قابل للتحقق</h2><p>عند استعمال كلمة المرور والملح والمعاملات نفسها تحصل على الناتج نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/subtle&quot;
+	&quot;fmt&quot;
+	&quot;golang.org/x/crypto/argon2&quot;
+)
+
+func main() {
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		panic(err)
+	}
+	derive := func(password string, salt []byte) []byte {
+		return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	}
+	a := derive(&quot;example password&quot;, salt)
+	b := derive(&quot;example password&quot;, salt)
+	fmt.Println(len(a), subtle.ConstantTimeCompare(a, b) == 1)
+}
+</code></pre><p>الناتج <samp dir="ltr">32 true</samp>.</p><h2 id="example-3">مثال مهني · محاولة خاطئة</h2><p>اشتق الناتج من المحاولة وقارنه بالناتج المحفوظ بالمقارنة ثابتة الزمن.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/subtle&quot;
+	&quot;fmt&quot;
+	&quot;golang.org/x/crypto/argon2&quot;
+)
+
+func main() {
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		panic(err)
+	}
+	derive := func(password string, salt []byte) []byte {
+		return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	}
+	saved := derive(&quot;example password&quot;, salt)
+	attempt := derive(&quot;wrong password&quot;, salt)
+	fmt.Println(subtle.ConstantTimeCompare(saved, attempt) == 1)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · تغيير الملح</h2><p>اختبر ملحين ثابتين مختلفين لأغراض المقارنة فقط. يستخدم التسجيل الحقيقي الملح العشوائي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/subtle&quot;
+	&quot;fmt&quot;
+	&quot;golang.org/x/crypto/argon2&quot;
+)
+
+func main() {
+	derive := func(password string, salt []byte) []byte {
+		return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	}
+	a := derive(&quot;example password&quot;, []byte(&quot;0123456789abcdef&quot;))
+	b := derive(&quot;example password&quot;, []byte(&quot;fedcba9876543210&quot;))
+	fmt.Println(subtle.ConstantTimeCompare(a, b) == 1)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>استخدم مكتبة ذات تنسيق حفظ وفحص مدروس في الخدمة الفعلية. عند قراءة سجل محفوظ تحقق من الخوارزمية والإصدار وحدود الذاكرة والدورات وطول الملح والناتج قبل الاشتقاق، حتى لا يفرض سجل تالف استهلاكاً غير محدود. عند ترقية المعاملات أعد الاشتقاق بملح جديد بعد تحقق ناجح. ضع حداً لتزامن عمليات الاشتقاق بحسب الذاكرة المتاحة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل كل مثال منفرداً في بيئة Go تحتوي golang.org/x/crypto/argon2. اختبر استهلاك الوقت والذاكرة قبل اعتماد المعاملات في خدمة متزامنة.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أنشئ ملحاً عشوائياً بطول معلوم.</li><li>اشتق الناتج مرتين بالمعاملات نفسها.</li><li>ارفض محاولة غير صحيحة.</li><li>تحقق من اختلاف الناتج عند اختلاف الملح.</li><li>اقبل كلمة المرور الصحيحة وحدها.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حاكِ محاولتين، إحداهما خاطئة والثانية مطابقة. اطبع قرار التحقق فقط ولا تطبع كلمة المرور أو الناتج المحفوظ.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/rand&quot;
+	&quot;crypto/subtle&quot;
+	&quot;fmt&quot;
+	&quot;golang.org/x/crypto/argon2&quot;
+)
+
+func main() {
+	salt := make([]byte, 16)
+	if _, err := rand.Read(salt); err != nil {
+		panic(err)
+	}
+	derive := func(password string, salt []byte) []byte {
+		return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	}
+	saved := derive(&quot;example password&quot;, salt)
+	for _, attempt := range []string{&quot;wrong password&quot;, &quot;example password&quot;} {
+		candidate := derive(attempt, salt)
+		fmt.Println(subtle.ConstantTimeCompare(saved, candidate) == 1)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نحفظ الملح ومعاملات الاشتقاق؟</summary><p>يحتاج التحقق إلى إعادة العملية بالمدخلات والمعاملات نفسها. لا يتطلب الملح السرية، لكنه يحتاج عشوائية مستقلة، بينما تبقى كلمة المرور الأصلية خارج سجل التخزين.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html">دليل OWASP لحفظ كلمات المرور</a></p><ul><li><input type="checkbox" disabled> تحقق من اختلاف الناتج عند اختلاف الملح.</li><li><input type="checkbox" disabled> اقبل كلمة المرور الصحيحة وحدها.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-01.html">السابق · المصادقة والتفويض</a><a href="lesson-03.html">التالي · تسجيل حساب جديد</a></nav></main></div>
+</body></html>

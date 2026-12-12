@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قيود قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>قيود قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Constraints</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · غياب القيمة</a></li><li><a href="#example-2">مثال متوسط · مجال الأولوية</a></li><li><a href="#example-3">مثال مهني · الفردية</a></li><li><a href="#example-4">مثال إنتاجي · التعامل مع تعارض معروف</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحفظ WorkHub مهمة واحدة ثم تحاول إدخال بيانات تخالف القواعد. ستحدد مسؤولية كل قيد وتتحقق من أن رفض عملية إدخال لا يغيّر الصف المحفوظ.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-04.html">تصميم قاعدة البيانات</a> و<a href="lesson-06.html">تطبيع البيانات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجعل القيود قواعد البيانات جزءاً من تعريف الجدول. يمنع PRIMARY KEY تكرار الهوية وغيابها. يمنع NOT NULL غياب القيمة، وتفحص CHECK تعبيراً على الصف. يفرض UNIQUE فردية القيم وفق دلالة نوعها.</p><pre><code class="language-sql">CREATE TEMP TABLE rule_tasks (
+ id integer PRIMARY KEY,
+ title text NOT NULL,
+ priority integer NOT NULL CHECK(priority BETWEEN 1 AND 3),
+ code text UNIQUE
+);
+INSERT INTO rule_tasks VALUES(7,&#x27;Review&#x27;,2,&#x27;T7&#x27;);</code></pre><p>نفّذ كتل SQL بالترتيب في جلسة تجريبية واحدة. تحاكي أمثلة Go قواعد بعينها لتتبعها.</p><h2 id="example-1">مثال مبتدئ · غياب القيمة</h2><p>يقبل title نصاً فارغاً لأن NOT NULL يفحص الغياب وحده. أضف شرطاً مستقلاً إذا كان العقد يشترط نصاً ذا محتوى.</p><pre><code class="language-sql">SELECT &#x27;&#x27;::text IS NOT NULL, NULL::text IS NOT NULL;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	empty := &quot;&quot;
+	var missing *string
+	fmt.Println((&amp;empty) != nil, missing != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-2">مثال متوسط · مجال الأولوية</h2><p>تحتاج CHECK وحدها إلى NOT NULL عندما تكون القيمة مطلوبة، لأن تحقق التعبير بقيمة unknown لا يرفض الصف.</p><pre><code class="language-sql">SELECT (NULL::integer BETWEEN 1 AND 3) IS NULL;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, n := range []int{0, 2, 4} {
+		fmt.Println(n &gt;= 1 &amp;&amp; n &lt;= 3)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true ثم false</samp>.</p><h2 id="example-3">مثال مهني · الفردية</h2><p>يتولى القيد منع التكرار حتى عند وصول كتابتين متزامنتين. يعزل نموذج الذاكرة هنا الفكرة بمدخلات متتابعة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	seen := map[string]bool{&quot;T7&quot;: true}
+	for _, code := range []string{&quot;T7&quot;, &quot;T8&quot;} {
+		ok := !seen[code]
+		if ok {
+			seen[code] = true
+		}
+		fmt.Println(ok)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true</samp>.</p><h2 id="example-4">مثال إنتاجي · التعامل مع تعارض معروف</h2><p>يختار العقد تجاهل إدخال يحمل رمزاً موجوداً دون تحديث المهمة القديمة.</p><pre><code class="language-sql">INSERT INTO rule_tasks VALUES(8,&#x27;Duplicate&#x27;,1,&#x27;T7&#x27;) ON CONFLICT(code) DO NOTHING;
+SELECT id,title FROM rule_tasks ORDER BY id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	tasks := map[string]string{&quot;T7&quot;: &quot;Review&quot;}
+	if _, exists := tasks[&quot;T7&quot;]; !exists {
+		tasks[&quot;T7&quot;] = &quot;Duplicate&quot;
+	}
+	fmt.Println(tasks[&quot;T7&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>ميّز القيد الذي أخفق قبل اختيار رد العميل. تجاهل تعارض رمز معروف قد يكون مقصوداً، أما تجاهل جميع الأخطاء فقد يخفي نقصاً في البيانات. بعد خطأ داخل معاملة صريحة تحتاج إلى التراجع أو الرجوع إلى نقطة حفظ قبل متابعة العمل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختبر نصاً فارغاً مع NOT NULL.</li><li>افحص CHECK مع NULL.</li><li>جرّب رمزاً فريداً جديداً.</li><li>تحقق من بقاء العنوان بعد تعارض الرمز.</li><li>ارفض أولوية خارج المجال دون فقد الصف السابق.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تحقق من رفض الأولوية 4 في PostgreSQL. تلتقط الكتلة نوع الخطأ المتوقع فقط، ثم تقرأ عدد الصفوف.</p><pre><code class="language-sql">DO $$ BEGIN
+  BEGIN
+    INSERT INTO rule_tasks VALUES(9,&#x27;Invalid&#x27;,4,&#x27;T9&#x27;);
+    RAISE EXCEPTION &#x27;expected rejection&#x27;;
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+SELECT COUNT(*) FROM rule_tasks;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	priorities := []int{2}
+	candidate := 4
+	if candidate &gt;= 1 &amp;&amp; candidate &lt;= 3 {
+		priorities = append(priorities, candidate)
+	}
+	fmt.Println(len(priorities))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يسمح UNIQUE بعدة قيم NULL افتراضياً في PostgreSQL؟</summary><p>نعم، يعامل القيم الغائبة على أنها متمايزة افتراضياً. إذا تطلب العقد منع ذلك فاختر NOT NULL أو دلالة NULLS NOT DISTINCT الملائمة لإصدار PostgreSQL المستخدم.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/ddl-constraints.html">دليل PostgreSQL للقيود</a></p><ul><li><input type="checkbox" disabled> تحقق من بقاء العنوان بعد تعارض الرمز.</li><li><input type="checkbox" disabled> ارفض أولوية خارج المجال دون فقد الصف السابق.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · تطبيع البيانات</a><a href="lesson-08.html">التالي · المفاتيح الأساسية والأجنبية</a></nav></main></div>
+</body></html>

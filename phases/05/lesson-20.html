@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحسين الاستعلامات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-20.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>تحسين الاستعلامات</h1><p class="term" lang="en" dir="ltr">Query Optimization</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اختيار الحقول</a></li><li><a href="#example-2">مثال متوسط · دفع الشرط إلى المصدر</a></li><li><a href="#example-3">مثال مهني · استكمال من آخر معرّف</a></li><li><a href="#example-4">مثال إنتاجي · اختبار ثبات النتيجة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تعرض لوحة WorkHub أسماء ثلاث مهام مفتوحة في مشروع واحد. ستختار الحقول اللازمة وتدفع التصفية إلى قاعدة البيانات، ثم تتحقق من ثبات النتيجة عند تحسين طريقة جلبها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-10.html">الفهارس</a> ودرس مستويات العزل.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ بعقد النتيجة وحجم البيانات وزمن الاستعلام الحالي. غيّر عاملاً واحداً ثم قارن النتيجة والخطة وزمن التنفيذ على بيانات ممثلة. لا تستنتج الأداء من قصر نص SQL وحده.</p><pre><code class="language-sql">CREATE TEMP TABLE opt_tasks(id integer PRIMARY KEY,project_id integer NOT NULL,title text NOT NULL,done boolean NOT NULL);
+INSERT INTO opt_tasks SELECT n,(n%10)+1,&#x27;Task &#x27;||n,n%3=0 FROM generate_series(1,1000)n;
+CREATE INDEX opt_project_id ON opt_tasks(project_id,id);
+ANALYZE opt_tasks;</code></pre><p></p><h2 id="example-1">مثال مبتدئ · اختيار الحقول</h2><p>تحتاج الشاشة المعرّف والعنوان فقط. اخترهما بدلاً من جلب أعمدة لا تعرضها.</p><pre><code class="language-sql">SELECT id,title FROM opt_tasks WHERE project_id=1 AND NOT done ORDER BY id LIMIT 3;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, id := range []int{10, 20, 40} {
+		fmt.Println(id, &quot;Task&quot;, id)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">10 Task 10 ثم 20 Task 20 ثم 40 Task 40</samp>.</p><h2 id="example-2">مثال متوسط · دفع الشرط إلى المصدر</h2><p>يقلل WHERE عدد الصفوف المرسلة إلى التطبيق. قارن عدد جميع الصفوف بعدد المطابق.</p><pre><code class="language-sql">SELECT COUNT(*) FROM opt_tasks;
+SELECT COUNT(*) FROM opt_tasks WHERE project_id=1 AND NOT done;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	all, matched := 0, 0
+	for n := 1; n &lt;= 1000; n++ {
+		all++
+		if n%10+1 == 1 &amp;&amp; n%3 != 0 {
+			matched++
+		}
+	}
+	fmt.Println(all, matched)
+}
+</code></pre><p>الناتج <samp dir="ltr">1000 67</samp>.</p><h2 id="example-3">مثال مهني · استكمال من آخر معرّف</h2><p>بعد الصفحة المنتهية بالمعرّف 40، استكمل بشرط حاسم دون إزاحة من بداية القائمة.</p><pre><code class="language-sql">SELECT id FROM opt_tasks WHERE project_id=1 AND NOT done AND id&gt;40 ORDER BY id LIMIT 3;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	var ids []int
+	for n := 41; n &lt;= 1000; n++ {
+		if n%10+1 == 1 &amp;&amp; n%3 != 0 {
+			ids = append(ids, n)
+		}
+	}
+	fmt.Println(ids[:3])
+}
+</code></pre><p>الناتج <samp dir="ltr">[50 70 80]</samp>.</p><h2 id="example-4">مثال إنتاجي · اختبار ثبات النتيجة</h2><p>أضف فهرساً جزئياً يوافق شرط المهام المفتوحة وأعد الاستعلام نفسه.</p><pre><code class="language-sql">CREATE INDEX opt_open ON opt_tasks(project_id,id) WHERE NOT done;
+SELECT id FROM opt_tasks WHERE project_id=1 AND NOT done ORDER BY id LIMIT 3;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	before := []int{10, 20, 40}
+	after := []int{10, 20, 40}
+	fmt.Println(slices.Equal(before, after))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>راقب عدد الصفوف المنقولة والوقت الكلي والكتابة الإضافية الناتجة عن الفهرس. قد يختلف القياس بين ذاكرة التخزين الباردة والدافئة. نفّذ الاستعلام نفسه قبل التغيير وبعده، ودوّن حجم العينة وإعدادات الاختبار عند مشاركة نتيجة أداء.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدّد الحقول التي تحتاجها الشاشة.</li><li>احسب عدد الصفوف المطابقة.</li><li>استكمل من آخر معرّف ظاهر.</li><li>اختبر النتيجة بعد إضافة فهرس.</li><li>قارن أول صفحة باستعلام مرجعي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>قارن قائمة أول ثلاثة معرّفات باستعلام مرجعي باستخدام VALUES. يجب أن تعيد المقارنة صفاً واحداً true.</p><pre><code class="language-sql">WITH actual AS (SELECT id FROM opt_tasks WHERE project_id=1 AND NOT done ORDER BY id LIMIT 3), expected(id) AS (VALUES(10),(20),(40))
+SELECT NOT EXISTS((SELECT id FROM actual EXCEPT SELECT id FROM expected) UNION ALL (SELECT id FROM expected EXCEPT SELECT id FROM actual));</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;slices&quot;
+)
+
+func main() {
+	fmt.Println(slices.Equal([]int{10, 20, 40}, []int{10, 20, 40}))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يثبت تطابق النتيجة أن الاستعلام أصبح أسرع؟</summary><p>يثبت الحفاظ على النتيجة ضمن العينة. يحتاج الحكم على الأداء إلى قياس خطة التنفيذ والزمن والموارد في ظروف محددة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/performance-tips.html">دليل PostgreSQL لتحسين الأداء</a></p><ul><li><input type="checkbox" disabled> اختبر النتيجة بعد إضافة فهرس.</li><li><input type="checkbox" disabled> قارن أول صفحة باستعلام مرجعي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-19.html">السابق · تهيئة البيانات الأولية</a><a href="lesson-21.html">التالي · قراءة خطة التنفيذ باستخدام EXPLAIN ANALYZE</a></nav></main></div>
+</body></html>

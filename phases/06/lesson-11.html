@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استرجاع كلمة المرور · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>استرجاع كلمة المرور</h1><p class="term" lang="en" dir="ltr">Password Reset</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رد طلب الاسترجاع</a></li><li><a href="#example-2">مثال متوسط · حد صلاحية الرمز</a></li><li><a href="#example-3">مثال مهني · اعتماد الاسترجاع</a></li><li><a href="#example-4">مثال إنتاجي · فشل الحفظ</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستطلب WorkHub رمز استرجاع محدود المدة، ثم تعتمد كلمة مرور جديدة وتلغي الجلسات السابقة. ستختبر فشل الحفظ وإعادة الطلب ومنع الاستهلاك المتكرر.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-02.html">تجزئة كلمات المرور</a> و<a href="lesson-10.html">تأكيد البريد</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>أعد رسالة عامة لطلب الاسترجاع، وأنشئ رمزاً عشوائياً مخصصاً للحساب والغرض واحفظ بصمته وانتهاءه. بعد التحقق من الرمز وسياسة كلمة المرور، اشتق القيمة الجديدة بـArgon2id كما في درسها. تجمع معاملة الاعتماد استبدال القيمة المحفوظة واستهلاك الرمز وإبطال الجلسات وفق سياسة الخدمة. يمثل credentialVersion في النموذج رقم التغيير فقط.</p><h2 id="example-1">مثال مبتدئ · رد طلب الاسترجاع</h2><p>تستعمل الحالتان رسالة واحدة كي لا يكشف النص وجود الحساب. يجب مراجعة سلوك التوقيت أيضاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, known := range []bool{false, true} {
+		_ = known
+		fmt.Println(&quot;If the account exists, instructions will be sent.&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">If the account exists, instructions will be sent. ثم If the account exists, instructions will be sent.</samp>.</p><h2 id="example-2">مثال متوسط · حد صلاحية الرمز</h2><p>افحص الوقت قبل الاعتماد وعند الانتهاء.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Reset struct {
+		User, Purpose string
+		Expires       time.Time
+		Used          bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	r := Reset{&quot;u7&quot;, &quot;reset-password&quot;, now.Add(15 * time.Minute), false}
+	valid := func(at time.Time) bool {
+		return r.User == &quot;u7&quot; &amp;&amp; r.Purpose == &quot;reset-password&quot; &amp;&amp; !r.Used &amp;&amp; at.Before(r.Expires)
+	}
+	fmt.Println(valid(now), valid(r.Expires))
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="example-3">مثال مهني · اعتماد الاسترجاع</h2><p>يمثل التغيير هنا تحديث نسخة بيانات الاعتماد وإلغاء الجلسات. يحمي mutex نموذج العملية الواحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Reset struct {
+		User, Purpose string
+		Expires       time.Time
+		Used          bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	r := Reset{&quot;u7&quot;, &quot;reset-password&quot;, now.Add(15 * time.Minute), false}
+	valid := func(at time.Time) bool {
+		return r.User == &quot;u7&quot; &amp;&amp; r.Purpose == &quot;reset-password&quot; &amp;&amp; !r.Used &amp;&amp; at.Before(r.Expires)
+	}
+	var mu sync.Mutex
+	credentialVersion := 1
+	sessions := 2
+	apply := func(at time.Time, persistOK bool) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		if !valid(at) || !persistOK {
+			return false
+		}
+		r.Used = true
+		credentialVersion++
+		sessions = 0
+		return true
+	}
+	fmt.Println(apply(now, true), credentialVersion, sessions, r.Used)
+}
+</code></pre><p>الناتج <samp dir="ltr">true 2 0 true</samp>.</p><h2 id="example-4">مثال إنتاجي · فشل الحفظ</h2><p>لا تستهلك الرمز ولا تغير بيانات الحساب عند فشل الحفظ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Reset struct {
+		User, Purpose string
+		Expires       time.Time
+		Used          bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	r := Reset{&quot;u7&quot;, &quot;reset-password&quot;, now.Add(15 * time.Minute), false}
+	valid := func(at time.Time) bool {
+		return r.User == &quot;u7&quot; &amp;&amp; r.Purpose == &quot;reset-password&quot; &amp;&amp; !r.Used &amp;&amp; at.Before(r.Expires)
+	}
+	var mu sync.Mutex
+	credentialVersion := 1
+	sessions := 2
+	apply := func(at time.Time, persistOK bool) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		if !valid(at) || !persistOK {
+			return false
+		}
+		r.Used = true
+		credentialVersion++
+		sessions = 0
+		return true
+	}
+	fmt.Println(apply(now, false), credentialVersion, sessions, r.Used)
+}
+</code></pre><p>الناتج <samp dir="ltr">false 1 2 false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد معدل طلب الاسترجاع والتحقق، وابنِ الرابط من أصل موثوق في إعداد الخدمة. لا تعتمد تلقائياً على Host الوارد في الطلب. استخدم صفحة استقبال لا تسرب الرمز عبر إحالات خارجية أو سجلات. أرسل إشعاراً بتغيير كلمة المرور دون تضمين السر، واطلب دخولاً عادياً بعد نجاح الاسترجاع.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>استعمل رسالة طلب عامة.</li><li>ارفض الرمز المنتهي.</li><li>اجمع تغيير بيانات الاعتماد والاستهلاك.</li><li>حافظ على الرمز عند فشل الحفظ.</li><li>ارفض المحاولة الثانية بعد النجاح.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تحدث محاولة حفظ فاشلة ثم ناجحة ثم إعادة استعمال. اطبع نتيجة العملية ونسخة بيانات الاعتماد وعدد الجلسات بعد كل محاولة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Reset struct {
+		User, Purpose string
+		Expires       time.Time
+		Used          bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	r := Reset{&quot;u7&quot;, &quot;reset-password&quot;, now.Add(15 * time.Minute), false}
+	valid := func(at time.Time) bool {
+		return r.User == &quot;u7&quot; &amp;&amp; r.Purpose == &quot;reset-password&quot; &amp;&amp; !r.Used &amp;&amp; at.Before(r.Expires)
+	}
+	var mu sync.Mutex
+	credentialVersion := 1
+	sessions := 2
+	apply := func(at time.Time, persistOK bool) bool {
+		mu.Lock()
+		defer mu.Unlock()
+		if !valid(at) || !persistOK {
+			return false
+		}
+		r.Used = true
+		credentialVersion++
+		sessions = 0
+		return true
+	}
+	for _, ok := range []bool{false, true, true} {
+		fmt.Println(apply(now, ok), credentialVersion, sessions)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نستهلك الرمز داخل معاملة تغيير كلمة المرور؟</summary><p>إذا استُهلك قبل الحفظ ثم فشل الحفظ فقد يفقد المستخدم طريق الاسترجاع. وإذا تغيرت الكلمة دون استهلاكه فقد يقبل مرة ثانية. تربط المعاملة نتيجتي العملية.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html">دليل OWASP لاسترجاع كلمة المرور</a></p><ul><li><input type="checkbox" disabled> حافظ على الرمز عند فشل الحفظ.</li><li><input type="checkbox" disabled> ارفض المحاولة الثانية بعد النجاح.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · تأكيد البريد الإلكتروني</a><a href="lesson-12.html">التالي · التحكم بالوصول حسب الأدوار</a></nav></main></div>
+</body></html>

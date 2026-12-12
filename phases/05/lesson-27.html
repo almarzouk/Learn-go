@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إبطال الذاكرة المؤقتة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-27.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>إبطال الذاكرة المؤقتة</h1><p class="term" lang="en" dir="ltr">Cache Invalidation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · الحذف بعد الاعتماد</a></li><li><a href="#example-2">مثال متوسط · قائمة مرتبطة</a></li><li><a href="#example-3">مثال مهني · إعادة ملء متأخرة</a></li><li><a href="#example-4">مثال إنتاجي · نسخة مرتبطة بالإصدار</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تغيّر WorkHub عنوان مهمة ثم تريد أن ترى القراءة التالية الاسم الجديد. ستختبر حذف النسخة بعد الكتابة، وتكشف سباق قارئ قديم يعيد ملء المفتاح، وتدرس مفتاحاً يتضمن إصدار البيانات.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-26.html">استراتيجيات التخزين المؤقت</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تجعل عملية الإبطال نسخة مخبأة غير قابلة للاستخدام بعد تغير مصدرها. ابدأ بتحديد كل المفاتيح المتأثرة، مثل ملخص المهمة وقائمة المشروع. يشرح المثال ترتيباً متتابعاً لأحداث يمكن أن تتداخل في خدمة متزامنة.</p><h2 id="example-1">مثال مبتدئ · الحذف بعد الاعتماد</h2><p>حدّث المصدر ثم أبطل النسخة. تعيد القراءة التالية تحميل العنوان.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	source := &quot;Review&quot;
+	cache := map[int]string{7: source}
+	source = &quot;Ship&quot;
+	delete(cache, 7)
+	if _, ok := cache[7]; !ok {
+		cache[7] = source
+	}
+	fmt.Println(cache[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship</samp>.</p><h2 id="example-2">مثال متوسط · قائمة مرتبطة</h2><p>قد يظهر العنوان في ملخص المهمة وقائمة المشروع. امسح المفتاحين عند الحاجة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	cache := map[string]string{&quot;task:7&quot;: &quot;Review&quot;, &quot;project:1:list&quot;: &quot;Review&quot;}
+	delete(cache, &quot;task:7&quot;)
+	delete(cache, &quot;project:1:list&quot;)
+	fmt.Println(len(cache))
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="example-3">مثال مهني · إعادة ملء متأخرة</h2><p>قرأ A العنوان القديم قبل تحديث B. بعد حذف المفتاح، يعيد A قيمته القديمة. تتبع التسلسل وحدد موضع السباق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	source := &quot;Review&quot;
+	cache := map[int]string{}
+	aValue := source
+	source = &quot;Ship&quot;
+	delete(cache, 7)
+	cache[7] = aValue
+	fmt.Println(source, cache[7])
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship Review</samp>.</p><h2 id="example-4">مثال إنتاجي · نسخة مرتبطة بالإصدار</h2><p>يستعمل القارئ إصدار المصدر الموثوق لبناء المفتاح. كتابة إصدار قديم لا تغيّر محتوى الإصدار الجديد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	cache := map[string]string{}
+	cache[&quot;task:7:v1&quot;] = &quot;Review&quot;
+	version := 2
+	cache[&quot;task:7:v2&quot;] = &quot;Ship&quot;
+	cache[&quot;task:7:v1&quot;] = &quot;Review&quot;
+	fmt.Println(cache[fmt.Sprintf(&quot;task:7:v%d&quot;, version)])
+}
+</code></pre><p>الناتج <samp dir="ltr">Ship</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>يتطلب مفتاح الإصدار معرفة الإصدار الحالي من مصدر موثوق وسياسة لتنظيف النسخ القديمة. حذف المفتاح وحده لا يمنع إعادة ملء قديمة في كل ترتيب للتزامن. إذا فشل الإبطال بعد اعتماد قاعدة البيانات فاحتفظ بحدث دائم لإعادة المحاولة، وحدّد مدة الصلاحية التي تحد أثر التعطل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احذف الملخص بعد تعديل المصدر.</li><li>حدد مفاتيح القائمة المتأثرة.</li><li>أعد إنتاج ترتيب القراءة المتأخرة.</li><li>اقرأ النسخة الجديدة بمفتاح إصدار.</li><li>أعد محاولة الإبطال بعد فشل مؤقت.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>لم تنجح أول محاولة لإبطال ملخص المهمة. احتفظ بالحدث معلقاً وأعد المحاولة. لا تحذف الحدث من قائمة الانتظار إلا بعد نجاح الإبطال.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	cache := map[int]string{7: &quot;Review&quot;}
+	pending := true
+	for _, available := range []bool{false, true} {
+		if pending &amp;&amp; available {
+			delete(cache, 7)
+			pending = false
+		}
+		fmt.Println(pending, len(cache))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحل TTL وحده سباق إعادة التعبئة؟</summary><p>يحدد مدة بقاء قيمة قديمة بعد تخزينها. يظل بإمكان القارئ المتأخر كتابة تلك القيمة، وتحتاج الخدمة سياسة اتساق تناسب ما يعد به عقد القراءة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://redis.io/docs/latest/develop/use/caching/">دليل Redis للتخزين المؤقت</a></p><ul><li><input type="checkbox" disabled> اقرأ النسخة الجديدة بمفتاح إصدار.</li><li><input type="checkbox" disabled> أعد محاولة الإبطال بعد فشل مؤقت.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-26.html">السابق · استراتيجيات التخزين المؤقت</a><a href="lesson-28.html">التالي · الأقفال الموزعة</a></nav></main></div>
+</body></html>

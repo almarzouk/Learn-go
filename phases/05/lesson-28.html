@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأقفال الموزعة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-28.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>الأقفال الموزعة</h1><p class="term" lang="en" dir="ltr">Distributed Locks</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عامل واحد يحجز</a></li><li><a href="#example-2">مثال متوسط · تحرير بالملكية</a></li><li><a href="#example-3">مثال مهني · تحرير صحيح</a></li><li><a href="#example-4">مثال إنتاجي · حجز جديد بعد الانتهاء</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>يحاول عاملان توليد تقرير WorkHub نفسه. ستختبر حجزاً محدود المدة في Redis، وملكية التحرير، ثم انتهاء الحجز قبل رجوع العامل القديم.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-25.html">Redis</a> و<a href="../04/lesson-34.html">المهام الخلفية في المرحلة الرابعة</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع SET NX قيمة ملكية عند غياب المفتاح فقط، مع مدة صلاحية في الأمر نفسه. ينبغي أن تحمل كل محاولة رمزاً فريداً يصعب تكراره. نستعمل owner-a وowner-b كقيم ثابتة لتوضيح الاختبار. يحرر Lua القفل إذا كانت قيمته لا تزال تخص المحاولة، في فحص وحذف ذريين على خادم Redis. تستخدم الأمثلة miniredis للاختبار.</p><h2 id="example-1">مثال مبتدئ · عامل واحد يحجز</h2><p>يحصل العامل الأول على الحجز ثم يرى الثاني أن المفتاح مشغول.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	ok, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-a&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	_ = ok
+	fmt.Println(ok)
+	other, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-b&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(other)
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · تحرير بالملكية</h2><p>لا يستطيع العامل B تحرير حجز A.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	ok, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-a&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	_ = ok
+	release := redis.NewScript(`if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then return redis.call(&quot;DEL&quot;, KEYS[1]) else return 0 end`)
+	n, err := release.Run(ctx, client, []string{&quot;report:7:lock&quot;}, &quot;owner-b&quot;).Int()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(n)
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="example-3">مثال مهني · تحرير صحيح</h2><p>افحص أن حذف المفتاح أعاد عدداً واحداً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	ok, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-a&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	_ = ok
+	release := redis.NewScript(`if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then return redis.call(&quot;DEL&quot;, KEYS[1]) else return 0 end`)
+	n, err := release.Run(ctx, client, []string{&quot;report:7:lock&quot;}, &quot;owner-a&quot;).Int()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(n)
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-4">مثال إنتاجي · حجز جديد بعد الانتهاء</h2><p>قدّم الساعة ليختفي حجز A، ثم احجز باسم B.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	ok, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-a&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	_ = ok
+	server.FastForward(time.Minute)
+	next, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-b&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(next)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>انتهاء المهلة لا يوقف العامل القديم عن العمل على المورد. إذا كان الأثر يحتاج ترتيباً صارماً فاجعل المصدر يتحقق من رمز تسييج متزايد أو قاعدة إصدار عند الكتابة. راجع افتراضات فشل Redis والتحويل الاحتياطي قبل اعتماد الحجز لضمان صحة عمل حرج.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغّل الأمثلة باستخدام go-redis/v9 وminiredis/v2. تبدأ كل تجربة خادماً محلياً مستقلاً وتنهيه بعد التحقق.</p><h2 id="exercises">تمارين عملية</h2><ol><li>احجز المفتاح مرة واحدة.</li><li>اختبر رفض الحجز المنافس.</li><li>ارفض تحريراً من مالك آخر.</li><li>قدّم الساعة حتى انتهاء المدة.</li><li>تحقق من بقاء ملكية العامل الجديد بعد تحرير قديم.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>بعد انتهاء حجز A واحتمال حصول B على الحجز، يحاول A التحرير. يجب أن يعيد التحرير صفراً وأن تبقى قيمة B.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;github.com/alicebob/miniredis/v2&quot;
+	&quot;github.com/redis/go-redis/v9&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	server, err := miniredis.Run()
+	if err != nil {
+		panic(err)
+	}
+	defer server.Close()
+	client := redis.NewClient(&amp;redis.Options{Addr: server.Addr()})
+	defer client.Close()
+	ctx := context.Background()
+	ok, err := client.SetNX(ctx, &quot;report:7:lock&quot;, &quot;owner-a&quot;, time.Minute).Result()
+	if err != nil {
+		panic(err)
+	}
+	_ = ok
+	release := redis.NewScript(`if redis.call(&quot;GET&quot;, KEYS[1]) == ARGV[1] then return redis.call(&quot;DEL&quot;, KEYS[1]) else return 0 end`)
+	server.FastForward(time.Minute)
+	if err = client.Set(ctx, &quot;report:7:lock&quot;, &quot;owner-b&quot;, time.Minute).Err(); err != nil {
+		panic(err)
+	}
+	n, err := release.Run(ctx, client, []string{&quot;report:7:lock&quot;}, &quot;owner-a&quot;).Int()
+	if err != nil {
+		panic(err)
+	}
+	owner, err := client.Get(ctx, &quot;report:7:lock&quot;).Result()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(n, owner)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا لا نستخدم DEL مباشرة عند انتهاء عمل العامل؟</summary><p>ربما انتهت مهلة حجزه وحصل عامل آخر على المفتاح. يقارن التحرير الذري رمز الملكية قبل الحذف كي يحافظ على حجز العامل الجديد.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/">دليل Redis للأقفال</a></p><ul><li><input type="checkbox" disabled> قدّم الساعة حتى انتهاء المدة.</li><li><input type="checkbox" disabled> تحقق من بقاء ملكية العامل الجديد بعد تحرير قديم.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-27.html">السابق · إبطال الذاكرة المؤقتة</a><a href="../06/lesson-01.html">التالي · المصادقة والتفويض</a></nav></main></div>
+</body></html>

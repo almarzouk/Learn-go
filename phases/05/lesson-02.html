@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أساسيات لغة SQL · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>أساسيات لغة SQL</h1><p class="term" lang="en" dir="ltr">SQL Fundamentals</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اختيار الأعمدة</a></li><li><a href="#example-2">مثال متوسط · اختيار الصفوف</a></li><li><a href="#example-3">مثال مهني · تجميع المهام</a></li><li><a href="#example-4">مثال إنتاجي · اختيار أول نتيجة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تريد لوحة WorkHub إظهار المهام المفتوحة وعدد المهام في كل مشروع. ستختار الأعمدة وتصفّي الصفوف وترتّب النتيجة ثم تجمع الصفوف لحساب مؤشرات التقرير.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">قواعد البيانات العلائقية</a>. نفّذ تعريف الجدول المؤقت وإدخال البيانات مرة واحدة في جلسة PostgreSQL واحدة. ثم نفّذ الاستعلامات فيها. تعرض أمثلة Go العملية نفسها على بيانات في الذاكرة.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يحدّد CREATE TEMP TABLE جدولا ينتهي مع الجلسة. كل مجموعة قيم في INSERT تضيف صفاً. تشير القيمة false إلى مهمة مفتوحة.</p><pre><code class="language-sql">CREATE TEMP TABLE task_demo (
+  id integer PRIMARY KEY,
+  project_id integer NOT NULL,
+  title text NOT NULL,
+  done boolean NOT NULL
+);
+INSERT INTO task_demo VALUES
+  (7, 1, &#x27;Review&#x27;, false),
+  (8, 1, &#x27;Ship&#x27;, true),
+  (9, 2, &#x27;Plan&#x27;, false);</code></pre><p>تبدأ قراءة الاستعلام بتحديد المصدر بعد FROM. تحدّد WHERE الصفوف المقبولة، وتختار SELECT الحقول المعروضة، وتضبط ORDER BY ترتيب النتائج.</p><h2 id="example-1">مثال مبتدئ · اختيار الأعمدة</h2><p>اعرض العنوان وحده بحسب رقم المهمة.</p><pre><code class="language-sql">SELECT title FROM task_demo ORDER BY id;</code></pre><p>تتبع الشريحة ترتيب المعرّفات نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, Project int
+		Title       string
+		Done        bool
+	}
+	tasks := []Task{{7, 1, &quot;Review&quot;, false}, {8, 1, &quot;Ship&quot;, true}, {9, 2, &quot;Plan&quot;, false}}
+	for _, t := range tasks {
+		fmt.Println(t.Title)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Review ثم Ship ثم Plan</samp>.</p><h2 id="example-2">مثال متوسط · اختيار الصفوف</h2><p>استبعد المهام المكتملة قبل إرجاع المعرّفات.</p><pre><code class="language-sql">SELECT id FROM task_demo WHERE NOT done ORDER BY id;</code></pre><p>تقابل علامة التعجب في Go النفي في الشرط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, Project int
+		Title       string
+		Done        bool
+	}
+	tasks := []Task{{7, 1, &quot;Review&quot;, false}, {8, 1, &quot;Ship&quot;, true}, {9, 2, &quot;Plan&quot;, false}}
+	for _, t := range tasks {
+		if !t.Done {
+			fmt.Println(t.ID)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 ثم 9</samp>.</p><h2 id="example-3">مثال مهني · تجميع المهام</h2><p>انتقل من صف لكل مهمة إلى صف لكل مشروع.</p><pre><code class="language-sql">SELECT project_id, COUNT(*)
+FROM task_demo GROUP BY project_id ORDER BY project_id;</code></pre><p>تستخدم المحاكاة عدّاداً لكل مشروع.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, Project int
+		Title       string
+		Done        bool
+	}
+	tasks := []Task{{7, 1, &quot;Review&quot;, false}, {8, 1, &quot;Ship&quot;, true}, {9, 2, &quot;Plan&quot;, false}}
+	counts := map[int]int{}
+	for _, t := range tasks {
+		counts[t.Project]++
+	}
+	for _, id := range []int{1, 2} {
+		fmt.Println(id, counts[id])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">1 2 ثم 2 1</samp>.</p><h2 id="example-4">مثال إنتاجي · اختيار أول نتيجة</h2><p>اعرض المهمة المفتوحة ذات أكبر معرّف.</p><pre><code class="language-sql">SELECT title FROM task_demo
+WHERE NOT done ORDER BY id DESC LIMIT 1;</code></pre><p>تبحث المحاكاة عن أكبر معرّف بين المهام المفتوحة فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, Project int
+		Title       string
+		Done        bool
+	}
+	tasks := []Task{{7, 1, &quot;Review&quot;, false}, {8, 1, &quot;Ship&quot;, true}, {9, 2, &quot;Plan&quot;, false}}
+	var best Task
+	for _, t := range tasks {
+		if !t.Done &amp;&amp; t.ID &gt; best.ID {
+			best = t
+		}
+	}
+	fmt.Println(best.Title)
+}
+</code></pre><p>الناتج <samp dir="ltr">Plan</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>من دون ORDER BY قد تتبدل النتيجة التي تختارها LIMIT. حدّد ترتيباً حاسماً، وراجع ما يعدّه COUNT بعد تطبيق شروط التصفية. عند تعديل صفوف ابدأ بقراءة الصفوف المطابقة لشرط التعديل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اعرض معرّفات المهام فقط.</li><li>اختر المهام المكتملة وحدها.</li><li>اعكس ترتيب المعرّفات.</li><li>احسب عدد المهام المفتوحة لكل مشروع.</li><li>اعرض فقط المشاريع التي تضم مهمتين على الأقل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>احسب عدد مهام كل مشروع ثم احتفظ بالمجموعات التي يبلغ عددها اثنتين على الأقل. استخدم HAVING بعد GROUP BY.</p><details><summary>عرض الحل</summary><pre><code class="language-sql">SELECT project_id, COUNT(*) FROM task_demo
+GROUP BY project_id HAVING COUNT(*) &gt;= 2 ORDER BY project_id;</code></pre><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, Project int
+		Title       string
+		Done        bool
+	}
+	tasks := []Task{{7, 1, &quot;Review&quot;, false}, {8, 1, &quot;Ship&quot;, true}, {9, 2, &quot;Plan&quot;, false}}
+	counts := map[int]int{}
+	for _, t := range tasks {
+		counts[t.Project]++
+	}
+	for id, n := range counts {
+		if n &gt;= 2 {
+			fmt.Println(id, n)
+		}
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى أستعمل HAVING؟</summary><p>تطبّق WHERE شرطاً على الصفوف قبل التجميع، وتفحص HAVING المجموعة بعد الحساب. في التحدي يبقى المشروع 1 وفيه مهمتان.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-agg.html">دليل PostgreSQL للدوال التجميعية</a></p><ul><li><input type="checkbox" disabled> احسب عدد المهام المفتوحة لكل مشروع.</li><li><input type="checkbox" disabled> اعرض فقط المشاريع التي تضم مهمتين على الأقل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-01.html">السابق · قواعد البيانات العلائقية</a><a href="lesson-03.html">التالي · التعامل مع PostgreSQL</a></nav></main></div>
+</body></html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الجلسات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>إدارة الجلسات</h1><p class="term" lang="en" dir="ltr">Sessions</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · داخل المهلة</a></li><li><a href="#example-2">مثال متوسط · حد الخمول</a></li><li><a href="#example-3">مثال مهني · المهلة المطلقة</a></li><li><a href="#example-4">مثال إنتاجي · تدوير المعرّف</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحفظ WorkHub جلسة لها وقت إنشاء وآخر نشاط. ستختبر انتهاء الجلسة عند حد المهلة، وتدوّر معرّفها مع إبطال القديم، وتبقي تفضيلات المستخدم منفصلة عن قرار الصلاحية.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-04.html">الدخول والخروج</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تضع سياسة المثال حداً مطلقاً قدره ساعة منذ الإنشاء وحد خمول قدره 15 دقيقة منذ آخر نشاط معتمد. ترفض الجلسة عند مساواة الحد، وتحدّث LastSeen بعد نجاح التحقق. تستخدم الساعة الثابتة لجعل الحالات قابلة للتكرار. يحفظ الخادم أوقات الصلاحية ويطبقها عند كل طلب.</p><h2 id="example-1">مثال مبتدئ · داخل المهلة</h2><p>اقرأ صلاحية الجلسة بعد عشر دقائق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Session struct {
+		User              string
+		Created, LastSeen time.Time
+	}
+	valid := func(s Session, now time.Time) bool {
+		return s.User != &quot;&quot; &amp;&amp; now.Before(s.Created.Add(time.Hour)) &amp;&amp; now.Before(s.LastSeen.Add(15*time.Minute))
+	}
+	base := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	s := Session{&quot;u7&quot;, base, base}
+	fmt.Println(valid(s, base.Add(10*time.Minute)))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · حد الخمول</h2><p>قارن اللحظة السابقة للحد بلحظة انتهاء المهلة نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Session struct {
+		User              string
+		Created, LastSeen time.Time
+	}
+	valid := func(s Session, now time.Time) bool {
+		return s.User != &quot;&quot; &amp;&amp; now.Before(s.Created.Add(time.Hour)) &amp;&amp; now.Before(s.LastSeen.Add(15*time.Minute))
+	}
+	base := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	s := Session{&quot;u7&quot;, base, base}
+	fmt.Println(valid(s, base.Add(15*time.Minute-time.Nanosecond)))
+	fmt.Println(valid(s, base.Add(15*time.Minute)))
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-3">مثال مهني · المهلة المطلقة</h2><p>لا يمدد النشاط الحديث العمر المطلق للجلسة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Session struct {
+		User              string
+		Created, LastSeen time.Time
+	}
+	valid := func(s Session, now time.Time) bool {
+		return s.User != &quot;&quot; &amp;&amp; now.Before(s.Created.Add(time.Hour)) &amp;&amp; now.Before(s.LastSeen.Add(15*time.Minute))
+	}
+	base := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	s := Session{&quot;u7&quot;, base, base}
+	s.LastSeen = base.Add(59 * time.Minute)
+	fmt.Println(valid(s, base.Add(time.Hour)))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · تدوير المعرّف</h2><p>تحاكي القيم الثابتة معرّفين مختلفين للاختبار. يولد التنفيذ الحقيقي المعرّف الجديد عشوائياً كما في درس الدخول.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	sessions := map[string]string{&quot;old&quot;: &quot;u7&quot;}
+	user := sessions[&quot;old&quot;]
+	delete(sessions, &quot;old&quot;)
+	sessions[&quot;new&quot;] = user
+	_, oldOK := sessions[&quot;old&quot;]
+	fmt.Println(oldOK, sessions[&quot;new&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">false u7</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>نفّذ التحقق وتحديث النشاط والإلغاء بصورة متسقة في المخزن المشترك كي لا يعيد طلب متأخر إحياء جلسة ملغاة. حدّد صلاحية مهلة مخزن Redis بما يتوافق مع المهلة المطلقة وحد الخمول، وأعد فحص الأوقات على الخادم. دوّر الجلسة عند المصادقة أو تغير الامتيازات، وادعم إلغاء الجلسات بعد استرجاع الحساب.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ الجلسة قبل مهلة الخمول.</li><li>ارفض الجلسة عند الحد نفسه.</li><li>حدّث النشاط بعد طلب صالح.</li><li>احتفظ بحد الإنشاء المطلق.</li><li>تحقق من عدم تجديد جلسة منتهية.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يصل طلب بعد عشر دقائق فيجدد النشاط، ثم يصل آخر بعد عشرين دقيقة منذ الإنشاء. افحص الطلبين وحدّث النشاط فقط إذا بقيت الجلسة صالحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Session struct {
+		User              string
+		Created, LastSeen time.Time
+	}
+	valid := func(s Session, now time.Time) bool {
+		return s.User != &quot;&quot; &amp;&amp; now.Before(s.Created.Add(time.Hour)) &amp;&amp; now.Before(s.LastSeen.Add(15*time.Minute))
+	}
+	base := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	s := Session{&quot;u7&quot;, base, base}
+	for _, elapsed := range []time.Duration{10 * time.Minute, 20 * time.Minute} {
+		now := base.Add(elapsed)
+		ok := valid(s, now)
+		if ok {
+			s.LastSeen = now
+		}
+		fmt.Println(ok)
+	}
+	fmt.Println(valid(s, base.Add(35*time.Minute)))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود ارتباط الجلسة في المتصفح لقبول الطلب؟</summary><p>قد يشير الارتباط إلى سجل ملغى أو منتهٍ. يفحص الخادم وجود السجل ومهله وارتباطه بحساب صالح قبل استرجاع الهوية.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html">دليل OWASP لإدارة الجلسات</a></p><ul><li><input type="checkbox" disabled> احتفظ بحد الإنشاء المطلق.</li><li><input type="checkbox" disabled> تحقق من عدم تجديد جلسة منتهية.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-04.html">السابق · تسجيل الدخول والخروج</a><a href="lesson-06.html">التالي · الرموز الموقعة JWT</a></nav></main></div>
+</body></html>

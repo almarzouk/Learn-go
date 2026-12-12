@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار واجهات المهام باستخدام Fiber · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/04/lesson-41.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">هندسة Backend</a></nav>
+<h1>اختبار واجهات المهام باستخدام Fiber</h1><p class="term" lang="en" dir="ltr">Fiber</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رد نصي</a></li><li><a href="#example-2">مثال متوسط · معاملات الرابط</a></li><li><a href="#example-3">مثال مهني · رد منظّم</a></li><li><a href="#example-4">مثال إنتاجي · اختبار غياب المورد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستعيد بناء عقد قراءة المهمة من درس Echo باستخدام Fiber v3. ستختبر الحالة والجسم عبر طلبات محلية وتحدّد ما يجب أن يبقى ثابتاً عند تغيير إطار العمل.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-40.html">معالجة الأخطاء في Echo</a>. تستخدم الأمثلة حزمة github.com/gofiber/fiber/v3.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>سجّل معالجاً بواسطة Get ثم استخدم Test لتمرير طلب اختباري إلى التطبيق. يستقبل المعالج سياقاً من نوع fiber.Ctx ويعيد خطأ الكتابة. افحص خطأ الاختبار قبل قراءة الرد، وأغلق جسمه بعد الانتهاء.</p><h2 id="example-1">مثال مبتدئ · رد نصي</h2><p>اقرأ حالة مسار الصحة والجسم معاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/gofiber/fiber/v3&quot;
+	&quot;io&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	app := fiber.New()
+	app.Get(&quot;/health&quot;, func(c fiber.Ctx) error { return c.SendString(&quot;ready&quot;) })
+	call := func(path string) {
+		res, err := app.Test(httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if err != nil {
+			panic(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(res.StatusCode, string(body))
+	}
+	call(&quot;/health&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">200 ready</samp>.</p><h2 id="example-2">مثال متوسط · معاملات الرابط</h2><p>استخرج المعرّف من المسار واختر صيغة العرض من الاستعلام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/gofiber/fiber/v3&quot;
+	&quot;io&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	app := fiber.New()
+	app.Get(&quot;/tasks/:id&quot;, func(c fiber.Ctx) error { return c.SendString(c.Params(&quot;id&quot;) + &quot;/&quot; + c.Query(&quot;view&quot;, &quot;summary&quot;)) })
+	call := func(path string) {
+		res, err := app.Test(httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if err != nil {
+			panic(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(res.StatusCode, string(body))
+	}
+	call(&quot;/tasks/7&quot;)
+	call(&quot;/tasks/7?view=full&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">200 7/summary ثم 200 7/full</samp>.</p><h2 id="example-3">مثال مهني · رد منظّم</h2><p>أرسل معرّف المهمة كعدد في JSON وتحقّق من شكل القيمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/gofiber/fiber/v3&quot;
+	&quot;io&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	app := fiber.New()
+	app.Get(&quot;/current&quot;, func(c fiber.Ctx) error { return c.JSON(fiber.Map{&quot;id&quot;: 7}) })
+	call := func(path string) {
+		res, err := app.Test(httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if err != nil {
+			panic(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(res.StatusCode, string(body))
+	}
+	call(&quot;/current&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">200 {&quot;id&quot;:7}</samp>.</p><h2 id="example-4">مثال إنتاجي · اختبار غياب المورد</h2><p>تحقق من صلاحية المعرّف أولاً ثم ابحث عنه في نموذج البيانات الذي يضم المهمة 7 فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/gofiber/fiber/v3&quot;
+	&quot;io&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	app := fiber.New()
+	app.Get(&quot;/tasks/:id&quot;, func(c fiber.Ctx) error {
+		id, err := strconv.Atoi(c.Params(&quot;id&quot;))
+		if err != nil || id &lt; 1 {
+			return c.Status(400).SendString(&quot;invalid&quot;)
+		}
+		if id != 7 {
+			return c.Status(404).SendString(&quot;missing&quot;)
+		}
+		return c.SendString(&quot;Review&quot;)
+	})
+	call := func(path string) {
+		res, err := app.Test(httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if err != nil {
+			panic(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(res.StatusCode, string(body))
+	}
+	call(&quot;/tasks/8&quot;)
+	call(&quot;/tasks/7&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">404 missing ثم 200 Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>احتفظ بمنطق المهام في دوال تستقبل قيماً مستقلة. يقتصر دور طبقة HTTP على قراءة المدخلات وترجمة النتيجة إلى رد. تجنّب الاحتفاظ بسياق Fiber بعد انتهاء الطلب، وانسخ البيانات المطلوبة للعمل المؤجل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>غيّر نص الصحة.</li><li>جرّب قيمة عرض افتراضية.</li><li>تحقق من نوع المعرّف في JSON.</li><li>اختبر رفض المعرّف الصفري.</li><li>افحص الرد عند غياب المهمة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>قارن الحالات مع تمرين Echo باستخدام معرّف نصي وآخر غائب وثالث موجود. يجب أن تظهر الحالات 400 و404 و200 بالترتيب.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/gofiber/fiber/v3&quot;
+	&quot;io&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	app := fiber.New()
+	app.Get(&quot;/tasks/:id&quot;, func(c fiber.Ctx) error {
+		id, err := strconv.Atoi(c.Params(&quot;id&quot;))
+		if err != nil || id &lt; 1 {
+			return c.Status(400).SendString(&quot;invalid&quot;)
+		}
+		if id != 7 {
+			return c.Status(404).SendString(&quot;missing&quot;)
+		}
+		return c.SendString(&quot;Review&quot;)
+	})
+	call := func(path string) {
+		res, err := app.Test(httptest.NewRequest(&quot;GET&quot;, path, nil))
+		if err != nil {
+			panic(err)
+		}
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(res.StatusCode, string(body))
+	}
+	for _, path := range []string{&quot;/tasks/x&quot;, &quot;/tasks/8&quot;, &quot;/tasks/7&quot;} {
+		call(path)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي تطابق الحالات لنقل عميل من إطار إلى آخر؟</summary><p>قارن أيضاً نوع المحتوى وأسماء الحقول وصيغة الخطأ. يعرض هذا المثال أخطاء نصية، بينما قد يتوقع عميل Echo السابق كائن JSON يحتوي message.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/gofiber/fiber/v3#App.Test">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر رفض المعرّف الصفري.</li><li><input type="checkbox" disabled> افحص الرد عند غياب المهمة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-40.html">السابق · توجيه الطلبات ومعالجة الأخطاء باستخدام Echo</a><a href="../05/lesson-01.html">التالي · قواعد البيانات العلائقية</a></nav></main></div>
+</body></html>

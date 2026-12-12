@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصميم قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>تصميم قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Database Design</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · هوية مستقلة عن الاسم</a></li><li><a href="#example-2">مثال متوسط · حدود المجال</a></li><li><a href="#example-3">مثال مهني · الفردية المركبة</a></li><li><a href="#example-4">مثال إنتاجي · الصفوف التي يراها المستخدم</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحوّل متطلبات شاشة المهام في WorkHub إلى جدولين وقواعد تمنع حفظ صفوف غير مقبولة. يسمح المشروعان بعنوان مهمة متماثل، ويمنع العقد تكرار العنوان داخل المشروع نفسه.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-01.html">قواعد البيانات العلائقية</a> و<a href="lesson-03.html">PostgreSQL</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ بأسئلة عن البيانات. ما الكيان الذي تتبعه؟ ما الذي يميز هويته؟ ما الحقول المطلوبة؟ وما التكرار المسموح؟ يفرض هذا التصميم أولوية من 1 إلى 3، ووجود عنوان، وفردية العنوان ضمن المشروع.</p><pre><code class="language-sql">CREATE TEMP TABLE design_projects (
+ id integer PRIMARY KEY,
+ name text NOT NULL CHECK (length(trim(name)) &gt; 0)
+);
+CREATE TEMP TABLE design_tasks (
+ id integer PRIMARY KEY,
+ project_id integer NOT NULL REFERENCES design_projects(id),
+ title text NOT NULL CHECK (length(trim(title)) &gt; 0),
+ priority integer NOT NULL CHECK (priority BETWEEN 1 AND 3),
+ UNIQUE (project_id, title)
+);
+INSERT INTO design_projects VALUES (1,&#x27;Atlas&#x27;),(2,&#x27;Orbit&#x27;);
+INSERT INTO design_tasks VALUES (7,1,&#x27;Review&#x27;,2),(8,2,&#x27;Review&#x27;,1);</code></pre><p>نفّذ كتل SQL بالترتيب في جلسة تجريبية واحدة. تحاكي أمثلة Go قواعد محددة في الذاكرة.</p><h2 id="example-1">مثال مبتدئ · هوية مستقلة عن الاسم</h2><p>غيّر اسم المشروع مع الحفاظ على مفتاحه.</p><pre><code class="language-sql">UPDATE design_projects SET name=&#x27;Atlas Plus&#x27; WHERE id=1;
+SELECT project_id FROM design_tasks WHERE id=7;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	id, name := 1, &quot;Atlas&quot;
+	name = &quot;Atlas Plus&quot;
+	fmt.Println(id, name)
+}
+</code></pre><p>الناتج <samp dir="ltr">1 Atlas Plus</samp>.</p><h2 id="example-2">مثال متوسط · حدود المجال</h2><p>تحقق من الأولوية قبل الحفظ. يعمل CHECK أيضاً عند تحديث السجل.</p><pre><code class="language-sql">SELECT id FROM design_tasks WHERE priority BETWEEN 1 AND 3 ORDER BY id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, p := range []int{0, 1, 3, 4} {
+		fmt.Println(p &gt;= 1 &amp;&amp; p &lt;= 3)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">false ثم true ثم true ثم false</samp>.</p><h2 id="example-3">مثال مهني · الفردية المركبة</h2><p>يضم مفتاح منع التكرار هوية المشروع والعنوان معاً. تظل المهمتان في المثال مقبولتين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Key struct {
+		Project int
+		Title   string
+	}
+	seen := map[Key]bool{}
+	for _, k := range []Key{{1, &quot;Review&quot;}, {2, &quot;Review&quot;}, {1, &quot;Review&quot;}} {
+		ok := !seen[k]
+		if ok {
+			seen[k] = true
+		}
+		fmt.Println(ok)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم true ثم false</samp>.</p><h2 id="example-4">مثال إنتاجي · الصفوف التي يراها المستخدم</h2><p>اربط اسم المشروع بعنوان المهمة باستخدام المفتاح.</p><pre><code class="language-sql">SELECT p.name,t.title FROM design_projects p
+JOIN design_tasks t ON t.project_id=p.id ORDER BY t.id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[int]string{1: &quot;Atlas Plus&quot;, 2: &quot;Orbit&quot;}
+	for _, id := range []int{1, 2} {
+		fmt.Println(projects[id], &quot;Review&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Atlas Plus Review ثم Orbit Review</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>دوّن معنى الفردية قبل اختيار UNIQUE. يطبّق هذا التصميم مقارنة العناوين وفق نوع النص وإعدادات قاعدة البيانات، وقد تتطلب سياسة تجاهل اختلاف حالة الأحرف تصميماً إضافياً. اجمع التحقق في الواجهة مع قيود قاعدة البيانات كي تُحفظ القواعد عند تزامن الكتابات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>سمّ هوية كل كيان.</li><li>حدّد الحقول المطلوبة.</li><li>جرّب عنوان المهمة نفسه في مشروعين.</li><li>ارفض تكرار العنوان ضمن مشروع واحد.</li><li>تحقق من بقاء المرجع صالحاً بعد تغيير الاسم.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>يريد التقرير عدد المهام في كل مشروع، بما فيه مشروع جديد بلا مهام. أضف Nova ثم استخدم LEFT JOIN وعدّ معرّف المهمة.</p><pre><code class="language-sql">INSERT INTO design_projects VALUES (3,&#x27;Nova&#x27;);
+SELECT p.name,COUNT(t.id) FROM design_projects p
+LEFT JOIN design_tasks t ON t.project_id=p.id
+GROUP BY p.id,p.name ORDER BY p.id;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	names := []string{&quot;Atlas Plus&quot;, &quot;Orbit&quot;, &quot;Nova&quot;}
+	counts := []int{1, 1, 0}
+	for i, name := range names {
+		fmt.Println(name, counts[i])
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا نعدّ t.id في الربط الخارجي؟</summary><p>يحتفظ الربط الخارجي بصف للمشروع الخالي وتكون أعمدة المهمة فيه NULL. يتجاهل COUNT(t.id) تلك القيمة، فيظهر العدد صفراً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/ddl-constraints.html">دليل PostgreSQL للقيود</a></p><ul><li><input type="checkbox" disabled> ارفض تكرار العنوان ضمن مشروع واحد.</li><li><input type="checkbox" disabled> تحقق من بقاء المرجع صالحاً بعد تغيير الاسم.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-03.html">السابق · التعامل مع PostgreSQL</a><a href="lesson-05.html">التالي · العلاقات بين الجداول</a></nav></main></div>
+</body></html>

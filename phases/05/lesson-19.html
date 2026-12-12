@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تهيئة البيانات الأولية · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-19.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>تهيئة البيانات الأولية</h1><p class="term" lang="en" dir="ltr">Database Seeding</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عنصر ذو مفتاح ثابت</a></li><li><a href="#example-2">مثال متوسط · تكرار التشغيل</a></li><li><a href="#example-3">مثال مهني · حفظ تعديل موجود</a></li><li><a href="#example-4">مثال إنتاجي · تهيئة عدة عناصر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستجهّز مشروعاً تجريبياً لـWorkHub وتعيد تشغيل التهيئة بعد تغيير اسمه. ستحدد ما إذا كانت السياسة تضيف البيانات الناقصة أو تستبدل القيم الموجودة.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-18.html">ترحيلات قاعدة البيانات</a> و<a href="lesson-07.html">القيود</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>توفّر التهيئة بيانات مرجعية أو أمثلة تجريبية معلومة. اختر مفتاحاً ثابتاً يحدد كل عنصر، ثم صرّح بسياسة التعارض. يضيف مثالنا المشروع عند غيابه ويحافظ على اسم موجود عدّله المستخدم. شغّل SQL في جلسة تجريبية واحدة.</p><pre><code class="language-sql">CREATE TEMP TABLE seed_projects(code text PRIMARY KEY,name text NOT NULL);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · عنصر ذو مفتاح ثابت</h2><p>استعمل code لتحديد العنصر نفسه عبر مرات التشغيل.</p><pre><code class="language-sql">INSERT INTO seed_projects VALUES(&#x27;demo&#x27;,&#x27;Demo project&#x27;) ON CONFLICT(code) DO NOTHING;
+SELECT code,name FROM seed_projects;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[string]string{}
+	projects[&quot;demo&quot;] = &quot;Demo project&quot;
+	fmt.Println(&quot;demo&quot;, projects[&quot;demo&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">demo Demo project</samp>.</p><h2 id="example-2">مثال متوسط · تكرار التشغيل</h2><p>يعالج القيد وON CONFLICT التكرار دون إضافة نسخة ثانية.</p><pre><code class="language-sql">INSERT INTO seed_projects VALUES(&#x27;demo&#x27;,&#x27;Demo project&#x27;) ON CONFLICT(code) DO NOTHING;
+SELECT COUNT(*) FROM seed_projects;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[string]string{}
+	for i := 0; i &lt; 2; i++ {
+		if _, ok := projects[&quot;demo&quot;]; !ok {
+			projects[&quot;demo&quot;] = &quot;Demo project&quot;
+		}
+	}
+	fmt.Println(len(projects))
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="example-3">مثال مهني · حفظ تعديل موجود</h2><p>غيّر المستخدم الاسم. احفظه عند إعادة تهيئة العينة.</p><pre><code class="language-sql">UPDATE seed_projects SET name=&#x27;My demo&#x27; WHERE code=&#x27;demo&#x27;;
+INSERT INTO seed_projects VALUES(&#x27;demo&#x27;,&#x27;Demo project&#x27;) ON CONFLICT(code) DO NOTHING;
+SELECT name FROM seed_projects WHERE code=&#x27;demo&#x27;;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[string]string{&quot;demo&quot;: &quot;My demo&quot;}
+	if _, ok := projects[&quot;demo&quot;]; !ok {
+		projects[&quot;demo&quot;] = &quot;Demo project&quot;
+	}
+	fmt.Println(projects[&quot;demo&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">My demo</samp>.</p><h2 id="example-4">مثال إنتاجي · تهيئة عدة عناصر</h2><p>أضف عنصراً جديداً إلى القائمة مع إبقاء العنصر السابق.</p><pre><code class="language-sql">INSERT INTO seed_projects VALUES(&#x27;training&#x27;,&#x27;Training&#x27;) ON CONFLICT(code) DO NOTHING;
+SELECT code FROM seed_projects ORDER BY code;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[string]string{&quot;demo&quot;: &quot;My demo&quot;}
+	for _, code := range []string{&quot;demo&quot;, &quot;training&quot;} {
+		if _, ok := projects[code]; !ok {
+			projects[code] = &quot;Training&quot;
+		}
+	}
+	fmt.Println(len(projects))
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اجعل اختيار بيئة التشغيل صريحاً قبل إدخال عينات تجريبية، واحتفظ ببيانات الاختبارات قابلة لإعادة البناء. لبيانات مرجعية تديرها الخدمة قد تحتاج سياسة تحديث للقيم المعروفة. وثّق أثر إعادة التشغيل على الصفوف الموجودة واختبره.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد مفتاح العينة.</li><li>شغّل الإدخال مرتين.</li><li>غيّر الاسم ثم أعد التهيئة.</li><li>أضف عنصراً جديداً.</li><li>تحقق من النتيجة بعد تشغيل القائمة كاملة مرتين.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أعد إدخال العنصرين في معاملة واحدة مرتين، ثم اقرأ العدد واسم المشروع المعدّل للتأكد من الحفاظ عليه.</p><pre><code class="language-sql">BEGIN;
+INSERT INTO seed_projects VALUES(&#x27;demo&#x27;,&#x27;Demo project&#x27;),(&#x27;training&#x27;,&#x27;Training&#x27;) ON CONFLICT(code) DO NOTHING;
+COMMIT;
+BEGIN;
+INSERT INTO seed_projects VALUES(&#x27;demo&#x27;,&#x27;Demo project&#x27;),(&#x27;training&#x27;,&#x27;Training&#x27;) ON CONFLICT(code) DO NOTHING;
+COMMIT;
+SELECT COUNT(*) FROM seed_projects;
+SELECT name FROM seed_projects WHERE code=&#x27;demo&#x27;;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[string]string{&quot;demo&quot;: &quot;My demo&quot;, &quot;training&quot;: &quot;Training&quot;}
+	for run := 0; run &lt; 2; run++ {
+		for _, code := range []string{&quot;demo&quot;, &quot;training&quot;} {
+			if _, ok := projects[code]; !ok {
+				projects[code] = &quot;Default&quot;
+			}
+		}
+	}
+	fmt.Println(len(projects), projects[&quot;demo&quot;])
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يناسب DO NOTHING كل بيانات التهيئة؟</summary><p>يناسب سياسة الإضافة مع الحفاظ على القيم الموجودة. عندما تدير الخدمة قيماً مرجعية متغيرة، عرّف تحديثاً مقصوداً واختبر الحقول التي يجوز استبدالها.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/sql-insert.html">توثيق INSERT في PostgreSQL</a></p><ul><li><input type="checkbox" disabled> أضف عنصراً جديداً.</li><li><input type="checkbox" disabled> تحقق من النتيجة بعد تشغيل القائمة كاملة مرتين.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-18.html">السابق · ترحيلات قاعدة البيانات</a><a href="lesson-20.html">التالي · تحسين الاستعلامات</a></nav></main></div>
+</body></html>

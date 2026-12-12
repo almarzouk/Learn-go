@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قراءة خطة التنفيذ باستخدام EXPLAIN ANALYZE · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-21.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>قراءة خطة التنفيذ باستخدام EXPLAIN ANALYZE</h1><p class="term" lang="en" dir="ltr">EXPLAIN ANALYZE</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · الخطة المقدّرة</a></li><li><a href="#example-2">مثال متوسط · الصفوف الفعلية</a></li><li><a href="#example-3">مثال مهني · قراءة التكرارات</a></li><li><a href="#example-4">مثال إنتاجي · إضافة فهرس ومقارنة الخطة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ خطة استعلام WorkHub يختار مهام مشروع واحد. ستفصل تقدير المخطّط عن القياس الفعلي، وتقرأ عدد التكرارات قبل تفسير حجم العمل.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-20.html">تحسين الاستعلامات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يعرض EXPLAIN الخطة المتوقعة. ينفّذ EXPLAIN ANALYZE الاستعلام ويضيف قياسات فعلية. نفّذ التجربة على بيانات تجريبية. عند تحليل أمر يغيّر البيانات فإنه ينفّذ التغيير أيضاً. تتيح FORMAT JSON قراءة حقول الخطة آلياً.</p><pre><code class="language-sql">CREATE TEMP TABLE plan_tasks(id integer PRIMARY KEY,project_id integer NOT NULL);
+INSERT INTO plan_tasks SELECT n,n%10 FROM generate_series(1,1000)n;
+ANALYZE plan_tasks;</code></pre><p></p><h2 id="example-1">مثال مبتدئ · الخطة المقدّرة</h2><p>اقرأ اسم عقدة الوصول والتصفية والتكلفة وعدد الصفوف المتوقع.</p><pre><code class="language-sql">EXPLAIN SELECT id FROM plan_tasks WHERE project_id=1;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	estimated := 100
+	fmt.Println(estimated)
+}
+</code></pre><p>الناتج <samp dir="ltr">100</samp>.</p><h2 id="example-2">مثال متوسط · الصفوف الفعلية</h2><p>قارن Plan Rows وActual Rows. في هذه العينة يطابق المشروع مئة صف.</p><pre><code class="language-sql">EXPLAIN (ANALYZE,FORMAT JSON) SELECT id FROM plan_tasks WHERE project_id=1;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	estimated, actual := 100, 100
+	fmt.Println(estimated, actual, actual-estimated)
+}
+</code></pre><p>الناتج <samp dir="ltr">100 100 0</samp>.</p><h2 id="example-3">مثال مهني · قراءة التكرارات</h2><p>تعرض Actual Rows متوسط الصفوف لكل تنفيذ للعقدة. اضربه في Actual Loops لتقدير مجموع الصفوف التي أخرجتها العقدة. الأرقام هنا عينة حسابية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	rowsPerLoop, loops := 4.0, 25.0
+	fmt.Println(rowsPerLoop * loops)
+}
+</code></pre><p>الناتج <samp dir="ltr">100</samp>.</p><h2 id="example-4">مثال إنتاجي · إضافة فهرس ومقارنة الخطة</h2><p>أعد القياس بعد الفهرس. دوّن نوع العقدة وقراءات الكتل وزمن التنفيذ، مع الحفاظ على نص الاستعلام.</p><pre><code class="language-sql">CREATE INDEX plan_project ON plan_tasks(project_id);
+EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT id FROM plan_tasks WHERE project_id=1;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	before, after := 100, 100
+	fmt.Println(before == after)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><details class="panel"><summary>خطة فعلية من تجربة التحقق</summary><p>لقطة من بيئة الاختبار. قد تختلف العقد والتوقيتات عند تشغيلها على جهازك.</p><pre><code class="language-json">[
+  {
+    &quot;Plan&quot;: {
+      &quot;Node Type&quot;: &quot;Bitmap Heap Scan&quot;,
+      &quot;Parallel Aware&quot;: false,
+      &quot;Async Capable&quot;: false,
+      &quot;Relation Name&quot;: &quot;plan_tasks&quot;,
+      &quot;Alias&quot;: &quot;plan_tasks&quot;,
+      &quot;Startup Cost&quot;: 4.93,
+      &quot;Total Cost&quot;: 11.18,
+      &quot;Plan Rows&quot;: 100,
+      &quot;Plan Width&quot;: 4,
+      &quot;Actual Startup Time&quot;: 0.035,
+      &quot;Actual Total Time&quot;: 0.057,
+      &quot;Actual Rows&quot;: 100.00,
+      &quot;Actual Loops&quot;: 1,
+      &quot;Disabled&quot;: false,
+      &quot;Recheck Cond&quot;: &quot;(project_id = 1)&quot;,
+      &quot;Rows Removed by Index Recheck&quot;: 0,
+      &quot;Exact Heap Blocks&quot;: 5,
+      &quot;Lossy Heap Blocks&quot;: 0,
+      &quot;Shared Hit Blocks&quot;: 0,
+      &quot;Shared Read Blocks&quot;: 0,
+      &quot;Shared Dirtied Blocks&quot;: 0,
+      &quot;Shared Written Blocks&quot;: 0,
+      &quot;Local Hit Blocks&quot;: 5,
+      &quot;Local Read Blocks&quot;: 1,
+      &quot;Local Dirtied Blocks&quot;: 0,
+      &quot;Local Written Blocks&quot;: 0,
+      &quot;Temp Read Blocks&quot;: 0,
+      &quot;Temp Written Blocks&quot;: 0,
+      &quot;Plans&quot;: [
+        {
+          &quot;Node Type&quot;: &quot;Bitmap Index Scan&quot;,
+          &quot;Parent Relationship&quot;: &quot;Outer&quot;,
+          &quot;Parallel Aware&quot;: false,
+          &quot;Async Capable&quot;: false,
+          &quot;Index Name&quot;: &quot;plan_project&quot;,
+          &quot;Startup Cost&quot;: 0.00,
+          &quot;Total Cost&quot;: 4.90,
+          &quot;Plan Rows&quot;: 100,
+          &quot;Plan Width&quot;: 0,
+          &quot;Actual Startup Time&quot;: 0.022,
+          &quot;Actual Total Time&quot;: 0.022,
+          &quot;Actual Rows&quot;: 100.00,
+          &quot;Actual Loops&quot;: 1,
+          &quot;Disabled&quot;: false,
+          &quot;Index Cond&quot;: &quot;(project_id = 1)&quot;,
+          &quot;Index Searches&quot;: 1,
+          &quot;Shared Hit Blocks&quot;: 0,
+          &quot;Shared Read Blocks&quot;: 0,
+          &quot;Shared Dirtied Blocks&quot;: 0,
+          &quot;Shared Written Blocks&quot;: 0,
+          &quot;Local Hit Blocks&quot;: 0,
+          &quot;Local Read Blocks&quot;: 1,
+          &quot;Local Dirtied Blocks&quot;: 0,
+          &quot;Local Written Blocks&quot;: 0,
+          &quot;Temp Read Blocks&quot;: 0,
+          &quot;Temp Written Blocks&quot;: 0
+        }
+      ]
+    },
+    &quot;Planning&quot;: {
+      &quot;Shared Hit Blocks&quot;: 31,
+      &quot;Shared Read Blocks&quot;: 1,
+      &quot;Shared Dirtied Blocks&quot;: 0,
+      &quot;Shared Written Blocks&quot;: 0,
+      &quot;Local Hit Blocks&quot;: 1,
+      &quot;Local Read Blocks&quot;: 1,
+      &quot;Local Dirtied Blocks&quot;: 0,
+      &quot;Local Written Blocks&quot;: 0,
+      &quot;Temp Read Blocks&quot;: 0,
+      &quot;Temp Written Blocks&quot;: 0
+    },
+    &quot;Planning Time&quot;: 0.358,
+    &quot;Triggers&quot;: [
+    ],
+    &quot;Execution Time&quot;: 0.094
+  }
+]
+</code></pre></details><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>التكلفة وحدات تقديرية يستعملها المخطّط، وأزمنة ANALYZE تقاس بالميلي ثانية. لا تجمع أزمنة العقد ببساطة لأن العقدة الأب تشمل عمل أبنائها. تحتاج خطط متوازية وتكرارات متعددة إلى قراءة السياق. قد تتغير الأزمنة والخطة بحسب الإصدار والإحصاءات والذاكرة المتاحة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ عدد الصفوف المتوقع.</li><li>اعثر على Actual Rows.</li><li>اقرأ Actual Loops.</li><li>قارن الخطة بعد إضافة الفهرس.</li><li>تحقق من النتيجة باستعلام عدّ مستقل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>استخدم استعلام عدّ للتأكد من عدد الصفوف المطابقة، ثم قارن العدد مع Actual Rows للعقدة الجذرية في خطة SELECT غير المجمّعة.</p><pre><code class="language-sql">SELECT COUNT(*) FROM plan_tasks WHERE project_id=1;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	count := 0
+	for n := 1; n &lt;= 1000; n++ {
+		if n%10 == 1 {
+			count++
+		}
+	}
+	fmt.Println(count)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا تعيد خطة SELECT COUNT(*) صفاً واحداً رغم مطابقة مئة مهمة؟</summary><p>تعيد عقدة التجميع النهائية قيمة عدّ واحدة. اقرأ الصفوف التي تدخلها من العقدة التابعة لمعرفة عدد المهام المطابقة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/using-explain.html">دليل PostgreSQL لقراءة الخطط</a></p><ul><li><input type="checkbox" disabled> قارن الخطة بعد إضافة الفهرس.</li><li><input type="checkbox" disabled> تحقق من النتيجة باستعلام عدّ مستقل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-20.html">السابق · تحسين الاستعلامات</a><a href="lesson-22.html">التالي · مشكلة N+1 في الاستعلامات</a></nav></main></div>
+</body></html>

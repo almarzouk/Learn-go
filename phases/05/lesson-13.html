@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجميع اتصالات قاعدة البيانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>تجميع اتصالات قاعدة البيانات</h1><p class="term" lang="en" dir="ltr">Connection Pooling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حد الاتصالات</a></li><li><a href="#example-2">مثال متوسط · استعارة وإعادة</a></li><li><a href="#example-3">مثال مهني · طلب ينتظر اتصالاً</a></li><li><a href="#example-4">مثال إنتاجي · عمر الاتصال</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستشارك طلبات WorkHub مجمّع اتصالات واحداً، وتضبط سعته، وتتابع ما يحدث عند استعارة الاتصال الوحيد. تستخدم الأمثلة مجمّع database/sql الحقيقي مع برنامج تشغيل تعليمي محلي.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-12.html">مستويات العزل</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يمثل sql.DB مجمّعاً قابلاً للمشاركة بين الطلبات. افتحه عند بدء الخدمة وأغلقه عند توقفها. يقيّد SetMaxOpenConns عدد الاتصالات المفتوحة. تستعير Conn اتصالاً مخصصاً وتحتفظ به حتى إعادته بواسطة Close. يتولى البرنامج التعليمي أدناه فتح اتصالات وهمية فقط، وتقتصر الأمثلة على إدارة المجمّع.</p><h2 id="example-1">مثال مبتدئ · حد الاتصالات</h2><p>اضبط الحد الأقصى واقرأ الإحصاءات من المجمّع نفسه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;database/sql/driver&quot;
+	&quot;fmt&quot;
+)
+
+type connector struct{}
+
+func (connector) Connect(context.Context) (driver.Conn, error) { return conn{}, nil }
+func (connector) Driver() driver.Driver                        { return drv{} }
+
+type drv struct{}
+
+func (drv) Open(string) (driver.Conn, error) { return conn{}, nil }
+
+type conn struct{}
+
+func (conn) Prepare(string) (driver.Stmt, error) { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+func (conn) Close() error                        { return nil }
+func (conn) Begin() (driver.Tx, error)           { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+
+func main() {
+	db := sql.OpenDB(connector{})
+	defer db.Close()
+	db.SetMaxOpenConns(2)
+	fmt.Println(db.Stats().MaxOpenConnections)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-2">مثال متوسط · استعارة وإعادة</h2><p>تحتفظ Conn باتصال مخصص حتى تستدعي Close عليه. يعيده ذلك إلى المجمّع.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;database/sql/driver&quot;
+	&quot;fmt&quot;
+)
+
+type connector struct{}
+
+func (connector) Connect(context.Context) (driver.Conn, error) { return conn{}, nil }
+func (connector) Driver() driver.Driver                        { return drv{} }
+
+type drv struct{}
+
+func (drv) Open(string) (driver.Conn, error) { return conn{}, nil }
+
+type conn struct{}
+
+func (conn) Prepare(string) (driver.Stmt, error) { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+func (conn) Close() error                        { return nil }
+func (conn) Begin() (driver.Tx, error)           { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+
+func main() {
+	db := sql.OpenDB(connector{})
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	c, err := db.Conn(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(db.Stats().InUse)
+	if err = c.Close(); err != nil {
+		panic(err)
+	}
+	fmt.Println(db.Stats().InUse, db.Stats().Idle)
+}
+</code></pre><p>الناتج <samp dir="ltr">1 ثم 0 1</samp>.</p><h2 id="example-3">مثال مهني · طلب ينتظر اتصالاً</h2><p>مع احتجاز الاتصال الوحيد، جرّب طلباً بسياق ملغى. افحص النتيجة ثم أعد الاتصال المحتجز.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;database/sql/driver&quot;
+	&quot;fmt&quot;
+)
+
+type connector struct{}
+
+func (connector) Connect(context.Context) (driver.Conn, error) { return conn{}, nil }
+func (connector) Driver() driver.Driver                        { return drv{} }
+
+type drv struct{}
+
+func (drv) Open(string) (driver.Conn, error) { return conn{}, nil }
+
+type conn struct{}
+
+func (conn) Prepare(string) (driver.Stmt, error) { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+func (conn) Close() error                        { return nil }
+func (conn) Begin() (driver.Tx, error)           { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+
+func main() {
+	db := sql.OpenDB(connector{})
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	c, err := db.Conn(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	defer c.Close()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err = db.Conn(ctx)
+	fmt.Println(err == context.Canceled)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · عمر الاتصال</h2><p>اضبط حدود الاحتفاظ وأعمار الاتصال عند بدء الخدمة. يقرأ المثال الحد العددي لتثبيت التهيئة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;database/sql/driver&quot;
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+type connector struct{}
+
+func (connector) Connect(context.Context) (driver.Conn, error) { return conn{}, nil }
+func (connector) Driver() driver.Driver                        { return drv{} }
+
+type drv struct{}
+
+func (drv) Open(string) (driver.Conn, error) { return conn{}, nil }
+
+type conn struct{}
+
+func (conn) Prepare(string) (driver.Stmt, error) { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+func (conn) Close() error                        { return nil }
+func (conn) Begin() (driver.Tx, error)           { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+
+func main() {
+	db := sql.OpenDB(connector{})
+	defer db.Close()
+	db.SetMaxOpenConns(8)
+	db.SetMaxIdleConns(4)
+	db.SetConnMaxIdleTime(time.Minute)
+	db.SetConnMaxLifetime(30 * time.Minute)
+	fmt.Println(db.Stats().MaxOpenConnections)
+}
+</code></pre><p>الناتج <samp dir="ltr">8</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>إبقاء Rows مفتوحاً أو معاملة غير منتهية قد يحتجز اتصالاً. أغلق النتائج وافحص خطأها، وأنهِ المعاملة بالاعتماد أو التراجع. اضبط مجموع الحدود عبر نسخ الخدمة بما يلائم سعة PostgreSQL، وراقب الانتظار والاستخدام قبل زيادة الحدود.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اقرأ الحد الأقصى من Stats.</li><li>استعر اتصالاً وافحص InUse.</li><li>أعد الاتصال وافحص Idle.</li><li>اختبر سياقاً ملغى عند طلب اتصال.</li><li>تحقق من إعادة استعمال الاتصال بعد إغلاق Conn.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>استعر الاتصال الوحيد ثم أعده واطلبه مرة ثانية. تحقق من وجود اتصال مفتوح واحد وعملية استعارة نشطة واحدة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;database/sql&quot;
+	&quot;database/sql/driver&quot;
+	&quot;fmt&quot;
+)
+
+type connector struct{}
+
+func (connector) Connect(context.Context) (driver.Conn, error) { return conn{}, nil }
+func (connector) Driver() driver.Driver                        { return drv{} }
+
+type drv struct{}
+
+func (drv) Open(string) (driver.Conn, error) { return conn{}, nil }
+
+type conn struct{}
+
+func (conn) Prepare(string) (driver.Stmt, error) { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+func (conn) Close() error                        { return nil }
+func (conn) Begin() (driver.Tx, error)           { return nil, fmt.Errorf(&quot;unsupported&quot;) }
+
+func main() {
+	db := sql.OpenDB(connector{})
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	c, err := db.Conn(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	c.Close()
+	next, err := db.Conn(context.Background())
+	if err != nil {
+		panic(err)
+	}
+	defer next.Close()
+	fmt.Println(db.Stats().OpenConnections, db.Stats().InUse)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل ينشئ sql.DB اتصالاً لكل طلب HTTP؟</summary><p>يستعير العمل اتصالاً من المجمّع بحسب الحاجة، ويمكن إعادة استخدام الاتصال بعد اكتمال العمل. تتيح مشاركة المجمّع ضبط الحد على مستوى نسخة الخدمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/database/sql#DB.SetMaxOpenConns">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر سياقاً ملغى عند طلب اتصال.</li><li><input type="checkbox" disabled> تحقق من إعادة استعمال الاتصال بعد إغلاق Conn.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · مستويات عزل المعاملات</a><a href="lesson-14.html">التالي · قراءة البيانات باستخدام database/sql</a></nav></main></div>
+</body></html>

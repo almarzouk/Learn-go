@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قواعد البيانات العلائقية · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>قواعد البيانات العلائقية</h1><p class="term" lang="en" dir="ltr">Relational Databases</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · هوية الصف</a></li><li><a href="#example-2">مثال متوسط · ربط صفّين</a></li><li><a href="#example-3">مثال مهني · تغيير الاسم مرة واحدة</a></li><li><a href="#example-4">مثال إنتاجي · مرجع مفقود</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>لدى WorkHub مشروع واحد تتبعه عدة مهام. ستقرأ جدولين وتحدّد كيف يرتبط كل صف بمشروعه، ثم تتوقع ما يحدث عند تغيير اسم المشروع أو محاولة إضافة مهمة تتبع مشروعاً غائباً.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="../01/lesson-35.html">البُنى</a> و<a href="../01/lesson-27.html">الخرائط</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يمثل الصف كياناً واحداً، ويحدد العمود خاصية ذات نوع معروف. يميز المفتاح الأساسي كل صف، ويشير المفتاح الأجنبي إلى صف في جدول مرتبط. في المثال يملك المشروع 1 مهمتين رقماهما 7 و8. تعرض أمثلة Go العلاقة في الذاكرة. في PostgreSQL نصرّح بالقيود داخل تعريف الجدول.</p><pre><code class="language-sql">CREATE TABLE projects (
+  id integer PRIMARY KEY,
+  name text NOT NULL
+);
+CREATE TABLE tasks (
+  id integer PRIMARY KEY,
+  project_id integer NOT NULL REFERENCES projects(id),
+  title text NOT NULL
+);</code></pre><p>يمنع القيد REFERENCES حفظ معرّف مشروع غير موجود، ويشترط NOT NULL وجود قيمة في كل صف.</p><h2 id="example-1">مثال مبتدئ · هوية الصف</h2><p>قد يتشابه اسما مشروعين. تظل لكل منهما هوية مستقلة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Atlas&quot;}
+	fmt.Println(len(projects), projects[2])
+}
+</code></pre><p>الناتج <samp dir="ltr">2 Atlas</samp>.</p><h2 id="example-2">مثال متوسط · ربط صفّين</h2><p>استخدم ProjectID للوصول إلى الاسم المقابل. تعكس العملية الربط عبر المفتاح.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, ProjectID int
+		Title         string
+	}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	tasks := []Task{{7, 1, &quot;Review&quot;}, {8, 1, &quot;Ship&quot;}, {9, 2, &quot;Plan&quot;}}
+	for _, t := range tasks {
+		fmt.Println(t.ID, projects[t.ProjectID])
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Atlas ثم 8 Atlas ثم 9 Orbit</samp>.</p><h2 id="example-3">مثال مهني · تغيير الاسم مرة واحدة</h2><p>غيّر اسم المشروع في جدول المشاريع ثم اقرأ مهامه. بقيت الإشارة الرقمية صالحة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, ProjectID int
+		Title         string
+	}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	tasks := []Task{{7, 1, &quot;Review&quot;}, {8, 1, &quot;Ship&quot;}, {9, 2, &quot;Plan&quot;}}
+	projects[1] = &quot;Atlas Plus&quot;
+	for _, t := range tasks {
+		if t.ProjectID == 1 {
+			fmt.Println(t.Title, projects[t.ProjectID])
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">Review Atlas Plus ثم Ship Atlas Plus</samp>.</p><h2 id="example-4">مثال إنتاجي · مرجع مفقود</h2><p>أضف إلى عينة البيانات صفاً مخالفاً ثم اعثر عليه قبل الاستيراد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, ProjectID int
+		Title         string
+	}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	tasks := []Task{{7, 1, &quot;Review&quot;}, {8, 1, &quot;Ship&quot;}, {9, 2, &quot;Plan&quot;}}
+	tasks = append(tasks, Task{10, 99, &quot;Draft&quot;})
+	for _, t := range tasks {
+		if _, ok := projects[t.ProjectID]; !ok {
+			fmt.Println(t.ID, t.ProjectID)
+		}
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">10 99</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تكرار اسم المشروع في كل مهمة يتطلب تحديث عدة صفوف عند تغيير الاسم. خزّن الاسم مرة واحدة وأشر إليه بمفتاح ثابت. فحص الوجود في الذاكرة يشرح الفكرة، ويتولى قيد قاعدة البيانات حماية العلاقة عند تزامن الكتابات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>سمّ المفتاح الأساسي لكل جدول.</li><li>عدّ مهام المشروع 1.</li><li>غيّر اسم المشروع 2.</li><li>اكتشف مهمة تشير إلى مشروع غائب.</li><li>أظهر مشروعاً بلا مهام في التقرير.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أضف مشروعاً ثالثاً اسمه Nova ثم اطبع عدد مهام كل مشروع بالترتيب 1 ثم 2 ثم 3. ابدأ من قائمة المشاريع حتى تظهر المشاريع الخالية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct {
+		ID, ProjectID int
+		Title         string
+	}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	tasks := []Task{{7, 1, &quot;Review&quot;}, {8, 1, &quot;Ship&quot;}, {9, 2, &quot;Plan&quot;}}
+	projects[3] = &quot;Nova&quot;
+	counts := map[int]int{}
+	for _, t := range tasks {
+		counts[t.ProjectID]++
+	}
+	for _, id := range []int{1, 2, 3} {
+		fmt.Println(projects[id], counts[id])
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا يمكن أن يتكرر project_id في جدول المهام؟</summary><p>يمثل التكرار علاقة واحد إلى متعدد. تحتاج كل مهمة إلى معرّف مستقل، ويمكن لعدة مهام مشاركة المشروع نفسه.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-fk.html">دليل PostgreSQL للمفاتيح الأجنبية</a></p><ul><li><input type="checkbox" disabled> اكتشف مهمة تشير إلى مشروع غائب.</li><li><input type="checkbox" disabled> أظهر مشروعاً بلا مهام في التقرير.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../04/lesson-41.html">السابق · اختبار واجهات المهام باستخدام Fiber</a><a href="lesson-02.html">التالي · أساسيات لغة SQL</a></nav></main></div>
+</body></html>

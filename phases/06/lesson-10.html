@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تأكيد البريد الإلكتروني · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-10.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>تأكيد البريد الإلكتروني</h1><p class="term" lang="en" dir="ltr">Email Verification</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · رمز للعنوان نفسه</a></li><li><a href="#example-2">مثال متوسط · الغرض جزء من الربط</a></li><li><a href="#example-3">مثال مهني · حد الانتهاء</a></li><li><a href="#example-4">مثال إنتاجي · الاستهلاك مرة واحدة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستربط WorkHub رمز تأكيد بالحساب وعنوان البريد المطلوب، وتختبر الانتهاء وتغيّر العنوان والاستهلاك المتكرر.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-03.html">التسجيل</a> و<a href="lesson-08.html">رموز التجديد</a> لأسلوب إنشاء السر العشوائي وحفظ بصمته.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>أنشئ رمزاً عشوائياً مخصصاً للتأكيد واحفظ بصمته مع الحساب والعنوان والغرض والانتهاء والاستهلاك. ترسل الرسالة رابطاً على أصل خدمة ثابت موثوق. تمثل Verification سجل الرمز الذي عثر عليه الخادم بعد فحص بصمته. تستخدم التجارب ساعة ثابتة لتوضيح الحدود.</p><h2 id="example-1">مثال مبتدئ · رمز للعنوان نفسه</h2><p>ارفض استعمال الرمز لتأكيد عنوان بديل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Verification struct {
+		User, Email, Purpose string
+		Expires              time.Time
+		Used                 bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	v := Verification{&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now.Add(time.Hour), false}
+	valid := func(user, email, purpose string, at time.Time) bool {
+		return !v.Used &amp;&amp; v.User == user &amp;&amp; v.Email == email &amp;&amp; v.Purpose == purpose &amp;&amp; at.Before(v.Expires)
+	}
+	fmt.Println(valid(&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now))
+	fmt.Println(valid(&quot;u7&quot;, &quot;other@example.com&quot;, &quot;verify-email&quot;, now))
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false</samp>.</p><h2 id="example-2">مثال متوسط · الغرض جزء من الربط</h2><p>لا تقبل رمز تأكيد البريد لإجراء استرجاع كلمة المرور.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Verification struct {
+		User, Email, Purpose string
+		Expires              time.Time
+		Used                 bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	v := Verification{&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now.Add(time.Hour), false}
+	valid := func(user, email, purpose string, at time.Time) bool {
+		return !v.Used &amp;&amp; v.User == user &amp;&amp; v.Email == email &amp;&amp; v.Purpose == purpose &amp;&amp; at.Before(v.Expires)
+	}
+	fmt.Println(valid(&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;reset-password&quot;, now))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · حد الانتهاء</h2><p>اختبر رفض الرمز عند نهاية مدته نفسها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Verification struct {
+		User, Email, Purpose string
+		Expires              time.Time
+		Used                 bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	v := Verification{&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now.Add(time.Hour), false}
+	valid := func(user, email, purpose string, at time.Time) bool {
+		return !v.Used &amp;&amp; v.User == user &amp;&amp; v.Email == email &amp;&amp; v.Purpose == purpose &amp;&amp; at.Before(v.Expires)
+	}
+	fmt.Println(valid(&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, v.Expires))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · الاستهلاك مرة واحدة</h2><p>احفظ حالة البريد واستهلاك الرمز في عملية متسقة. يحمي mutex نموذج الذاكرة داخل عملية واحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Verification struct {
+		User, Email, Purpose string
+		Expires              time.Time
+		Used                 bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	v := Verification{&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now.Add(time.Hour), false}
+	valid := func(user, email, purpose string, at time.Time) bool {
+		return !v.Used &amp;&amp; v.User == user &amp;&amp; v.Email == email &amp;&amp; v.Purpose == purpose &amp;&amp; at.Before(v.Expires)
+	}
+	var mu sync.Mutex
+	verified := false
+	consume := func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		if !valid(&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now) {
+			return false
+		}
+		v.Used = true
+		verified = true
+		return true
+	}
+	fmt.Println(consume(), verified)
+	fmt.Println(consume(), verified)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true ثم false true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>في قاعدة البيانات اجمع استهلاك الرمز وتأكيد العنوان في معاملة واحدة مع فحص الحالة الحالية للعنوان. عند تغيّر العنوان، أبطل الرموز القديمة أو افحص قيمة العنوان المرتبطة قبل التأكيد. حدّد معدّل إعادة إرسال الرسائل ونتيجتها العامة. لا تضع موارد طرف ثالث في صفحة استقبال الرمز، وامنع تسريب رابط التأكيد عبر السجلات أو الإحالة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختبر تطابق الحساب والعنوان.</li><li>ارفض غرضاً مختلفاً.</li><li>افحص حد الانتهاء.</li><li>اختبر الاستهلاك المتكرر.</li><li>تحقق من نجاح محاولة متزامنة واحدة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>شغّل محاولتين متزامنتين لاستهلاك سجل الرمز نفسه. عدّ النجاحات وتحقق من وصول البريد إلى الحالة المؤكدة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sync&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	type Verification struct {
+		User, Email, Purpose string
+		Expires              time.Time
+		Used                 bool
+	}
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	v := Verification{&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now.Add(time.Hour), false}
+	valid := func(user, email, purpose string, at time.Time) bool {
+		return !v.Used &amp;&amp; v.User == user &amp;&amp; v.Email == email &amp;&amp; v.Purpose == purpose &amp;&amp; at.Before(v.Expires)
+	}
+	var mu sync.Mutex
+	verified := false
+	consume := func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		if !valid(&quot;u7&quot;, &quot;reader@example.com&quot;, &quot;verify-email&quot;, now) {
+			return false
+		}
+		v.Used = true
+		verified = true
+		return true
+	}
+	var wg sync.WaitGroup
+	results := make(chan bool, 2)
+	for i := 0; i &lt; 2; i++ {
+		wg.Add(1)
+		go func() { defer wg.Done(); results &lt;- consume() }()
+	}
+	wg.Wait()
+	close(results)
+	success := 0
+	for ok := range results {
+		if ok {
+			success++
+		}
+	}
+	fmt.Println(success, verified)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يؤكد هذا التدفق هوية الشخص خارج ملكيته للبريد؟</summary><p>يثبت قدرته على استلام السر المرسل إلى العنوان ضمن شروط التدفق. تحدد الخدمة بصورة مستقلة أي تحقق إضافي تحتاجه لهوية الشخص أو عضويته.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">دليل OWASP للمصادقة</a></p><ul><li><input type="checkbox" disabled> اختبر الاستهلاك المتكرر.</li><li><input type="checkbox" disabled> تحقق من نجاح محاولة متزامنة واحدة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-09.html">السابق · تدوير رموز التجديد</a><a href="lesson-11.html">التالي · استرجاع كلمة المرور</a></nav></main></div>
+</body></html>

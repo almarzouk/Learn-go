@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشكلة N+1 في الاستعلامات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-22.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>مشكلة N+1 في الاستعلامات</h1><p class="term" lang="en" dir="ltr">N+1 Problem</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عدّ الاستدعاءات</a></li><li><a href="#example-2">مثال متوسط · جلب بالربط</a></li><li><a href="#example-3">مثال مهني · تحميل دفعي</a></li><li><a href="#example-4">مثال إنتاجي · حفظ شكل الصفحة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تعرض قائمة WorkHub ثلاث مهام مع اسم مشروع كل مهمة. ستعدّ استدعاءات مصدر البيانات وتستبدل البحث المتكرر بربط أو تحميل دفعي، ثم تتحقق من بقاء القائمة نفسها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-05.html">العلاقات</a> و<a href="lesson-20.html">تحسين الاستعلامات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تظهر N+1 عندما ينفذ التطبيق استعلاماً لقائمة عناصر ثم استعلاماً إضافياً لكل عنصر. يتزايد عدد الرحلات مع حجم القائمة. في الأمثلة يمثل العداد عدد استدعاءات مصدر البيانات، ولا يقيس زمناً فعلياً. نفّذ SQL بالترتيب في جلسة تجريبية.</p><pre><code class="language-sql">CREATE TEMP TABLE n_projects(id integer PRIMARY KEY,name text NOT NULL);
+CREATE TEMP TABLE n_tasks(id integer PRIMARY KEY,project_id integer REFERENCES n_projects(id));
+INSERT INTO n_projects VALUES(1,&#x27;Atlas&#x27;),(2,&#x27;Orbit&#x27;);
+INSERT INTO n_tasks VALUES(7,1),(8,1),(9,2);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · عدّ الاستدعاءات</h2><p>استدعاء أول لجلب المهام ثم بحث مشروع لكل مهمة. يكرر ذلك قراءة مشروع Atlas.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct{ ID, Project int }
+	tasks := []Task{{7, 1}, {8, 1}, {9, 2}}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	calls := 1
+	for _, t := range tasks {
+		calls++
+		fmt.Println(t.ID, projects[t.Project])
+	}
+	fmt.Println(&quot;calls&quot;, calls)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Atlas ثم 8 Atlas ثم 9 Orbit ثم calls 4</samp>.</p><h2 id="example-2">مثال متوسط · جلب بالربط</h2><p>تعيد قاعدة البيانات معرّف المهمة واسم المشروع في نتيجة واحدة.</p><pre><code class="language-sql">SELECT t.id,p.name FROM n_tasks t JOIN n_projects p ON p.id=t.project_id ORDER BY t.id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct{ ID, Project int }
+	tasks := []Task{{7, 1}, {8, 1}, {9, 2}}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	calls := 1
+	for _, t := range tasks {
+		fmt.Println(t.ID, projects[t.Project])
+	}
+	fmt.Println(&quot;calls&quot;, calls)
+}
+</code></pre><p>الناتج <samp dir="ltr">7 Atlas ثم 8 Atlas ثم 9 Orbit ثم calls 1</samp>.</p><h2 id="example-3">مثال مهني · تحميل دفعي</h2><p>يمكن جلب المهام ثم مجموعة المشاريع المطلوبة باستعلام ثانٍ. اجمع المعرّفات الفريدة أولاً.</p><pre><code class="language-sql">SELECT id,name FROM n_projects WHERE id IN (1,2) ORDER BY id;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct{ ID, Project int }
+	tasks := []Task{{7, 1}, {8, 1}, {9, 2}}
+	projects := map[int]string{1: &quot;Atlas&quot;, 2: &quot;Orbit&quot;}
+	_ = projects
+	ids := map[int]bool{}
+	for _, t := range tasks {
+		ids[t.Project] = true
+	}
+	fmt.Println(len(tasks), len(ids), 2)
+}
+</code></pre><p>الناتج <samp dir="ltr">3 2 2</samp>.</p><h2 id="example-4">مثال إنتاجي · حفظ شكل الصفحة</h2><p>عند تحميل علاقات متعدد إلى متعدد قد ينتج الربط عدة صفوف للمهمة نفسها. مثّل ذلك قبل تطبيق LIMIT.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	rows := []int{7, 7, 8}
+	unique := map[int]bool{}
+	for _, id := range rows[:2] {
+		unique[id] = true
+	}
+	fmt.Println(len(unique))
+}
+</code></pre><p>الناتج <samp dir="ltr">1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد الصفحة على الكيانات الأصلية ثم اجلب علاقاتها إذا كان الربط يضاعف الصفوف. قارن عدد الاستعلامات مع عدد العناصر في اختبارات الأداء، وافحص الخطة وحجم النتيجة. تقليل الرحلات قد يزيد حجم كل نتيجة، لذلك قِس التأثير الكلي.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>عدّ الاستدعاءات لقائمة فارغة.</li><li>عدّها لقائمة من ثلاث مهام.</li><li>اجمع معرّفات المشاريع دون تكرار.</li><li>قارن أسماء المشاريع في النتيجتين.</li><li>تحقق من نمو عدد الاستعلامات مع حجم الصفحة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اطبع عدد الاستدعاءات عند جلب 0 ثم 1 ثم 100 مهمة. في السياسة الأولى تنفذ استعلام القائمة دائماً واستعلاماً لكل مهمة، وفي الدفعي تتجاوز الاستعلام الثاني عندما تكون القائمة فارغة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, n := range []int{0, 1, 100} {
+		batch := 1
+		if n &gt; 0 {
+			batch++
+		}
+		fmt.Println(n, 1+n, batch)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يحل تخزين اسم المشروع في ذاكرة طلب واحدة المشكلة كلها؟</summary><p>قد يقلل الاستعلامات المكررة للمشروع نفسه، لكن عدد المشاريع الفريدة قد ينمو مع حجم الصفحة. يضع التحميل الدفعي حداً معروفاً لعدد الرحلات.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/tutorial-join.html">دليل PostgreSQL للربط</a></p><ul><li><input type="checkbox" disabled> قارن أسماء المشاريع في النتيجتين.</li><li><input type="checkbox" disabled> تحقق من نمو عدد الاستعلامات مع حجم الصفحة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-21.html">السابق · قراءة خطة التنفيذ باستخدام EXPLAIN ANALYZE</a><a href="lesson-23.html">التالي · نمط المستودع</a></nav></main></div>
+</body></html>

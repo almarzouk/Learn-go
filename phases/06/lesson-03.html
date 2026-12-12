@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل حساب جديد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/06/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المصادقة والأمان</a></nav>
+<h1>تسجيل حساب جديد</h1><p class="term" lang="en" dir="ltr">Registration</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عنوان بريد مجرد</a></li><li><a href="#example-2">مثال متوسط · حالة تحت سيطرة الخادم</a></li><li><a href="#example-3">مثال مهني · حساب ينتظر التأكيد</a></li><li><a href="#example-4">مثال إنتاجي · تسجيل مكرر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستستقبل WorkHub عنوان البريد وكلمة المرور، وتتحقق من شكلهما، وتحفظ حساباً ينتظر تأكيد البريد. ستختبر تكرار التسجيل وتحدد البيانات التي يسمح للعميل بإرسالها.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-02.html">تجزئة كلمات المرور</a> و<a href="../05/lesson-07.html">القيود</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تتكون عملية التسجيل من قراءة مدخل محدود الحجم، والتحقق من سياسة البريد وكلمة المرور، واشتقاق كلمة المرور، ثم حفظ الحساب ضمن قيد فردية لهوية البريد المعتمدة. تحدد الخدمة معرّف الحساب وحالته ودوره. تحاكي الأمثلة أجزاء التدفق بمدخلات في الذاكرة، بينما يبقى حفظ ناتج Argon2id جزءاً من التنفيذ المتكامل الموضّح في الدرس السابق.</p><h2 id="example-1">مثال مبتدئ · عنوان بريد مجرد</h2><p>يريد عقد التسجيل عنواناً مجرداً دون اسم عرض. افحص الشكل بهذه السياسة قبل بدء العمل المكلف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/mail&quot;
+)
+
+func main() {
+	for _, raw := range []string{&quot;reader@example.com&quot;, &quot;Reader &lt;reader@example.com&gt;&quot;, &quot;invalid&quot;} {
+		a, err := mail.ParseAddress(raw)
+		ok := err == nil &amp;&amp; a.Name == &quot;&quot; &amp;&amp; a.Address == raw
+		fmt.Println(ok)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false ثم false</samp>.</p><h2 id="example-2">مثال متوسط · حالة تحت سيطرة الخادم</h2><p>تجاهل أي مطالبة من العميل باختيار دور إداري. نوع المدخل يتضمن الحقول المسموحة فقط ويرفض الحقول المجهولة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var in struct {
+		Email    string `json:&quot;email&quot;`
+		Password string `json:&quot;password&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;email&quot;:&quot;reader@example.com&quot;,&quot;password&quot;:&quot;example password&quot;,&quot;role&quot;:&quot;admin&quot;}`))
+	d.DisallowUnknownFields()
+	fmt.Println(d.Decode(&amp;in) != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · حساب ينتظر التأكيد</h2><p>تحدد الخدمة حالة pending وتعيد معرّفاً. نموذج التخزين هنا أحادي التنفيذ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Account struct {
+		ID           int
+		Email, State string
+	}
+	accounts := map[string]Account{}
+	register := func(email string) (Account, bool) {
+		if existing, ok := accounts[email]; ok {
+			return existing, false
+		}
+		a := Account{ID: len(accounts) + 1, Email: email, State: &quot;pending&quot;}
+		accounts[email] = a
+		return a, true
+	}
+	a, created := register(&quot;reader@example.com&quot;)
+	fmt.Println(a.ID, a.State, created)
+}
+</code></pre><p>الناتج <samp dir="ltr">1 pending true</samp>.</p><h2 id="example-4">مثال إنتاجي · تسجيل مكرر</h2><p>افحص أن المحاولة الثانية لم تضف حساباً جديداً. يفرض التنفيذ الحقيقي قيد UNIQUE داخل قاعدة البيانات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Account struct {
+		ID           int
+		Email, State string
+	}
+	accounts := map[string]Account{}
+	register := func(email string) (Account, bool) {
+		if existing, ok := accounts[email]; ok {
+			return existing, false
+		}
+		a := Account{ID: len(accounts) + 1, Email: email, State: &quot;pending&quot;}
+		accounts[email] = a
+		return a, true
+	}
+	for i := 0; i &lt; 2; i++ {
+		_, created := register(&quot;reader@example.com&quot;)
+		fmt.Println(created, len(accounts))
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true 1 ثم false 1</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد سياسة هوية البريد صراحة واستخدمها عند التسجيل والدخول والاسترجاع. قد تفشل محاولتان متزامنتان في فحص الوجود المسبق، لذلك يعتمد الحفظ على قيد قاعدة البيانات. احفظ حدث إرسال التأكيد بصورة متسقة مع الحساب حتى تستطيع إعادة محاولة الإرسال. لا تسجل كلمة المرور أو جسم طلب التسجيل في السجلات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص عنواناً مجرداً صحيحاً.</li><li>ارفض حقلاً يختار الدور.</li><li>أنشئ حساباً بحالة pending.</li><li>امنع التكرار بالمفتاح نفسه.</li><li>تحقق من استقلال حسابين مختلفين.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>سجّل عنوانين مختلفين ثم أعد تسجيل الأول. اطبع المعرّف وعدد الحسابات بعد كل محاولة، مع إبقاء هوية الحساب الأول ثابتة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Account struct {
+		ID           int
+		Email, State string
+	}
+	accounts := map[string]Account{}
+	register := func(email string) (Account, bool) {
+		if existing, ok := accounts[email]; ok {
+			return existing, false
+		}
+		a := Account{ID: len(accounts) + 1, Email: email, State: &quot;pending&quot;}
+		accounts[email] = a
+		return a, true
+	}
+	for _, email := range []string{&quot;first@example.com&quot;, &quot;second@example.com&quot;, &quot;first@example.com&quot;} {
+		a, _ := register(email)
+		fmt.Println(a.ID, len(accounts))
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يصبح الحساب مخولاً للدخول إلى بيانات الفريق؟</summary><p>وفق سياسة الخدمة بعد استيفاء تأكيد البريد والعضوية المطلوبة. وجود صف حساب وحده لا يمنح أدوار الفريق أو الوصول إلى موارده.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html">دليل OWASP للمصادقة</a></p><ul><li><input type="checkbox" disabled> امنع التكرار بالمفتاح نفسه.</li><li><input type="checkbox" disabled> تحقق من استقلال حسابين مختلفين.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-02.html">السابق · تجزئة كلمات المرور</a><a href="lesson-04.html">التالي · تسجيل الدخول والخروج</a></nav></main></div>
+</body></html>

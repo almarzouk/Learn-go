@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستويات عزل المعاملات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/05/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قواعد البيانات وPostgreSQL</a></nav>
+<h1>مستويات عزل المعاملات</h1><p class="term" lang="en" dir="ltr">Isolation Levels</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءتان في Read Committed</a></li><li><a href="#example-2">مثال متوسط · لقطة Repeatable Read</a></li><li><a href="#example-3">مثال مهني · ظهور كتابة المعاملة نفسها</a></li><li><a href="#example-4">مثال إنتاجي · قرار إعادة المحاولة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>تقرأ لوحة WorkHub عدد المهام مرتين أثناء بناء تقرير، وتضيف جلسة أخرى مهمة بين القراءتين. ستتوقع ما تراه كل قراءة في Read Committed وRepeatable Read، وتتعرف إلى سبب إعادة محاولة معاملة Serializable.</p><h2 id="before">قبل البدء</h2><p>راجع <a href="lesson-11.html">المعاملات</a>.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>في PostgreSQL يستخدم Read Committed لقطة جديدة عند بداية كل أمر. يحتفظ Repeatable Read بلقطة المعاملة التي تؤخذ عند أول أمر يحتاج إليها. قد يتطلب Serializable إعادة المحاولة عند اكتشاف اعتماد متعارض بين معاملات. افتح جلستَي psql على قاعدة تجريبية واحدة. أنشئ الجدول مرة واحدة خارج المعاملات.</p><pre><code class="language-sql">CREATE TABLE isolation_demo(id integer PRIMARY KEY);
+INSERT INTO isolation_demo VALUES(1);</code></pre><p></p><h2 id="example-1">مثال مبتدئ · قراءتان في Read Committed</h2><p>في الجلسة A نفّذ BEGIN والقراءة الأولى. توقّف قبل القراءة الثانية.</p><pre><code class="language-sql">BEGIN ISOLATION LEVEL READ COMMITTED;
+SELECT COUNT(*) FROM isolation_demo;</code></pre><p>في B نفّذ INSERT واعتمده تلقائياً، ثم أكمل A.</p><pre><code class="language-sql">INSERT INTO isolation_demo VALUES(2);</code></pre><p>في A نفّذ القراءة ثم COMMIT.</p><pre><code class="language-sql">SELECT COUNT(*) FROM isolation_demo;
+COMMIT;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	committed := 1
+	fmt.Println(committed)
+	committed++
+	fmt.Println(committed)
+}
+</code></pre><p>الناتج <samp dir="ltr">1 ثم 2</samp>.</p><h2 id="example-2">مثال متوسط · لقطة Repeatable Read</h2><p>بعد التجربة السابقة، ابدأ A واقرأ العدد. في B أضف الصف 3، ثم أعد القراءة في A.</p><pre><code class="language-sql">BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT COUNT(*) FROM isolation_demo;</code></pre><p>في B نفّذ الأمر التالي.</p><pre><code class="language-sql">INSERT INTO isolation_demo VALUES(3);</code></pre><p>في A أكمل القراءة ثم أنه المعاملة.</p><pre><code class="language-sql">SELECT COUNT(*) FROM isolation_demo;
+COMMIT;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	committed := 2
+	snapshot := committed
+	fmt.Println(snapshot)
+	committed++
+	fmt.Println(snapshot)
+	fmt.Println(committed)
+}
+</code></pre><p>الناتج <samp dir="ltr">2 ثم 2 ثم 3</samp>.</p><h2 id="example-3">مثال مهني · ظهور كتابة المعاملة نفسها</h2><p>تستطيع المعاملة قراءة تغييراتها قبل الاعتماد. جرّب ثم تراجع.</p><pre><code class="language-sql">BEGIN ISOLATION LEVEL REPEATABLE READ;
+INSERT INTO isolation_demo VALUES(4);
+SELECT COUNT(*) FROM isolation_demo;
+ROLLBACK;</code></pre><p></p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	snapshot := 3
+	ownWrites := 1
+	fmt.Println(snapshot + ownWrites)
+}
+</code></pre><p>الناتج <samp dir="ltr">4</samp>.</p><h2 id="example-4">مثال إنتاجي · قرار إعادة المحاولة</h2><p>يمثل 40001 فشل تسلسل. أعد المعاملة كلها ضمن سياسة محدودة إذا كان الأثر الخارجي آمناً للتكرار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, code := range []string{&quot;40001&quot;, &quot;23505&quot;, &quot;&quot;} {
+		fmt.Println(code == &quot;40001&quot;)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true ثم false ثم false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>Read Uncommitted في PostgreSQL يعمل بمستوى Read Committed. اللقطة المتسقة لا تمنع جميع تناقضات قواعد العمل متعددة الصفوف. عند اختيار Serializable جهّز معالجة 40001 وإعادة محاولة المعاملة كاملة بمدخلات ثابتة، مع فصل الإرسال الخارجي إلى آلية متسقة مثل سجل الصادر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثال Go واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>توقع العدد قبل كتابة الجلسة B.</li><li>تحقق من العدد بعد اعتماد B.</li><li>قارن القراءتين تحت Repeatable Read.</li><li>اختبر ظهور كتابة المعاملة نفسها.</li><li>تحقق من اختفاء الصف المتراجع عنه.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>بعد انتهاء التجارب اقرأ المعرّفات خارج معاملة صريحة. يجب أن يظهر 1 و2 و3، ويغيب 4 الذي أُلغي.</p><pre><code class="language-sql">SELECT id FROM isolation_demo ORDER BY id;
+DROP TABLE isolation_demo;</code></pre><p></p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, id := range []int{1, 2, 3} {
+		fmt.Println(id)
+	}
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تبقى لقطة Repeatable Read ثابتة بعد COMMIT؟</summary><p>تنتهي المعاملة عند الاعتماد. تأخذ المعاملة الجديدة لقطة جديدة عند أول أمر يحتاج إلى لقطة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.postgresql.org/docs/current/transaction-iso.html">دليل PostgreSQL لعزل المعاملات</a></p><ul><li><input type="checkbox" disabled> اختبر ظهور كتابة المعاملة نفسها.</li><li><input type="checkbox" disabled> تحقق من اختفاء الصف المتراجع عنه.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · المعاملات</a><a href="lesson-13.html">التالي · تجميع اتصالات قاعدة البيانات</a></nav></main></div>
+</body></html>
