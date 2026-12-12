@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استدعاء الخدمات باستخدام gRPC · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/08/lesson-28.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معمارية البرمجيات</a></nav>
+<h1>استدعاء الخدمات باستخدام gRPC</h1><p class="term" lang="en" dir="ltr">gRPC</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · خطأ مورد مفقود</a></li><li><a href="#example-2">مثال متوسط · مدخل غير صالح</a></li><li><a href="#example-3">مثال مهني · مهلة منتهية</a></li><li><a href="#example-4">مثال إنتاجي · صلاحية المورد</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستختار عقد RPC لخدمة مهام WorkHub، وتربط أخطاء المجال بحالات واضحة، وتحدد مهلة الطلب. الأمثلة تفحص السلوك محلياً، ثم يوضح الدرس موضع النقل والعقد المولّد.</p><h2 id="before">قبل البدء</h2><p>راجع توزيع الخدمات وسياق الطلب في Go. يحتاج الاستدعاء البعيد إلى عقد وصلاحيات ومراقبة مستقلة عن صحة الرسالة.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يستدعي العميل stub مولداً، فتسلسل الرسالة وترسل عبر قناة إلى الخدمة المسجلة. يعيد المعالج رسالة أو حالة خطأ. يدعم gRPC استدعاءً مفرداً وتدفقاً من الخادم أو العميل أو كليهما. يركز WorkHub هنا على طلب مفرد لاسترجاع مهمة.</p><h3>عقد خدمة المهام</h3><p>هذا مقطع توثيقي للعقد. يولّد منه protoc رسائل Go، وتولّد إضافة gRPC واجهتي العميل والخادم. يطبّق الخادم GetTask ويسجل الخدمة، ويستدعي العميل الطريقة مع سياق له مهلة. لا تمثل أمثلة الحالات السابقة اختبار اتصال بين خدمتين.</p><pre><code class="language-protobuf">syntax = "proto3";
+package workhub.tasks.v1;
+option go_package = "example.com/workhub/gen/tasks/v1;tasksv1";
+
+service Tasks {
+  rpc GetTask(GetTaskRequest) returns (Task);
+}
+message GetTaskRequest {
+  string id = 1;
+}
+message Task {
+  string id = 1;
+  string title = 2;
+}
+</code></pre><p>يتحقق المعالج من هوية المتصل وصلاحياته ثم ينادي use case. يحوّل عدم وجود المهمة إلى NotFound، ويترك تسجيل التفاصيل الداخلية في الخادم. راقب مدة الاستدعاء والحالة ومعدل الفشل، واربط trace بين الطرفين. اختبر لاحقاً العقد عبر عميل وخادم تجريبيين مع مهلة قصيرة وإلغاء وفشل متعمد.</p><p><a href="https://grpc.io/docs/guides/deadlines/">المهل في gRPC</a> · <a href="https://grpc.io/docs/languages/go/quickstart/">إعداد أدوات توليد العميل والخادم</a></p><h2 id="example-1">مثال مبتدئ · خطأ مورد مفقود</h2><p>اختر حالة يستطيع العميل التعامل معها دون تحليل نص الرسالة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;google.golang.org/grpc/codes&quot;
+	&quot;google.golang.org/grpc/status&quot;
+)
+
+func main() {
+	err := status.Error(codes.NotFound, &quot;task missing&quot;)
+	fmt.Println(status.Code(err))
+}
+</code></pre><p>الناتج <samp dir="ltr">NotFound</samp>.</p><h2 id="example-2">مثال متوسط · مدخل غير صالح</h2><p>ارفض المعرّف قبل الوصول إلى التخزين.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;google.golang.org/grpc/codes&quot;
+	&quot;google.golang.org/grpc/status&quot;
+)
+
+func main() {
+	id := &quot;&quot;
+	var err error
+	if id == &quot;&quot; {
+		err = status.Error(codes.InvalidArgument, &quot;task id required&quot;)
+	}
+	fmt.Println(status.Code(err))
+}
+</code></pre><p>الناتج <samp dir="ltr">InvalidArgument</samp>.</p><h2 id="example-3">مثال مهني · مهلة منتهية</h2><p>يفحص العمل سياق الطلب، ويحوّل انتهاء المهلة إلى حالة مناسبة. المهلة الماضية تجعل المثال حتمياً دون انتظار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;google.golang.org/grpc/status&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(0, 0))
+	defer cancel()
+	fmt.Println(status.Code(status.FromContextError(ctx.Err()).Err()))
+}
+</code></pre><p>الناتج <samp dir="ltr">DeadlineExceeded</samp>.</p><h2 id="example-4">مثال إنتاجي · صلاحية المورد</h2><p>هوية مستخدم صحيحة لا تمنحه حق قراءة مستأجر آخر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;google.golang.org/grpc/codes&quot;
+	&quot;google.golang.org/grpc/status&quot;
+)
+
+func main() {
+	tenant := &quot;core&quot;
+	resourceTenant := &quot;other&quot;
+	var err error
+	if tenant != resourceTenant {
+		err = status.Error(codes.PermissionDenied, &quot;access denied&quot;)
+	}
+	fmt.Println(status.Code(err))
+}
+</code></pre><p>الناتج <samp dir="ltr">PermissionDenied</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد مهلة عند العميل، ومرر السياق للعمل التابع. استخدم TLS وهوية موثوقة والتحقق من صلاحية المورد في الخادم. لا تضع أسراراً في status message. أعد المحاولة لعمليات آمنة وفق سياسة محدودة؛ قد تنتهي المهلة بعد حفظ الأثر فتحتاج idempotency عند الكتابة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً مستقلاً إلى بيئة مؤقتة ثم ثبّت google.golang.org/grpc وشغّله. الأمثلة تختبر حالات الخطأ والسياق دون اتصال شبكي. إنشاء العميل والخادم يتطلب العقد المولّد الذي يشرحه الدرس التالي.</p><h2 id="exercises">تمارين عملية</h2><ol><li>فسر NotFound.</li><li>ارفض المعرّف الفارغ.</li><li>حدد مهلة للاستدعاء.</li><li>افصل المصادقة عن صلاحيات المورد.</li><li>اربط أخطاء المجال بحالات RPC.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حوّل تعارض تحديث نسخة المهمة إلى Aborted، وأثبت أن العميل يستطيع تمييز الحالة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;google.golang.org/grpc/codes&quot;
+	&quot;google.golang.org/grpc/status&quot;
+)
+
+func main() {
+	err := status.Error(codes.Aborted, &quot;version conflict&quot;)
+	fmt.Println(status.Code(err))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي وجود metadata باسم tenant لإثبات صلاحية المستأجر؟</summary><p>يجب اشتقاق الهوية من اعتماد موثوق وربطها بحقوق المستخدم والمورد. البيانات التي يرسلها العميل تحتاج تحققاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://grpc.io/docs/languages/go/basics/">دليل gRPC الرسمي</a></p><ul><li><input type="checkbox" disabled> افصل المصادقة عن صلاحيات المورد.</li><li><input type="checkbox" disabled> اربط أخطاء المجال بحالات RPC.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-27.html">السابق · سجلات الأحداث باستخدام Kafka</a><a href="lesson-29.html">التالي · تصميم الرسائل باستخدام Protocol Buffers</a></nav></main></div>
+</body></html>
