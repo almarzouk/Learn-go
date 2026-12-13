@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع إدارة الشحنات · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>إدارة الشحنات والتسليم والمستودعات</h1><p class="term" lang="en" dir="ltr">Project 07 · Logistics and Delivery Management</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع وحالة التنفيذ</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">ERD وتصميم البيانات</a></li><li><a href="#flow">آلة الحالة ومفتاح العملية</a></li><li><a href="#schema">المخطط والدوال · schema.sql</a></li><li><a href="#checks">اختبارات القبول · checks.sql</a></li><li><a href="#concurrency">اختبارات التزامن</a></li><li><a href="#execution">التشغيل ونطاق التحقق</a></li><li><a href="#security">الأمان وحدود الصلاحيات</a></li><li><a href="#performance">الأداء والتطور</a></li><li><a href="#milestones">مراحل التنفيذ</a></li><li><a href="#api-contract">عقد واجهة API</a></li><li><a href="#api-semantics">قراءة الحالة ومصالحة الأوامر</a></li><li><a href="#api-source">المصدر الكامل · main.go</a></li><li><a href="#api-tests">اختبارات التكامل · main_test.go</a></li><li><a href="#api-readme">README وبنية الملفات</a></li><li><a href="#api-example">جلسة إنشاء وتتبع ونقل</a></li><li><a href="#api-security">الصلاحيات وحدود التشغيل</a></li><li><a href="#api-verification">نتيجة التحقق والمتبقي</a></li><li><a href="#architecture">مخطط المعمارية</a></li><li><a href="#container">Dockerfile</a></li><li><a href="#deployment">نشر binary وخدمة Linux</a></li><li><a href="#restore">النسخ الاحتياطي والاستعادة</a></li><li><a href="#runtime-check">اختبار العملية الحقيقية</a></li><li><a href="#readiness">مراجعة الجاهزية والتحسينات</a></li></ol></details><article><h2 id="intro">هدف المشروع وحالة التنفيذ</h2><p>نظام إداري لإدارة مستودعات وشحنات ذات مصدر ووجهة، وتتبع حالات النقل والتسليم بسجل أحداث ونسخ تمنع تضارب القرارات. اكتملت هنا طبقة البيانات واختباراتها؛ أضيفت API بمصدرها الكامل وصلاحياتها واختبارات تكاملها؛ أضيف دليل التغليف والتشغيل ونجحت الاستعادة وتشغيل binary؛ اختبارات Docker وSystemd وVPS غير منفذة هنا.</p><p>راجع العلاقات والقيود والمعاملات وpgx وIdempotency قبل تنفيذ المشروع. تستخدم الدوال PL/pgSQL؛ يشرح قسم آلية العمل مسؤولية قفل الصف والنسخة ومفتاح العملية.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>تعريف مستودع برمز فريد واسم.</li><li>إنشاء شحنة برمز تتبع فريد ومستودع مصدر ووجهة مختلفين.</li><li>إعادة إنشاء الشحنة بالرمز والمسار نفسيهما تعيد هويتها؛ اختلاف المسار يرفض.</li><li>انتقال created إلى in_transit ثم at_destination ثم out_for_delivery ثم delivered.</li><li>إلغاء الشحنة مسموح فقط من created في عقد هذه النسخة.</li><li>حفظ المستودع الحالي عندما تكون الشحنة داخله، وعدم اختلاق مستودع وهي في النقل.</li><li>طلب نسخة متوقعة لكل انتقال، وحفظ حدث مع نتيجة العملية ومنع تكراره.</li><li>قراءة الشحنة وسجل أحداثها وشحنات المستودع عبر API لاحقاً.</li></ul><p>هذه النسخة لمسار من مصدر إلى وجهة دون مستودعات وسيطة. لا تشمل تخطيط طرق أو أسطولاً أو GPS أو توقيع إثبات تسليم أو دفعاً عند الاستلام. delivered قرار تشغيلي في العقد، وليس دليلاً حسياً على تسليم فعلي ما لم يربط النظام بإجراء إثبات مستقل.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أعرف المصدر والوجهة وأنشئ شحنة</td><td>الحالة created والنسخة 1 والمستودع الحالي هو المصدر.</td></tr><tr><td>أعيد رمز التتبع والمسار نفسيهما</td><td>تعاد الهوية دون صف جديد.</td></tr><tr><td>أصل إلى مستودع الوجهة</td><td>الحالة at_destination والمستودع الحالي يساوي destination_id.</td></tr><tr><td>أتبع دورة التسليم كاملة</td><td>الحالة delivered والنسخة 5 وأربعة أحداث.</td></tr><tr><td>أقفز من created إلى delivered</td><td>يرفض الانتقال دون أثر.</td></tr><tr><td>يقرر موظفان الإلغاء وبدء النقل للنسخة 1</td><td>ينجح واحد فقط، ويبقى حدث واحد ونسخة 2.</td></tr><tr><td>تصل عملية النقل نفسها مرتين</td><td>تعاد نتيجتها المحفوظة ولا ينشأ حدث ثانٍ.</td></tr></tbody></table><h2 id="data">ERD وتصميم البيانات</h2><pre><code class="language-text">warehouse 1 ---- N shipment (origin_id)
+warehouse 1 ---- N shipment (destination_id)
+warehouse 1 ---- N shipment (current_warehouse_id, nullable)
+shipment 1 ---- N shipment_event
+warehouse.code UNIQUE
+shipment.tracking_code UNIQUE
+shipment_event.operation_key UNIQUE</code></pre><p>يفصل current_warehouse_id موقع التخزين المنطقي عن المصدر والوجهة. يكون NULL أثناء النقل وخروج التسليم وبعد التسليم، ولا يمثل إحداثيات لحظية. تحفظ الأحداث الحالة السابقة واللاحقة ومستودع النتيجة ونسخ القرار. لا يثبت created_at أو رمز تتبع هوية الموظف الذي اتخذ القرار.</p><h2 id="flow">آلة الحالة ومفتاح العملية</h2><pre><code class="language-text">created -&gt; in_transit -&gt; at_destination -&gt; out_for_delivery -&gt; delivered
+   |
+   +-&gt; cancelled
+
+current warehouse:
+created/cancelled = origin
+at_destination = destination
+other states = NULL</code></pre><p>يحمي CHECK اتساق المستودع مع الحالة في الصف، وتفحص advance_shipment زوج الحالات المسموح. تقفل الدالة الشحنة ثم تفحص مفتاح حدث سابق قبل مقارنة النسخة، لذلك تعيد العملية المكررة نتيجتها الأصلية حتى بعد تقدم الشحنة لاحقاً. عند عملية جديدة يجب تطابق expected_revision قبل تحديث الصف وإضافة الحدث في المعاملة نفسها.</p><p>تعيد create_shipment الهوية السابقة عندما يتطابق رمز التتبع والمسار. تستخدم INSERT ON CONFLICT DO NOTHING ثم قراءة الصف ومقارنة المصدر والوجهة، وقد اختبرت بإنشاءين متزامنين. لا يعني رمز التتبع صلاحية قراءة عامة للشحنة؛ ستفحص API اعتمادها.</p><h2 id="schema">المخطط والدوال · schema.sql</h2><pre><code class="language-sql">CREATE TABLE warehouse (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ code text NOT NULL UNIQUE CHECK (code ~ &#x27;^[A-Z0-9-]{1,40}$&#x27;),
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 160)
+);
+CREATE TABLE shipment (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ tracking_code text NOT NULL UNIQUE CHECK (tracking_code ~ &#x27;^[A-Z0-9-]{1,60}$&#x27;),
+ origin_id bigint NOT NULL REFERENCES warehouse(id),
+ destination_id bigint NOT NULL REFERENCES warehouse(id),
+ current_warehouse_id bigint REFERENCES warehouse(id),
+ status text NOT NULL DEFAULT &#x27;created&#x27; CHECK (status IN (&#x27;created&#x27;,&#x27;in_transit&#x27;,&#x27;at_destination&#x27;,&#x27;out_for_delivery&#x27;,&#x27;delivered&#x27;,&#x27;cancelled&#x27;)),
+ revision bigint NOT NULL DEFAULT 1 CHECK (revision&gt;0),
+ CHECK (origin_id&lt;&gt;destination_id),
+ CHECK ((status IN (&#x27;created&#x27;,&#x27;cancelled&#x27;) AND current_warehouse_id IS NOT DISTINCT FROM origin_id) OR
+        (status=&#x27;at_destination&#x27; AND current_warehouse_id IS NOT DISTINCT FROM destination_id) OR
+        (status IN (&#x27;in_transit&#x27;,&#x27;out_for_delivery&#x27;,&#x27;delivered&#x27;) AND current_warehouse_id IS NULL))
+);
+CREATE TABLE shipment_event (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ operation_key text NOT NULL UNIQUE CHECK (length(operation_key) BETWEEN 1 AND 80),
+ shipment_id bigint NOT NULL REFERENCES shipment(id),
+ expected_revision bigint NOT NULL,
+ result_revision bigint NOT NULL,
+ from_status text NOT NULL,
+ to_status text NOT NULL,
+ warehouse_id bigint REFERENCES warehouse(id),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX shipment_event_shipment_id_id ON shipment_event(shipment_id,id);
+CREATE INDEX shipment_current_warehouse_id_id ON shipment(current_warehouse_id,id);
+
+CREATE FUNCTION create_shipment(p_tracking text,p_origin bigint,p_destination bigint)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE saved shipment%ROWTYPE;
+BEGIN
+ INSERT INTO shipment(tracking_code,origin_id,destination_id,current_warehouse_id)
+ VALUES(p_tracking,p_origin,p_destination,p_origin)
+ ON CONFLICT(tracking_code) DO NOTHING;
+ SELECT * INTO saved FROM shipment WHERE tracking_code=p_tracking;
+ IF saved.origin_id IS DISTINCT FROM p_origin OR saved.destination_id IS DISTINCT FROM p_destination THEN
+  RAISE EXCEPTION &#x27;tracking code conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+ END IF;
+ RETURN saved.id;
+END;
+$$;
+CREATE FUNCTION advance_shipment(p_key text,p_shipment bigint,p_expected bigint,p_target text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE current_shipment shipment%ROWTYPE; previous shipment_event%ROWTYPE; next_warehouse bigint; next_revision bigint;
+BEGIN
+ IF p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 80 THEN RAISE EXCEPTION &#x27;invalid key&#x27; USING ERRCODE=&#x27;22023&#x27;; END IF;
+ SELECT * INTO current_shipment FROM shipment WHERE id=p_shipment FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION &#x27;shipment not found&#x27; USING ERRCODE=&#x27;P0002&#x27;; END IF;
+ SELECT * INTO previous FROM shipment_event WHERE operation_key=p_key;
+ IF FOUND THEN
+  IF previous.shipment_id IS DISTINCT FROM p_shipment OR previous.expected_revision IS DISTINCT FROM p_expected OR previous.to_status IS DISTINCT FROM p_target THEN
+   RAISE EXCEPTION &#x27;operation key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+  END IF;
+  RETURN previous.result_revision;
+ END IF;
+ IF p_expected IS DISTINCT FROM current_shipment.revision THEN RAISE EXCEPTION &#x27;stale revision&#x27; USING ERRCODE=&#x27;40001&#x27;; END IF;
+ IF p_target IS NULL OR NOT ((current_shipment.status=&#x27;created&#x27; AND p_target IN (&#x27;in_transit&#x27;,&#x27;cancelled&#x27;)) OR
+   (current_shipment.status=&#x27;in_transit&#x27; AND p_target=&#x27;at_destination&#x27;) OR
+   (current_shipment.status=&#x27;at_destination&#x27; AND p_target=&#x27;out_for_delivery&#x27;) OR
+   (current_shipment.status=&#x27;out_for_delivery&#x27; AND p_target=&#x27;delivered&#x27;)) THEN
+  RAISE EXCEPTION &#x27;invalid transition&#x27; USING ERRCODE=&#x27;22023&#x27;;
+ END IF;
+ next_warehouse:=CASE WHEN p_target=&#x27;cancelled&#x27; THEN current_shipment.origin_id WHEN p_target=&#x27;at_destination&#x27; THEN current_shipment.destination_id ELSE NULL END;
+ next_revision:=current_shipment.revision+1;
+ UPDATE shipment SET status=p_target,current_warehouse_id=next_warehouse,revision=next_revision WHERE id=p_shipment;
+ INSERT INTO shipment_event(operation_key,shipment_id,expected_revision,result_revision,from_status,to_status,warehouse_id)
+ VALUES(p_key,p_shipment,p_expected,next_revision,current_shipment.status,p_target,next_warehouse);
+ RETURN next_revision;
+END;
+$$;
+</code></pre><h2 id="checks">اختبارات القبول · checks.sql</h2><pre><code class="language-sql">INSERT INTO warehouse(code,name) VALUES(&#x27;ORIGIN&#x27;,&#x27;Training Origin&#x27;),(&#x27;DEST&#x27;,&#x27;Training Destination&#x27;);
+SELECT create_shipment(&#x27;TRACK-1&#x27;,1,2);
+SELECT create_shipment(&#x27;TRACK-1&#x27;,1,2);
+DO $$ BEGIN
+ IF (SELECT count(*) FROM shipment)&lt;&gt;1 THEN RAISE EXCEPTION &#x27;duplicate shipment&#x27;; END IF;
+ BEGIN
+  PERFORM create_shipment(&#x27;TRACK-1&#x27;,2,1);
+  RAISE EXCEPTION &#x27;accepted tracking conflict&#x27;;
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+ BEGIN
+  PERFORM advance_shipment(&#x27;skip&#x27;,1,1,&#x27;delivered&#x27;);
+  RAISE EXCEPTION &#x27;accepted invalid transition&#x27;;
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+END $$;
+SELECT advance_shipment(&#x27;depart-1&#x27;,1,1,&#x27;in_transit&#x27;);
+SELECT advance_shipment(&#x27;depart-1&#x27;,1,1,&#x27;in_transit&#x27;);
+SELECT advance_shipment(&#x27;arrive-1&#x27;,1,2,&#x27;at_destination&#x27;);
+DO $$ BEGIN
+ IF (SELECT current_warehouse_id FROM shipment WHERE id=1)&lt;&gt;2 THEN RAISE EXCEPTION &#x27;wrong warehouse&#x27;; END IF;
+END $$;
+SELECT advance_shipment(&#x27;last-mile-1&#x27;,1,3,&#x27;out_for_delivery&#x27;);
+SELECT advance_shipment(&#x27;delivered-1&#x27;,1,4,&#x27;delivered&#x27;);
+DO $$ BEGIN
+ IF (SELECT revision FROM shipment WHERE id=1)&lt;&gt;5 THEN RAISE EXCEPTION &#x27;wrong revision&#x27;; END IF;
+ IF (SELECT count(*) FROM shipment_event WHERE shipment_id=1)&lt;&gt;4 THEN RAISE EXCEPTION &#x27;wrong event count&#x27;; END IF;
+ BEGIN
+  PERFORM advance_shipment(&#x27;late&#x27;,1,1,&#x27;cancelled&#x27;);
+  RAISE EXCEPTION &#x27;accepted stale revision&#x27;;
+ EXCEPTION WHEN serialization_failure THEN NULL;
+ END;
+END $$;
+</code></pre><p>تختبر DO عدد الصفوف والنسخة والمستودع ورفض القفز أو النسخة القديمة. تتوقع invalid_parameter_value للتعارض وserialization_failure للنسخة القديمة في عقد هذه الدالة، ولا تبتلع أي خطأ قاعدة بيانات باعتباره نتيجة صحيحة.</p><h2 id="concurrency">اختبارات التزامن</h2><p>أنشئ شحنة جديدة واقرأ id الفعلي، ثم شغل القرارين التاليين من اتصالين منفصلين. يجب أن ينجح واحد فقط وتصبح النسخة 2 مع حدث واحد.</p><pre><code class="language-sql">-- replace 2 with the actual new shipment ID
+-- connection A
+SELECT advance_shipment(&#x27;race-depart&#x27;,2,1,&#x27;in_transit&#x27;);
+-- connection B
+SELECT advance_shipment(&#x27;race-cancel&#x27;,2,1,&#x27;cancelled&#x27;);</code></pre><p>اختبرت أيضاً اتصالين بالمفتاح نفسه والقرار نفسه على شحنة أخرى: أعادا result_revision=2 وبقي حدث واحد. كما اختبرت إنشاءين متزامنين برمز تتبع واحد فأعادا الهوية نفسها وبقي صف واحد. لا تثبت هذه العينات زمناً مضموناً تحت حمل.</p><h2 id="execution">التشغيل ونطاق التحقق</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f checks.sql</code></pre><p>نفذ في قاعدة تدريب فارغة، ولا تعيد إنشاء جداول في قاعدة عمل قائمة. يعطل -X تخصيصات psql ويوقف ON_ERROR_STOP التنفيذ عند الخطأ. نجحت دورة الشحنة وتكرار الإنشاء والانتقال وتعارض الرمز والنسخة واتساق المستودع والتزامن على cluster PostgreSQL 18.7 مؤقت معزول باستخدام Unix socket دون TCP وأوقف بعد التحقق.</p><h2 id="security">الأمان وحدود الصلاحيات</h2><p>لا تمنح tracking_code أو shipment_id حق القراءة أو تغيير الحالة. ستحتاج الواجهة اعتماداً وتفويضاً مناسبين. الدوال SECURITY INVOKER، وتحتاج حقوق الجداول؛ ليست حاجزاً يمنع حساب قاعدة واسع الحقوق من التعديل المباشر. افصل migrations عن حساب التطبيق ولا تعرض اعتماد القاعدة للمستخدم.</p><p>لا تتضمن النسخة عناوين مستلمين أو أرقام هواتف. عند إضافتها صنفها بيانات خاصة وحدد حقول عرضها والاحتفاظ بها، ولا تسجلها في logs عامة. تحتاج مراجعة فردية إلى هوية موظف موثوقة في الحدث؛ السجل الحالي لا يقدمها.</p><h2 id="performance">الأداء والتطور</h2><p>تتسلسل القرارات على الشحنة نفسها بقفل صفها، ويمكن معالجة شحنات مختلفة بالتوازي. أبق المعاملة قصيرة ولا تنتظر ناقلاً خارجياً تحت القفل. يخدم index(current_warehouse_id,id) قائمة مخزون المستودع، ويخدم index(shipment_id,id) سجل الأحداث بصفحات keyset.</p><p>عند نقل شحنات بين مستودعات وسيطة، صمم legs ومساراً قابلاً للنسخ بدلاً من تغيير destination_id في تاريخ شحنة قائمة. إشعارات الناقل وإعادة webhook تحتاج مفاتيح تكرار وعقد توقيع وترتيب أحداث. لا توظف broker لمجرد أن النظام لوجستي؛ ابدأ بالحاجة إلى موثوقية وتكامل محددين.</p><h2 id="milestones">مراحل التنفيذ</h2><ol><li>المخطط ودوال الإنشاء والانتقال واختبارات القبول والتزامن: متحقق منها.</li><li>API للمستودعات والشحنات والتتبع والأحداث والقرارات: منفذة ومختبرة أدناه.</li><li>صلاحيات وفحص مدخلات ونسخ مع اختبارات HTTP وPostgreSQL: نجحت.</li><li>المصدر الكامل وبنية الملفات وREADME وأمثلة الواجهة: متاحة أدناه.</li><li>التغليف وتعليمات التشغيل ومراجعة الأمان والأداء متاحة أدناه، ونجحت الاستعادة وتشغيل binary؛ قيود الاختبارات الخارجية موضحة.</li></ol><p>يبقى المشروع قيد التنفيذ؛ نجاح طبقة البيانات لا يثبت اكتمال المنتج.</p><h2 id="api-contract">عقد واجهة API</h2><p>واجهة إدارية لمؤسسة واحدة بمفاتيح خدمة للقراءة والكتابة، وليست صفحة تتبع عامة. تستمع إلى 127.0.0.1:8080 افتراضياً؛ تغيير LOGISTICS_LISTEN قرار تشغيل يحتاج TLS وحدود شبكة عند الإتاحة عن بعد. تحتاج القراءات أحد المفتاحين، والكتابات مفتاح الكتابة، ويستثنى health المحلي.</p><table><thead><tr><th>الطلب</th><th>العقد</th></tr></thead><tbody><tr><td><code>POST /warehouses</code></td><td>code وname؛ يعيد 201 وid.</td></tr><tr><td><code>POST /shipments</code></td><td>tracking_code وorigin_id وdestination_id؛ يعيد 200 وid للإنشاء أو الطلب المعاد.</td></tr><tr><td><code>GET /shipments/{id}</code></td><td>بيانات الشحنة والحالة والنسخة والمستودع الحالي.</td></tr><tr><td><code>GET /shipments?tracking_code=TRACK-1</code></td><td>شحنة واحدة بالرمز، أو 404. لا يعرض كل الشحنات بلا فلتر.</td></tr><tr><td><code>POST /shipments/{id}/transitions</code></td><td>operation_key وexpected_revision وtarget؛ يعيد result_revision للعملية.</td></tr><tr><td><code>GET /shipments/{id}/events?after=0</code></td><td>حتى 50 حدثاً مرتبة بالمعرف.</td></tr><tr><td><code>GET /warehouses/{id}/shipments?after=0</code></td><td>حتى 50 شحنة مستودعها الحالي مطابق، وليست كل الشحنات التي مرت به تاريخياً.</td></tr><tr><td><code>GET /health</code></td><td>200 عند اتصال قاعدة البيانات أو 503 عند فشله.</td></tr></tbody></table><p>تعيد الواجهة 401 للاعتماد الغائب أو الخاطئ، و403 لصلاحية كتابة ناقصة، و400 لمدخل غير صالح، و415 لنوع محتوى كتابة غير JSON، و409 لتعارض الرمز أو النسخة أو الحالة أو قيد، و404 لمورد مفقود. تبقى المهلة المصنفة 504 وأخطاء غير متوقعة 500. لا تعالج كل خطأ على أنه تكرار ناجح.</p><h2 id="api-semantics">قراءة الحالة ومصالحة الأوامر</h2><p>تعني current_warehouse_id=null أن النسخة لا تسجل الشحنة في مستودع حالي؛ لا تثبت إحداثيات ناقل أو موقعاً فعلياً. تحتفظ الشحنة الملغاة من created بالمصدر في هذا العقد، فتظهر في قائمة ذلك المستودع. تحتاج تقارير التخزين الفعلية إلى سياسة تعامل مع الإلغاء، لا إلى افتراض أن القائمة جرد مادي مدقق.</p><p>اقرأ revision ثم مررها مع الانتقال. عند 409 اقرأ الشحنة وراجع القرار بدلاً من إعادة قرار مختلف تلقائياً على نسخة أحدث. تصنف 40001 الناتجة عن الدالة كتعارض عمل في هذا العقد. يعيد المفتاح المكرر result_revision الأصلية حتى بعد تقدم الشحنة؛ لمعرفة الحالة الحالية استخدم GET.</p><p>لا يكفي رمز تتبع لمعرفة حق القراءة؛ تعتمد هذه الواجهة مفتاح خدمة. إنشاء صفحة عامة لاحقاً يحتاج عقد بيانات مسموحة ورمزاً مناسباً وحدود طلبات تمنع تعداد معلومات خاصة. لا تفتح GET الحالي للجميع بمجرد تسميته tracking.</p><h2 id="api-source">المصدر الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;crypto/subtle&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgconn&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;io&quot;
+	&quot;log/slog&quot;
+	&quot;mime&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;syscall&quot;
+	&quot;time&quot;
+)
+
+type Access struct {
+	read, write [32]byte
+	configured  bool
+}
+
+func accessKeys(read, write string) (Access, error) {
+	for _, key := range []string{read, write} {
+		raw, err := base64.RawURLEncoding.DecodeString(key)
+		if err != nil || len(raw) != 32 {
+			return Access{}, errors.New(&quot;access keys must encode 32 random bytes&quot;)
+		}
+	}
+	if read == write {
+		return Access{}, errors.New(&quot;read and write keys must differ&quot;)
+	}
+	return Access{sha256.Sum256([]byte(read)), sha256.Sum256([]byte(write)), true}, nil
+}
+func (a Access) authorize(w http.ResponseWriter, r *http.Request) bool {
+	token, ok := strings.CutPrefix(r.Header.Get(&quot;Authorization&quot;), &quot;Bearer &quot;)
+	digest := sha256.Sum256([]byte(token))
+	read := subtle.ConstantTimeCompare(digest[:], a.read[:]) == 1
+	write := subtle.ConstantTimeCompare(digest[:], a.write[:]) == 1
+	if !a.configured || !ok || (!read &amp;&amp; !write) {
+		w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;logistics&quot;`)
+		reply(w, 401, map[string]string{&quot;error&quot;: &quot;authentication required&quot;})
+		return false
+	}
+	if !write &amp;&amp; r.Method != &quot;GET&quot; &amp;&amp; r.Method != &quot;HEAD&quot; {
+		reply(w, 403, map[string]string{&quot;error&quot;: &quot;write access required&quot;})
+		return false
+	}
+	return true
+}
+
+type API struct {
+	db     *pgxpool.Pool
+	access Access
+}
+
+func reply(w http.ResponseWriter, status int, value any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+func failure(w http.ResponseWriter, err error) {
+	status := 500
+	message := &quot;internal error&quot;
+	var pg *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		status = 404
+		message = &quot;not found&quot;
+	case errors.As(err, &amp;pg):
+		switch pg.Code {
+		case &quot;P0002&quot;:
+			status = 404
+			message = &quot;not found&quot;
+		case &quot;23505&quot;, &quot;23514&quot;, &quot;22023&quot;, &quot;40001&quot;:
+			status = 409
+			message = &quot;shipment or resource conflict&quot;
+		case &quot;23503&quot;, &quot;23502&quot;:
+			status = 400
+			message = &quot;invalid resource&quot;
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		status = 504
+		message = &quot;database timeout&quot;
+	}
+	reply(w, status, map[string]string{&quot;error&quot;: message})
+}
+func decode(w http.ResponseWriter, r *http.Request, target any) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get(&quot;Content-Type&quot;))
+	if err != nil || media != &quot;application/json&quot; {
+		reply(w, 415, map[string]string{&quot;error&quot;: &quot;use application/json&quot;})
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err = d.Decode(target); err != nil {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid JSON&quot;})
+		return false
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;one JSON document required&quot;})
+		return false
+	}
+	return true
+}
+func number(w http.ResponseWriter, s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt;= 0 {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid ID&quot;})
+		return 0, false
+	}
+	return n, true
+}
+
+type Shipment struct {
+	ID          int64  `json:&quot;id&quot;`
+	Tracking    string `json:&quot;tracking_code&quot;`
+	Origin      int64  `json:&quot;origin_id&quot;`
+	Destination int64  `json:&quot;destination_id&quot;`
+	Current     *int64 `json:&quot;current_warehouse_id&quot;`
+	Status      string `json:&quot;status&quot;`
+	Revision    int64  `json:&quot;revision&quot;`
+}
+
+func (a API) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;POST /warehouses&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Code string `json:&quot;code&quot;`
+			Name string `json:&quot;name&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if strings.TrimSpace(input.Name) == &quot;&quot; || len(input.Name) &gt; 640 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid name&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;INSERT INTO warehouse(code,name) VALUES($1,$2) RETURNING id&quot;, input.Code, input.Name).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 201, map[string]int64{&quot;id&quot;: id})
+	})
+	mux.HandleFunc(&quot;POST /shipments&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Tracking    string `json:&quot;tracking_code&quot;`
+			Origin      int64  `json:&quot;origin_id&quot;`
+			Destination int64  `json:&quot;destination_id&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if input.Origin &lt;= 0 || input.Destination &lt;= 0 || input.Origin == input.Destination {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid route&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;SELECT create_shipment($1,$2,$3)&quot;, input.Tracking, input.Origin, input.Destination).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;id&quot;: id})
+	})
+	readShipment := func(w http.ResponseWriter, r *http.Request, query string, value any) {
+		var item Shipment
+		err := a.db.QueryRow(r.Context(), query, value).Scan(&amp;item.ID, &amp;item.Tracking, &amp;item.Origin, &amp;item.Destination, &amp;item.Current, &amp;item.Status, &amp;item.Revision)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, item)
+	}
+	mux.HandleFunc(&quot;GET /shipments/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		readShipment(w, r, &quot;SELECT id,tracking_code,origin_id,destination_id,current_warehouse_id,status,revision FROM shipment WHERE id=$1&quot;, id)
+	})
+	mux.HandleFunc(&quot;GET /shipments&quot;, func(w http.ResponseWriter, r *http.Request) {
+		tracking := r.URL.Query().Get(&quot;tracking_code&quot;)
+		if tracking == &quot;&quot; || len(tracking) &gt; 60 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;tracking_code required&quot;})
+			return
+		}
+		readShipment(w, r, &quot;SELECT id,tracking_code,origin_id,destination_id,current_warehouse_id,status,revision FROM shipment WHERE tracking_code=$1&quot;, tracking)
+	})
+	mux.HandleFunc(&quot;POST /shipments/{id}/transitions&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var input struct {
+			Key      string `json:&quot;operation_key&quot;`
+			Expected int64  `json:&quot;expected_revision&quot;`
+			Target   string `json:&quot;target&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if len(input.Key) &lt; 1 || len(input.Key) &gt; 80 || input.Expected &lt;= 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid transition&quot;})
+			return
+		}
+		var revision int64
+		err := a.db.QueryRow(r.Context(), &quot;SELECT advance_shipment($1,$2,$3,$4)&quot;, input.Key, id, input.Expected, input.Target).Scan(&amp;revision)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;result_revision&quot;: revision})
+	})
+	cursor := func(w http.ResponseWriter, r *http.Request) (int64, bool) {
+		s := r.URL.Query().Get(&quot;after&quot;)
+		if s == &quot;&quot; {
+			return 0, true
+		}
+		n, err := strconv.ParseInt(s, 10, 64)
+		if err != nil || n &lt; 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid cursor&quot;})
+			return 0, false
+		}
+		return n, true
+	}
+	mux.HandleFunc(&quot;GET /shipments/{id}/events&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		after, ok := cursor(w, r)
+		if !ok {
+			return
+		}
+		var exists bool
+		err := a.db.QueryRow(r.Context(), &quot;SELECT EXISTS(SELECT 1 FROM shipment WHERE id=$1)&quot;, id).Scan(&amp;exists)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if !exists {
+			failure(w, pgx.ErrNoRows)
+			return
+		}
+		rows, err := a.db.Query(r.Context(), &quot;SELECT id,operation_key,expected_revision,result_revision,from_status,to_status,warehouse_id,created_at FROM shipment_event WHERE shipment_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, id, after)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer rows.Close()
+		type event struct {
+			ID        int64     `json:&quot;id&quot;`
+			Key       string    `json:&quot;operation_key&quot;`
+			Expected  int64     `json:&quot;expected_revision&quot;`
+			Revision  int64     `json:&quot;result_revision&quot;`
+			From      string    `json:&quot;from_status&quot;`
+			To        string    `json:&quot;to_status&quot;`
+			Warehouse *int64    `json:&quot;warehouse_id&quot;`
+			Created   time.Time `json:&quot;created_at&quot;`
+		}
+		items := []event{}
+		for rows.Next() {
+			var e event
+			if err = rows.Scan(&amp;e.ID, &amp;e.Key, &amp;e.Expected, &amp;e.Revision, &amp;e.From, &amp;e.To, &amp;e.Warehouse, &amp;e.Created); err != nil {
+				failure(w, err)
+				return
+			}
+			e.Created = e.Created.UTC()
+			items = append(items, e)
+		}
+		if err = rows.Err(); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, items)
+	})
+	mux.HandleFunc(&quot;GET /warehouses/{id}/shipments&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		after, ok := cursor(w, r)
+		if !ok {
+			return
+		}
+		var exists bool
+		err := a.db.QueryRow(r.Context(), &quot;SELECT EXISTS(SELECT 1 FROM warehouse WHERE id=$1)&quot;, id).Scan(&amp;exists)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if !exists {
+			failure(w, pgx.ErrNoRows)
+			return
+		}
+		rows, err := a.db.Query(r.Context(), &quot;SELECT id,tracking_code,origin_id,destination_id,current_warehouse_id,status,revision FROM shipment WHERE current_warehouse_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, id, after)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer rows.Close()
+		items := []Shipment{}
+		for rows.Next() {
+			var item Shipment
+			if err = rows.Scan(&amp;item.ID, &amp;item.Tracking, &amp;item.Origin, &amp;item.Destination, &amp;item.Current, &amp;item.Status, &amp;item.Revision); err != nil {
+				failure(w, err)
+				return
+			}
+			items = append(items, item)
+		}
+		if err = rows.Err(); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, items)
+	})
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.Ping(r.Context()); err != nil {
+			reply(w, 503, map[string]string{&quot;status&quot;: &quot;unavailable&quot;})
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: &quot;ready&quot;})
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !(r.URL.Path == &quot;/health&quot; &amp;&amp; (r.Method == &quot;GET&quot; || r.Method == &quot;HEAD&quot;)) &amp;&amp; !a.access.authorize(w, r) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		mux.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func start() error {
+	access, err := accessKeys(os.Getenv(&quot;LOGISTICS_READ_KEY&quot;), os.Getenv(&quot;LOGISTICS_WRITE_KEY&quot;))
+	if err != nil {
+		return err
+	}
+	url := os.Getenv(&quot;DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		return errors.New(&quot;DATABASE_URL required&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New(&quot;invalid database configuration&quot;)
+	}
+	cfg.MaxConns = 5
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return errors.New(&quot;database setup failed&quot;)
+	}
+	defer db.Close()
+	if err = db.Ping(ctx); err != nil {
+		return errors.New(&quot;database unavailable&quot;)
+	}
+	address := os.Getenv(&quot;LOGISTICS_LISTEN&quot;)
+	if address == &quot;&quot; {
+		address = &quot;127.0.0.1:8080&quot;
+	}
+	srv := &amp;http.Server{Addr: address, Handler: (API{db: db, access: access}).handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done &lt;- srv.ListenAndServe() }()
+	select {
+	case err = &lt;-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf(&quot;HTTP server stopped&quot;)
+		}
+		return nil
+	case &lt;-stopped.Done():
+	}
+	shutdown, finish := context.WithTimeout(context.Background(), 5*time.Second)
+	defer finish()
+	if err = srv.Shutdown(shutdown); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
+}
+func main() {
+	if err := start(); err != nil {
+		slog.Error(&quot;logistics stopped&quot;, &quot;reason&quot;, err.Error())
+		os.Exit(1)
+	}
+}
+</code></pre><p>تمرر readShipment استعلاماً ثابتاً من handler وقيمة parameter، ولا تقبل نص SQL من HTTP. حافظ على هذا الحد عند إضافة فلاتر أو ترتيب. يتحقق cursor من after غير السالب، وتستعمل القوائم id&gt;after مع LIMIT ثابت.</p><h2 id="api-tests">اختبارات التكامل · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func testDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv(&quot;TEST_DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		t.Fatal(&quot;TEST_DATABASE_URL must point to a disposable training database&quot;)
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf(&quot;logistics_test_%d&quot;, time.Now().UnixNano())
+	quoted := pgx.Identifier{name}.Sanitize()
+	if _, err = admin.Exec(ctx, &quot;CREATE SCHEMA &quot;+quoted); err != nil {
+		admin.Close(ctx)
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, err := admin.Exec(ctx, &quot;DROP SCHEMA &quot;+quoted+&quot; CASCADE&quot;)
+		if err != nil {
+			t.Error(err)
+		}
+		admin.Close(ctx)
+	})
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams[&quot;search_path&quot;] = name
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	schema, err := os.ReadFile(&quot;schema.sql&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(ctx, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+func testAccess(t *testing.T) Access {
+	t.Helper()
+	a, err := accessKeys(readKey(), writeKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+func readKey() string  { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;r&quot;, 32))) }
+func writeKey() string { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;w&quot;, 32))) }
+func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != &quot;&quot; {
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	}
+	r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+writeKey())
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+func TestLogistics(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{&quot;POST&quot;, &quot;/warehouses&quot;, `{&quot;code&quot;:&quot;ORIGIN&quot;,&quot;name&quot;:&quot;Training Origin&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/warehouses&quot;, `{&quot;code&quot;:&quot;DEST&quot;,&quot;name&quot;:&quot;Training Destination&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;TRACK-1&quot;,&quot;origin_id&quot;:1,&quot;destination_id&quot;:2}`, 200},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;TRACK-1&quot;,&quot;origin_id&quot;:1,&quot;destination_id&quot;:2}`, 200},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;TRACK-1&quot;,&quot;origin_id&quot;:2,&quot;destination_id&quot;:1}`, 409},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;BAD-ROUTE&quot;,&quot;origin_id&quot;:1,&quot;destination_id&quot;:1}`, 400},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;MISSING&quot;,&quot;origin_id&quot;:999,&quot;destination_id&quot;:1}`, 400},
+		{&quot;POST&quot;, &quot;/shipments/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;skip&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;delivered&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/shipments/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;depart-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;in_transit&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/shipments/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;depart-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;in_transit&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/shipments/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;late&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;cancelled&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/shipments/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;arrive-1&quot;,&quot;expected_revision&quot;:2,&quot;target&quot;:&quot;at_destination&quot;}`, 200},
+		{&quot;GET&quot;, &quot;/shipments?tracking_code=TRACK-1&quot;, &quot;&quot;, 200},
+		{&quot;GET&quot;, &quot;/shipments&quot;, &quot;&quot;, 400},
+		{&quot;GET&quot;, &quot;/shipments/999&quot;, &quot;&quot;, 404},
+		{&quot;GET&quot;, &quot;/shipments/bad&quot;, &quot;&quot;, 400},
+		{&quot;GET&quot;, &quot;/shipments/1/events?after=-1&quot;, &quot;&quot;, 400},
+		{&quot;POST&quot;, &quot;/warehouses&quot;, `{&quot;code&quot;:&quot;X&quot;,&quot;name&quot;:&quot;x&quot;,&quot;admin&quot;:true}`, 400},
+		{&quot;POST&quot;, &quot;/shipments&quot;, `{} {}`, 400},
+	} {
+		w := request(h, c.method, c.path, c.body)
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s %s: %d %s&quot;, c.method, c.path, w.Code, w.Body.String())
+		}
+	}
+	w := request(h, &quot;GET&quot;, &quot;/warehouses/2/shipments&quot;, &quot;&quot;)
+	var items []Shipment
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;items); err != nil || len(items) != 1 || items[0].Current == nil || *items[0].Current != 2 {
+		t.Fatal(w.Body.String(), err)
+	}
+	w = request(h, &quot;GET&quot;, &quot;/warehouses/1/shipments&quot;, &quot;&quot;)
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;items); err != nil || len(items) != 0 {
+		t.Fatal(w.Body.String(), err)
+	}
+	for i, target := range []string{&quot;out_for_delivery&quot;, &quot;delivered&quot;} {
+		body := fmt.Sprintf(`{&quot;operation_key&quot;:%q,&quot;expected_revision&quot;:%d,&quot;target&quot;:%q}`, &quot;finish-&quot;+target, i+3, target)
+		w = request(h, &quot;POST&quot;, &quot;/shipments/1/transitions&quot;, body)
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	w = request(h, &quot;GET&quot;, &quot;/shipments/1&quot;, &quot;&quot;)
+	var item Shipment
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;item); err != nil || item.Status != &quot;delivered&quot; || item.Revision != 5 || item.Current != nil {
+		t.Fatal(w.Body.String(), err)
+	}
+	w = request(h, &quot;GET&quot;, &quot;/shipments/1/events&quot;, &quot;&quot;)
+	var events []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;events); err != nil || len(events) != 4 {
+		t.Fatal(w.Body.String(), err)
+	}
+	create := func(tracking string) int64 {
+		t.Helper()
+		w := request(h, &quot;POST&quot;, &quot;/shipments&quot;, fmt.Sprintf(`{&quot;tracking_code&quot;:%q,&quot;origin_id&quot;:1,&quot;destination_id&quot;:2}`, tracking))
+		var got struct {
+			ID int64 `json:&quot;id&quot;`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &amp;got); err != nil || w.Code != 200 || got.ID &lt;= 0 {
+			t.Fatal(w.Code, w.Body.String(), err)
+		}
+		return got.ID
+	}
+	id := create(&quot;RACE-1&quot;)
+	var group sync.WaitGroup
+	codes := make(chan int, 2)
+	for _, target := range []string{&quot;in_transit&quot;, &quot;cancelled&quot;} {
+		group.Add(1)
+		go func(target string) {
+			defer group.Done()
+			body := fmt.Sprintf(`{&quot;operation_key&quot;:%q,&quot;expected_revision&quot;:1,&quot;target&quot;:%q}`, &quot;race-&quot;+target, target)
+			codes &lt;- request(h, &quot;POST&quot;, fmt.Sprintf(&quot;/shipments/%d/transitions&quot;, id), body).Code
+		}(target)
+	}
+	group.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for c := range codes {
+		counts[c]++
+	}
+	if counts[200] != 1 || counts[409] != 1 {
+		t.Fatal(counts)
+	}
+	var revision int64
+	if err := db.QueryRow(context.Background(), &quot;SELECT revision FROM shipment WHERE id=$1&quot;, id).Scan(&amp;revision); err != nil || revision != 2 {
+		t.Fatal(revision, err)
+	}
+	id = create(&quot;DUP-1&quot;)
+	results := make(chan string, 2)
+	for i := 0; i &lt; 2; i++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			w := request(h, &quot;POST&quot;, fmt.Sprintf(&quot;/shipments/%d/transitions&quot;, id), `{&quot;operation_key&quot;:&quot;duplicate-depart&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;in_transit&quot;}`)
+			results &lt;- fmt.Sprint(w.Code) + w.Body.String()
+		}()
+	}
+	group.Wait()
+	close(results)
+	first := &lt;-results
+	if first != &lt;-results || !strings.HasPrefix(first, &quot;200&quot;) {
+		t.Fatal(&quot;inconsistent replay&quot;, first)
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM shipment_event WHERE shipment_id=$1&quot;, id).Scan(&amp;count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+	results = make(chan string, 2)
+	for i := 0; i &lt; 2; i++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			w := request(h, &quot;POST&quot;, &quot;/shipments&quot;, `{&quot;tracking_code&quot;:&quot;SAME-CREATE&quot;,&quot;origin_id&quot;:1,&quot;destination_id&quot;:2}`)
+			results &lt;- fmt.Sprint(w.Code) + w.Body.String()
+		}()
+	}
+	group.Wait()
+	close(results)
+	first = &lt;-results
+	if first != &lt;-results || !strings.HasPrefix(first, &quot;200&quot;) {
+		t.Fatal(&quot;inconsistent creation&quot;, first)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/warehouses&quot;, `{&quot;name&quot;:&quot;`+strings.Repeat(&quot;a&quot;, 5000)+`&quot;}`); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/warehouses&quot;, &quot;&quot;); w.Code != 415 {
+		t.Fatal(w.Code)
+	}
+}
+func TestAuthorization(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		key, method, path string
+		want              int
+	}{{&quot;&quot;, &quot;GET&quot;, &quot;/shipments/1&quot;, 401}, {&quot;wrong&quot;, &quot;POST&quot;, &quot;/warehouses&quot;, 401}, {readKey(), &quot;POST&quot;, &quot;/shipments&quot;, 403}, {readKey(), &quot;POST&quot;, &quot;/shipments/1/transitions&quot;, 403}, {readKey(), &quot;GET&quot;, &quot;/shipments/999&quot;, 404}} {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(&quot;&quot;))
+		if c.key != &quot;&quot; {
+			r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+c.key)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Fatal(c.want, w.Code, w.Body.String())
+		}
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM warehouse&quot;).Scan(&amp;count); err != nil || count != 0 {
+		t.Fatal(count, err)
+	}
+	for _, pair := range [][2]string{{&quot;&quot;, &quot;&quot;}, {&quot;short&quot;, writeKey()}, {readKey(), readKey()}} {
+		if _, err := accessKeys(pair[0], pair[1]); err == nil {
+			t.Fatal(&quot;accepted unsafe key configuration&quot;)
+		}
+	}
+}
+func TestDatabaseUnavailable(t *testing.T) {
+	db := testDB(t)
+	db.Close()
+	w := request((API{db: db, access: testAccess(t)}).handler(), &quot;GET&quot;, &quot;/health&quot;, &quot;&quot;)
+	if w.Code != 503 {
+		t.Fatal(w.Code)
+	}
+}
+</code></pre><p>تنشئ الاختبارات schema مؤقتة وتحذفها؛ TEST_DATABASE_URL يجب أن تشير إلى قاعدة تدريب قابلة للتخلص منها. تغطي دورة النقل والبحث بالرمز واتساق قائمة المستودع والأحداث، وتكرار الإنشاء والانتقال وتعارض النسخ والتزامن، ورفض الصلاحيات وفشل الجاهزية. لا تستعمل حساب الإنتاج للاختبار.</p><h2 id="api-readme">README وبنية الملفات</h2><pre><code class="language-text">logistics/
+  go.mod
+  go.sum
+  schema.sql
+  checks.sql
+  main.go
+  main_test.go</code></pre><pre><code class="language-bash">go mod init example.com/logistics
+go get github.com/jackc/pgx/v5/pgxpool@v5.13.0
+go mod tidy
+gofmt -w main.go main_test.go
+# Configure separate training DATABASE_URL and TEST_DATABASE_URL.
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+go test -race ./...
+go vet ./...
+go build -o logistics .
+export LOGISTICS_READ_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+export LOGISTICS_WRITE_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+./logistics</code></pre><p>انسخ المقاطع إلى الملفات المسماة في مجلد تجربة خارج المستودع. تحتفظ go.mod وgo.sum بالتبعيات؛ لا تحفظ المفاتيح أو أسرار الاتصال فيها. اختبرت هذه النسخة مع Go 1.27.5 وpgx v5.13.0. فحص -race ليس اختبار حمل ولا ضماناً لسلامة إعداد شبكة عامة.</p><h2 id="api-example">جلسة إنشاء وتتبع ونقل</h2><pre><code class="language-bash">curl http://127.0.0.1:8080/warehouses \
+  -H &quot;Authorization: Bearer $LOGISTICS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;code&quot;:&quot;ORIGIN&quot;,&quot;name&quot;:&quot;Training Origin&quot;}&#x27;
+curl http://127.0.0.1:8080/warehouses \
+  -H &quot;Authorization: Bearer $LOGISTICS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;code&quot;:&quot;DEST&quot;,&quot;name&quot;:&quot;Training Destination&quot;}&#x27;
+curl http://127.0.0.1:8080/shipments \
+  -H &quot;Authorization: Bearer $LOGISTICS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;tracking_code&quot;:&quot;TRACK-1&quot;,&quot;origin_id&quot;:1,&quot;destination_id&quot;:2}&#x27;
+curl &quot;http://127.0.0.1:8080/shipments?tracking_code=TRACK-1&quot; \
+  -H &quot;Authorization: Bearer $LOGISTICS_READ_KEY&quot;
+curl http://127.0.0.1:8080/shipments/1/transitions \
+  -H &quot;Authorization: Bearer $LOGISTICS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;operation_key&quot;:&quot;depart-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;in_transit&quot;}&#x27;
+curl http://127.0.0.1:8080/shipments/1/events?after=0 \
+  -H &quot;Authorization: Bearer $LOGISTICS_READ_KEY&quot;</code></pre><p>على قاعدة تطبيق جديدة تبدأ المستودعات بالمعرفين 1 و2 والشحنة بالمعرف 1. تعيد بداية النقل result_revision=2 ويصبح المستودع الحالي null. استعمل المعرفات والنسخ الفعلية إن أضفت بيانات تدريب مسبقاً؛ لا تنفذ checks.sql في قاعدة الجلسة ثم تتوقع أرقامها الأولى أو حالتها created.</p><h2 id="api-security">الصلاحيات وحدود التشغيل</h2><p>تشترط المفاتيح 32 بايت عشوائية بترميز Base64url دون padding وقيمتين مختلفتين. يقارن الخادم SHA-256 للمفاتيح بمقارنة ثابتة الزمن؛ هذه مفاتيح عشوائية وليست كلمات مرور مستخدمين. لا تسجل Authorization، ولا تضع المفاتيح في image أو Git. يتطلب التدوير إعادة تشغيل بالقيم الجديدة في هذه النسخة.</p><p>يمنح مفتاح الكتابة قرارات المؤسسة ولا يفصل صلاحيات مستودع عن آخر أو موظف عن آخر. يحتاج ذلك إلى هوية ونطاق مورد وتدقيق فردي قبل توسيع المنتج. افصل migrations عن حساب التطبيق، واختبر دور القاعدة الفعلي لأن الدوال SECURITY INVOKER تحتاج حقوق الجداول.</p><p>حد JSON 4096 بايت، ومهلة الطلب ثلاث ثوانٍ، وسعة pool خمسة اتصالات. health يقيس جاهزية قاعدة البيانات دون اعتماد في الربط المحلي. يغلق الخادم تدريجياً عند SIGTERM؛ لا يثبت timeout عدم تنفيذ انتقال. لا تسجل معلومات مستلمين عند إضافتها لاحقاً إلى logs عامة.</p><h2 id="api-verification">نتيجة التحقق والمتبقي</h2><p>نجحت go test -race وgo vet وgo build باستخدام Go 1.27.5 وpgx v5.13.0 ضد PostgreSQL مؤقتة معزولة. تشمل الاختبارات HTTP والبيانات والتزامن والصلاحيات وفشل الجاهزية. يعرض الدليل نفس ملفات Go المنسقة التي خضعت للفحص، ولا تنشأ تطبيقات Go داخل مستودع الأكاديمية.</p><p>أضيف دليل التغليف والنشر أدناه، ونجحت الاستعادة وتشغيل العملية الحقيقية وإغلاقها. بقي تحقق Docker وSystemd وVPS غير منفذ لعدم توفرها هنا. لا تثبت الاختبارات الوظيفية إنتاجية تحت حمل أو صلاحيات دور تشغيل منفصل أو عمل حاوية لم تختبر. ستوثق النتائج عند تنفيذها.</p><h2 id="architecture">مخطط المعمارية</h2><pre><code class="language-text">HTTP client -&gt; Bearer authorization -&gt; JSON validation
+                      |
+                      v
+               net/http handlers
+                      | parameters + context deadline
+                      v
+                 pgxpool (max 5)
+                      |
+       +--------------+----------------+
+       |                               |
+ create_shipment                advance_shipment
+ unique tracking + route        shipment lock + operation key
+ replay comparison              expected revision + allowed state
+       |                               |
+ shipment                       shipment + shipment_event
+
+Read: shipment / tracking search / warehouse list / events
+SIGTERM -&gt; HTTP Shutdown (5 seconds) -&gt; pool close</code></pre><p>يبقى تحديث الحالة والمستودع وإضافة الحدث معاً في قاعدة البيانات. لا تنتظر ناقلاً خارجياً داخل المعاملة؛ عند الحاجة للإشعارات أضف outbox بعقد تكرار واضح. انقل منطق الحالات وطبقة البيانات إلى packages مستقلة عند نمو حالات الاستخدام، لا لمجرد زيادة عدد الملفات.</p><h2 id="container">Dockerfile</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /logistics .
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /logistics /logistics
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT [&quot;/logistics&quot;]</code></pre><p>لا تنسخ أسرار الاتصال أو مفاتيح الوصول إلى image. يحتاج اتصال قاعدة بعيد بـ TLS إلى سلسلة CA وإعداد يطابق الخادم. EXPOSE وصف للمنفذ ولا ينشره تلقائياً، وlocalhost داخل الحاوية لا يشير إلى المضيف.</p><pre><code class="language-bash">docker build -t logistics:training .
+# private env file: DATABASE_URL, LOGISTICS_READ_KEY, LOGISTICS_WRITE_KEY
+docker run --rm --name logistics \
+  --env-file /private/path/logistics.env \
+  -e LOGISTICS_LISTEN=0.0.0.0:8080 \
+  -p 127.0.0.1:8080:8080 logistics:training</code></pre><p>Docker غير مثبت في بيئة التحقق؛ لم تشغل image أو تفحص الصور ومعمارية المضيف وشهادة CA وشبكة الحاوية فعلياً. اختبر هذه العناصر على منصتك قبل اعتماد التغليف. نجاح binary المحلي لا يثبت عمل الحاوية.</p><h2 id="deployment">نشر binary وخدمة Linux</h2><ol><li>أنشئ قاعدة PostgreSQL خاصة وحساب migrations منفصلاً. نفذ schema.sql مرة واحدة على قاعدة جديدة، ولا تعيد إنشاء جداول قائمة.</li><li>ابن binary للمنصة المستهدفة، وضع الإصدار في مجلد ثابت مملوك للمشغل وشغله بحساب خدمة محدود.</li><li>اضبط DATABASE_URL وLOGISTICS_READ_KEY وLOGISTICS_WRITE_KEY في ملف بيئة خاص بصلاحية 0600 أو مخزن أسرار، ولا تحفظها في Git.</li><li>افحص health وقراءة بمفتاح القراءة ورفض الكتابة به، ثم دورة شحنة تدريبية مع الأحداث والنسخ.</li><li>للوصول البعيد أضف TLS وreverse proxy وحدود شبكة وطلبات وفق دروس Nginx وHTTPS.</li><li>احتفظ بالإصدار السابق وخطة رجوع وأعد مجموعة قبول الحالات والتكرار بعد كل تغيير.</li></ol><p>مثال وحدة Systemd بعد تجهيز المستخدم والمجلدات والبيئة؛ يحتاج تحققاً على Linux المستهدف.</p><pre><code class="language-ini">[Unit]
+Description=Logistics API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=logistics
+Group=logistics
+WorkingDirectory=/opt/logistics/current
+ExecStart=/opt/logistics/current/logistics
+EnvironmentFile=/etc/logistics/service.env
+Restart=on-failure
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target</code></pre><p>الوحدة لا تستبدل جدار الحماية أو TLS. لم تشغل Systemd أو VPS فعلياً هنا. تحقق من المسارات وصلاحيات حساب الخدمة واتصال قاعدة البيانات قبل التفعيل. يحتفظ LOGISTICS_LISTEN بالربط المحلي افتراضياً، وتغييره إعداد مشغل موثوق وليس مدخلاً من HTTP.</p><h2 id="restore">النسخ الاحتياطي والاستعادة</h2><pre><code class="language-bash">pg_dump --format=custom --file=logistics.dump &quot;$DATABASE_URL&quot;
+# Restore into a separate empty database.
+pg_restore --exit-on-error --no-owner --no-acl \
+  --dbname=&quot;$RESTORE_DATABASE_URL&quot; logistics.dump</code></pre><p>نفذت الدورة على PostgreSQL 18.7 داخل cluster مؤقت معزول. بقيت الشحنة delivered وrevision=5 وأربعة أحداث. أعادت advance_shipment للعملية delivered-1 نتيجتها 5 دون حدث خامس. يثبت ذلك حفظ الحالة وسجل التكرار في هذه العينة، ولا يثبت RPO أو RTO لبيانات إنتاج.</p><p>افحص ملكية الدوال وصلاحيات دور التطبيق بعد الاستعادة؛ --no-owner و--no-acl لا يعيدان إعداد الأدوار تلقائياً. احفظ النسخ في مخزن خاص وفق سياسة احتفاظ وتشفير، ولا تحفظها في Git. لا تستعد نسخة فوق قاعدة عاملة لمجرد الرجوع إلى binary أقدم، فقد تفقد أحداث نقل حصلت بعدها.</p><h2 id="runtime-check">اختبار العملية الحقيقية</h2><p>بنيت binary وشغلته على loopback ومنفذ مؤقت بقاعدة معزولة ومفاتيح عشوائية. نجح health، وأعيدت 401 لقراءة بلا اعتماد، و200 لقراءة بمفتاح القراءة، و403 لإنشاء مستودع بمفتاح القراءة، و201 بمفتاح الكتابة. أرسلت SIGTERM وانتهت العملية برمز 0 ضمن المهلة.</p><p>يثبت هذا startup ومسار HTTP والاعتماد وإغلاق العملية محلياً. لا يثبت إعداد proxy أو systemd أو إنهاء كل طلب طويل في كل ظرف. عند timeout صالح المفتاح الأصلي للعملية، ولا تعتبر انقطاع العميل دليلاً على عدم تنفيذ القرار.</p><h2 id="readiness">مراجعة الجاهزية والتحسينات</h2><ul><li>راقب تعارض النسخ وزمن الانتقال وانتظار الأقفال وفشل الاتصال دون تسجيل Authorization أو بيانات مستلم خاصة.</li><li>قِس حملاً ممثلاً قبل ضبط pool والمهل؛ الاختبارات الوظيفية لا تثبت إنتاجية تحت الحمل.</li><li>أضف migrations مرقمة وخطة ترقية تحافظ على سجل الأحداث ومفاتيح العمليات.</li><li>اختبر دور قاعدة البيانات الفعلي والحاوية وLinux وTLS في البيئة المستهدفة.</li><li>أضف هوية موظف موثوقة ونطاق مستودع إذا احتجت تفويضاً فردياً، ولا تستنتجها من رمز تتبع.</li></ul><p>تحسينات عند الحاجة: مسار متعدد legs، مسح باركود بهوية جهاز، إثبات تسليم بمرفق خاص، وتسوية أحداث ناقل تصل متأخرة أو مكررة. اربط كل تكامل بعقد توقيع وترتيب وإعادة محاولة، ولا تجعل webhook خارجي يتجاوز آلة الحالات.</p><p>يتضمن الدليل متطلبات وبيانات وAPI ومصدراً كاملاً واختبارات ومراجعة أمان وأداء وتغليفاً وتعليمات تشغيل. تظل اختبارات Docker وSystemd وVPS غير منفذة لعدم توفرها هنا، ولا يحمل المشروع اعتماد إنتاج شامل.</p></article></main></div></body></html>

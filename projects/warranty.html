@@ -1,0 +1,819 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع إدارة الضمانات · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>إدارة الضمانات وطلبات الصيانة</h1><p class="term" lang="en" dir="ltr">Project 05 · Warranty Management API</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع وحالة التنفيذ</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">ERD وتصميم البيانات</a></li><li><a href="#flow">آلة الحالة والنسخ</a></li><li><a href="#schema">المخطط والدوال · schema.sql</a></li><li><a href="#checks">اختبارات القبول · checks.sql</a></li><li><a href="#concurrency">اختبارات القرار المتزامن</a></li><li><a href="#execution">التشغيل ونطاق التحقق</a></li><li><a href="#security">الأمان وحدود الصلاحيات</a></li><li><a href="#performance">الأداء والتطور</a></li><li><a href="#milestones">مراحل التنفيذ</a></li><li><a href="#api-contract">عقد واجهة API</a></li><li><a href="#api-policy">التاريخ والنسخة ومصالحة التكرار</a></li><li><a href="#api-source">المصدر الكامل · main.go</a></li><li><a href="#api-tests">اختبارات التكامل · main_test.go</a></li><li><a href="#api-readme">README وبنية الملفات</a></li><li><a href="#api-example">جلسة تقديم وقرار</a></li><li><a href="#api-security">الصلاحيات وحدود التشغيل</a></li><li><a href="#api-verification">نتيجة التحقق والمتبقي</a></li><li><a href="#architecture">مخطط المعمارية</a></li><li><a href="#container">Dockerfile</a></li><li><a href="#deployment">نشر binary وخدمة Linux</a></li><li><a href="#restore">النسخ الاحتياطي والاستعادة</a></li><li><a href="#runtime-check">اختبار العملية الحقيقية</a></li><li><a href="#readiness">مراجعة الجاهزية والتحسينات</a></li></ol></details><article><h2 id="intro">هدف المشروع وحالة التنفيذ</h2><p>نظام إداري لتسجيل وحدات منتجات بأرقام تسلسلية وفترات ضمان، واستقبال طلبات صيانة ومتابعة قراراتها دون ضياع أثر القرار أو تكراره. اكتملت هنا طبقة البيانات واختباراتها، وأضيفت واجهة API بمصدرها الكامل وصلاحياتها واختبارات تكاملها؛ أضيف دليل التغليف والتشغيل ونجحت الاستعادة وتشغيل binary؛ اختبارات Docker وSystemd وVPS غير منفذة هنا.</p><p>راجع التواريخ والقيود والمعاملات وpgx وIdempotency قبل تنفيذ المشروع. تستخدم الدوال PL/pgSQL، ويشرح قسم آلية العمل مسؤولية كل قفل ونسخة وحدث.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>تسجيل وحدة برقم serial فريد واسم المنتج وتاريخ الشراء ونهاية الضمان.</li><li>قبول طلب خدمة بتاريخ يقع بين الشراء ونهاية الضمان، مع شمول اليوم الأخير.</li><li>حفظ وصف المشكلة ومفتاح الطلب ومنع تكرار الإنشاء.</li><li>انتقال submitted إلى approved أو rejected، ثم approved إلى in_service، ثم in_service إلى completed.</li><li>حفظ revision مع كل قرار ورفض قرار مبني على نسخة قديمة.</li><li>حفظ حدث لكل انتقال ناجح مع المفتاح والحالة السابقة واللاحقة والنسخة.</li><li>قراءة الوحدة والطلب وسجل القرارات في API لاحقاً.</li></ul><p>هذه قاعدة عمل محددة لهذه النسخة: أهلية التقديم تحسب بالتاريخ المسجل عند التقديم، ولا يعاد إسقاط الطلب إذا انتهى الضمان أثناء الصيانة. لا تشمل النسخة بيع تمديد أو دفعاً أو تكاليف قطع أو عدة مراكز أو إثبات ملكية عميل. يجب صياغة تلك المتطلبات مستقلة إذا احتاجها المنتج.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أقدم في آخر يوم ضمان</td><td>ينشأ طلب submitted بنسخة 1.</td></tr><tr><td>أقدم بعد النهاية أو قبل الشراء</td><td>يرفض الطلب دون صف جديد.</td></tr><tr><td>أعيد نفس الطلب</td><td>تعاد هويته دون تكرار.</td></tr><tr><td>أكمل الطلب قبل الموافقة</td><td>يرفض الانتقال غير المسموح.</td></tr><tr><td>أوافق ثم أبدأ الصيانة وأنهيها</td><td>تصبح النسخة 4، وتسجل ثلاثة أحداث.</td></tr><tr><td>يعالج موظفان النسخة 1 بقرارين مختلفين</td><td>ينجح قرار واحد؛ الآخر يحتاج قراءة النسخة الجديدة.</td></tr><tr><td>يصل القرار نفسه مرتين</td><td>تعاد النسخة المحفوظة ولا ينشأ حدث ثانٍ.</td></tr></tbody></table><h2 id="data">ERD وتصميم البيانات</h2><pre><code class="language-text">warranty_unit 1 ---- N service_claim 1 ---- N claim_event
+warranty_unit.serial UNIQUE
+service_claim.request_key UNIQUE
+claim_event.operation_key UNIQUE
+service_claim.unit_id -&gt; warranty_unit.id
+claim_event.claim_id -&gt; service_claim.id</code></pre><p>يمثل warranty_unit وحدة فعلية لا صنفاً عاماً في كتالوج. تاريخ الضمان date لأن قاعدة العمل يومية، وليس عدداً ثابتاً من الثواني. يقدم التشغيل لاحقاً سياسة منطقة العمل ومصدر تاريخ التقديم؛ لا يثق تطبيق عميل عام بتاريخ يرسله المستخدم دون تحقق. معرف claim_event ترتيب سجل، وcreated_at وقت قاعدة البيانات، ولا يثبت هوية موظف ما لم تضف حقلاً موثوقاً لها.</p><h2 id="flow">آلة الحالة والنسخ</h2><pre><code class="language-text">submitted --approve--&gt; approved --start--&gt; in_service --complete--&gt; completed
+    |
+    +--reject--&gt; rejected
+
+Every accepted transition: revision = revision + 1
+Repeated operation_key + identical meaning -&gt; saved result_revision</code></pre><p>تقفل transition_claim صف الطلب، ثم تفحص تكرار العملية قبل مقارنة النسخة الحالية. لذلك تعيد العملية المكررة نتيجتها الأصلية حتى لو تقدمت الحالة لاحقاً. إذا تغير المفتاح أو المعنى لا تفترض أنه تكرار آمن؛ يجب أن تتطابق هوية الطلب وexpected_revision وto_status.</p><p>عندما لا يوجد حدث سابق، تقارن الدالة expected_revision بالنسخة الحالية، وتفحص زوج الحالات المسموح ثم تحدث الحالة وتسجل الحدث في المعاملة نفسها. فشل INSERT يتراجع معه UPDATE. submitted وapproved أسماء بيانات ثابتة، وليست أسماء دوال يختارها نص المستخدم.</p><h2 id="schema">المخطط والدوال · schema.sql</h2><pre><code class="language-sql">CREATE TABLE warranty_unit (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ serial text NOT NULL UNIQUE CHECK (serial ~ &#x27;^[A-Z0-9-]{1,60}$&#x27;),
+ product_name text NOT NULL CHECK (length(btrim(product_name)) BETWEEN 1 AND 160),
+ purchased_on date NOT NULL CHECK (isfinite(purchased_on)),
+ warranty_ends_on date NOT NULL CHECK (isfinite(warranty_ends_on)),
+ CHECK (warranty_ends_on&gt;=purchased_on)
+);
+CREATE TABLE service_claim (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ request_key text NOT NULL UNIQUE CHECK (length(request_key) BETWEEN 1 AND 80),
+ unit_id bigint NOT NULL REFERENCES warranty_unit(id),
+ submitted_on date NOT NULL CHECK (isfinite(submitted_on)),
+ issue text NOT NULL CHECK (length(btrim(issue)) BETWEEN 1 AND 1000),
+ status text NOT NULL DEFAULT &#x27;submitted&#x27; CHECK (status IN (&#x27;submitted&#x27;,&#x27;approved&#x27;,&#x27;rejected&#x27;,&#x27;in_service&#x27;,&#x27;completed&#x27;)),
+ revision bigint NOT NULL DEFAULT 1 CHECK (revision&gt;0)
+);
+CREATE TABLE claim_event (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ operation_key text NOT NULL UNIQUE CHECK (length(operation_key) BETWEEN 1 AND 80),
+ claim_id bigint NOT NULL REFERENCES service_claim(id),
+ expected_revision bigint NOT NULL,
+ result_revision bigint NOT NULL,
+ from_status text NOT NULL,
+ to_status text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX service_claim_unit_id_id ON service_claim(unit_id,id);
+CREATE INDEX claim_event_claim_id_id ON claim_event(claim_id,id);
+
+CREATE FUNCTION submit_claim(p_key text,p_unit bigint,p_date date,p_issue text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE item warranty_unit%ROWTYPE; previous service_claim%ROWTYPE; new_id bigint;
+BEGIN
+ IF p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 80 THEN RAISE EXCEPTION &#x27;invalid key&#x27; USING ERRCODE=&#x27;22023&#x27;; END IF;
+ SELECT * INTO item FROM warranty_unit WHERE id=p_unit FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION &#x27;unit not found&#x27; USING ERRCODE=&#x27;P0002&#x27;; END IF;
+ SELECT * INTO previous FROM service_claim WHERE request_key=p_key;
+ IF FOUND THEN
+  IF previous.unit_id IS DISTINCT FROM p_unit OR previous.submitted_on IS DISTINCT FROM p_date OR previous.issue IS DISTINCT FROM p_issue THEN
+   RAISE EXCEPTION &#x27;request key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+  END IF;
+  RETURN previous.id;
+ END IF;
+ IF p_date IS NULL OR NOT isfinite(p_date) OR p_date&lt;item.purchased_on OR p_date&gt;item.warranty_ends_on THEN
+  RAISE EXCEPTION &#x27;outside warranty dates&#x27; USING ERRCODE=&#x27;23514&#x27;;
+ END IF;
+ INSERT INTO service_claim(request_key,unit_id,submitted_on,issue) VALUES(p_key,p_unit,p_date,p_issue) RETURNING id INTO new_id;
+ RETURN new_id;
+END;
+$$;
+
+CREATE FUNCTION transition_claim(p_key text,p_claim bigint,p_expected bigint,p_target text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE current_claim service_claim%ROWTYPE; previous claim_event%ROWTYPE; next_revision bigint;
+BEGIN
+ IF p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 80 THEN RAISE EXCEPTION &#x27;invalid key&#x27; USING ERRCODE=&#x27;22023&#x27;; END IF;
+ SELECT * INTO current_claim FROM service_claim WHERE id=p_claim FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION &#x27;claim not found&#x27; USING ERRCODE=&#x27;P0002&#x27;; END IF;
+ SELECT * INTO previous FROM claim_event WHERE operation_key=p_key;
+ IF FOUND THEN
+  IF previous.claim_id IS DISTINCT FROM p_claim OR previous.expected_revision IS DISTINCT FROM p_expected OR previous.to_status IS DISTINCT FROM p_target THEN
+   RAISE EXCEPTION &#x27;operation key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+  END IF;
+  RETURN previous.result_revision;
+ END IF;
+ IF p_expected IS DISTINCT FROM current_claim.revision THEN RAISE EXCEPTION &#x27;stale revision&#x27; USING ERRCODE=&#x27;40001&#x27;; END IF;
+ IF p_target IS NULL OR NOT ((current_claim.status=&#x27;submitted&#x27; AND p_target IN (&#x27;approved&#x27;,&#x27;rejected&#x27;)) OR
+    (current_claim.status=&#x27;approved&#x27; AND p_target=&#x27;in_service&#x27;) OR (current_claim.status=&#x27;in_service&#x27; AND p_target=&#x27;completed&#x27;)) THEN
+  RAISE EXCEPTION &#x27;invalid transition&#x27; USING ERRCODE=&#x27;22023&#x27;;
+ END IF;
+ next_revision:=current_claim.revision+1;
+ UPDATE service_claim SET status=p_target,revision=next_revision WHERE id=p_claim;
+ INSERT INTO claim_event(operation_key,claim_id,expected_revision,result_revision,from_status,to_status)
+ VALUES(p_key,p_claim,p_expected,next_revision,current_claim.status,p_target);
+ RETURN next_revision;
+END;
+$$;
+</code></pre><h2 id="checks">اختبارات القبول · checks.sql</h2><pre><code class="language-sql">INSERT INTO warranty_unit(serial,product_name,purchased_on,warranty_ends_on)
+VALUES(&#x27;SERIAL-1&#x27;,&#x27;Training Product&#x27;,&#x27;2026-01-01&#x27;,&#x27;2026-12-31&#x27;);
+SELECT submit_claim(&#x27;claim-1&#x27;,1,&#x27;2026-12-31&#x27;,&#x27;does not start&#x27;);
+SELECT submit_claim(&#x27;claim-1&#x27;,1,&#x27;2026-12-31&#x27;,&#x27;does not start&#x27;);
+DO $$ BEGIN
+ IF (SELECT count(*) FROM service_claim)&lt;&gt;1 THEN RAISE EXCEPTION &#x27;duplicate claim&#x27;; END IF;
+ BEGIN
+  PERFORM submit_claim(&#x27;expired&#x27;,1,&#x27;2027-01-01&#x27;,&#x27;issue&#x27;);
+  RAISE EXCEPTION &#x27;accepted expired warranty&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  PERFORM submit_claim(&#x27;before-purchase&#x27;,1,&#x27;2025-12-31&#x27;,&#x27;issue&#x27;);
+  RAISE EXCEPTION &#x27;accepted date before purchase&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  PERFORM transition_claim(&#x27;skip&#x27;,1,1,&#x27;completed&#x27;);
+  RAISE EXCEPTION &#x27;accepted invalid transition&#x27;;
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+END $$;
+SELECT transition_claim(&#x27;approve-1&#x27;,1,1,&#x27;approved&#x27;);
+SELECT transition_claim(&#x27;approve-1&#x27;,1,1,&#x27;approved&#x27;);
+SELECT transition_claim(&#x27;service-1&#x27;,1,2,&#x27;in_service&#x27;);
+SELECT transition_claim(&#x27;complete-1&#x27;,1,3,&#x27;completed&#x27;);
+DO $$ BEGIN
+ IF (SELECT revision FROM service_claim WHERE id=1)&lt;&gt;4 THEN RAISE EXCEPTION &#x27;wrong revision&#x27;; END IF;
+ IF (SELECT count(*) FROM claim_event WHERE claim_id=1)&lt;&gt;3 THEN RAISE EXCEPTION &#x27;wrong ledger&#x27;; END IF;
+ BEGIN
+  PERFORM transition_claim(&#x27;late&#x27;,1,1,&#x27;rejected&#x27;);
+  RAISE EXCEPTION &#x27;accepted stale revision&#x27;;
+ EXCEPTION WHEN serialization_failure THEN NULL;
+ END;
+END $$;
+</code></pre><p>تختبر الكتل DO المخرجات وآثار الجداول، وتتوقع check_violation للتاريخ وinvalid_parameter_value للانتقال وserialization_failure للنسخة القديمة. لا يساوي هذا الأخير دائماً خطأ قاعدة عابراً يجب إعادته؛ هنا تستخدمه الدالة لتعلن تعارض نسخة يحتاج معالجة عمل.</p><h2 id="concurrency">اختبارات القرار المتزامن</h2><p>أنشئ طلباً تدريبياً جديداً واقرأ id الفعلي، ثم شغل الجملتين من اتصالين منفصلين. يجب أن ينجح قرار واحد فقط وتصبح revision=2 مع حدث واحد.</p><pre><code class="language-sql">-- replace 2 with the actual new claim ID
+-- connection A
+SELECT transition_claim(&#x27;race-approve&#x27;,2,1,&#x27;approved&#x27;);
+-- connection B
+SELECT transition_claim(&#x27;race-reject&#x27;,2,1,&#x27;rejected&#x27;);</code></pre><p>اختبرت أيضاً اتصالين بالمفتاح نفسه والقرار نفسه لطلب جديد: أعادا result_revision=2 وبقي حدث واحد. هذه النتيجة لا تعني أن كل عميل يجب أن يعيد قراراً مختلفاً تلقائياً؛ اقرأ الطلب وأظهر تعارض النسخة بوضوح.</p><h2 id="execution">التشغيل ونطاق التحقق</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f checks.sql</code></pre><p>نفذ في قاعدة تدريب فارغة، ولا تعيد إنشاء الجداول في قاعدة عمل قائمة. يعطل -X تخصيصات psql ويوقف ON_ERROR_STOP الفشل، ويحدد -f الملف. نجحت اختبارات حدود التاريخ والتكرار وآلة الحالة وتعارض النسخ والتزامن على cluster PostgreSQL 18.7 مؤقت باستخدام Unix socket دون TCP، وأوقف بعد التحقق.</p><h2 id="security">الأمان وحدود الصلاحيات</h2><p>الهوية وصلاحية تعديل الضمان أو اتخاذ قرار خدمة ليست مستمدة من unit_id أو claim_id. ستحتاج الواجهة إلى اعتماد وتفويض مناسبين. الدوال SECURITY INVOKER، وتحتاج حقوق الجداول؛ ليست حاجزاً يمنع حساب قاعدة واسع الحقوق من التعديل المباشر. افصل migrations عن حساب التطبيق ولا تعرض اعتماد القاعدة للمستخدم.</p><p>وصف المشكلة قد يحتوي بيانات خاصة؛ احصر طوله ولا تسجله تلقائياً في logs عامة. تتطلب المراجعة التشغيلية معرفة من اتخذ القرار؛ سجل الحدث الحالي يثبت الحالة والنسخة فقط ولا يقدم audit لهوية موظف.</p><h2 id="performance">الأداء والتطور</h2><p>تتسلسل القرارات على الطلب نفسه بقفل صفه، بينما يمكن معالجة طلبات مختلفة بالتوازي. لا تنتظر بريداً أو خدمة قطع غيار داخل المعاملة؛ أضف outbox للإشعارات عند الحاجة. تساعد الفهارس حسب unit_id وclaim_id مع id في تصفح السجلات بصفحات keyset.</p><p>لا تعد بتغطية أنواع سياسات ضمان مختلفة بزيادة if عشوائية. إن أضفت نسخة سياسة أو تمديداً فاحفظ النسخة التي حُسمت عليها أهلية الطلب، وصمم قواعد تصحيح وصلاحيات واختبارات تواريخ مستقلة. لا تحذف مفاتيح العمليات القديمة بلا سياسة مدة وإعادة طلب.</p><h2 id="milestones">مراحل التنفيذ</h2><ol><li>المخطط ودوال التقديم والانتقال واختبارات القبول والتزامن: متحقق منها.</li><li>API لتسجيل الوحدة وتقديم الطلب والقراءة والقرار وسجل الأحداث: منفذة ومختبرة أدناه.</li><li>صلاحيات وفحص مدخلات وتعارض نسخ مع اختبارات HTTP وPostgreSQL: نجحت.</li><li>المصدر الكامل وبنية الملفات وREADME وأمثلة الواجهة: متاحة أدناه.</li><li>التغليف وتعليمات التشغيل ومراجعة الأمان والأداء متاحة أدناه، ونجحت الاستعادة وتشغيل binary؛ قيود الاختبارات الخارجية موضحة.</li></ol><p>يبقى المشروع قيد التنفيذ؛ لا تستخدم نجاح طبقة البيانات وحده دليلاً على اكتمال المنتج.</p><h2 id="api-contract">عقد واجهة API</h2><p>واجهة إدارية لمؤسسة واحدة، بمفتاح قراءة ومفتاح كتابة. ليست بوابة عميل يثبت ملكيته لوحدة. تستمع إلى 127.0.0.1:8080 افتراضياً؛ تغيير WARRANTY_LISTEN قرار تشغيل يحتاج TLS وحدود وصول إذا أتاح شبكة بعيدة. كل القراءات عدا health تحتاج أحد المفتاحين، وكل الكتابات تحتاج مفتاح الكتابة.</p><table><thead><tr><th>الطلب</th><th>العقد</th></tr></thead><tbody><tr><td><code>POST /units</code></td><td>serial وproduct_name وpurchased_on وwarranty_ends_on؛ يعيد 201 وid.</td></tr><tr><td><code>GET /units/{id}</code></td><td>بيانات الوحدة وفترة الضمان، أو 404.</td></tr><tr><td><code>POST /claims</code></td><td>request_key وunit_id وsubmitted_on وissue؛ يعيد 200 وid للطلب الجديد أو المعاد.</td></tr><tr><td><code>GET /claims/{id}</code></td><td>بيانات الطلب والحالة وrevision.</td></tr><tr><td><code>POST /claims/{id}/transitions</code></td><td>operation_key وexpected_revision وtarget؛ يعيد result_revision للعملية.</td></tr><tr><td><code>GET /claims/{id}/events?after=0</code></td><td>حتى 50 حدثاً مرتبة بالمعرف؛ مرر آخر id للصفحة التالية.</td></tr><tr><td><code>GET /health</code></td><td>200 عند اتصال قاعدة البيانات أو 503 عند فشله.</td></tr></tbody></table><p>تعيد الواجهة 401 لاعتماد مفقود أو خاطئ، و403 لصلاحية كتابة ناقصة، و400 لمدخل غير صالح، و415 لنوع محتوى كتابة غير JSON، و409 لتعارض مفتاح أو نسخة أو حالة أو قيد، و404 لمورد مفقود. تبقى مهلة قاعدة مصنفة 504 وأخطاء غير متوقعة 500. لا تعالج كل خطأ على أنه رفض ضمان.</p><h2 id="api-policy">التاريخ والنسخة ومصالحة التكرار</h2><p>تقبل التواريخ YYYY-MM-DD. submitted_on تاريخ واقعة يسجلها مشغل موثوق في هذه النسخة الإدارية؛ يملك مفتاح الكتابة صلاحية تسجيل تاريخ سابق. لا تعرض الحقل نفسه لمستخدم عام كأنه يثبت أهلية طلبه. بوابة العملاء تحتاج تاريخاً موثوقاً من الخادم وسياسة منطقة عمل وحالات مراجعة للتسجيل المتأخر.</p><p>اقرأ revision ثم أرسلها كـ expected_revision مع القرار. عند 409 اقرأ الطلب مجدداً وراجع القرار، ولا تعيد تلقائياً قراراً مختلفاً على نسخة جديدة. تستعمل الدالة 40001 لتعارض النسخة في هذا العقد، ويصنفه adapter كتعارض عمل؛ لا تضف سياسة retry عامة تعيد القرار بلا مراجعة.</p><p>تحتفظ العملية المكررة بـ result_revision الأصلية حتى بعد تقدم الطلب إلى نسخة أحدث. لمعرفة الحالة الحالية استخدم GET. يجب أن يطابق replay المفتاح وهوية الطلب والنسخة المتوقعة والحالة المستهدفة؛ تغيير أحدها ليس تكراراً آمناً. عند timeout صالح المفتاح نفسه بدلاً من توليد مفتاح جديد.</p><h2 id="api-source">المصدر الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;crypto/subtle&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgconn&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;io&quot;
+	&quot;log/slog&quot;
+	&quot;mime&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;syscall&quot;
+	&quot;time&quot;
+)
+
+type Access struct {
+	read, write [32]byte
+	configured  bool
+}
+
+func accessKeys(read, write string) (Access, error) {
+	for _, key := range []string{read, write} {
+		raw, err := base64.RawURLEncoding.DecodeString(key)
+		if err != nil || len(raw) != 32 {
+			return Access{}, errors.New(&quot;access keys must encode 32 random bytes&quot;)
+		}
+	}
+	if read == write {
+		return Access{}, errors.New(&quot;read and write keys must differ&quot;)
+	}
+	return Access{sha256.Sum256([]byte(read)), sha256.Sum256([]byte(write)), true}, nil
+}
+func (a Access) authorize(w http.ResponseWriter, r *http.Request) bool {
+	token, ok := strings.CutPrefix(r.Header.Get(&quot;Authorization&quot;), &quot;Bearer &quot;)
+	digest := sha256.Sum256([]byte(token))
+	read := subtle.ConstantTimeCompare(digest[:], a.read[:]) == 1
+	write := subtle.ConstantTimeCompare(digest[:], a.write[:]) == 1
+	if !a.configured || !ok || (!read &amp;&amp; !write) {
+		w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;warranty&quot;`)
+		reply(w, 401, map[string]string{&quot;error&quot;: &quot;authentication required&quot;})
+		return false
+	}
+	if !write &amp;&amp; r.Method != &quot;GET&quot; &amp;&amp; r.Method != &quot;HEAD&quot; {
+		reply(w, 403, map[string]string{&quot;error&quot;: &quot;write access required&quot;})
+		return false
+	}
+	return true
+}
+
+type API struct {
+	db     *pgxpool.Pool
+	access Access
+}
+
+func reply(w http.ResponseWriter, status int, value any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+func failure(w http.ResponseWriter, err error) {
+	status := 500
+	message := &quot;internal error&quot;
+	var pg *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		status = 404
+		message = &quot;not found&quot;
+	case errors.As(err, &amp;pg):
+		switch pg.Code {
+		case &quot;P0002&quot;:
+			status = 404
+			message = &quot;not found&quot;
+		case &quot;23505&quot;, &quot;23514&quot;, &quot;22023&quot;, &quot;40001&quot;:
+			status = 409
+			message = &quot;claim or resource conflict&quot;
+		case &quot;23503&quot;, &quot;23502&quot;:
+			status = 400
+			message = &quot;invalid resource&quot;
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		status = 504
+		message = &quot;database timeout&quot;
+	}
+	reply(w, status, map[string]string{&quot;error&quot;: message})
+}
+func decode(w http.ResponseWriter, r *http.Request, target any) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get(&quot;Content-Type&quot;))
+	if err != nil || media != &quot;application/json&quot; {
+		reply(w, 415, map[string]string{&quot;error&quot;: &quot;use application/json&quot;})
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err = d.Decode(target); err != nil {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid JSON&quot;})
+		return false
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;one JSON document required&quot;})
+		return false
+	}
+	return true
+}
+func number(w http.ResponseWriter, s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt;= 0 {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid ID&quot;})
+		return 0, false
+	}
+	return n, true
+}
+func (a API) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;POST /units&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Serial   string `json:&quot;serial&quot;`
+			Name     string `json:&quot;product_name&quot;`
+			Purchase string `json:&quot;purchased_on&quot;`
+			End      string `json:&quot;warranty_ends_on&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		purchase, e1 := time.Parse(&quot;2006-01-02&quot;, input.Purchase)
+		end, e2 := time.Parse(&quot;2006-01-02&quot;, input.End)
+		if e1 != nil || e2 != nil || end.Before(purchase) {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid dates&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;INSERT INTO warranty_unit(serial,product_name,purchased_on,warranty_ends_on) VALUES($1,$2,$3,$4) RETURNING id&quot;, input.Serial, input.Name, purchase, end).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 201, map[string]int64{&quot;id&quot;: id})
+	})
+	mux.HandleFunc(&quot;GET /units/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var item struct {
+			ID       int64  `json:&quot;id&quot;`
+			Serial   string `json:&quot;serial&quot;`
+			Name     string `json:&quot;product_name&quot;`
+			Purchase string `json:&quot;purchased_on&quot;`
+			End      string `json:&quot;warranty_ends_on&quot;`
+		}
+		var purchase, end time.Time
+		err := a.db.QueryRow(r.Context(), &quot;SELECT id,serial,product_name,purchased_on,warranty_ends_on FROM warranty_unit WHERE id=$1&quot;, id).Scan(&amp;item.ID, &amp;item.Serial, &amp;item.Name, &amp;purchase, &amp;end)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		item.Purchase = purchase.Format(&quot;2006-01-02&quot;)
+		item.End = end.Format(&quot;2006-01-02&quot;)
+		reply(w, 200, item)
+	})
+	mux.HandleFunc(&quot;POST /claims&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Key    string `json:&quot;request_key&quot;`
+			UnitID int64  `json:&quot;unit_id&quot;`
+			Date   string `json:&quot;submitted_on&quot;`
+			Issue  string `json:&quot;issue&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		date, err := time.Parse(&quot;2006-01-02&quot;, input.Date)
+		if err != nil || input.UnitID &lt;= 0 || len(input.Key) &lt; 1 || len(input.Key) &gt; 80 || strings.TrimSpace(input.Issue) == &quot;&quot; || len(input.Issue) &gt; 4000 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid claim&quot;})
+			return
+		}
+		var id int64
+		err = a.db.QueryRow(r.Context(), &quot;SELECT submit_claim($1,$2,$3,$4)&quot;, input.Key, input.UnitID, date, input.Issue).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;id&quot;: id})
+	})
+	mux.HandleFunc(&quot;GET /claims/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var c struct {
+			ID       int64  `json:&quot;id&quot;`
+			UnitID   int64  `json:&quot;unit_id&quot;`
+			Date     string `json:&quot;submitted_on&quot;`
+			Issue    string `json:&quot;issue&quot;`
+			Status   string `json:&quot;status&quot;`
+			Revision int64  `json:&quot;revision&quot;`
+		}
+		var date time.Time
+		err := a.db.QueryRow(r.Context(), &quot;SELECT id,unit_id,submitted_on,issue,status,revision FROM service_claim WHERE id=$1&quot;, id).Scan(&amp;c.ID, &amp;c.UnitID, &amp;date, &amp;c.Issue, &amp;c.Status, &amp;c.Revision)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		c.Date = date.Format(&quot;2006-01-02&quot;)
+		reply(w, 200, c)
+	})
+	mux.HandleFunc(&quot;POST /claims/{id}/transitions&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var input struct {
+			Key      string `json:&quot;operation_key&quot;`
+			Expected int64  `json:&quot;expected_revision&quot;`
+			Target   string `json:&quot;target&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if len(input.Key) &lt; 1 || len(input.Key) &gt; 80 || input.Expected &lt;= 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid transition&quot;})
+			return
+		}
+		var revision int64
+		err := a.db.QueryRow(r.Context(), &quot;SELECT transition_claim($1,$2,$3,$4)&quot;, input.Key, id, input.Expected, input.Target).Scan(&amp;revision)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;result_revision&quot;: revision})
+	})
+	mux.HandleFunc(&quot;GET /claims/{id}/events&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		after := int64(0)
+		if s := r.URL.Query().Get(&quot;after&quot;); s != &quot;&quot; {
+			var err error
+			after, err = strconv.ParseInt(s, 10, 64)
+			if err != nil || after &lt; 0 {
+				reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid cursor&quot;})
+				return
+			}
+		}
+		var exists bool
+		err := a.db.QueryRow(r.Context(), &quot;SELECT EXISTS(SELECT 1 FROM service_claim WHERE id=$1)&quot;, id).Scan(&amp;exists)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if !exists {
+			failure(w, pgx.ErrNoRows)
+			return
+		}
+		rows, err := a.db.Query(r.Context(), &quot;SELECT id,operation_key,expected_revision,result_revision,from_status,to_status FROM claim_event WHERE claim_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, id, after)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer rows.Close()
+		type event struct {
+			ID       int64  `json:&quot;id&quot;`
+			Key      string `json:&quot;operation_key&quot;`
+			Expected int64  `json:&quot;expected_revision&quot;`
+			Revision int64  `json:&quot;result_revision&quot;`
+			From     string `json:&quot;from_status&quot;`
+			To       string `json:&quot;to_status&quot;`
+		}
+		items := []event{}
+		for rows.Next() {
+			var e event
+			if err = rows.Scan(&amp;e.ID, &amp;e.Key, &amp;e.Expected, &amp;e.Revision, &amp;e.From, &amp;e.To); err != nil {
+				failure(w, err)
+				return
+			}
+			items = append(items, e)
+		}
+		if err = rows.Err(); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, items)
+	})
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.Ping(r.Context()); err != nil {
+			reply(w, 503, map[string]string{&quot;status&quot;: &quot;unavailable&quot;})
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: &quot;ready&quot;})
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !(r.URL.Path == &quot;/health&quot; &amp;&amp; (r.Method == &quot;GET&quot; || r.Method == &quot;HEAD&quot;)) &amp;&amp; !a.access.authorize(w, r) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		mux.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func start() error {
+	access, err := accessKeys(os.Getenv(&quot;WARRANTY_READ_KEY&quot;), os.Getenv(&quot;WARRANTY_WRITE_KEY&quot;))
+	if err != nil {
+		return err
+	}
+	url := os.Getenv(&quot;DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		return errors.New(&quot;DATABASE_URL required&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New(&quot;invalid database configuration&quot;)
+	}
+	cfg.MaxConns = 5
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return errors.New(&quot;database setup failed&quot;)
+	}
+	defer db.Close()
+	if err = db.Ping(ctx); err != nil {
+		return errors.New(&quot;database unavailable&quot;)
+	}
+	address := os.Getenv(&quot;WARRANTY_LISTEN&quot;)
+	if address == &quot;&quot; {
+		address = &quot;127.0.0.1:8080&quot;
+	}
+	srv := &amp;http.Server{Addr: address, Handler: (API{db: db, access: access}).handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done &lt;- srv.ListenAndServe() }()
+	select {
+	case err = &lt;-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf(&quot;HTTP server stopped&quot;)
+		}
+		return nil
+	case &lt;-stopped.Done():
+	}
+	shutdown, finish := context.WithTimeout(context.Background(), 5*time.Second)
+	defer finish()
+	if err = srv.Shutdown(shutdown); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
+}
+func main() {
+	if err := start(); err != nil {
+		slog.Error(&quot;warranty stopped&quot;, &quot;reason&quot;, err.Error())
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="api-tests">اختبارات التكامل · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func testDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv(&quot;TEST_DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		t.Fatal(&quot;TEST_DATABASE_URL must point to a disposable training database&quot;)
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf(&quot;warranty_test_%d&quot;, time.Now().UnixNano())
+	quoted := pgx.Identifier{name}.Sanitize()
+	if _, err = admin.Exec(ctx, &quot;CREATE SCHEMA &quot;+quoted); err != nil {
+		admin.Close(ctx)
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, err := admin.Exec(ctx, &quot;DROP SCHEMA &quot;+quoted+&quot; CASCADE&quot;)
+		if err != nil {
+			t.Error(err)
+		}
+		admin.Close(ctx)
+	})
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams[&quot;search_path&quot;] = name
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	schema, err := os.ReadFile(&quot;schema.sql&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(ctx, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+func testAccess(t *testing.T) Access {
+	t.Helper()
+	a, err := accessKeys(readKey(), writeKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+func readKey() string  { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;r&quot;, 32))) }
+func writeKey() string { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;w&quot;, 32))) }
+func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != &quot;&quot; {
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	}
+	r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+writeKey())
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+func TestWarranty(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{&quot;POST&quot;, &quot;/units&quot;, `{&quot;serial&quot;:&quot;SERIAL-1&quot;,&quot;product_name&quot;:&quot;Training Product&quot;,&quot;purchased_on&quot;:&quot;2026-01-01&quot;,&quot;warranty_ends_on&quot;:&quot;2026-12-31&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/units&quot;, `{&quot;serial&quot;:&quot;SERIAL-1&quot;,&quot;product_name&quot;:&quot;Duplicate&quot;,&quot;purchased_on&quot;:&quot;2026-01-01&quot;,&quot;warranty_ends_on&quot;:&quot;2026-12-31&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/units&quot;, `{&quot;serial&quot;:&quot;BAD-DATE&quot;,&quot;product_name&quot;:&quot;x&quot;,&quot;purchased_on&quot;:&quot;2026-02-30&quot;,&quot;warranty_ends_on&quot;:&quot;2026-12-31&quot;}`, 400},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;claim-1&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2026-12-31&quot;,&quot;issue&quot;:&quot;does not start&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;claim-1&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2026-12-31&quot;,&quot;issue&quot;:&quot;does not start&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;claim-1&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2026-12-31&quot;,&quot;issue&quot;:&quot;changed&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;expired&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2027-01-01&quot;,&quot;issue&quot;:&quot;issue&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;early&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2025-12-31&quot;,&quot;issue&quot;:&quot;issue&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{&quot;request_key&quot;:&quot;missing&quot;,&quot;unit_id&quot;:999,&quot;submitted_on&quot;:&quot;2026-12-01&quot;,&quot;issue&quot;:&quot;issue&quot;}`, 404},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;skip&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;completed&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;approve-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;approved&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;approve-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;approved&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;late&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;rejected&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;service-1&quot;,&quot;expected_revision&quot;:2,&quot;target&quot;:&quot;in_service&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;complete-1&quot;,&quot;expected_revision&quot;:3,&quot;target&quot;:&quot;completed&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/claims/1/transitions&quot;, `{&quot;operation_key&quot;:&quot;reopen&quot;,&quot;expected_revision&quot;:4,&quot;target&quot;:&quot;approved&quot;}`, 409},
+		{&quot;GET&quot;, &quot;/units/1&quot;, &quot;&quot;, 200},
+		{&quot;GET&quot;, &quot;/claims/999&quot;, &quot;&quot;, 404},
+		{&quot;GET&quot;, &quot;/claims/bad&quot;, &quot;&quot;, 400},
+		{&quot;GET&quot;, &quot;/claims/1/events?after=-1&quot;, &quot;&quot;, 400},
+		{&quot;POST&quot;, &quot;/units&quot;, `{&quot;serial&quot;:&quot;X&quot;,&quot;admin&quot;:true}`, 400},
+		{&quot;POST&quot;, &quot;/claims&quot;, `{} {}`, 400},
+	} {
+		w := request(h, c.method, c.path, c.body)
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s %s: %d %s&quot;, c.method, c.path, w.Code, w.Body.String())
+		}
+	}
+	w := request(h, &quot;GET&quot;, &quot;/claims/1&quot;, &quot;&quot;)
+	var claim struct {
+		Status   string `json:&quot;status&quot;`
+		Revision int64  `json:&quot;revision&quot;`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;claim); err != nil || claim.Status != &quot;completed&quot; || claim.Revision != 4 {
+		t.Fatal(w.Body.String(), err)
+	}
+	w = request(h, &quot;GET&quot;, &quot;/claims/1/events&quot;, &quot;&quot;)
+	var events []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;events); err != nil || len(events) != 3 {
+		t.Fatal(w.Body.String(), err)
+	}
+	create := func(key string) int64 {
+		t.Helper()
+		w := request(h, &quot;POST&quot;, &quot;/claims&quot;, fmt.Sprintf(`{&quot;request_key&quot;:%q,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2026-12-01&quot;,&quot;issue&quot;:&quot;training&quot;}`, key))
+		var got struct {
+			ID int64 `json:&quot;id&quot;`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &amp;got); err != nil || w.Code != 200 || got.ID &lt;= 0 {
+			t.Fatal(w.Code, w.Body.String(), err)
+		}
+		return got.ID
+	}
+	id := create(&quot;race-claim&quot;)
+	var group sync.WaitGroup
+	codes := make(chan int, 2)
+	for _, target := range []string{&quot;approved&quot;, &quot;rejected&quot;} {
+		group.Add(1)
+		go func(target string) {
+			defer group.Done()
+			body := fmt.Sprintf(`{&quot;operation_key&quot;:%q,&quot;expected_revision&quot;:1,&quot;target&quot;:%q}`, &quot;race-&quot;+target, target)
+			codes &lt;- request(h, &quot;POST&quot;, fmt.Sprintf(&quot;/claims/%d/transitions&quot;, id), body).Code
+		}(target)
+	}
+	group.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for c := range codes {
+		counts[c]++
+	}
+	if counts[200] != 1 || counts[409] != 1 {
+		t.Fatal(counts)
+	}
+	var revision int64
+	if err := db.QueryRow(context.Background(), &quot;SELECT revision FROM service_claim WHERE id=$1&quot;, id).Scan(&amp;revision); err != nil || revision != 2 {
+		t.Fatal(revision, err)
+	}
+	id = create(&quot;duplicate-claim&quot;)
+	results := make(chan string, 2)
+	for i := 0; i &lt; 2; i++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			w := request(h, &quot;POST&quot;, fmt.Sprintf(&quot;/claims/%d/transitions&quot;, id), `{&quot;operation_key&quot;:&quot;duplicate-approve&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;approved&quot;}`)
+			results &lt;- fmt.Sprint(w.Code) + w.Body.String()
+		}()
+	}
+	group.Wait()
+	close(results)
+	first := &lt;-results
+	if first != &lt;-results || !strings.HasPrefix(first, &quot;200&quot;) {
+		t.Fatal(&quot;inconsistent replay&quot;, first)
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM claim_event WHERE claim_id=$1&quot;, id).Scan(&amp;count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/claims&quot;, `{&quot;issue&quot;:&quot;`+strings.Repeat(&quot;a&quot;, 5000)+`&quot;}`); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/units&quot;, &quot;&quot;); w.Code != 415 {
+		t.Fatal(w.Code)
+	}
+}
+func TestAuthorization(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		key, method, path string
+		want              int
+	}{{&quot;&quot;, &quot;GET&quot;, &quot;/claims/1&quot;, 401}, {&quot;wrong&quot;, &quot;POST&quot;, &quot;/units&quot;, 401}, {readKey(), &quot;POST&quot;, &quot;/claims&quot;, 403}, {readKey(), &quot;POST&quot;, &quot;/claims/1/transitions&quot;, 403}, {readKey(), &quot;GET&quot;, &quot;/claims/999&quot;, 404}} {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(&quot;&quot;))
+		if c.key != &quot;&quot; {
+			r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+c.key)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Fatal(c.want, w.Code, w.Body.String())
+		}
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM warranty_unit&quot;).Scan(&amp;count); err != nil || count != 0 {
+		t.Fatal(count, err)
+	}
+	for _, pair := range [][2]string{{&quot;&quot;, &quot;&quot;}, {&quot;short&quot;, writeKey()}, {readKey(), readKey()}} {
+		if _, err := accessKeys(pair[0], pair[1]); err == nil {
+			t.Fatal(&quot;accepted unsafe key configuration&quot;)
+		}
+	}
+}
+func TestDatabaseUnavailable(t *testing.T) {
+	db := testDB(t)
+	db.Close()
+	w := request((API{db: db, access: testAccess(t)}).handler(), &quot;GET&quot;, &quot;/health&quot;, &quot;&quot;)
+	if w.Code != 503 {
+		t.Fatal(w.Code)
+	}
+}
+</code></pre><p>تنشئ الاختبارات schema مؤقتة وتحذفها؛ TEST_DATABASE_URL يجب أن تشير إلى قاعدة تدريب قابلة للتخلص منها. تختبر دورة الطلب عبر HTTP وPostgreSQL، وحدود التاريخ، وتكرار إنشاء الطلب والقرار، ونسخة قديمة وانتقالاً غير صالح، وتنافس قرارين ورفض صلاحية الكتابة. لا تستعمل حساب الإنتاج في الاختبار.</p><h2 id="api-readme">README وبنية الملفات</h2><pre><code class="language-text">warranty/
+  go.mod
+  go.sum
+  schema.sql
+  checks.sql
+  main.go
+  main_test.go</code></pre><pre><code class="language-bash">go mod init example.com/warranty
+go get github.com/jackc/pgx/v5/pgxpool@v5.13.0
+go mod tidy
+gofmt -w main.go main_test.go
+# Configure separate training DATABASE_URL and TEST_DATABASE_URL.
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+go test -race ./...
+go vet ./...
+go build -o warranty .
+export WARRANTY_READ_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+export WARRANTY_WRITE_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+./warranty</code></pre><p>انسخ المقاطع إلى الملفات المسماة في مجلد تجربة خارج مستودع الأكاديمية. تحتفظ go.mod وgo.sum بالتبعيات؛ لا تحفظ أسرار الاتصال أو مفاتيح الوصول فيها. يشغل -race فحص سباقات الذاكرة ضمن التشغيل ولا يقيس حمل الإنتاج. اختبرت هذه النسخة مع Go 1.27.5 وpgx v5.13.0.</p><h2 id="api-example">جلسة تقديم وقرار</h2><pre><code class="language-bash">curl http://127.0.0.1:8080/units \
+  -H &quot;Authorization: Bearer $WARRANTY_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;serial&quot;:&quot;SERIAL-1&quot;,&quot;product_name&quot;:&quot;Training Product&quot;,&quot;purchased_on&quot;:&quot;2026-01-01&quot;,&quot;warranty_ends_on&quot;:&quot;2026-12-31&quot;}&#x27;
+curl http://127.0.0.1:8080/claims \
+  -H &quot;Authorization: Bearer $WARRANTY_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;request_key&quot;:&quot;claim-1&quot;,&quot;unit_id&quot;:1,&quot;submitted_on&quot;:&quot;2026-12-31&quot;,&quot;issue&quot;:&quot;does not start&quot;}&#x27;
+curl http://127.0.0.1:8080/claims/1 \
+  -H &quot;Authorization: Bearer $WARRANTY_READ_KEY&quot;
+curl http://127.0.0.1:8080/claims/1/transitions \
+  -H &quot;Authorization: Bearer $WARRANTY_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;operation_key&quot;:&quot;approve-1&quot;,&quot;expected_revision&quot;:1,&quot;target&quot;:&quot;approved&quot;}&#x27;
+curl http://127.0.0.1:8080/claims/1/events?after=0 \
+  -H &quot;Authorization: Bearer $WARRANTY_READ_KEY&quot;</code></pre><p>على قاعدة تطبيق جديدة تبدأ الوحدة والطلب بالمعرف 1، ويصبح result_revision=2 بعد الموافقة. استعمل المعرفات والنسخ الفعلية المعادة إذا أضفت بيانات تدريب مسبقاً. لا تنفذ checks.sql في قاعدة الجلسة ثم تتوقع أرقامها الأولى أو حالتها submitted.</p><h2 id="api-security">الصلاحيات وحدود التشغيل</h2><p>تشترط المفاتيح 32 بايت عشوائية بترميز Base64url دون padding وقيمتين مختلفتين. يقارن الخادم SHA-256 للمفاتيح بمقارنة ثابتة الزمن؛ هذه مفاتيح عشوائية وليست كلمات مرور مستخدمين. لا تسجل Authorization، ولا تضع المفاتيح في صورة حاوية أو Git. يتطلب التدوير إعادة تشغيل بالقيم الجديدة في هذه النسخة.</p><p>يمنح مفتاح الكتابة عمليات المؤسسة الإدارية، ولا يفصل موظف الموافقة عن موظف الصيانة أو صاحب الوحدة. لا يثبت claim_event هوية شخص؛ أضفها من جلسة موثوقة إذا احتجت audit فردياً. افصل migrations عن حساب التطبيق، واختبر دور القاعدة الفعلي لأن الدوال SECURITY INVOKER تحتاج حقوق الجداول.</p><p>حد JSON 4096 بايت، ومهلة الطلب ثلاث ثوانٍ، وسعة pool خمسة اتصالات. health يقيس جاهزية قاعدة البيانات دون اعتماد في الربط المحلي. يغلق الخادم تدريجياً عند SIGTERM؛ لا يثبت timeout عدم تنفيذ القرار. لا تسجل issue كاملاً افتراضياً في logs.</p><h2 id="api-verification">نتيجة التحقق والمتبقي</h2><p>نجحت go test -race وgo vet وgo build باستخدام Go 1.27.5 وpgx v5.13.0 ضد PostgreSQL مؤقتة معزولة. تشمل الاختبارات HTTP والبيانات والتزامن والصلاحيات وفشل الجاهزية. يعرض الدليل نفس ملفات Go المنسقة التي خضعت للفحص، ولا تنشأ تطبيقات Go داخل مستودع الأكاديمية.</p><p>أضيف دليل التغليف والنشر أدناه، ونجحت الاستعادة وتشغيل العملية الحقيقية وإغلاقها. بقي تحقق Docker وSystemd وVPS غير منفذ لعدم توفرها هنا. لا تثبت الاختبارات الوظيفية إنتاجية تحت حمل أو صحة صلاحيات دور تشغيل منفصل أو عمل حاوية لم تختبر. ستوثق النتائج عند تنفيذها.</p><h2 id="architecture">مخطط المعمارية</h2><pre><code class="language-text">HTTP client -&gt; Bearer authorization -&gt; JSON/date validation
+                      |
+                      v
+               net/http handlers
+                      | parameters + context deadline
+                      v
+                 pgxpool (max 5)
+                      |
+       +--------------+----------------+
+       |                               |
+ submit_claim                   transition_claim
+ unit lock + request key        claim lock + operation key
+ date eligibility               expected revision + allowed state
+       |                               |
+ service_claim                  service_claim + claim_event
+
+SIGTERM -&gt; HTTP Shutdown (5 seconds) -&gt; pool close</code></pre><p>يفصل المصدر الدوال المساعدة عن handlers والدوال المخزنة. لا تحتاج هذه النسخة broker أو عدة خدمات لتحديث حالة طلب واحد. عند نمو حالات الاستخدام انقل السياسات وطبقة البيانات إلى packages ذات مسؤولية واضحة، وحافظ على اختبار العقد عبر HTTP وقاعدة البيانات.</p><h2 id="container">Dockerfile</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /warranty .
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /warranty /warranty
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT [&quot;/warranty&quot;]</code></pre><p>لا تنسخ أسرار الاتصال أو مفاتيح الوصول إلى image. يحتاج اتصال قاعدة بعيد بـ TLS إلى سلسلة CA وإعداد يطابق الخادم. EXPOSE وصف للمنفذ ولا ينشره تلقائياً، وlocalhost داخل الحاوية لا يشير إلى المضيف.</p><pre><code class="language-bash">docker build -t warranty:training .
+# private env file: DATABASE_URL, WARRANTY_READ_KEY, WARRANTY_WRITE_KEY
+docker run --rm --name warranty \
+  --env-file /private/path/warranty.env \
+  -e WARRANTY_LISTEN=0.0.0.0:8080 \
+  -p 127.0.0.1:8080:8080 warranty:training</code></pre><p>Docker غير مثبت في بيئة التحقق؛ لم تشغل image أو تفحص الصور ومعمارية المضيف وشهادة CA وشبكة الحاوية فعلياً. اختبر هذه العناصر في بيئتك قبل اعتماد التغليف. نجاح binary المحلي لا يثبت عمل الحاوية.</p><h2 id="deployment">نشر binary وخدمة Linux</h2><ol><li>أنشئ قاعدة PostgreSQL خاصة وحساب migrations منفصلاً. نفذ schema.sql مرة واحدة على قاعدة جديدة، ولا تعيد إنشاء جداول قائمة.</li><li>ابن binary للمنصة المستهدفة، وضع الإصدار في مجلد ثابت مملوك للمشغل وشغله بحساب خدمة محدود.</li><li>اضبط DATABASE_URL وWARRANTY_READ_KEY وWARRANTY_WRITE_KEY في ملف بيئة خاص بصلاحية 0600 أو مخزن أسرار، ولا تحفظها في Git.</li><li>اختبر health وقراءة بمفتاح القراءة ورفض الكتابة به، ثم جلسة تقديم وقرار على بيانات تدريب.</li><li>للوصول البعيد أضف TLS وreverse proxy وحدود شبكة وطلبات وفق دروس Nginx وHTTPS.</li><li>احتفظ بالإصدار السابق وخطة رجوع وأعد مجموعة قبول الحالات والتواريخ بعد كل تغيير.</li></ol><p>مثال وحدة Systemd بعد تجهيز المستخدم والمجلدات والبيئة؛ يحتاج تحققاً على Linux المستهدف.</p><pre><code class="language-ini">[Unit]
+Description=Warranty API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=warranty
+Group=warranty
+WorkingDirectory=/opt/warranty/current
+ExecStart=/opt/warranty/current/warranty
+EnvironmentFile=/etc/warranty/service.env
+Restart=on-failure
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target</code></pre><p>الوحدة لا تستبدل جدار الحماية أو TLS. لم تشغل Systemd أو VPS فعلياً هنا. تحقق من المسارات وصلاحيات حساب الخدمة واتصال قاعدة البيانات قبل التفعيل. يحتفظ WARRANTY_LISTEN بالربط المحلي افتراضياً، وتغييره إعداد مشغل موثوق وليس مدخلاً من HTTP.</p><h2 id="restore">النسخ الاحتياطي والاستعادة</h2><pre><code class="language-bash">pg_dump --format=custom --file=warranty.dump &quot;$DATABASE_URL&quot;
+# Restore into a separate empty database.
+pg_restore --exit-on-error --no-owner --no-acl \
+  --dbname=&quot;$RESTORE_DATABASE_URL&quot; warranty.dump</code></pre><p>نفذت الدورة على PostgreSQL 18.7 داخل cluster مؤقت معزول. بقي الطلب completed وrevision=4 وثلاثة أحداث. أعادت transition_claim للعملية complete-1 نتيجتها 4 دون حدث رابع. يثبت ذلك حفظ الحالة وسجل التكرار في هذه العينة، ولا يثبت RPO أو RTO لبيانات إنتاج.</p><p>تحوي النسخة أوصاف مشكلات قد تكون خاصة؛ احصر الوصول والاحتفاظ وشفر المخزن وفق السياسة. افحص ملكية الدوال وصلاحيات دور التطبيق بعد الاستعادة؛ --no-owner و--no-acl لا يعيدان إعداد الأدوار تلقائياً. لا تستعد نسخة فوق قاعدة عاملة لمجرد الرجوع إلى binary أقدم.</p><h2 id="runtime-check">اختبار العملية الحقيقية</h2><p>بنيت binary وشغلته على loopback ومنفذ مؤقت بقاعدة معزولة ومفاتيح عشوائية. نجح health، وأعيدت 401 لقراءة بلا اعتماد، و200 لقراءة بمفتاح القراءة، و403 لتسجيل وحدة بمفتاح القراءة، و201 بمفتاح الكتابة. أرسلت SIGTERM وانتهت العملية برمز 0 ضمن المهلة.</p><p>يثبت هذا startup ومسار HTTP والاعتماد وإغلاق العملية محلياً. لا يثبت إعداد proxy أو systemd أو إنهاء كل طلب طويل في كل ظرف. عند timeout صالح المفتاح الأصلي للعملية، ولا تعتبر انقطاع العميل دليلاً على عدم تنفيذ القرار.</p><h2 id="readiness">مراجعة الجاهزية والتحسينات</h2><ul><li>راقب تعارض النسخ وزمن القرار وانتظار الأقفال وفشل الاتصال دون تسجيل Authorization أو issue كاملاً.</li><li>قِس حملاً ممثلاً قبل ضبط سعة pool والمهل؛ الاختبارات الوظيفية لا تثبت إنتاجية خدمة.</li><li>أضف migrations مرقمة وخطة ترقية تحافظ على الحالات وسجلات العمليات القديمة.</li><li>اختبر دور قاعدة البيانات الفعلي والحاوية وLinux وTLS في البيئة المستهدفة.</li><li>إذا احتجت audit فردياً فأضف هوية موظف من اعتماد موثوق، وسياسة فصل الموافقة عن التنفيذ.</li></ul><p>تحسينات عند الحاجة: مرفقات بفحص حجم ونوع وتخزين خاص، نسخ سياسات الضمان، مراكز خدمة متعددة، وأوامر قطع وإشعارات عبر outbox. لا تخلط سجل انتقالات الحالة الحالي بمخزن مرفقات أو تفاصيل فوترة قبل تصميم عقودها.</p><p>يتضمن الدليل متطلبات وبيانات وAPI ومصدراً كاملاً واختبارات ومراجعة أمان وأداء وتغليفاً وتعليمات تشغيل. تظل اختبارات Docker وSystemd وVPS غير منفذة لعدم توفرها هنا، ولا يحمل المشروع اعتماد إنتاج شامل.</p></article></main></div></body></html>

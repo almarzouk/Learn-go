@@ -6,13 +6,51 @@ function persist() {
   try { localStorage.setItem(key, JSON.stringify(study)); } catch {}
 }
 document.documentElement.dataset.theme = study.theme || 'light';
+const themeButton = document.querySelector('#theme');
+function describeTheme() {
+  themeButton.textContent = document.documentElement.dataset.theme === 'dark' ? 'المظهر الفاتح' : 'المظهر الداكن';
+  themeButton.setAttribute('aria-label', 'تفعيل ' + themeButton.textContent);
+}
+describeTheme();
 document.querySelector('#theme').onclick = () => {
   study.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = study.theme;
+  describeTheme();
   persist();
 };
 const main = document.querySelector('main');
 const current = main.dataset.lesson;
+if (current) {
+  const contents = document.querySelector('.toc');
+  let section;
+  let subsection = 0;
+  for (const heading of document.querySelectorAll('article h2, article h3')) {
+    if (heading.tagName === 'H2') {
+      section = [...contents.querySelectorAll('a')].find(anchor => anchor.getAttribute('href') === '#' + heading.id)?.closest('li');
+      continue;
+    }
+    if (!section) continue;
+    if (!heading.id) {
+      do { heading.id = 'subsection-' + ++subsection; }
+      while (document.querySelectorAll('[id="' + heading.id + '"]').length > 1);
+    }
+    let list = section.querySelector('ul');
+    if (!list) { list = document.createElement('ul'); section.append(list); }
+    const item = document.createElement('li');
+    const anchor = document.createElement('a');
+    anchor.href = '#' + heading.id;
+    anchor.textContent = heading.textContent;
+    item.append(anchor);
+    list.append(item);
+  }
+}
+if (!document.querySelector('#search')) {
+  const searchLink = document.createElement('a');
+  searchLink.className = 'header-search';
+  searchLink.href = document.body.dataset.base + 'index.html#search';
+  searchLink.textContent = 'ابحث في الدروس';
+  themeButton.before(searchLink);
+}
 if (current) {
   const record = study.lessons[current] ??= {};
   record.title = document.querySelector('h1').textContent;
@@ -52,16 +90,29 @@ if (document.querySelector('#done')) {
     if (!list.children.length) list.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد عناصر بعد.'}));
   }
   for (const phase of document.querySelectorAll('[data-phase]')) {
+    const available = records.filter(([path]) => path.startsWith('phases/' + phase.dataset.phase + '/')).length;
+    const planned = Number(phase.querySelector('progress').max);
+    phase.querySelector('p').textContent = available + ' متاح من ' + planned;
     phase.querySelector('progress').value = finished.filter(([path]) => path.startsWith('phases/' + phase.dataset.phase + '/')).length;
   }
   const search = document.querySelector('#search');
   const results = document.querySelector('#results');
+  const searchStatus = document.createElement('p');
+  searchStatus.id = 'search-status';
+  searchStatus.setAttribute('role', 'status');
+  searchStatus.setAttribute('aria-live', 'polite');
+  search.setAttribute('aria-describedby', searchStatus.id);
+  searchStatus.textContent = 'اكتب عنواناً أو كلمة للبحث في جميع الدروس.';
+  results.before(searchStatus);
   const normalize = value => value.toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[أإآ]/g, 'ا');
   let entries;
   search.addEventListener('input', () => {
     const words = normalize(search.value.trim()).split(/\s+/);
     results.replaceChildren();
-    if (!words[0]) return;
+    if (!words[0]) {
+      searchStatus.textContent = 'اكتب عنواناً أو كلمة للبحث في جميع الدروس.';
+      return;
+    }
     entries ??= academyLessons.map(lesson => ({
       lesson,
       title: normalize([lesson.arabicTitle, lesson.title].join(' ')),
@@ -74,6 +125,7 @@ if (document.querySelector('#done')) {
       }
     }
     matches.sort((a, b) => b.score - a.score);
+    searchStatus.textContent = 'عدد النتائج: ' + Intl.NumberFormat('ar').format(matches.length);
     for (const {lesson} of matches) {
       const item = document.createElement('li');
       item.append(link(lesson.url, lesson));
@@ -81,6 +133,24 @@ if (document.querySelector('#done')) {
     }
     if (!matches.length) results.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد نتائج.'}));
   });
+}
+for (const table of document.querySelectorAll('main table')) {
+  const region = document.createElement('div');
+  region.className = 'table-scroll';
+  region.tabIndex = 0;
+  region.setAttribute('role', 'region');
+  region.setAttribute('aria-label', 'جدول قابل للتمرير أفقياً عند الحاجة');
+  table.before(region);
+  region.append(table);
+}
+for (const pre of document.querySelectorAll('pre')) {
+  if (!pre.querySelector('code')) {
+    const code = document.createElement('code');
+    code.textContent = pre.textContent;
+    pre.replaceChildren(code);
+  }
+  pre.tabIndex = 0;
+  pre.setAttribute('aria-label', 'كود أو أوامر قابلة للتمرير');
 }
 for (const code of document.querySelectorAll('pre code')) {
   const raw = code.textContent;
@@ -104,13 +174,22 @@ for (const code of document.querySelectorAll('pre code')) {
     catch { copy.textContent = 'تعذّر النسخ'; }
   };
   pre.before(tools);
+  const lineCount = raw.trimEnd().split('\n').length;
+  if (lineCount > 40) {
+    const example = document.createElement('details');
+    example.className = 'code-example';
+    const summary = document.createElement('summary');
+    summary.textContent = 'عرض الكود الكامل · ' + Intl.NumberFormat('ar').format(lineCount) + ' سطر';
+    pre.before(example);
+    example.append(summary, tools, pre);
+  }
   if (!code.classList.contains('language-go')) continue;
-  const token = /("(?:[^"\\]|\\.)*"|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer)\b)/g;
+  const token = /("(?:[^"\\]|\\.)*"|`[^`]*`|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer|switch|case|default|break|continue|go|select|chan|interface|map|fallthrough)\b)/g;
   code.replaceChildren();
   let end = 0;
   for (const match of raw.matchAll(token)) {
     const span = document.createElement('span');
-    span.className = 'code-keyword';
+    span.className = match[0].startsWith('//') ? 'code-comment' : /^["`]/.test(match[0]) ? 'code-string' : 'code-keyword';
     span.textContent = match[0];
     code.append(raw.slice(end, match.index), span);
     end = match.index + match[0].length;
@@ -166,7 +245,7 @@ for (const card of document.querySelectorAll('.roadmap [data-phase]')) {
   if (title) title.textContent = phaseNames[Number(card.dataset.phase) - 1];
 }
 
-if (current) {
+if (document.querySelector('article')) {
   const sizeButton = document.createElement('button');
   sizeButton.type = 'button';
   sizeButton.textContent = 'خط كبير';

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع معالجة المستندات · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>معالجة المستندات بالتوازي</h1><p class="term" lang="en" dir="ltr">Project 06 · Document Processing Platform</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع والمتطلبات السابقة</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">نموذج التقرير وERD</a></li><li><a href="#architecture">المعمارية ومسؤولية القنوات</a></li><li><a href="#structure">البنية ومراحل التنفيذ</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#api">عقد واجهة CLI</a></li><li><a href="#readme">README والتشغيل</a></li><li><a href="#security">المراجعة الأمنية</a></li><li><a href="#performance">الأداء والذاكرة</a></li><li><a href="#docker">تغليف Docker اختياري</a></li><li><a href="#deployment">التوزيع والنسخ والاستئناف</a></li><li><a href="#review">نتيجة التحقق والتحسينات</a></li></ol></details><article><h2 id="intro">هدف المشروع والمتطلبات السابقة</h2><p>نواة معالجة دفعية لمستندات نصية محلية: اكتشاف الملفات وتوزيعها على Worker Pool وفحصها وإنتاج تقرير واحد مرتب. تعرض الأكواد داخل HTML، ولا تضيف تطبيق Go إلى مستودع الأكاديمية. لا تدعي هذه النسخة تحليل PDF أو OCR؛ عقد الإدخال نص UTF-8 بامتداد .txt.</p><p>راجع الملفات وJSON وUnicode، ثم goroutines وchannels وcontext وWaitGroup وWorker Pools من المرحلة الثانية والاختبارات من الثالثة. يستعمل OpenRoot من مكتبة os لحصر الوصول في شجرة المصدر؛ راجع <a href="https://pkg.go.dev/os#OpenRoot">عقد OpenRoot</a> قبل تعميمه على بيئة أخرى.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>اقرأ ملفات .txt المباشرة دون مسح المجلدات الداخلية.</li><li>شغل من 1 إلى 32 عاملاً، بحد حجم لكل ملف من 1 بايت إلى 16 MiB، وافتراض 1 MiB وأربعة عمال.</li><li>ارفض غير الملف العادي وUTF-8 غير الصالح والملف الكبير أو المتغير أثناء القراءة.</li><li>احسب bytes وrunes وwords وSHA-256 دون حفظ النص نفسه في التقرير.</li><li>أنتج نتائج مرتبة بالأسماء حتى إن اختلف ترتيب انتهاء العمال.</li><li>احفظ JSON خارج المصدر بملف مؤقت ثم rename، واحتفظ بالتقرير السابق عند فشل الدفعة قبل الحفظ.</li><li>استجب لـ context والإشارات، وميز الرفض الجزئي عن فشل الدفعة الكامل.</li></ul><p>المصدر لقطة ملفات يملكها المشغل ولا يكتب فيها آخر أثناء المعالجة. لا يوجد طابور دائم أو استئناف بعد قتل العملية؛ إعادة التشغيل تعالج الدفعة من جديد. الملفات الأخرى تتجاهل، أما اسم .txt غير العادي فيظهر مرفوضاً.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أعالج نصاً عربياً وإنجليزياً</td><td>مرحبا Go يعطي 8 runes وكلمتين وبصمة البايتات الفعلية.</td></tr><tr><td>أقدم ملف UTF-8 تالفاً أو كبيراً</td><td>يسجل invalid_utf8 أو too_large دون تعطيل نتائج الملفات الأخرى.</td></tr><tr><td>أعالج 2000 ملف بثمانية عمال</td><td>تظهر 2000 نتيجة ناجحة مرتبة بالاسم.</td></tr><tr><td>ألغي الدفعة قبل الحفظ</td><td>ترجع context.Canceled ولا يتغير التقرير السابق.</td></tr><tr><td>أضع التقرير داخل المصدر</td><td>يرفض المسار قبل كتابة البيانات.</td></tr><tr><td>أعالج مصدراً فارغاً</td><td>تقرير بنتائج فارغة وعدد نجاح ورفض يساوي صفراً.</td></tr></tbody></table><h2 id="data">نموذج التقرير وERD</h2><p>لا تحتاج هذه النسخة قاعدة خادم؛ تحفظ تقرير JSON خاصاً بالمشغل. version رقم عقد التقرير، وليس نسخة كل مستند. الاسم هو معرف المستند داخل الدفعة، والبصمة تمثل بايتات القراءة الفعلية ولا تثبت خلو الملف من محتوى ضار.</p><pre><code class="language-text">BatchReport 1 ---- N Result
+BatchReport: version, processed, rejected, results[]
+Result: name, status, error?, bytes, runes, words, sha256?
+status: processed | rejected
+error: read_error | not_regular | too_large | source_changed | invalid_utf8</code></pre><p>runes عدد Unicode code points لا عدد المحارف المرئية أو tokens، وwords مجموع مقاطع يفصلها Unicode whitespace، وليس تقطيعاً لغوياً أو NLP. لا تستخدم هذه الأرقام لحساب تكلفة LLM مباشرة.</p><h2 id="architecture">المعمارية ومسؤولية القنوات</h2><pre><code class="language-text">OpenRoot -&gt; bounded directory listing -&gt; sorted names
+                                      |
+                                      v
+                               jobs (indices)
+                                      |
+                         fixed worker pool (1..32)
+                                      |
+                              indexed results
+                                      |
+                              single collector
+                                      |
+                         complete? -&gt; JSON temp -&gt; rename
+                         cancelled? -&gt; error, preserve old report</code></pre><p>منتج واحد يغلق jobs. كل عامل يقرأ فهرساً ويرسل نتيجة مع الفهرس نفسه، وWaitGroup يثبت انتهاء العمال قبل إغلاق results. يجمع مسار واحد النتائج ويعيدها إلى ترتيبها، فلا يكتب العمال في slice مشتركة. تستعمل نقاط الإرسال select مع context لتجنب بقاء منتج أو عامل ينتظر قناة بعد الإلغاء.</p><p>الإلغاء تعاوني؛ context لا يقطع io.ReadAll المحجوز داخل نداء نظام. تحدد النسخة ملفات عادية ومجلداً موثوقاً مستقراً. لا تستعملها كـ sandbox لمجلد يستطيع مهاجم تبديل ملفاته إلى أجهزة أو FIFO أثناء القراءة. OpenRoot يحد المسار لكنه لا يحول كل عمليات I/O إلى عمليات قابلة للإلغاء.</p><h2 id="structure">البنية ومراحل التنفيذ</h2><pre><code class="language-text">docbatch/
+  go.mod
+  main.go
+  main_test.go
+  Dockerfile   # optional packaging
+input/         # read-only batch source
+output/        # private report destination</code></pre><ol><li>عرّف عقد Result وأسباب الرفض واحسب Unicode والبصمة.</li><li>اكتشف الأسماء على دفعات وحد أقصى 10000 مدخل في المجلد، بما فيها الأسماء المتجاهلة.</li><li>أضف Worker Pool وقنوات الفهارس والنتائج والإلغاء.</li><li>احفظ التقرير كاملاً في مسار خارج المصدر، مع كتابة مؤقتة خاصة.</li><li>اختبر الرفض والإلغاء و2000 ملف، ثم ابنِ binary ووزعه مع حدود التشغيل.</li></ol><h2 id="source">الكود الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/hex&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;flag&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;path/filepath&quot;
+	&quot;sort&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;syscall&quot;
+	&quot;unicode&quot;
+	&quot;unicode/utf8&quot;
+)
+
+type Result struct {
+	Name   string `json:&quot;name&quot;`
+	Status string `json:&quot;status&quot;`
+	Error  string `json:&quot;error,omitempty&quot;`
+	Bytes  int    `json:&quot;bytes&quot;`
+	Runes  int    `json:&quot;runes&quot;`
+	Words  int    `json:&quot;words&quot;`
+	SHA256 string `json:&quot;sha256,omitempty&quot;`
+}
+type Report struct {
+	Version   int      `json:&quot;version&quot;`
+	Processed int      `json:&quot;processed&quot;`
+	Rejected  int      `json:&quot;rejected&quot;`
+	Results   []Result `json:&quot;results&quot;`
+}
+
+func names(root *os.Root) ([]string, error) {
+	dir, err := root.Open(&quot;.&quot;)
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close()
+	list := []string{}
+	seen := 0
+	for {
+		entries, err := dir.ReadDir(256)
+		if err != nil &amp;&amp; err != io.EOF {
+			return nil, err
+		}
+		for _, e := range entries {
+			seen++
+			if seen &gt; 10000 {
+				return nil, errors.New(&quot;directory exceeds 10000 entries&quot;)
+			}
+			if strings.EqualFold(filepath.Ext(e.Name()), &quot;.txt&quot;) {
+				list = append(list, e.Name())
+			}
+		}
+		if err == io.EOF {
+			break
+		}
+	}
+	sort.Strings(list)
+	return list, nil
+}
+func process(ctx context.Context, root *os.Root, name string, limit int64) Result {
+	result := Result{Name: name, Status: &quot;rejected&quot;}
+	reject := func(reason string) Result { result.Error = reason; return result }
+	if ctx.Err() != nil {
+		return reject(&quot;cancelled&quot;)
+	}
+	before, err := root.Lstat(name)
+	if err != nil {
+		return reject(&quot;read_error&quot;)
+	}
+	if !before.Mode().IsRegular() {
+		return reject(&quot;not_regular&quot;)
+	}
+	if before.Size() &gt; limit {
+		return reject(&quot;too_large&quot;)
+	}
+	f, err := root.Open(name)
+	if err != nil {
+		return reject(&quot;read_error&quot;)
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !opened.Mode().IsRegular() || !os.SameFile(before, opened) {
+		return reject(&quot;source_changed&quot;)
+	}
+	b, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return reject(&quot;read_error&quot;)
+	}
+	if int64(len(b)) &gt; limit {
+		return reject(&quot;too_large&quot;)
+	}
+	after, err := f.Stat()
+	if err != nil || after.Size() != opened.Size() || !after.ModTime().Equal(opened.ModTime()) || int64(len(b)) != after.Size() {
+		return reject(&quot;source_changed&quot;)
+	}
+	if ctx.Err() != nil {
+		return reject(&quot;cancelled&quot;)
+	}
+	if !utf8.Valid(b) {
+		return reject(&quot;invalid_utf8&quot;)
+	}
+	hash := sha256.Sum256(b)
+	result.Status = &quot;processed&quot;
+	result.Bytes = len(b)
+	result.Runes = utf8.RuneCount(b)
+	inside := false
+	for _, r := range string(b) {
+		if unicode.IsSpace(r) {
+			inside = false
+		} else if !inside {
+			result.Words++
+			inside = true
+		}
+	}
+	result.SHA256 = hex.EncodeToString(hash[:])
+	return result
+}
+func batch(ctx context.Context, root *os.Root, list []string, workers int, limit int64) (Report, error) {
+	if workers &lt; 1 || workers &gt; 32 || limit &lt; 1 || limit &gt; 16*1024*1024 {
+		return Report{}, errors.New(&quot;workers must be 1..32 and max bytes 1..16777216&quot;)
+	}
+	type indexed struct {
+		index int
+		value Result
+	}
+	jobs := make(chan int)
+	results := make(chan indexed)
+	var group sync.WaitGroup
+	for i := 0; i &lt; workers; i++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			for index := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				value := process(ctx, root, list[index], limit)
+				select {
+				case results &lt;- indexed{index, value}:
+				case &lt;-ctx.Done():
+					return
+				}
+			}
+		}()
+	}
+	go func() {
+		defer close(jobs)
+		for i := range list {
+			select {
+			case jobs &lt;- i:
+			case &lt;-ctx.Done():
+				return
+			}
+		}
+	}()
+	go func() { group.Wait(); close(results) }()
+	report := Report{Version: 1, Results: make([]Result, len(list))}
+	received := 0
+	for item := range results {
+		report.Results[item.index] = item.value
+		received++
+		if item.value.Status == &quot;processed&quot; {
+			report.Processed++
+		} else {
+			report.Rejected++
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return Report{}, err
+	}
+	if received != len(list) {
+		return Report{}, errors.New(&quot;incomplete results&quot;)
+	}
+	return report, nil
+}
+func save(path string, report Report) error {
+	b, err := json.MarshalIndent(report, &quot;&quot;, &quot;  &quot;)
+	if err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), &quot;.report-*&quot;)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if _, err = f.Write(b); err != nil {
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+func run(ctx context.Context, args []string, out io.Writer) error {
+	flags := flag.NewFlagSet(&quot;docbatch&quot;, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	source := flags.String(&quot;source&quot;, &quot;&quot;, &quot;input directory&quot;)
+	output := flags.String(&quot;output&quot;, &quot;&quot;, &quot;JSON report outside input&quot;)
+	workers := flags.Int(&quot;workers&quot;, 4, &quot;parallel workers&quot;)
+	limit := flags.Int64(&quot;max-bytes&quot;, 1048576, &quot;bytes per document&quot;)
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if *source == &quot;&quot; || *output == &quot;&quot; || len(flags.Args()) != 0 {
+		return errors.New(&quot;use -source DIR -output FILE [-workers N] [-max-bytes N]&quot;)
+	}
+	sourcePath, err := filepath.Abs(*source)
+	if err != nil {
+		return err
+	}
+	sourcePath, err = filepath.EvalSymlinks(sourcePath)
+	if err != nil {
+		return err
+	}
+	outputPath, err := filepath.Abs(*output)
+	if err != nil {
+		return err
+	}
+	parent, err := filepath.EvalSymlinks(filepath.Dir(outputPath))
+	if err != nil {
+		return err
+	}
+	outputPath = filepath.Join(parent, filepath.Base(outputPath))
+	relative, err := filepath.Rel(sourcePath, outputPath)
+	if err != nil {
+		return err
+	}
+	if relative != &quot;..&quot; &amp;&amp; !strings.HasPrefix(relative, &quot;..&quot;+string(filepath.Separator)) {
+		return errors.New(&quot;output must be outside source directory&quot;)
+	}
+	root, err := os.OpenRoot(sourcePath)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	list, err := names(root)
+	if err != nil {
+		return err
+	}
+	report, err := batch(ctx, root, list, *workers, *limit)
+	if err != nil {
+		return err
+	}
+	if err = ctx.Err(); err != nil {
+		return err
+	}
+	if err = save(outputPath, report); err != nil {
+		return err
+	}
+	if _, err = fmt.Fprintf(out, &quot;processed=%d rejected=%d\n&quot;, report.Processed, report.Rejected); err != nil {
+		return err
+	}
+	if report.Rejected &gt; 0 {
+		return errors.New(&quot;report saved with rejected documents&quot;)
+	}
+	return nil
+}
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := run(ctx, os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="tests">الاختبارات · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/hex&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func TestBatchReport(t *testing.T) {
+	source := t.TempDir()
+	output := filepath.Join(t.TempDir(), &quot;report.json&quot;)
+	for name, data := range map[string][]byte{&quot;a.txt&quot;: []byte(&quot;مرحبا Go&quot;), &quot;bad.txt&quot;: {0xff}, &quot;big.txt&quot;: bytes.Repeat([]byte(&quot;x&quot;), 100), &quot;ignored.pdf&quot;: []byte(&quot;not parsed&quot;)} {
+		if err := os.WriteFile(filepath.Join(source, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(source, &quot;a.txt&quot;), filepath.Join(source, &quot;link.txt&quot;)); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	err := run(context.Background(), []string{&quot;-source&quot;, source, &quot;-output&quot;, output, &quot;-workers&quot;, &quot;3&quot;, &quot;-max-bytes&quot;, &quot;64&quot;}, &amp;out)
+	if err == nil {
+		t.Fatal(&quot;expected rejection status&quot;)
+	}
+	b, err := os.ReadFile(output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report Report
+	if err = json.Unmarshal(b, &amp;report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Processed != 1 || report.Rejected != 3 || len(report.Results) != 4 {
+		t.Fatal(report)
+	}
+	first := report.Results[0]
+	sum := sha256.Sum256([]byte(&quot;مرحبا Go&quot;))
+	if first.Name != &quot;a.txt&quot; || first.Words != 2 || first.Runes != 8 || first.SHA256 != hex.EncodeToString(sum[:]) {
+		t.Fatal(first)
+	}
+	reasons := map[string]string{}
+	for _, r := range report.Results {
+		reasons[r.Name] = r.Error
+	}
+	if reasons[&quot;bad.txt&quot;] != &quot;invalid_utf8&quot; || reasons[&quot;big.txt&quot;] != &quot;too_large&quot; || reasons[&quot;link.txt&quot;] != &quot;not_regular&quot; {
+		t.Fatal(reasons)
+	}
+	info, err := os.Stat(output)
+	if err != nil || info.Mode().Perm()&amp;0077 != 0 {
+		t.Fatal(info, err)
+	}
+}
+func TestThousandsOfFiles(t *testing.T) {
+	source := t.TempDir()
+	for i := 0; i &lt; 2000; i++ {
+		if err := os.WriteFile(filepath.Join(source, fmt.Sprintf(&quot;%04d.txt&quot;, i)), []byte(&quot;training document&quot;), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	root, err := os.OpenRoot(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	list, err := names(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := batch(context.Background(), root, list, 8, 1024)
+	if err != nil || report.Processed != 2000 || report.Rejected != 0 {
+		t.Fatal(report.Processed, report.Rejected, err)
+	}
+	for i, result := range report.Results {
+		if result.Name != fmt.Sprintf(&quot;%04d.txt&quot;, i) {
+			t.Fatal(&quot;unstable order&quot;, i, result.Name)
+		}
+	}
+}
+func TestCancellationPreservesReport(t *testing.T) {
+	source := t.TempDir()
+	output := filepath.Join(t.TempDir(), &quot;report.json&quot;)
+	if err := os.WriteFile(output, []byte(&quot;previous report&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := run(ctx, []string{&quot;-source&quot;, source, &quot;-output&quot;, output}, &amp;bytes.Buffer{})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(output)
+	if err != nil || string(b) != &quot;previous report&quot; {
+		t.Fatal(string(b), err)
+	}
+}
+func TestLimitsAndRootBoundary(t *testing.T) {
+	source := t.TempDir()
+	output := filepath.Join(t.TempDir(), &quot;report.json&quot;)
+	for _, args := range [][]string{{&quot;-workers&quot;, &quot;0&quot;}, {&quot;-workers&quot;, &quot;33&quot;}, {&quot;-max-bytes&quot;, &quot;0&quot;}, {&quot;-max-bytes&quot;, &quot;16777217&quot;}} {
+		base := []string{&quot;-source&quot;, source, &quot;-output&quot;, output}
+		if err := run(context.Background(), append(base, args...), &amp;bytes.Buffer{}); err == nil {
+			t.Fatal(args)
+		}
+	}
+	if err := run(context.Background(), []string{&quot;-source&quot;, source, &quot;-output&quot;, filepath.Join(source, &quot;overwrite.txt&quot;)}, &amp;bytes.Buffer{}); err == nil {
+		t.Fatal(&quot;accepted output within source&quot;)
+	}
+	root, err := os.OpenRoot(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	result := process(context.Background(), root, &quot;../outside.txt&quot;, 1024)
+	if result.Status != &quot;rejected&quot; {
+		t.Fatal(result)
+	}
+}
+func TestEmptyDirectory(t *testing.T) {
+	source := t.TempDir()
+	output := filepath.Join(t.TempDir(), &quot;report.json&quot;)
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{&quot;-source&quot;, source, &quot;-output&quot;, output}, &amp;out); err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(out.String()) != &quot;processed=0 rejected=0&quot; {
+		t.Fatal(out.String())
+	}
+}
+</code></pre><p>تغطي الاختبارات المعالجة العربية والبصمة وUTF-8 والحجم والرابط الرمزي وحدود الإعدادات ومسار التقرير والإلغاء والمجلد الفارغ، و2000 ملف بثمانية عمال. تعمل على مجلدات مؤقتة ولا تحتاج بيانات شخصية. لا يثبت اختبار الملفات الصغيرة أداءً مضموناً على قرص شبكة أو ملفات بالحجم الأقصى.</p><h2 id="api">عقد واجهة CLI</h2><pre><code class="language-bash">docbatch -source DIR -output FILE [-workers N] [-max-bytes N]</code></pre><p>source وoutput إلزاميان، ويجب وجود مجلد الإخراج وخروجه عن شجرة المصدر. max-bytes حد بايتات لا حروف. يطبع البرنامج processed=N rejected=N بعد نجاح حفظ التقرير. إذا وجد رفض جزئي يحفظ التقرير ثم يخرج برمز 1 ورسالة واضحة؛ افحص JSON لمعرفة الملفات المرفوضة. الفشل الكامل أو الإلغاء قبل الحفظ لا يكتب تقريراً جديداً. لا تخلط رمز الخروج غير الصفري مع عدم وجود تقرير.</p><h2 id="readme">README والتشغيل</h2><pre><code class="language-bash">go mod init example.com/docbatch
+gofmt -w main.go main_test.go
+go test -race ./...
+go vet ./...
+go build -o docbatch .
+mkdir input output
+printf &quot;training document&quot; &gt; input/sample.txt
+./docbatch -source input -output output/report.json -workers 4 -max-bytes 1048576</code></pre><p>انسخ مقطعي Go إلى main.go وmain_test.go في مجلد تجربة خارج المستودع. على الملف الوحيد في المثال تتوقع processed=1 rejected=0، وbytes=17 وrunes=17 وwords=2. اقرأ التقرير للتحقق من البصمة والنتيجة. -race يفحص سباقات الذاكرة ضمن التشغيل، و-o يحدد اسم binary.</p><h2 id="security">المراجعة الأمنية</h2><p>لا يخرج النص الخام إلى التقرير، لكن الأسماء والبصمات قد تكون حساسة؛ قيد صلاحية ملف التقرير ومخزنه. ينشئ CreateTemp ملفاً بصلاحية 0600. يجب أن يملك المشغل مجلد الإخراج وألا يغيره طرف غير موثوق أثناء الحفظ. لا تشغله كـ root ولا تمنحه شجرة ملفات أوسع مما يحتاجه.</p><p>تحد القراءة بـ limit+1 لاكتشاف التجاوز، وترفض UTF-8 غير الصالح قبل الحساب. لا تحمي البصمة من برمجيات ضارة ولا تفحص المحتوى قانونياً أو لغوياً. لا تعالج امتداد .txt كدليل أن الملف نص آمن؛ الفحص يثبت نوع البايتات فقط. لا يثبت فحص الحجم والوقت عدم تغير محتوى أعاد كاتبه نفس metadata؛ يشترط العقد ثبات المصدر أثناء الدفعة.</p><h2 id="performance">الأداء والذاكرة</h2><p>يزيد عدد العمال الملفات المفتوحة والذاكرة المتزامنة. يحتاج كل عامل مخزناً يصل إلى حد الملف مع مصاريف القراءة والحساب، ويحتفظ collector بنتائج الدفعة؛ لا تدعِ أن max-bytes هو سقف ذاكرة العملية. عد الكلمات يمر على المسافات دون إنشاء slice لكل كلمة. يحمي حد المداخل من دفعة غير محدودة، لكنه قرار عقد قابل للتعديل بالقياس.</p><p>نجاح 2000 ملف يثبت اكتمال وعدد وترتيب هذه العينة فقط. قس throughput وذروة الذاكرة وأثر وسيط التخزين قبل رفع العمال. قد تزيد goroutines الكثيرة التنافس على قرص واحد. لا تضف قاعدة وطابوراً موزعاً ما لم تحتج متانة واستئنافاً ومستخدمين متعددين.</p><h2 id="docker">تغليف Docker اختياري</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /docbatch .
+FROM scratch
+COPY --from=build /docbatch /docbatch
+USER 10001:10001
+ENTRYPOINT [&quot;/docbatch&quot;]</code></pre><p>اربط المصدر read-only ومجلد إخراج منفصلاً قابلاً للكتابة بهوية UID 10001، ومرر المسارات الداخلية. لا تمنح الحاوية بقية ملفات الجهاز. Docker غير مثبت في بيئة التحقق؛ لم تنفذ image أو إعدادات mounts فعلياً، ويجب اختبارها على المنصة المستهدفة.</p><h2 id="deployment">التوزيع والنسخ والاستئناف</h2><p>وزع binary للمنصة المستهدفة وشغله بحساب محدود على لقطة ملفات ثابتة. لا يحتاج CLI إلى منفذ أو VPS. احفظ التقرير مع معرف دفعة خارجياً إذا احتجت الاحتفاظ بعدة تشغيلات؛ الاسم نفسه يستبدل التقرير بعد اكتمال دفعة جديدة. الكتابة المؤقتة ثم rename تقلل خطر ملف JSON جزئي في البيئة المختبرة، لكنها لا تضمن المتانة بعد فقد الطاقة على كل نظام ملفات.</p><p>انسخ التقارير إلى مخزن خاص وفق سياسة احتفاظ، ثم جرب قراءتها وversion وعدد النتائج والبصمات على نسخة اختبار. التقرير ليس نسخة احتياطية من نصوص المصدر. إذا تعطلت العملية قبل الحفظ، أعد الدفعة على اللقطة نفسها. الاستئناف الدائم يحتاج سجلاً بحالات العمل ومفاتيح تكرار ومعاملات، ولا تحققه map أو قناة في الذاكرة.</p><h2 id="review">نتيجة التحقق والتحسينات</h2><p>نجحت go test -race وgo vet وgo build باستخدام Go 1.27.5، مع 2000 ملف واختبارات الرفض والإلغاء. المصدر المعروض هو الملف المنسق نفسه الذي خضع للفحوص. لا توجد ملفات Go أو تطبيقات Go داخل مستودع الأكاديمية.</p><p>تحسينات مستقلة لاحقاً: مخزن مهام دائم واستئناف، API بمصادقة وحصص، ربط object storage، ومعالجات PDF أو OCR مع حدود وقت وذاكرة وعزل. قد تكون أدوات Python أكثر ملاءمة لاستخراج بعض تنسيقات المستندات؛ احتفظ بواجهة معالج واضحة ولا تنفذ parser شكلياً وتقدمه كتحليل كامل.</p></article></main></div></body></html>

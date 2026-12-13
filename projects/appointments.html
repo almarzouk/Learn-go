@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع حجز المواعيد · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>واجهة حجز المواعيد</h1><p class="term" lang="en" dir="ltr">Project 04 · Appointment Booking API</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع وحالة التنفيذ</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">ERD وتصميم البيانات</a></li><li><a href="#ranges">كيف يمنع المخطط التداخل؟</a></li><li><a href="#schema">المخطط والدالة · schema.sql</a></li><li><a href="#syntax">قراءة PL/pgSQL</a></li><li><a href="#checks">اختبارات القبول · checks.sql</a></li><li><a href="#concurrency">اختبارات التزامن</a></li><li><a href="#execution">التشغيل ونطاق التحقق</a></li><li><a href="#security">الأمان وحدود الصلاحية</a></li><li><a href="#performance">الأداء والتطور</a></li><li><a href="#milestones">مراحل التنفيذ</a></li><li><a href="#api-contract">عقد واجهة API</a></li><li><a href="#api-time">عقد الوقت وإعادة الطلب</a></li><li><a href="#api-source">المصدر الكامل · main.go</a></li><li><a href="#api-tests">اختبارات التكامل · main_test.go</a></li><li><a href="#api-readme">README وبنية الملفات</a></li><li><a href="#api-example">جلسة حجز وإلغاء</a></li><li><a href="#api-security">مراجعة الأمان والتشغيل</a></li><li><a href="#api-verification">نتيجة التحقق والمتبقي</a></li><li><a href="#architecture">مخطط المعمارية والتشغيل</a></li><li><a href="#container">Dockerfile</a></li><li><a href="#deploy">نشر binary وخدمة Linux</a></li><li><a href="#restore">النسخ الاحتياطي والاستعادة</a></li><li><a href="#runtime-check">اختبار العملية الحقيقية والإغلاق</a></li><li><a href="#readiness">مراجعة التشغيل والأداء والتحسينات</a></li></ol></details><article><h2 id="intro">هدف المشروع وحالة التنفيذ</h2><p>واجهة لحجز موعد مع مورد ذي سعة واحدة، مثل غرفة اجتماع أو موظف، مع منع التداخل والإلغاء وإعادة الطلب بأمان. اكتملت هنا مرحلة تصميم البيانات واختبارات قواعد الحجز. أضيفت واجهة API بمصدرها الكامل وصلاحياتها واختبارات تكاملها؛ أضيفت تعليمات التغليف والتشغيل ونجحت الاستعادة وتشغيل binary محلياً؛ Docker وSystemd وVPS غير مختبرة هنا، ولا يعد نجاح SQL اعتماداً نهائياً للمشروع.</p><p>راجع التواريخ والمناطق الزمنية والمعاملات والقيود ومستويات العزل من المرحلتين الأولى والخامسة. يعرض الدليل تمهيداً لـ range وexclusion وPL/pgSQL قبل استعمالها؛ لا تحتاج إطار حجز خارجي لفهم القاعدة.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>تعريف عميل ومورد باسم واضح ومعرف داخلي.</li><li>تسجيل بداية ونهاية بوقت مطلق، مع مدة موجبة لا تتجاوز ثماني ساعات.</li><li>منع حجزين مؤكدين متداخلين للمورد نفسه.</li><li>السماح لموعدين متجاورين: نهاية الأول تساوي بداية الثاني.</li><li>إلغاء حجز دون حذف تاريخه، وإتاحة زمنه لحجز جديد.</li><li>حماية إعادة الطلب بمفتاح ثابت ومقارنة العميل والمورد والبداية والنهاية.</li><li>قراءة حالة الحجز ومواعيد المورد من واجهة مقيدة الصلاحيات لاحقاً.</li></ul><p>النسخة لسعة واحدة ومواعيد منفردة؛ لا تفترض ساعات عمل أو عطلات أو حجوزات متكررة أو دفعاً أو مناطق زمنية للعرض. يمكن للعميل نفسه حجز موردين في الوقت نفسه في هذا العقد؛ إن أردت منعه أضف قاعدة مستقلة واختبرها.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أحجز Room A من 10 إلى 11</td><td>ينشأ حجز مؤكد واحد.</td></tr><tr><td>أعيد الطلب نفسه</td><td>أحصل على المعرف السابق دون صف جديد.</td></tr><tr><td>أحجز من 10:30 إلى 11:30 للمورد نفسه</td><td>يرفض التداخل دون تغيير الحجز السابق.</td></tr><tr><td>أحجز من 11 إلى 12</td><td>يقبل التجاور.</td></tr><tr><td>يحجز طلبان الفترة الفارغة نفسها بالتزامن</td><td>يقبل واحد ويرفض الآخر.</td></tr><tr><td>ألغي الفترة 10 إلى 11</td><td>تبقى حالتها cancelled ويمكن حجزها بمفتاح جديد.</td></tr></tbody></table><h2 id="data">ERD وتصميم البيانات</h2><pre><code class="language-text">customer 1 ---- N appointment N ---- 1 resource
+appointment.customer_id -&gt; customer.id
+appointment.resource_id -&gt; resource.id
+appointment.request_key UNIQUE
+appointment.status: confirmed | cancelled</code></pre><p>تمثل starts_at وends_at لحظتين مطلقتين في timestamptz. لا يحتفظ هذا النوع وحده باسم منطقة المستخدم، لذلك يتطلب عرض منطقة محلية تخزين تفضيل مستقل وتحويلاً صريحاً. العميل هنا اسم تدريب فقط؛ لا تجمع بيانات اتصال حساسة لمجرد إكمال جدول.</p><h2 id="ranges">كيف يمنع المخطط التداخل؟</h2><p>يمثل tstzrange الفترة بالحدود [): البداية مشمولة والنهاية مستبعدة. يفحص العامل &amp;&amp; التداخل. يمنع EXCLUDE اجتماع تساوي المورد وتداخل الفترة للحجوزات المؤكدة فقط؛ يبقى الحجز الملغى في السجل دون حجز سعته. تتيح btree_gist مقارنة bigint بالمساواة في قيد GiST. راجع <a href="https://www.postgresql.org/docs/18/rangetypes.html">range types</a> قبل تغيير الحدود.</p><p>القيد داخل قاعدة البيانات، لذلك لا تعتمد السلامة على فحص فراغ ثم INSERT منفصلين في التطبيق. تفحص reserve_appointment المفتاح السابق تحت قفل المورد وتعيد هويته أو ترفض اختلاف المعنى. يتراجع الإدخال عند فشل قيد التداخل. قد تفشل مفاتيح متطابقة على موردين مختلفين بسبب UNIQUE؛ يجب تصنيفها في adapter كتعـارض، لا نجاح.</p><h2 id="schema">المخطط والدالة · schema.sql</h2><pre><code class="language-sql">CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE TABLE customer (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 120)
+);
+CREATE TABLE resource (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 120)
+);
+CREATE TABLE appointment (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ request_key text NOT NULL UNIQUE CHECK (length(request_key) BETWEEN 1 AND 80),
+ customer_id bigint NOT NULL REFERENCES customer(id),
+ resource_id bigint NOT NULL REFERENCES resource(id),
+ starts_at timestamptz NOT NULL,
+ ends_at timestamptz NOT NULL,
+ status text NOT NULL DEFAULT &#x27;confirmed&#x27; CHECK (status IN (&#x27;confirmed&#x27;,&#x27;cancelled&#x27;)),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK (isfinite(starts_at) AND isfinite(ends_at)),
+ CHECK (ends_at&gt;starts_at AND ends_at-starts_at&lt;=interval &#x27;8 hours&#x27;),
+ EXCLUDE USING gist (
+  resource_id WITH =,
+  tstzrange(starts_at,ends_at,&#x27;[)&#x27;) WITH &amp;&amp;
+ ) WHERE (status=&#x27;confirmed&#x27;)
+);
+CREATE INDEX appointment_customer_id_id ON appointment(customer_id,id);
+
+CREATE FUNCTION reserve_appointment(p_key text,p_customer bigint,p_resource bigint,p_start timestamptz,p_end timestamptz)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE previous appointment%ROWTYPE; booking_id bigint;
+BEGIN
+ IF p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 80 THEN
+  RAISE EXCEPTION &#x27;invalid request key&#x27; USING ERRCODE=&#x27;22023&#x27;;
+ END IF;
+ PERFORM id FROM resource WHERE id=p_resource FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION &#x27;resource not found&#x27; USING ERRCODE=&#x27;P0002&#x27;; END IF;
+ SELECT * INTO previous FROM appointment WHERE request_key=p_key;
+ IF FOUND THEN
+  IF previous.customer_id IS DISTINCT FROM p_customer OR previous.resource_id IS DISTINCT FROM p_resource OR
+     previous.starts_at IS DISTINCT FROM p_start OR previous.ends_at IS DISTINCT FROM p_end THEN
+   RAISE EXCEPTION &#x27;request key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+  END IF;
+  RETURN previous.id;
+ END IF;
+ INSERT INTO appointment(request_key,customer_id,resource_id,starts_at,ends_at)
+ VALUES(p_key,p_customer,p_resource,p_start,p_end) RETURNING id INTO booking_id;
+ RETURN booking_id;
+END;
+$$;
+</code></pre><h2 id="syntax">قراءة PL/pgSQL</h2><p>تعرف DECLARE صفاً سابقاً ومتغير المعرف. تقفل PERFORM ... FOR UPDATE المورد؛ تفحص FOUND وجوده. تحفظ SELECT INTO طلباً سابقاً، وتمنع IS DISTINCT FROM اختلاف الوسائط حتى مع NULL. تعيد RETURN هوية الحجز الأصلي. ترفع RAISE EXCEPTION خطأ SQLSTATE قابلًا للتصنيف، ويحدث INSERT الجديد فقط إن لم يوجد طلب مطابق.</p><p>لا يعيد تكرار مفتاح حجز ملغى تنشيطه؛ يرجع هويته الملغاة. يلزم مفتاح جديد لحجز جديد. الإلغاء نفسه UPDATE حالة، وتحتاج واجهته إلى تفويض مورد ومصالحة حالة قبل إخبار المستخدم أنه نجح.</p><h2 id="checks">اختبارات القبول · checks.sql</h2><pre><code class="language-sql">INSERT INTO customer(name) VALUES(&#x27;Training Customer&#x27;);
+INSERT INTO resource(name) VALUES(&#x27;Room A&#x27;),(&#x27;Room B&#x27;);
+SELECT reserve_appointment(&#x27;book-1&#x27;,1,1,&#x27;2027-01-02T10:00:00Z&#x27;,&#x27;2027-01-02T11:00:00Z&#x27;);
+SELECT reserve_appointment(&#x27;book-1&#x27;,1,1,&#x27;2027-01-02T10:00:00Z&#x27;,&#x27;2027-01-02T11:00:00Z&#x27;);
+SELECT reserve_appointment(&#x27;adjacent&#x27;,1,1,&#x27;2027-01-02T11:00:00Z&#x27;,&#x27;2027-01-02T12:00:00Z&#x27;);
+SELECT reserve_appointment(&#x27;other-room&#x27;,1,2,&#x27;2027-01-02T10:30:00Z&#x27;,&#x27;2027-01-02T11:30:00Z&#x27;);
+DO $$ BEGIN
+ IF (SELECT count(*) FROM appointment)&lt;&gt;3 THEN RAISE EXCEPTION &#x27;duplicate booking&#x27;; END IF;
+ BEGIN
+  PERFORM reserve_appointment(&#x27;overlap&#x27;,1,1,&#x27;2027-01-02T10:30:00Z&#x27;,&#x27;2027-01-02T11:30:00Z&#x27;);
+  RAISE EXCEPTION &#x27;accepted overlap&#x27;;
+ EXCEPTION WHEN exclusion_violation THEN NULL;
+ END;
+ BEGIN
+  PERFORM reserve_appointment(&#x27;book-1&#x27;,1,1,&#x27;2027-01-02T10:00:00Z&#x27;,&#x27;2027-01-02T10:30:00Z&#x27;);
+  RAISE EXCEPTION &#x27;accepted conflicting request key&#x27;;
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+ BEGIN
+  PERFORM reserve_appointment(&#x27;zero&#x27;,1,1,&#x27;2027-01-02T14:00:00Z&#x27;,&#x27;2027-01-02T14:00:00Z&#x27;);
+  RAISE EXCEPTION &#x27;accepted zero duration&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $$;
+UPDATE appointment SET status=&#x27;cancelled&#x27; WHERE request_key=&#x27;book-1&#x27;;
+SELECT reserve_appointment(&#x27;after-cancel&#x27;,1,1,&#x27;2027-01-02T10:00:00Z&#x27;,&#x27;2027-01-02T11:00:00Z&#x27;);
+DO $$ BEGIN
+ IF (SELECT count(*) FROM appointment WHERE status=&#x27;confirmed&#x27;)&lt;&gt;3 THEN RAISE EXCEPTION &#x27;wrong active count&#x27;; END IF;
+END $$;
+</code></pre><p>تستعمل DO فحوصاً حتمية وتتوقع exclusion_violation وinvalid_parameter_value وcheck_violation في مواضعها فقط. لا تعالج كل خطأ بوصفه تعارض حجز؛ فشل الاتصال أو قاعدة مفقودة سبب مختلف.</p><h2 id="concurrency">اختبارات التزامن</h2><p>نفذ الطلبين التاليين من اتصالين منفصلين للفترة نفسها بعد تهيئة البيانات. يجب أن ينجح واحد فقط، ويبقى صف مؤكد واحد لهذه الفترة. اختبرت ذلك فعلياً على PostgreSQL مؤقتة معزولة.</p><pre><code class="language-sql">-- connection A
+SELECT reserve_appointment(&#x27;race-a&#x27;,1,1,&#x27;2027-01-03T10:00:00Z&#x27;,&#x27;2027-01-03T11:00:00Z&#x27;);
+-- connection B
+SELECT reserve_appointment(&#x27;race-b&#x27;,1,1,&#x27;2027-01-03T10:00:00Z&#x27;,&#x27;2027-01-03T11:00:00Z&#x27;);</code></pre><p>اختبرت أيضاً اتصالين بالمفتاح نفسه لفترة فارغة أخرى: أعادا المعرف نفسه وبقي صف واحد. تختبر هذه الحالة الأثر، ولا تثبت زمناً أقصى تحت حمل كثيف.</p><h2 id="execution">التشغيل ونطاق التحقق</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f checks.sql</code></pre><p>تحتاج قاعدة تدريب فارغة وإضافة btree_gist المتاحة وصلاحية تفعيلها. يعطل -X إعدادات psql الشخصية، ويوقف ON_ERROR_STOP التنفيذ عند الخطأ. لا تستخدم قاعدة عمل قائمة لهذا المخطط. نجحت اختبارات التداخل والتجاور وعزل المورد والإلغاء وتعارض المفتاح والمدة الصفرية والتزامن، وأوقف cluster المؤقت بعد التحقق.</p><h2 id="security">الأمان وحدود الصلاحية</h2><p>هذه طبقة بيانات وليست API عامة. الدالة SECURITY INVOKER، وتحتاج هوية التنفيذ إلى حقوق الجداول. لا تثبت معرفات العميل والمورد أن المستدعي مخول بالحجز أو الإلغاء؛ ستفحص الواجهة ذلك وفق عقد هويتها. استخدم parameters ولا تقبل SQL حراً أو اعتماد قاعدة البيانات من طلب المستخدم.</p><p>لا تختبر هذا النظام على مواعيد حساسة حقيقية. صمم لاحقاً سجلاً لهوية المنشئ والملغي وسبب الإلغاء إذا احتاج العمل ذلك، وحدود احتفاظ ووصول لبيانات العملاء.</p><h2 id="performance">الأداء والتطور</h2><p>تتسلسل عمليات reserve على المورد نفسه بسبب قفل صفه. يبقى قيد exclusion هو ضمان عدم التداخل حتى عند مسار إدخال آخر. احصر المعاملة ولا ترسل بريد التأكيد داخلها؛ يستعمل الإشعار اللاحق outbox عند الحاجة. لا تحفظ حجزاً مؤقتاً بلا تاريخ انتهاء وخطة تحرير، ولا تضف تكراراً أسبوعياً قبل معالجة المنطقة الزمنية والتوقيت الصيفي.</p><p>اختبر انتظار الأقفال والاستعلامات على نافذة زمنية ممثلة. لا يفحص المخطط ساعات العمل أو الماضي أو مهلة إلغاء؛ تلك متطلبات عمل يجب صياغتها واختبارها، وليست سلوكاً مضمناً في tstzrange.</p><h2 id="milestones">مراحل التنفيذ</h2><ol><li>بيانات وقيود ودالة حجز واختبارات تزامن: متحقق منها.</li><li>API لإنشاء العملاء والموارد والحجز والقراءة والإلغاء: منفذة ومختبرة أدناه.</li><li>صلاحيات قراءة وكتابة وفحص الوقت والمدخلات واختبارات HTTP وقاعدة البيانات: نجحت.</li><li>المصدر الكامل وبنية الملفات وREADME وأمثلة الواجهة: متاحة أدناه.</li><li>التغليف وتعليمات التشغيل ومراجعة الأمان والأداء متاحة أدناه، ونجحت الاستعادة وتشغيل binary؛ قيود الاختبارات الخارجية مذكورة.</li></ol><p>يبقى المشروع قيد التنفيذ حتى استكمال هذه العناصر والتحقق منها.</p><h2 id="api-contract">عقد واجهة API</h2><p>واجهة إدارية لمؤسسة واحدة بمفاتيح خدمة للقراءة والكتابة؛ ليست بوابة عميل يحجز موارده الخاصة. تستمع إلى 127.0.0.1:8080 افتراضياً، ولا تضبط APPOINTMENTS_LISTEN للربط الخارجي دون TLS وحدود شبكة مناسبة. كل الكتابات تحتاج مفتاح كتابة، وكل القراءات تحتاج أحد المفتاحين، ويستثنى health المحلي.</p><table><thead><tr><th>الطلب</th><th>العقد</th></tr></thead><tbody><tr><td><code>POST /customers</code></td><td>name؛ يعيد 201 وid.</td></tr><tr><td><code>POST /resources</code></td><td>name؛ يعيد 201 وid.</td></tr><tr><td><code>POST /appointments</code></td><td>request_key وcustomer_id وresource_id وstarts_at وends_at؛ يعيد 200 وid للحجز الجديد أو المعاد.</td></tr><tr><td><code>GET /appointments/{id}</code></td><td>العميل والمورد والبداية والنهاية والحالة، أو 404.</td></tr><tr><td><code>POST /appointments/{id}/cancel</code></td><td>جسم فارغ؛ يعيد cancelled، ويقبل إعادة الإلغاء.</td></tr><tr><td><code>GET /resources/{id}/appointments?after=0</code></td><td>حتى 50 حجزاً مرتبة بالمعرف، بما فيها الملغاة. استخدم آخر id كـ cursor.</td></tr><tr><td><code>GET /health</code></td><td>200 عند اتصال قاعدة البيانات أو 503 عند فشله.</td></tr></tbody></table><p>تعيد الواجهة 401 للاعتماد الغائب أو الخاطئ، و403 لصلاحية كتابة ناقصة، و400 لمدخل غير صالح، و415 لنوع محتوى كتابة غير JSON، و409 للتداخل أو تعارض المفتاح، و404 لمورد مفقود. تبقى أخطاء الاتصال غير المتوقعة 500، والمهلة المصنفة 504؛ لا تحول كل فشل إلى رسالة فترة محجوزة.</p><h2 id="api-time">عقد الوقت وإعادة الطلب</h2><p>تقبل starts_at وends_at RFC3339 مع Z أو offset صريح، وتعيد الوقت UTC. ترفض دقة أدق من microsecond لتطابق دقة المخزن، كما ترفض النهاية غير اللاحقة والمدة التي تتجاوز ثماني ساعات. لا تفحص ساعات العمل أو العطلات أو مهلة الحجز؛ لا تعد بذلك للمستخدم دون إضافة السياسة واختبارها.</p><p>يحفظ request_key هوية إنشاء محدد؛ إعادة الحجز الملغى بالمفتاح القديم تعيد هويته ولا تعيد تفعيله. اقرأ حالته أو استعمل مفتاحاً جديداً لحجز جديد. الإلغاء idempotent بمعرف الحجز، ولا يحتاج إعادة كتابة بياناته. عند timeout صالح الحالة أو أعد المفتاح نفسه، ولا تولد مفتاحاً جديداً تلقائياً.</p><h2 id="api-source">المصدر الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;crypto/subtle&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgconn&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;io&quot;
+	&quot;log/slog&quot;
+	&quot;mime&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;syscall&quot;
+	&quot;time&quot;
+)
+
+type Access struct {
+	read, write [32]byte
+	configured  bool
+}
+
+func accessKeys(read, write string) (Access, error) {
+	for _, key := range []string{read, write} {
+		raw, err := base64.RawURLEncoding.DecodeString(key)
+		if err != nil || len(raw) != 32 {
+			return Access{}, errors.New(&quot;access keys must encode 32 random bytes&quot;)
+		}
+	}
+	if read == write {
+		return Access{}, errors.New(&quot;read and write keys must differ&quot;)
+	}
+	return Access{sha256.Sum256([]byte(read)), sha256.Sum256([]byte(write)), true}, nil
+}
+func (a Access) authorize(w http.ResponseWriter, r *http.Request) bool {
+	token, ok := strings.CutPrefix(r.Header.Get(&quot;Authorization&quot;), &quot;Bearer &quot;)
+	digest := sha256.Sum256([]byte(token))
+	read := subtle.ConstantTimeCompare(digest[:], a.read[:]) == 1
+	write := subtle.ConstantTimeCompare(digest[:], a.write[:]) == 1
+	if !a.configured || !ok || (!read &amp;&amp; !write) {
+		w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;appointments&quot;`)
+		reply(w, 401, map[string]string{&quot;error&quot;: &quot;authentication required&quot;})
+		return false
+	}
+	if !write &amp;&amp; r.Method != &quot;GET&quot; &amp;&amp; r.Method != &quot;HEAD&quot; {
+		reply(w, 403, map[string]string{&quot;error&quot;: &quot;write access required&quot;})
+		return false
+	}
+	return true
+}
+
+type API struct {
+	db     *pgxpool.Pool
+	access Access
+}
+
+func reply(w http.ResponseWriter, status int, value any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+func failure(w http.ResponseWriter, err error) {
+	status := 500
+	message := &quot;internal error&quot;
+	var pg *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		status = 404
+		message = &quot;not found&quot;
+	case errors.As(err, &amp;pg):
+		switch pg.Code {
+		case &quot;P0002&quot;:
+			status = 404
+			message = &quot;not found&quot;
+		case &quot;23505&quot;, &quot;23514&quot;, &quot;22023&quot;, &quot;23P01&quot;:
+			status = 409
+			message = &quot;booking or resource conflict&quot;
+		case &quot;23503&quot;, &quot;23502&quot;:
+			status = 400
+			message = &quot;invalid resource&quot;
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		status = 504
+		message = &quot;database timeout&quot;
+	}
+	reply(w, status, map[string]string{&quot;error&quot;: message})
+}
+func decode(w http.ResponseWriter, r *http.Request, target any) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get(&quot;Content-Type&quot;))
+	if err != nil || media != &quot;application/json&quot; {
+		reply(w, 415, map[string]string{&quot;error&quot;: &quot;use application/json&quot;})
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err = d.Decode(target); err != nil {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid JSON&quot;})
+		return false
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;one JSON document required&quot;})
+		return false
+	}
+	return true
+}
+func number(w http.ResponseWriter, s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt;= 0 {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid ID&quot;})
+		return 0, false
+	}
+	return n, true
+}
+func (a API) handler() http.Handler {
+	mux := http.NewServeMux()
+	for _, entity := range []string{&quot;customers&quot;, &quot;resources&quot;} {
+		table := &quot;customer&quot;
+		if entity == &quot;resources&quot; {
+			table = &quot;resource&quot;
+		}
+		mux.HandleFunc(&quot;POST /&quot;+entity, func(w http.ResponseWriter, r *http.Request) {
+			var input struct {
+				Name string `json:&quot;name&quot;`
+			}
+			if !decode(w, r, &amp;input) {
+				return
+			}
+			if strings.TrimSpace(input.Name) == &quot;&quot; || len(input.Name) &gt; 480 {
+				reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid name&quot;})
+				return
+			}
+			var id int64
+			err := a.db.QueryRow(r.Context(), &quot;INSERT INTO &quot;+table+&quot;(name) VALUES($1) RETURNING id&quot;, input.Name).Scan(&amp;id)
+			if err != nil {
+				failure(w, err)
+				return
+			}
+			reply(w, 201, map[string]int64{&quot;id&quot;: id})
+		})
+	}
+	mux.HandleFunc(&quot;POST /appointments&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Key        string `json:&quot;request_key&quot;`
+			CustomerID int64  `json:&quot;customer_id&quot;`
+			ResourceID int64  `json:&quot;resource_id&quot;`
+			Start      string `json:&quot;starts_at&quot;`
+			End        string `json:&quot;ends_at&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		start, err1 := time.Parse(time.RFC3339Nano, input.Start)
+		end, err2 := time.Parse(time.RFC3339Nano, input.End)
+		if err1 != nil || err2 != nil || start.Nanosecond()%1000 != 0 || end.Nanosecond()%1000 != 0 || !end.After(start) || end.Sub(start) &gt; 8*time.Hour || input.CustomerID &lt;= 0 || input.ResourceID &lt;= 0 || len(input.Key) &lt; 1 || len(input.Key) &gt; 80 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid booking fields or time range&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;SELECT reserve_appointment($1,$2,$3,$4,$5)&quot;, input.Key, input.CustomerID, input.ResourceID, start.UTC(), end.UTC()).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;id&quot;: id})
+	})
+	type booking struct {
+		ID         int64     `json:&quot;id&quot;`
+		CustomerID int64     `json:&quot;customer_id&quot;`
+		ResourceID int64     `json:&quot;resource_id&quot;`
+		Start      time.Time `json:&quot;starts_at&quot;`
+		End        time.Time `json:&quot;ends_at&quot;`
+		Status     string    `json:&quot;status&quot;`
+	}
+	mux.HandleFunc(&quot;GET /appointments/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var b booking
+		err := a.db.QueryRow(r.Context(), &quot;SELECT id,customer_id,resource_id,starts_at,ends_at,status FROM appointment WHERE id=$1&quot;, id).Scan(&amp;b.ID, &amp;b.CustomerID, &amp;b.ResourceID, &amp;b.Start, &amp;b.End, &amp;b.Status)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		b.Start = b.Start.UTC()
+		b.End = b.End.UTC()
+		reply(w, 200, b)
+	})
+	mux.HandleFunc(&quot;POST /appointments/{id}/cancel&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		body, err := io.ReadAll(io.LimitReader(r.Body, 2))
+		if err != nil || len(body) != 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;cancel takes an empty body&quot;})
+			return
+		}
+		var status string
+		err = a.db.QueryRow(r.Context(), &quot;UPDATE appointment SET status=&#x27;cancelled&#x27; WHERE id=$1 RETURNING status&quot;, id).Scan(&amp;status)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: status})
+	})
+	mux.HandleFunc(&quot;GET /resources/{id}/appointments&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		after := int64(0)
+		if s := r.URL.Query().Get(&quot;after&quot;); s != &quot;&quot; {
+			var err error
+			after, err = strconv.ParseInt(s, 10, 64)
+			if err != nil || after &lt; 0 {
+				reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid cursor&quot;})
+				return
+			}
+		}
+		var exists bool
+		err := a.db.QueryRow(r.Context(), &quot;SELECT EXISTS(SELECT 1 FROM resource WHERE id=$1)&quot;, id).Scan(&amp;exists)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if !exists {
+			failure(w, pgx.ErrNoRows)
+			return
+		}
+		rows, err := a.db.Query(r.Context(), &quot;SELECT id,customer_id,resource_id,starts_at,ends_at,status FROM appointment WHERE resource_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, id, after)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer rows.Close()
+		items := []booking{}
+		for rows.Next() {
+			var b booking
+			if err = rows.Scan(&amp;b.ID, &amp;b.CustomerID, &amp;b.ResourceID, &amp;b.Start, &amp;b.End, &amp;b.Status); err != nil {
+				failure(w, err)
+				return
+			}
+			b.Start = b.Start.UTC()
+			b.End = b.End.UTC()
+			items = append(items, b)
+		}
+		if err = rows.Err(); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, items)
+	})
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.Ping(r.Context()); err != nil {
+			reply(w, 503, map[string]string{&quot;status&quot;: &quot;unavailable&quot;})
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: &quot;ready&quot;})
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !(r.URL.Path == &quot;/health&quot; &amp;&amp; (r.Method == &quot;GET&quot; || r.Method == &quot;HEAD&quot;)) &amp;&amp; !a.access.authorize(w, r) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		mux.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+
+func start() error {
+	access, err := accessKeys(os.Getenv(&quot;APPOINTMENTS_READ_KEY&quot;), os.Getenv(&quot;APPOINTMENTS_WRITE_KEY&quot;))
+	if err != nil {
+		return err
+	}
+	url := os.Getenv(&quot;DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		return errors.New(&quot;DATABASE_URL required&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New(&quot;invalid database configuration&quot;)
+	}
+	cfg.MaxConns = 5
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return errors.New(&quot;database setup failed&quot;)
+	}
+	defer db.Close()
+	if err = db.Ping(ctx); err != nil {
+		return errors.New(&quot;database unavailable&quot;)
+	}
+	address := os.Getenv(&quot;APPOINTMENTS_LISTEN&quot;)
+	if address == &quot;&quot; {
+		address = &quot;127.0.0.1:8080&quot;
+	}
+	srv := &amp;http.Server{Addr: address, Handler: (API{db: db, access: access}).handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done &lt;- srv.ListenAndServe() }()
+	select {
+	case err = &lt;-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf(&quot;HTTP server stopped&quot;)
+		}
+		return nil
+	case &lt;-stopped.Done():
+	}
+	shutdown, finish := context.WithTimeout(context.Background(), 5*time.Second)
+	defer finish()
+	if err = srv.Shutdown(shutdown); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
+}
+func main() {
+	if err := start(); err != nil {
+		slog.Error(&quot;appointments stopped&quot;, &quot;reason&quot;, err.Error())
+		os.Exit(1)
+	}
+}
+</code></pre><p>جدولا customer وresource المختاران في حلقة المعالجات اسمان ثابتان في كود التطبيق؛ لا تؤخذ أسماء الجداول من طلب المستخدم. تمرر القيم عبر $1 وبقية parameters. حافظ على هذا الحد عند توسيع الواجهة.</p><h2 id="api-tests">اختبارات التكامل · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func testDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv(&quot;TEST_DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		t.Fatal(&quot;TEST_DATABASE_URL must point to a disposable training database&quot;)
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf(&quot;appointments_test_%d&quot;, time.Now().UnixNano())
+	quoted := pgx.Identifier{name}.Sanitize()
+	if _, err = admin.Exec(ctx, &quot;CREATE SCHEMA &quot;+quoted); err != nil {
+		admin.Close(ctx)
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, err := admin.Exec(ctx, &quot;DROP SCHEMA &quot;+quoted+&quot; CASCADE&quot;)
+		if err != nil {
+			t.Error(err)
+		}
+		admin.Close(ctx)
+	})
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams[&quot;search_path&quot;] = name
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	schema, err := os.ReadFile(&quot;schema.sql&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(ctx, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+func testAccess(t *testing.T) Access {
+	t.Helper()
+	a, err := accessKeys(readKey(), writeKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+func readKey() string  { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;r&quot;, 32))) }
+func writeKey() string { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;w&quot;, 32))) }
+func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != &quot;&quot; {
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	}
+	r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+writeKey())
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+func TestAppointments(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{&quot;POST&quot;, &quot;/customers&quot;, `{&quot;name&quot;:&quot;Training Customer&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/resources&quot;, `{&quot;name&quot;:&quot;Room A&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;book-1&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;book-1&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;overlap&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:30:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:30:00Z&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;adjacent&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T11:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T12:00:00Z&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;book-1&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T10:30:00Z&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;bad-time&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 400},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;bad-precision&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00.000000001Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 400},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;bad-duration&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T10:00:00Z&quot;}`, 400},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;missing-customer&quot;,&quot;customer_id&quot;:999,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-03T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-03T11:00:00Z&quot;}`, 400},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;missing-resource&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:999,&quot;starts_at&quot;:&quot;2027-01-03T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-03T11:00:00Z&quot;}`, 404},
+		{&quot;POST&quot;, &quot;/customers&quot;, `{&quot;name&quot;:&quot;x&quot;,&quot;admin&quot;:true}`, 400},
+		{&quot;POST&quot;, &quot;/resources&quot;, `{&quot;name&quot;:&quot;x&quot;} {&quot;name&quot;:&quot;y&quot;}`, 400},
+		{&quot;GET&quot;, &quot;/appointments/999&quot;, &quot;&quot;, 404},
+		{&quot;GET&quot;, &quot;/appointments/bad&quot;, &quot;&quot;, 400},
+		{&quot;GET&quot;, &quot;/resources/1/appointments?after=-1&quot;, &quot;&quot;, 400},
+		{&quot;POST&quot;, &quot;/appointments/1/cancel&quot;, &quot;&quot;, 200},
+		{&quot;POST&quot;, &quot;/appointments/1/cancel&quot;, &quot;&quot;, 200},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;book-1&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;replacement&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}`, 200},
+	} {
+		w := request(h, c.method, c.path, c.body)
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s %s: %d %s&quot;, c.method, c.path, w.Code, w.Body.String())
+		}
+	}
+	w := request(h, &quot;GET&quot;, &quot;/appointments/1&quot;, &quot;&quot;)
+	var b struct {
+		Status string `json:&quot;status&quot;`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;b); err != nil || b.Status != &quot;cancelled&quot; {
+		t.Fatal(w.Body.String(), err)
+	}
+	var group sync.WaitGroup
+	codes := make(chan int, 2)
+	for _, key := range []string{&quot;race-a&quot;, &quot;race-b&quot;} {
+		group.Add(1)
+		go func(key string) {
+			defer group.Done()
+			body := fmt.Sprintf(`{&quot;request_key&quot;:%q,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-03T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-03T11:00:00Z&quot;}`, key)
+			codes &lt;- request(h, &quot;POST&quot;, &quot;/appointments&quot;, body).Code
+		}(key)
+	}
+	group.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for c := range codes {
+		counts[c]++
+	}
+	if counts[200] != 1 || counts[409] != 1 {
+		t.Fatal(counts)
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM appointment WHERE resource_id=1 AND starts_at=&#x27;2027-01-03T10:00:00Z&#x27;&quot;).Scan(&amp;count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+	results := make(chan string, 2)
+	for i := 0; i &lt; 2; i++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			w := request(h, &quot;POST&quot;, &quot;/appointments&quot;, `{&quot;request_key&quot;:&quot;same-key&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-04T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-04T11:00:00Z&quot;}`)
+			results &lt;- fmt.Sprint(w.Code) + w.Body.String()
+		}()
+	}
+	group.Wait()
+	close(results)
+	first := &lt;-results
+	if first != &lt;-results || !strings.HasPrefix(first, &quot;200&quot;) {
+		t.Fatal(&quot;inconsistent replay&quot;, first)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/customers&quot;, `{&quot;name&quot;:&quot;`+strings.Repeat(&quot;a&quot;, 5000)+`&quot;}`); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/customers&quot;, &quot;&quot;); w.Code != 415 {
+		t.Fatal(w.Code)
+	}
+}
+func TestAuthorization(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		key, method, path string
+		want              int
+	}{{&quot;&quot;, &quot;GET&quot;, &quot;/appointments/1&quot;, 401}, {&quot;wrong&quot;, &quot;POST&quot;, &quot;/customers&quot;, 401}, {readKey(), &quot;POST&quot;, &quot;/customers&quot;, 403}, {readKey(), &quot;POST&quot;, &quot;/appointments/1/cancel&quot;, 403}, {readKey(), &quot;GET&quot;, &quot;/appointments/999&quot;, 404}} {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(&quot;&quot;))
+		if c.key != &quot;&quot; {
+			r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+c.key)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Fatal(c.want, w.Code, w.Body.String())
+		}
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM customer&quot;).Scan(&amp;count); err != nil || count != 0 {
+		t.Fatal(count, err)
+	}
+	for _, pair := range [][2]string{{&quot;&quot;, &quot;&quot;}, {&quot;short&quot;, writeKey()}, {readKey(), readKey()}} {
+		if _, err := accessKeys(pair[0], pair[1]); err == nil {
+			t.Fatal(&quot;accepted unsafe key configuration&quot;)
+		}
+	}
+}
+func TestDatabaseUnavailable(t *testing.T) {
+	db := testDB(t)
+	db.Close()
+	w := request((API{db: db, access: testAccess(t)}).handler(), &quot;GET&quot;, &quot;/health&quot;, &quot;&quot;)
+	if w.Code != 503 {
+		t.Fatal(w.Code)
+	}
+}
+</code></pre><p>تنشئ الاختبارات schema مؤقتة وتحذفها؛ TEST_DATABASE_URL يجب أن تشير إلى قاعدة تدريب قابلة للتخلص منها. تغطي التداخل والتجاور وإعادة الإنشاء وإلغاءه المتكرر وبقاء الملغى ملغى، وصرف صلاحيات القراءة والكتابة، وفشل الجاهزية. تختبر طلبين متنافسين وطلبين بالمفتاح نفسه عبر HTTP، لا باستعلام SQL فقط.</p><h2 id="api-readme">README وبنية الملفات</h2><pre><code class="language-text">appointments/
+  go.mod
+  go.sum
+  schema.sql
+  checks.sql
+  main.go
+  main_test.go</code></pre><pre><code class="language-bash">go mod init example.com/appointments
+go get github.com/jackc/pgx/v5/pgxpool@v5.13.0
+go mod tidy
+gofmt -w main.go main_test.go
+# Configure separate training DATABASE_URL and TEST_DATABASE_URL.
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+go test -race ./...
+go vet ./...
+go build -o appointments .
+export APPOINTMENTS_READ_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+export APPOINTMENTS_WRITE_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+./appointments</code></pre><p>انسخ المقاطع إلى ملفات التجربة خارج مستودع الأكاديمية. يحتاج تفعيل btree_gist إلى صلاحية مناسبة، ويجب ألا يملك حساب الخدمة الدائم صلاحيات migrations لمجرد تشغيل API. يحتفظ go.sum بمحتوى التبعيات. فحص -race ليس اختبار حمل ولا ضماناً ضد تعارض حسابات قاعدة البيانات.</p><h2 id="api-example">جلسة حجز وإلغاء</h2><pre><code class="language-bash">curl http://127.0.0.1:8080/customers \
+  -H &quot;Authorization: Bearer $APPOINTMENTS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;name&quot;:&quot;Training Customer&quot;}&#x27;
+curl http://127.0.0.1:8080/resources \
+  -H &quot;Authorization: Bearer $APPOINTMENTS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; -d &#x27;{&quot;name&quot;:&quot;Room A&quot;}&#x27;
+curl http://127.0.0.1:8080/appointments \
+  -H &quot;Authorization: Bearer $APPOINTMENTS_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;request_key&quot;:&quot;book-1&quot;,&quot;customer_id&quot;:1,&quot;resource_id&quot;:1,&quot;starts_at&quot;:&quot;2027-01-02T10:00:00Z&quot;,&quot;ends_at&quot;:&quot;2027-01-02T11:00:00Z&quot;}&#x27;
+curl http://127.0.0.1:8080/appointments/1 \
+  -H &quot;Authorization: Bearer $APPOINTMENTS_READ_KEY&quot;
+curl -X POST http://127.0.0.1:8080/appointments/1/cancel \
+  -H &quot;Authorization: Bearer $APPOINTMENTS_WRITE_KEY&quot;</code></pre><p>على قاعدة تطبيق جديدة تتوقع id=1 للعميل والمورد والحجز، ثم confirmed عند القراءة وcancelled بعد الإلغاء. استعمل المعرفات الفعلية المعادة إذا أضفت بيانات تدريب سابقاً، ولا تنفذ checks.sql في قاعدة الجلسة ثم تتوقع أرقامها الأولى.</p><h2 id="api-security">مراجعة الأمان والتشغيل</h2><p>تشترط المفاتيح 32 بايت عشوائية بترميز Base64url دون padding، وقيمتين مختلفتين. يقارن الخادم SHA-256 للمفاتيح بمقارنة ثابتة الزمن؛ هذه مفاتيح عشوائية وليست كلمات مرور مستخدمين. لا تسجل Authorization، ولا تضع المفاتيح في صور الحاويات أو ملفات Git. يتطلب التدوير في هذه النسخة إعادة تشغيل بالقيم الجديدة.</p><p>يتيح مفتاح الخدمة الوصول لكل مواعيد المؤسسة؛ لا يثبت ملكية عميل بعينه. بوابة حجز عامة تحتاج هوية مستخدم وتفويض مورد وحماية إساءة استخدام وتدقيقاً فردياً، ولا يتحقق ذلك بمجرد إخفاء معرفات الحجوزات. تبقى الدالة SECURITY INVOKER، وتحتاج صلاحيات قاعدة متناسبة مع عملها؛ لا تعرض اعتماد قاعدة البيانات للعملاء.</p><p>حد JSON 4096 بايت، ومهلة عمل الطلب ثلاث ثوانٍ، وسعة pool خمسة اتصالات. يغلق الخادم تدريجياً عند SIGTERM. health يقيس جاهزية قاعدة البيانات، وليس liveness مستقلاً. لا يستنتج المستخدم أن حجزاً فشل لمجرد انقطاع الشبكة بعد الإرسال.</p><h2 id="api-verification">نتيجة التحقق والمتبقي</h2><p>شغلت go test -race وgo vet وgo build باستخدام Go 1.27.5 وpgx v5.13.0 ضد PostgreSQL مؤقتة معزولة، ونجحت. يعرض الدليل نفس ملفات Go المنسقة التي خضعت للتحقق، ولا ينشئ تطبيق Go داخل مستودع الأكاديمية.</p><p>أضيف دليل التغليف والنشر أدناه، ونجحت دورة الاستعادة وتشغيل العملية الحقيقية وإغلاقها. بقي تحقق Docker وSystemd وVPS في البيئة المستهدفة غير منفذ لعدم توفرها هنا. لا تثبت اختبارات الوظائف تحمل الحمل أو صحة سياسة مواعيد مؤسسة فعلية. ستضاف هذه النتائج بعد تنفيذها، وتظل حالة المشروع قيد المراجعة.</p><h2 id="architecture">مخطط المعمارية والتشغيل</h2><pre><code class="language-text">HTTP client
+   | Bearer key + JSON
+   v
+net/http -&gt; authorization -&gt; input/time validation
+   | context deadline + pgxpool (max 5)
+   v
+PostgreSQL
+   | reserve_appointment -&gt; resource lock -&gt; key replay check
+   |                    -&gt; INSERT + exclusion constraint
+   + appointment status / ordered read / cancel
+
+SIGTERM -&gt; Shutdown (5 seconds) -&gt; pool close</code></pre><p>يبقى server وadapter وvalidation في ملف واحد لهذا الحجم، مع دوال منفصلة قابلة للاختبار. عند نمو حالات الاستخدام انقل منطق الحجز وطبقة البيانات إلى packages واضحة، ولا تضف طبقات تمرير لا تحمل مسؤولية فعلية. مفاتيح الخدمة نطاقان لتطبيق إداري، وليست حسابات عملاء.</p><h2 id="container">Dockerfile</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /appointments .
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /appointments /appointments
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT [&quot;/appointments&quot;]</code></pre><p>لا تنسخ DATABASE_URL أو مفاتيح الوصول إلى image. يحتاج اتصال TLS بقاعدة بعيدة إلى شهادة CA موثوقة وإعداد مطابق للخادم. لا يعني EXPOSE نشر المنفذ. يشير localhost داخل الحاوية إلى الحاوية نفسها؛ اضبط عنوان قاعدة البيانات وفق شبكتها.</p><pre><code class="language-bash">docker build -t appointments:training .
+# private env file: DATABASE_URL, APPOINTMENTS_READ_KEY, APPOINTMENTS_WRITE_KEY
+docker run --rm --name appointments \
+  --env-file /private/path/appointments.env \
+  -e APPOINTMENTS_LISTEN=0.0.0.0:8080 \
+  -p 127.0.0.1:8080:8080 appointments:training</code></pre><p>Docker غير مثبت في بيئة التحقق، لذلك لم تنفذ أوامر الحاوية أو تفحص image فعلياً. اختبر الصور ومعمارية المضيف وشهادة CA وشبكة قاعدة البيانات في بيئتك. راجع دروس Docker قبل اعتماد هذا الجزء، ولا تعتبر اختبار binary المحلي إثباتاً لعمل الحاوية.</p><h2 id="deploy">نشر binary وخدمة Linux</h2><ol><li>أنشئ قاعدة PostgreSQL خاصة وحساب migrations منفصلاً، وفعل btree_gist ونفذ schema.sql مرة واحدة على قاعدة جديدة.</li><li>ابن binary للمنصة المستهدفة، وضع الإصدار في مجلد ثابت مملوك للمشغل. شغل التطبيق بحساب خدمة محدود.</li><li>احفظ DATABASE_URL وAPPOINTMENTS_READ_KEY وAPPOINTMENTS_WRITE_KEY في ملف بيئة خاص بصلاحية 0600 أو مخزن أسرار، ولا تحفظها في Git.</li><li>ابدأ بالربط المحلي وافحص health وقراءة بمفتاح القراءة ورفض الكتابة به.</li><li>عند الحاجة لوصول بعيد، أضف reverse proxy وTLS وحدود شبكة وطلبات وفق دروس Nginx وHTTPS، ثم اختبرها من عميل حقيقي.</li><li>احتفظ بإصدار binary السابق وخطة رجوع، وأعد مجموعة قبول الحجوزات بعد كل تغيير.</li></ol><p>مثال وحدة Systemd بعد تجهيز المستخدم والمجلدات والبيئة؛ انسخه إلى بيئة Linux تجريبية وافحصه قبل التفعيل.</p><pre><code class="language-ini">[Unit]
+Description=Appointments API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=appointments
+Group=appointments
+WorkingDirectory=/opt/appointments/current
+ExecStart=/opt/appointments/current/appointments
+EnvironmentFile=/etc/appointments/service.env
+Restart=on-failure
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target</code></pre><p>يتطلب EnvironmentFile مفاتيح حقيقية مولدة عشوائياً وعنوان قاعدة متاحاً لحساب الخدمة. الوحدة ليست بديلًا عن جدار الحماية أو TLS. لم تشغل Systemd أو VPS فعلياً في هذه البيئة؛ تحتاج مراجعة المسارات والصلاحيات وشبكة الخادم في بيئتك.</p><h2 id="restore">النسخ الاحتياطي والاستعادة</h2><pre><code class="language-bash">pg_dump --format=custom --file=appointments.dump &quot;$DATABASE_URL&quot;
+# Use a separate empty database for restore testing.
+pg_restore --exit-on-error --no-owner --no-acl \
+  --dbname=&quot;$RESTORE_DATABASE_URL&quot; appointments.dump</code></pre><p>اختبرت الدورة على PostgreSQL 18.7 داخل cluster مؤقت معزول. بعد الاستعادة كان عدد الحجوزات 4، وبقي book-1 ملغى. أعادت reserve_appointment بالمفتاح القديم id=1 دون إنشاء صف خامس. اختبر أيضاً توافر btree_gist وملكية الدالة وصلاحيات دور التطبيق؛ --no-owner و--no-acl لا يعيدان إعداد أدوارك تلقائياً.</p><p>تحوي النسخة بيانات عملاء ومواعيد؛ قيد الوصول والاحتفاظ وشفر المخزن وفق سياسة المؤسسة. عند نسخة إنتاجية اختبر RPO وRTO وفشل الاستعادة على بيئة منفصلة، ولا تستنتج زمناً مضموناً من هذه العينة الصغيرة. لا تستعد نسخة فوق قاعدة عاملة لمجرد الرجوع إلى binary أقدم.</p><h2 id="runtime-check">اختبار العملية الحقيقية والإغلاق</h2><p>إضافة إلى httptest، بنيت binary وشغلته على loopback ومنفذ مؤقت بقاعدة معزولة ومفاتيح مولدة أثناء الاختبار. أعاد health نجاحاً، والقراءة بلا اعتماد 401، والقراءة بمفتاح القراءة 200، وإنشاء العميل بمفتاح القراءة 403 وبمفتاح الكتابة 201. أرسلت SIGTERM وانتهت العملية برمز 0 ضمن المهلة.</p><p>يثبت هذا مسار startup والتوجيه والاعتماد وإغلاق العملية في الاختبار المحلي. لا يثبت إنهاء كل طلب طويل في كل ظرف أو إعداد proxy أو systemd، ولا يعني timeout عند العميل عدم وقوع الحجز. استعمل request_key للمصالحة.</p><h2 id="readiness">مراجعة التشغيل والأداء والتحسينات</h2><ul><li>حافظ على المعاملة قصيرة؛ لا تنتظر بريداً أو دفعاً تحت قفل المورد.</li><li>راقب انتظار الأقفال وتعارضات 23P01 وزمن الاستجابة والطلبات المرفوضة دون تسجيل مفاتيح الوصول.</li><li>حدد SLO وقياس حمل ممثل قبل ضبط pool وtimeouts، ولا تستنتج قدرة إنتاجية من نجاح الاختبارات الوظيفية.</li><li>أضف migrations مرقمة وخطة ترقية لا تعيد إنشاء الجداول القائمة.</li><li>اختبر الحاوية وخدمة Linux وTLS ودور قاعدة البيانات في البيئة المستهدفة.</li></ul><p>تحسينات عند الحاجة: ساعات عمل وعطلات ومهلة إلغاء، حسابات عملاء وتفويض ملكية، audit لهوية من حجز وألغى، إشعارات عبر outbox، وحجوزات متكررة بعقد منطقة زمنية صريح. لا تضف تكراراً أسبوعياً بجمع 24 ساعة عدة مرات دون مراجعة التوقيت الصيفي.</p><p>تغطي هذه النسخة عقد API الإداري الموضح مع مصدر واختبارات وبيانات وتغليف وتعليمات تشغيل. تظل قيود التحقق الخارجي المذكورة قائمة؛ لا تحمل علامة اعتماد إنتاج شامل.</p></article></main></div></body></html>

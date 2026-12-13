@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع SaaS متعدد المستأجرين · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>منصة SaaS متعددة المستأجرين</h1><p class="term" lang="en" dir="ltr">Project 08 · Multi-tenant SaaS Platform</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع وحالة التنفيذ</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">ERD وتصميم البيانات</a></li><li><a href="#rls">حدود RLS وهوية الطلب</a></li><li><a href="#quota">كيف تحمى الحصة؟</a></li><li><a href="#schema">المخطط والسياسات والدوال · schema.sql</a></li><li><a href="#role">دور التشغيل المحدود · role.sql</a></li><li><a href="#seed">بيانات التدريب · seed.sql</a></li><li><a href="#checks">جلسة تحقق بدور runtime</a></li><li><a href="#concurrency">اختبارات التزامن والاشتراك</a></li><li><a href="#execution">التشغيل ونطاق التحقق</a></li><li><a href="#security">المراجعة الأمنية وحدود العقد</a></li><li><a href="#performance">الأداء والتطور</a></li><li><a href="#milestones">مراحل التنفيذ</a></li><li><a href="#sessions">جلسة مربوطة بالمستخدم والمستأجر</a></li><li><a href="#auth-sql">جدول الجلسات ودالة المصادقة · auth.sql</a></li><li><a href="#auth-boundary">حدود SECURITY DEFINER</a></li><li><a href="#auth-role">حساب LOGIN محدود · auth-role.sql</a></li><li><a href="#auth-checks">اختبارات الجلسة والحقوق</a></li><li><a href="#local-context">سياق محلي لكل معاملة</a></li><li><a href="#auth-run">تشغيل التهيئة الجديدة</a></li><li><a href="#api-contract">عقد واجهة API</a></li><li><a href="#request-scope">حدود المعاملة والاتصال المشترك</a></li><li><a href="#api-source">المصدر الكامل · main.go</a></li><li><a href="#api-grants">منح الحقوق داخل مخطط الاختبار · grants.sql</a></li><li><a href="#api-tests">اختبارات التكامل · main_test.go</a></li><li><a href="#provision">إصدار جلسة من أداة المشغل</a></li><li><a href="#api-readme">README وبنية الملفات</a></li><li><a href="#api-example">جلسة قراءة وإنشاء مهمة</a></li><li><a href="#api-verification">نتائج التحقق وحدود النسخة</a></li><li><a href="#architecture">مخطط الثقة والتشغيل</a></li><li><a href="#runtime-roles">تهيئة الأدوار والبيئة</a></li><li><a href="#container">Dockerfile</a></li><li><a href="#deployment">نشر binary وخدمة Linux</a></li><li><a href="#restore">النسخ والاستعادة مع الصلاحيات</a></li><li><a href="#runtime-check">اختبار العملية الحقيقية والإصدار</a></li><li><a href="#readiness">مراجعة الجاهزية والتحسينات</a></li></ol></details><article><h2 id="intro">هدف المشروع وحالة التنفيذ</h2><p>منصة SaaS لإدارة مشاريع ومهام مؤسسات متعددة، مع عضويات وصلاحيات وحدود اشتراك وعزل بيانات. اكتملت هنا طبقة البيانات واختباراتها بدور محدود؛ أضيفت طبقة جلسات متحقق منها بحساب LOGIN محدود؛ أضيفت API بمصدرها الكامل وأداة إصدار الجلسة واختبارات التكامل؛ أضيف دليل التغليف والتشغيل ونجحت الاستعادة وتشغيل binary بحساب محدود؛ Docker وSystemd وVPS غير مختبرة هنا. لا تعد إعدادات السياق في SQL نظام مصادقة.</p><p>راجع Multi-tenant Security والمعاملات والمفاتيح المركبة والصلاحيات وpgx قبل التنفيذ. يشرح هذا الدليل RLS وSET LOCAL والأقفال الاستشارية قبل اعتمادها. راجع <a href="https://www.postgresql.org/docs/18/ddl-rowsecurity.html">توثيق Row Security</a> لتفاصيل الأدوار والسياسات.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>تعريف مؤسسة ومستخدم وعضوية مرتبطة بكليهما.</li><li>صلاحيات owner وeditor وviewer: الجميع يقرأ داخل العضوية، والمالك والمحرر يعدلان، والمالك فقط يغير الاشتراك.</li><li>إنشاء مشاريع ومهام دون ربط مهمة بمشروع مستأجر آخر.</li><li>حماية إعادة إنشاء المهمة بمفتاح خاص بالمستأجر ومقارنة معنى الطلب.</li><li>حصر عدد المهام الحالية بسقف الاشتراك حتى مع التزامن.</li><li>الاشتراك paused يبقي القراءة ويمنع إنشاء المشاريع وتعديل المهام.</li><li>رفض خفض السقف دون عدد المهام القائمة.</li><li>مصادقة API لاحقاً تربط الجلسة بالمستخدم والمستأجر، دون أخذ الهوية من جسم الطلب.</li></ul><p>الاشتراك هنا سياسة سعة وحالة مخزنة، وليس تكاملاً مع مزود دفع. الحصة تعد صفوف المهام الحالية، المكتملة وغير المكتملة؛ الحذف يحرر سعة. إنشاء المؤسسة والمستخدم والعضوية تهيئة إدارية خارج API في هذه المرحلة.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أقرأ مشاريعي داخل Core</td><td>أرى مشروع Core فقط، ولا يظهر مشروع Other حتى باستعلام بلا WHERE إضافية.</td></tr><tr><td>أكتب بصفة viewer</td><td>يرفض إنشاء المهمة ولا يحدث أثر.</td></tr><tr><td>أربط مهمة بمشروع Other</td><td>يرفض المفتاح الأجنبي المركب الربط.</td></tr><tr><td>بقيت خانة واحدة ويكتب طلبان</td><td>ينجح واحد فقط ويبقى العدد ضمن السقف.</td></tr><tr><td>أعيد نفس المهمة عند امتلاء الحصة</td><td>تعاد الهوية السابقة دون صف جديد.</td></tr><tr><td>أوقف الاشتراك</td><td>تبقى القراءة متاحة وتمنع الكتابة.</td></tr><tr><td>أرفع الحد بصفة owner</td><td>تتاح سعة إضافية بعد التغيير.</td></tr><tr><td>لا يضبط التطبيق أي سياق</td><td>لا تظهر مشاريع بدور runtime.</td></tr></tbody></table><h2 id="data">ERD وتصميم البيانات</h2><pre><code class="language-text">organization 1 ---- N membership N ---- 1 app_user
+organization 1 ---- 1 subscription
+organization 1 ---- N project 1 ---- N task
+
+membership PRIMARY KEY(tenant_id,user_id)
+project UNIQUE(tenant_id,id)
+task FOREIGN KEY(tenant_id,project_id) -&gt; project(tenant_id,id)
+task UNIQUE(tenant_id,request_key)</code></pre><p>يسمح request_key نفسه في مستأجرين مختلفين، ولا يثبت معرف مشروع منفرد صحة ارتباط المهمة به. المفتاح المركب يحمي الاتساق حتى مع خطأ في التطبيق. يظل app_user جدول هوية خاصاً بالتهيئة ولا يمنح دور runtime حق قراءته في هذا الجزء.</p><h2 id="rls">حدود RLS وهوية الطلب</h2><p>تسمح السياسات بالصفوف التي تطابق سياق المستأجر وعضوية المستخدم. تفحص USING القراءة والصفوف المتاحة للتغيير، وتفحص WITH CHECK القيم الجديدة. فعلت ENABLE وFORCE، لكن superuser ودور BYPASSRLS يتجاوزان الحماية؛ لذلك اختبرت بدور غير مالك ولا يملك BYPASSRLS.</p><p>تثق السياسات في app.tenant_id وapp.user_id اللذين يضبطهما التطبيق. يستطيع من يملك اتصال SQL بهذا الدور تغيير هذين الإعدادين؛ RLS هنا دفاع ضد استعلام نسي الفلتر، وليس حاجز مصادقة أمام حامل اعتماد قاعدة البيانات. لا تعرض SQL حراً ولا تسمح لطلب المستخدم بضبط السياق مباشرة.</p><p>ستشتق API الهوية من جلسة موثقة، وتستخدم معاملة وset_config بقيمة true لكل طلب حتى ينتهي السياق مع المعاملة ولا يتسرب عبر pool. الأمثلة التالية تستخدم SET للاختبار في اتصال مستقل فقط، ولا تقدمها كنمط جلسة إنتاج طويل.</p><h2 id="quota">كيف تحمى الحصة؟</h2><p>يحجز task_quota قفل معاملة استشارياً بمفتاح المستأجر قبل عد المهام. يمر كل INSERT بهذا trigger، فتتسلسل زيادات العدد للمستأجر نفسه. تستعمل add_task القفل نفسه وتفحص التكرار قبل INSERT، فلا يستهلك replay سعة جديدة عند الامتلاء. لا يساوي هذا عدّاً تقريبياً في cache.</p><p>يمر تعديل الاشتراك بقفل المستأجر نفسه ويرفض حداً أدنى من العدد القائم. لا تحمل معاملة طويلة أو اتصال خدمة خارجية أثناء القفل. مجال مفاتيح القفل جزء من عقد هذا التطبيق؛ إذا شاركت قاعدة مع تطبيقات أخرى فحدد نطاقاً لا يتعارض معها. لا تفترض أن قفلاً استشارياً يغير الصفوف وحده؛ تحققه مسارات الكتابة والـ triggers المعرّفة.</p><h2 id="schema">المخطط والسياسات والدوال · schema.sql</h2><pre><code class="language-sql">CREATE TABLE organization(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 120));
+CREATE TABLE app_user(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 120));
+CREATE TABLE membership(
+ tenant_id bigint NOT NULL REFERENCES organization(id),
+ user_id bigint NOT NULL REFERENCES app_user(id),
+ role text NOT NULL CHECK(role IN (&#x27;owner&#x27;,&#x27;editor&#x27;,&#x27;viewer&#x27;)),
+ PRIMARY KEY(tenant_id,user_id)
+);
+CREATE TABLE subscription(
+ tenant_id bigint PRIMARY KEY REFERENCES organization(id),
+ status text NOT NULL CHECK(status IN (&#x27;active&#x27;,&#x27;paused&#x27;)),
+ task_limit integer NOT NULL CHECK(task_limit BETWEEN 1 AND 100000)
+);
+CREATE TABLE project(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ tenant_id bigint NOT NULL REFERENCES organization(id),
+ name text NOT NULL CHECK(length(btrim(name)) BETWEEN 1 AND 160),
+ UNIQUE(tenant_id,id)
+);
+CREATE TABLE task(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ tenant_id bigint NOT NULL REFERENCES organization(id),
+ project_id bigint NOT NULL,
+ request_key text NOT NULL CHECK(length(request_key) BETWEEN 1 AND 80),
+ title text NOT NULL CHECK(length(btrim(title)) BETWEEN 1 AND 200),
+ done boolean NOT NULL DEFAULT false,
+ FOREIGN KEY(tenant_id,project_id) REFERENCES project(tenant_id,id),
+ UNIQUE(tenant_id,request_key)
+);
+CREATE INDEX task_tenant_project_id ON task(tenant_id,project_id,id);
+CREATE FUNCTION context_tenant() RETURNS bigint LANGUAGE sql STABLE AS $$SELECT nullif(current_setting(&#x27;app.tenant_id&#x27;,true),&#x27;&#x27;)::bigint$$;
+CREATE FUNCTION context_user() RETURNS bigint LANGUAGE sql STABLE AS $$SELECT nullif(current_setting(&#x27;app.user_id&#x27;,true),&#x27;&#x27;)::bigint$$;
+ALTER TABLE membership ENABLE ROW LEVEL SECURITY;
+ALTER TABLE membership FORCE ROW LEVEL SECURITY;
+CREATE POLICY own_membership ON membership FOR SELECT USING(tenant_id=context_tenant() AND user_id=context_user());
+CREATE FUNCTION app_role() RETURNS text LANGUAGE sql STABLE AS $$SELECT role FROM membership WHERE tenant_id=context_tenant() AND user_id=context_user()$$;
+ALTER TABLE organization ENABLE ROW LEVEL SECURITY;
+ALTER TABLE organization FORCE ROW LEVEL SECURITY;
+CREATE POLICY own_organization ON organization FOR SELECT USING(id=context_tenant() AND app_role() IS NOT NULL);
+ALTER TABLE subscription ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subscription FORCE ROW LEVEL SECURITY;
+CREATE POLICY own_subscription ON subscription FOR SELECT USING(tenant_id=context_tenant() AND app_role() IS NOT NULL);
+CREATE POLICY owner_subscription ON subscription FOR UPDATE USING(tenant_id=context_tenant() AND app_role()=&#x27;owner&#x27;) WITH CHECK(tenant_id=context_tenant() AND app_role()=&#x27;owner&#x27;);
+CREATE FUNCTION can_write() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT app_role() IN (&#x27;owner&#x27;,&#x27;editor&#x27;) AND EXISTS(SELECT 1 FROM subscription WHERE tenant_id=context_tenant() AND status=&#x27;active&#x27;)$$;
+ALTER TABLE project ENABLE ROW LEVEL SECURITY;
+ALTER TABLE project FORCE ROW LEVEL SECURITY;
+CREATE POLICY read_project ON project FOR SELECT USING(tenant_id=context_tenant() AND app_role() IS NOT NULL);
+CREATE POLICY create_project ON project FOR INSERT WITH CHECK(tenant_id=context_tenant() AND can_write());
+ALTER TABLE task ENABLE ROW LEVEL SECURITY;
+ALTER TABLE task FORCE ROW LEVEL SECURITY;
+CREATE POLICY read_task ON task FOR SELECT USING(tenant_id=context_tenant() AND app_role() IS NOT NULL);
+CREATE POLICY create_task ON task FOR INSERT WITH CHECK(tenant_id=context_tenant() AND can_write());
+CREATE POLICY change_task ON task FOR UPDATE USING(tenant_id=context_tenant() AND can_write()) WITH CHECK(tenant_id=context_tenant() AND can_write());
+CREATE POLICY remove_task ON task FOR DELETE USING(tenant_id=context_tenant() AND can_write());
+
+CREATE FUNCTION task_quota() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE maximum integer; enabled text; used bigint;
+BEGIN
+ PERFORM pg_advisory_xact_lock(NEW.tenant_id);
+ SELECT task_limit,status INTO maximum,enabled FROM subscription WHERE tenant_id=NEW.tenant_id;
+ IF NOT FOUND OR enabled&lt;&gt;&#x27;active&#x27; THEN RAISE EXCEPTION &#x27;subscription unavailable&#x27; USING ERRCODE=&#x27;23514&#x27;; END IF;
+ SELECT count(*) INTO used FROM task WHERE tenant_id=NEW.tenant_id;
+ IF used&gt;=maximum THEN RAISE EXCEPTION &#x27;task quota reached&#x27; USING ERRCODE=&#x27;23514&#x27;; END IF;
+ RETURN NEW;
+END;
+$$;
+CREATE TRIGGER task_quota_before_insert BEFORE INSERT ON task FOR EACH ROW EXECUTE FUNCTION task_quota();
+CREATE FUNCTION subscription_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE used bigint;
+BEGIN
+ PERFORM pg_advisory_xact_lock(NEW.tenant_id);
+ SELECT count(*) INTO used FROM task WHERE tenant_id=NEW.tenant_id;
+ IF used&gt;NEW.task_limit THEN RAISE EXCEPTION &#x27;limit below existing task count&#x27; USING ERRCODE=&#x27;23514&#x27;; END IF;
+ RETURN NEW;
+END;
+$$;
+CREATE TRIGGER subscription_before_update BEFORE UPDATE ON subscription FOR EACH ROW EXECUTE FUNCTION subscription_change();
+CREATE FUNCTION add_task(p_key text,p_project bigint,p_title text) RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE tenant bigint; previous task%ROWTYPE; task_id bigint;
+BEGIN
+ tenant:=context_tenant();IF tenant IS NULL OR NOT coalesce(can_write(),false) THEN RAISE EXCEPTION &#x27;write not permitted&#x27; USING ERRCODE=&#x27;42501&#x27;; END IF;
+ PERFORM pg_advisory_xact_lock(tenant);
+ SELECT * INTO previous FROM task WHERE tenant_id=tenant AND request_key=p_key;
+ IF FOUND THEN
+  IF previous.project_id IS DISTINCT FROM p_project OR previous.title IS DISTINCT FROM p_title THEN RAISE EXCEPTION &#x27;request key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;; END IF;
+  RETURN previous.id;
+ END IF;
+ INSERT INTO task(tenant_id,project_id,request_key,title) VALUES(tenant,p_project,p_key,p_title) RETURNING id INTO task_id;
+ RETURN task_id;
+END;
+$$;
+</code></pre><h2 id="role">دور التشغيل المحدود · role.sql</h2><pre><code class="language-sql">CREATE ROLE saas_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT USAGE ON SCHEMA public TO saas_runtime;
+GRANT SELECT ON organization,membership,subscription,project,task TO saas_runtime;
+GRANT INSERT ON project,task TO saas_runtime;
+GRANT UPDATE(title,done) ON task TO saas_runtime;
+GRANT DELETE ON task TO saas_runtime;
+GRANT UPDATE(status,task_limit) ON subscription TO saas_runtime;
+GRANT USAGE ON SEQUENCE project_id_seq,task_id_seq TO saas_runtime;
+</code></pre><p>ينشئ هذا الجزء دور اختبار NOLOGIN يمكن للمشغل استعمال SET ROLE معه. حساب API لاحقاً يحتاج هوية اتصال مدروسة أو membership في الدور، دون superuser أو ملكية الجداول أو BYPASSRLS. لا تمنح UPDATE على tenant_id أو project_id؛ يقتصر تعديل المهمة هنا على title وdone.</p><h2 id="seed">بيانات التدريب · seed.sql</h2><pre><code class="language-sql">INSERT INTO organization(name) VALUES(&#x27;Core Training&#x27;),(&#x27;Other Training&#x27;);
+INSERT INTO app_user(name) VALUES(&#x27;Owner&#x27;),(&#x27;Editor&#x27;),(&#x27;Viewer&#x27;),(&#x27;Other Owner&#x27;);
+INSERT INTO membership VALUES(1,1,&#x27;owner&#x27;),(1,2,&#x27;editor&#x27;),(1,3,&#x27;viewer&#x27;),(2,4,&#x27;owner&#x27;);
+INSERT INTO subscription VALUES(1,&#x27;active&#x27;,2),(2,&#x27;active&#x27;,5);
+INSERT INTO project(tenant_id,name) VALUES(1,&#x27;Core Project&#x27;),(2,&#x27;Other Project&#x27;);
+</code></pre><p>تنفذ التهيئة بحساب migrations في قاعدة تدريب فارغة؛ ليست مثالاً لإنشاء المؤسسات من مستخدم عام. تستعمل أسماء اصطناعية ولا تحمل بيانات عملاء. لا تنفذها على قاعدة قائمة وتتوقع المعرفات نفسها.</p><h2 id="checks">جلسة تحقق بدور runtime</h2><pre><code class="language-sql">SET ROLE saas_runtime;
+SET app.tenant_id=&#x27;1&#x27;;
+SET app.user_id=&#x27;2&#x27;;
+SELECT count(*) FROM project; -- 1
+SELECT count(*) FROM project WHERE tenant_id=2; -- 0
+SELECT add_task(&#x27;task-1&#x27;,1,&#x27;Training task&#x27;);
+SELECT add_task(&#x27;task-1&#x27;,1,&#x27;Training task&#x27;); -- same ID
+SELECT count(*) FROM task; -- 1</code></pre><p>في اتصال جديد اضبط المستخدم 3 وهو viewer؛ يجب أن ترفض add_task الكتابة. اضبط المستخدم 4 والمستأجر 2 لترى بيانات Other فقط. عدم ضبط أي سياق بدور runtime يعيد صفوف مشاريع صفرية. لا تختبر RLS بحساب superuser ثم تعتبر ظهور كل شيء عيباً في الفلتر.</p><h2 id="concurrency">اختبارات التزامن والاشتراك</h2><p>بعد المهمة الأولى وحد الاشتراك 2، شغلت طلبين بمفتاحين مختلفين من اتصالين منفصلين تحت سياق المحرر. نجح واحد وفشل الآخر وبقي العدد 2. اختبرت منع ربط مشروع المستأجر الآخر، وتعارض معنى المفتاح، ورفض viewer، وتوقف الكتابة عند paused مع بقاء القراءة، ورفض خفض الحد إلى 1 ثم نجاح إنشاء ثالث بعد رفعه إلى 3.</p><pre><code class="language-sql">-- connection A, after setting runtime role and context
+SELECT add_task(&#x27;race-a&#x27;,1,&#x27;Concurrent task&#x27;);
+-- connection B, same tenant and user
+SELECT add_task(&#x27;race-b&#x27;,1,&#x27;Concurrent task&#x27;);
+-- owner context: app.user_id=&#x27;1&#x27;
+UPDATE subscription SET status=&#x27;paused&#x27;;
+UPDATE subscription SET status=&#x27;active&#x27;,task_limit=3;</code></pre><p>لا تنفذ UPDATE بلا WHERE في تطبيق عام اعتماداً على افتراض السياق وحده؛ استعمل شروطاً صريحة أيضاً وافحص عدد الصفوف. هذا الاختبار يثبت أثر RLS على عبارة غير مفلترة، وليس توصية بإهمال الفلاتر.</p><h2 id="execution">التشغيل ونطاق التحقق</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f role.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f seed.sql</code></pre><p>تحتاج قاعدة تدريب فارغة وصلاحية إنشاء الدور، ولا تستخدم حساب إنتاج أو دوراً موجوداً بالاسم نفسه. يعطل -X تخصيصات psql ويوقف ON_ERROR_STOP الفشل. شغلت اختبارات العزل والحصة والتزامن بدور saas_runtime غير المالك داخل cluster PostgreSQL 18.7 مؤقت معزول ثم أوقفته. أضيف اختبار LOGIN وطبقة الجلسة في الأقسام التالية؛ ربط HTTP ما زال قيد التنفيذ.</p><h2 id="security">المراجعة الأمنية وحدود العقد</h2><p>تمنح سياسات membership المستخدم صف عضويته فقط، ولا تقدم إدارة فريق كاملة. لا يستطيع runtime إنشاء عضوية أو تغييرها في هذا الجزء. إدارة الدعوات ونقل الملكية وإبطال جلسات المستخدم تحتاج API وسياسة مستقلتين. لا تمنح صاحب مؤسسة حق اختيار user_id عشوائي في إعداد السياق.</p><p>قد تتجاوز قيود التكامل المرجعي RLS لفحص الاتساق، لذلك لا تعرض أخطاء SQL الخام التي قد تكشف وجود معرف؛ ستصنفها API برسائل محدودة. لا تسجل أسرار جلسة أو محتوى مهام خاصاً، وافصل حساب migrations عن runtime. تراعي صلاحيات الاشتراك الحالية السعة والحالة فقط، ولا تثبت عملية دفع أو استحقاقاً مالياً.</p><h2 id="performance">الأداء والتطور</h2><p>تتسلسل زيادات المهام للمستأجر نفسه لحماية الحصة، بينما تعمل مؤسسات مختلفة بمفاتيح مستقلة. استعلام count(*) يكبر مع عدد المهام؛ عند نمو حقيقي يمكن تصميم عداد ذري مصالَح بدلاً منه بعد قياس الحاجة، مع اختبارات حذف وتراجع وتزامن.</p><p>لا تثبت العينة الصغيرة زمن خدمة أو عزلاً عن استنزاف CPU. أضف حصص طلبات وتزامن وذاكرة لكل مؤسسة عند طبقة API أو العمال، وافصل مفاتيح cache والطوابير بحسب نطاق الوصول. لا تقسم قاعدة إلى قاعدة لكل عميل دون مطلب تشغيل وعزل يبرر التكلفة.</p><h2 id="milestones">مراحل التنفيذ</h2><ol><li>المخطط وRLS والصلاحيات والحصة واختبارات الدور المحدود: متحقق منها.</li><li>مصادقة جلسة وسياق محلي لكل معاملة: منفذة ومختبرة أدناه.</li><li>API للمشاريع والمهام والاشتراك واختبارات عدم تسرب pool والهوية: نجحت.</li><li>المصدر الكامل وبنية الملفات وREADME وأمثلة الواجهة: متاحة أدناه.</li><li>التغليف وتعليمات التشغيل ومراجعة الأمان والأداء متاحة أدناه، ونجحت الاستعادة وتشغيل binary؛ قيود الاختبارات الخارجية موضحة.</li></ol><p>يبقى المشروع قيد التنفيذ؛ نجاح سياسات SQL لا يثبت اكتمال مصادقة المنصة.</p><h2 id="sessions">جلسة مربوطة بالمستخدم والمستأجر</h2><p>يحفظ app_session بصمة رمز الدخول مع tenant_id وuser_id وانتهاء الصلاحية وحالة الإبطال. يربط مفتاح أجنبي مركب الجلسة بعضوية قائمة، وحذف العضوية يحذف جلساتها. إذا كان المستخدم عضواً في مؤسستين يحتاج جلسة معتمدة لكل مؤسسة في هذا العقد؛ لا ينقل X-Tenant-ID جلسة من مؤسسة إلى أخرى.</p><p>الرمز المقصود سر عشوائي ذو 32 بايت بترميز Base64url دون padding، وتحسب API لاحقاً SHA-256 للنص المرسل نفسه. لا يخزن الجدول النص الخام ولا تستعمل هذه الآلية لحفظ كلمة مرور بشرية. إصدار الجلسة إجراء تهيئة موثوق في هذه النسخة، وليس endpoint عاماً يقبل user_id يختاره طالب الدخول.</p><h2 id="auth-sql">جدول الجلسات ودالة المصادقة · auth.sql</h2><pre><code class="language-sql">CREATE TABLE app_session(
+ token_hash bytea PRIMARY KEY CHECK(octet_length(token_hash)=32),
+ tenant_id bigint NOT NULL,
+ user_id bigint NOT NULL,
+ expires_at timestamptz NOT NULL CHECK(isfinite(expires_at)),
+ revoked boolean NOT NULL DEFAULT false,
+ FOREIGN KEY(tenant_id,user_id) REFERENCES membership(tenant_id,user_id) ON DELETE CASCADE
+);
+CREATE FUNCTION authenticate_session(p_hash bytea)
+RETURNS TABLE(tenant_id bigint,user_id bigint)
+LANGUAGE sql STABLE SECURITY DEFINER AS $$
+ SELECT s.tenant_id,s.user_id FROM app_session s
+ WHERE s.token_hash=p_hash AND octet_length(p_hash)=32
+ AND NOT s.revoked AND s.expires_at&gt;now()
+$$;
+-- Bind lookup to the migration&#x27;s trusted schema, not the caller&#x27;s search_path.
+DO $$ BEGIN
+ EXECUTE format(&#x27;ALTER FUNCTION %I.authenticate_session(bytea) SET search_path = pg_catalog, %I, pg_temp&#x27;,current_schema(),current_schema());
+END $$;
+REVOKE ALL ON FUNCTION authenticate_session(bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION authenticate_session(bytea) TO saas_runtime;
+-- Runtime has no direct table grant on app_session or app_user.
+</code></pre><h2 id="auth-boundary">حدود SECURITY DEFINER</h2><p>لا يملك runtime حق SELECT على app_session أو app_user. تمنحه authenticate_session قدرة محدودة: تمرير بصمة والحصول على زوج المستأجر والمستخدم عند جلسة سارية غير مبطلة. ألغيت صلاحية EXECUTE العامة وثبتت search_path على pg_catalog ومخطط migrations الموثوق وpg_temp في النهاية. لا تسمح لحساب التطبيق بإنشاء كائنات في ذلك المخطط أو تغيير مالك الدالة.</p><p>الدالة SQL ثابتة النص ولا تقبل أسماء جداول أو SQL حراً. ملكية migrations وحقوق مالك الدالة حد ثقة حقيقي؛ لا تشغل migrations من جلسة مستخدم غير موثوق. عند نقل المخطط أو الاستعادة افحص search_path ومالك الدالة وGRANT من جديد، ولا تفترض أن no-owner يعيد النموذج الأمني نفسه.</p><h2 id="auth-role">حساب LOGIN محدود · auth-role.sql</h2><pre><code class="language-sql">CREATE ROLE saas_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+GRANT saas_runtime TO saas_app;
+-- Assign a secure password or certificate policy separately for a real deployment.
+-- This file is used with a private temporary Unix-socket trust cluster in tests.
+</code></pre><p>استعمل الاختبار cluster خاصاً بـ Unix socket وtrust محلي مؤقت، واتصل فعلياً باسم saas_app؛ لم يكتف بـ SET ROLE فوق اتصال superuser. لا تنقل trust إلى خادم عام. يحدد التشغيل الحقيقي مصادقة SCRAM أو شهادة وسياسة pg_hba وشبكة وTLS مناسبة، مع سر اتصال خارج Git.</p><h2 id="auth-checks">اختبارات الجلسة والحقوق</h2><p>استخدمت بصمات اصطناعية مميزة لكل حالة، ووقت انتهاء نسبي من ساعة لاحقة أو ثانية سابقة. لم تستعمل رموز مستخدمين أو بيانات حقيقية. اجتازت الحالات التالية التحقق بحساب LOGIN محدود:</p><ul><li>تعيد الجلسة السارية زوج المؤسسة والمستخدم المتوقعين.</li><li>تعيد الجلسة المنتهية والمجهولة صفوفاً صفرية.</li><li>يمنع SELECT المباشر على app_session وapp_user.</li><li>يمنع إنشاء جدول جديد في مخطط التطبيق.</li><li>يمنع غياب السياق ظهور المشاريع.</li><li>يصبح الرمز غير صالح بعد revoked=true أو حذف عضويته.</li><li>تبقى جلسة مؤسسة أخرى صالحة دون ارتباط بتغييرات المؤسسة الأولى.</li></ul><p>ترجع الدالة هوية فقط، وستقرأ API عضوية المستخدم وصلاحيته تحت السياق المعتمد. إبطال الجلسة أو العضوية يؤثر في الطلبات التالية، ولا يعني إيقاف كل معاملة بدأت قبل الإبطال فوراً.</p><h2 id="local-context">سياق محلي لكل معاملة</h2><pre><code class="language-sql">BEGIN;
+-- Values must come from the authenticated principal, not request headers.
+SELECT set_config(&#x27;app.tenant_id&#x27;,&#x27;1&#x27;,true);
+SELECT set_config(&#x27;app.user_id&#x27;,&#x27;1&#x27;,true);
+SELECT count(*) FROM project;
+COMMIT;
+-- On the same restricted connection, context is no longer active.
+SELECT count(*) FROM project;</code></pre><p>اختبرت العبارتين على الاتصال المحدود نفسه: ظهر مشروع المؤسسة داخل المعاملة وصفوف صفرية بعدها. يجعل true الإعداد محلياً للمعاملة. لا تنفذ استعلام الموارد على pool مباشرة ثم تفترض أنه استعمل الاتصال الذي ضبطت عليه السياق؛ يجب أن يمر عبر tx نفسه.</p><p>عند خطأ أو إلغاء يجب إنهاء المعاملة والتراجع، وعدم إعادة الاتصال إلى pool بمعاملة مفتوحة. هذه نتيجة على اتصال واحد؛ أضيف اختبار تعاقب طلبات مؤسستين على pool باتصال واحد في قسم اختبارات API.</p><h2 id="auth-run">تشغيل التهيئة الجديدة</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f auth.sql
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f auth-role.sql</code></pre><p>ينفذ auth.sql بعد schema.sql وrole.sql، وينفذ auth-role.sql مرة واحدة بدور migrations في قاعدة التدريب الجديدة. لا تعيد CREATE ROLE فوق دور موجود بلا مراجعة. لا تنشئ جلسة بمجرد نسخ بصمة الاختبار؛ تحتاج عملية إصدار تولد الرمز وتتحقق من العضوية وتحفظ البصمة وتعرض السر لصاحبه عبر قناة مناسبة.</p><p>نجحت اختبارات المصادقة والإبطال والحقوق والسياق على PostgreSQL 18.7 معزولة، وأوقف cluster بعد التحقق. أضيف مسار HTTP وأمر إصدار الرموز في الأقسام التالية، ولا يمثل ذلك نظام تسجيل دخول عاماً.</p><h2 id="api-contract">عقد واجهة API</h2><p>تعتمد الواجهة جلسة Bearer مرتبطة بمؤسسة ومستخدم، ولا تقبل tenant_id أو user_id من جسم المورد أو X-Tenant-ID. يبدأ كل طلب معاملة، ويتحقق من بصمة الجلسة، ويضبط السياق محلياً ثم يقرأ العضوية. جميع استعلامات الموارد تمر عبر tx نفسه، ولا ترسل نتيجة النجاح قبل COMMIT.</p><table><thead><tr><th>الطلب</th><th>العقد</th></tr></thead><tbody><tr><td><code>GET /me</code></td><td>هوية الجلسة tenant_id وuser_id وrole.</td></tr><tr><td><code>GET /projects?after=0</code></td><td>حتى 50 مشروعاً للمؤسسة مرتبة بالمعرف.</td></tr><tr><td><code>POST /projects</code></td><td>name؛ يتطلب owner أو editor واشتراكاً نشطاً.</td></tr><tr><td><code>POST /tasks</code></td><td>request_key وproject_id وtitle؛ يعيد id ويحترم الحصة والتكرار.</td></tr><tr><td><code>GET /projects/{id}/tasks?after=0</code></td><td>حتى 50 مهمة، أو 404 عند غياب المشروع عن نطاق الجلسة.</td></tr><tr><td><code>PATCH /tasks/{id}</code></td><td>done مطلوب كقيمة boolean؛ لا يقبل نقل المهمة بين المؤسسات.</td></tr><tr><td><code>DELETE /tasks/{id}</code></td><td>يحذف مهمة ضمن النطاق ويحرر حصتها؛ لا يقدم حذفاً مؤرشفاً.</td></tr><tr><td><code>GET /subscription</code></td><td>status وtask_limit للمؤسسة.</td></tr><tr><td><code>PATCH /subscription</code></td><td>status وtask_limit؛ owner فقط، ويمكنه استئناف paused.</td></tr><tr><td><code>GET /health</code></td><td>جاهزية قاعدة البيانات دون كشف بيانات مؤسسة.</td></tr></tbody></table><p>تعيد عمليات النجاح 200، بما فيها الإنشاء، وفق عقد هذه النسخة. الأخطاء: 401 للجلسة غير المقبولة أو العضوية المفقودة، و403 لصلاحية أو اشتراك لا يسمح بالكتابة، و404 لمورد خارج النطاق أو مفقود، و400 لمدخل غير صالح، و415 لمحتوى غير JSON، و409 لتعارض مفتاح أو قيد أو حصة. لا تعرض أخطاء SQL الخام.</p><h2 id="request-scope">حدود المعاملة والاتصال المشترك</h2><p>يحجز Begin اتصالاً من pool، ثم يضبط set_config بقيمة true. تنتهي الإعدادات مع COMMIT أو ROLLBACK. لا يستعمل handler استعلام pool مستقلاً للموارد بعد ضبط tx. عند الفشل تتراجع المعاملة بمهلة تنظيف مستقلة قصيرة، ولا تعاد نتيجة نجاح قبل ثبوت الاعتماد.</p><p>تجمع الواجهة شروط tenant_id الصريحة مع RLS والمفاتيح المركبة. هذه طبقات متكاملة وليست دعوة لإهمال أحدها. لا يساوي عزل الصفوف عزلاً عن استنزاف CPU أو عدد الطلبات؛ يحتاج التشغيل إلى حصص موارد وطلبات مستقلة.</p><h2 id="api-source">المصدر الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/rand&quot;
+	&quot;crypto/sha256&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;flag&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgconn&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;io&quot;
+	&quot;log/slog&quot;
+	&quot;mime&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;syscall&quot;
+	&quot;time&quot;
+)
+
+type problem struct {
+	status  int
+	message string
+}
+
+func (p problem) Error() string { return p.message }
+func reply(w http.ResponseWriter, status int, value any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+func failure(w http.ResponseWriter, err error) {
+	status := 500
+	message := &quot;internal error&quot;
+	var p problem
+	var pg *pgconn.PgError
+	switch {
+	case errors.As(err, &amp;p):
+		status = p.status
+		message = p.message
+	case errors.Is(err, pgx.ErrNoRows):
+		status = 404
+		message = &quot;not found&quot;
+	case errors.As(err, &amp;pg):
+		switch pg.Code {
+		case &quot;42501&quot;:
+			status = 403
+			message = &quot;not permitted&quot;
+		case &quot;23514&quot;, &quot;23505&quot;, &quot;22023&quot;:
+			status = 409
+			message = &quot;resource or quota conflict&quot;
+		case &quot;23503&quot;, &quot;23502&quot;:
+			status = 400
+			message = &quot;invalid resource&quot;
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		status = 504
+		message = &quot;database timeout&quot;
+	}
+	if status == 401 {
+		w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;saas&quot;`)
+	}
+	reply(w, status, map[string]string{&quot;error&quot;: message})
+}
+func decode(r *http.Request, target any) error {
+	media, _, err := mime.ParseMediaType(r.Header.Get(&quot;Content-Type&quot;))
+	if err != nil || media != &quot;application/json&quot; {
+		return problem{415, &quot;use application/json&quot;}
+	}
+	b, err := io.ReadAll(io.LimitReader(r.Body, 4097))
+	if err != nil || len(b) &gt; 4096 {
+		return problem{400, &quot;invalid JSON size&quot;}
+	}
+	d := json.NewDecoder(strings.NewReader(string(b)))
+	d.DisallowUnknownFields()
+	if d.Decode(target) != nil {
+		return problem{400, &quot;invalid JSON&quot;}
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		return problem{400, &quot;one JSON document required&quot;}
+	}
+	return nil
+}
+func positive(s string) (int64, error) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt;= 0 {
+		return 0, problem{400, &quot;invalid ID&quot;}
+	}
+	return n, nil
+}
+func cursor(r *http.Request) (int64, error) {
+	s := r.URL.Query().Get(&quot;after&quot;)
+	if s == &quot;&quot; {
+		return 0, nil
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt; 0 {
+		return 0, problem{400, &quot;invalid cursor&quot;}
+	}
+	return n, nil
+}
+
+type Principal struct {
+	Tenant int64  `json:&quot;tenant_id&quot;`
+	User   int64  `json:&quot;user_id&quot;`
+	Role   string `json:&quot;role&quot;`
+}
+type API struct{ db *pgxpool.Pool }
+type endpoint func(context.Context, pgx.Tx, Principal, *http.Request) (any, error)
+
+func (a API) wrap(mode string, fn endpoint) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		token, ok := strings.CutPrefix(r.Header.Get(&quot;Authorization&quot;), &quot;Bearer &quot;)
+		raw, err := base64.RawURLEncoding.DecodeString(token)
+		if !ok || err != nil || len(raw) != 32 {
+			failure(w, problem{401, &quot;authentication required&quot;})
+			return
+		}
+		digest := sha256.Sum256([]byte(token))
+		tx, err := a.db.Begin(ctx)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer func() {
+			cleanup, stop := context.WithTimeout(context.Background(), time.Second)
+			defer stop()
+			_ = tx.Rollback(cleanup)
+		}()
+		var principal Principal
+		err = tx.QueryRow(ctx, &quot;SELECT tenant_id,user_id FROM authenticate_session($1)&quot;, digest[:]).Scan(&amp;principal.Tenant, &amp;principal.User)
+		if errors.Is(err, pgx.ErrNoRows) {
+			failure(w, problem{401, &quot;authentication required&quot;})
+			return
+		}
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		_, err = tx.Exec(ctx, &quot;SELECT set_config(&#x27;app.tenant_id&#x27;,$1,true),set_config(&#x27;app.user_id&#x27;,$2,true)&quot;, strconv.FormatInt(principal.Tenant, 10), strconv.FormatInt(principal.User, 10))
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		var role *string
+		if err = tx.QueryRow(ctx, &quot;SELECT app_role()&quot;).Scan(&amp;role); err != nil {
+			failure(w, err)
+			return
+		}
+		if role == nil {
+			failure(w, problem{401, &quot;membership required&quot;})
+			return
+		}
+		principal.Role = *role
+		if mode == &quot;owner&quot; &amp;&amp; principal.Role != &quot;owner&quot; {
+			failure(w, problem{403, &quot;owner required&quot;})
+			return
+		}
+		if mode == &quot;write&quot; {
+			var allowed bool
+			if err = tx.QueryRow(ctx, &quot;SELECT coalesce(can_write(),false)&quot;).Scan(&amp;allowed); err != nil {
+				failure(w, err)
+				return
+			}
+			if !allowed {
+				failure(w, problem{403, &quot;write not permitted&quot;})
+				return
+			}
+		}
+		value, err := fn(ctx, tx, principal, r)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if err = tx.Commit(ctx); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, value)
+	}
+}
+func (a API) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;GET /me&quot;, a.wrap(&quot;read&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) { return p, nil }))
+	mux.HandleFunc(&quot;GET /projects&quot;, a.wrap(&quot;read&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		after, err := cursor(r)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := tx.Query(ctx, &quot;SELECT id,name FROM project WHERE tenant_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, p.Tenant, after)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		type item struct {
+			ID   int64  `json:&quot;id&quot;`
+			Name string `json:&quot;name&quot;`
+		}
+		items := []item{}
+		for rows.Next() {
+			var v item
+			if err = rows.Scan(&amp;v.ID, &amp;v.Name); err != nil {
+				return nil, err
+			}
+			items = append(items, v)
+		}
+		return items, rows.Err()
+	}))
+	mux.HandleFunc(&quot;POST /projects&quot;, a.wrap(&quot;write&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		var input struct {
+			Name string `json:&quot;name&quot;`
+		}
+		if err := decode(r, &amp;input); err != nil {
+			return nil, err
+		}
+		var id int64
+		err := tx.QueryRow(ctx, &quot;INSERT INTO project(tenant_id,name) VALUES($1,$2) RETURNING id&quot;, p.Tenant, input.Name).Scan(&amp;id)
+		return map[string]int64{&quot;id&quot;: id}, err
+	}))
+	mux.HandleFunc(&quot;POST /tasks&quot;, a.wrap(&quot;write&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		var input struct {
+			Key     string `json:&quot;request_key&quot;`
+			Project int64  `json:&quot;project_id&quot;`
+			Title   string `json:&quot;title&quot;`
+		}
+		if err := decode(r, &amp;input); err != nil {
+			return nil, err
+		}
+		if input.Project &lt;= 0 {
+			return nil, problem{400, &quot;invalid project&quot;}
+		}
+		var id int64
+		err := tx.QueryRow(ctx, &quot;SELECT add_task($1,$2,$3)&quot;, input.Key, input.Project, input.Title).Scan(&amp;id)
+		return map[string]int64{&quot;id&quot;: id}, err
+	}))
+	mux.HandleFunc(&quot;GET /projects/{id}/tasks&quot;, a.wrap(&quot;read&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		id, err := positive(r.PathValue(&quot;id&quot;))
+		if err != nil {
+			return nil, err
+		}
+		after, err := cursor(r)
+		if err != nil {
+			return nil, err
+		}
+		var exists bool
+		err = tx.QueryRow(ctx, &quot;SELECT EXISTS(SELECT 1 FROM project WHERE tenant_id=$1 AND id=$2)&quot;, p.Tenant, id).Scan(&amp;exists)
+		if err != nil {
+			return nil, err
+		}
+		if !exists {
+			return nil, pgx.ErrNoRows
+		}
+		rows, err := tx.Query(ctx, &quot;SELECT id,title,done FROM task WHERE tenant_id=$1 AND project_id=$2 AND id&gt;$3 ORDER BY id LIMIT 50&quot;, p.Tenant, id, after)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		type item struct {
+			ID    int64  `json:&quot;id&quot;`
+			Title string `json:&quot;title&quot;`
+			Done  bool   `json:&quot;done&quot;`
+		}
+		items := []item{}
+		for rows.Next() {
+			var v item
+			if err = rows.Scan(&amp;v.ID, &amp;v.Title, &amp;v.Done); err != nil {
+				return nil, err
+			}
+			items = append(items, v)
+		}
+		return items, rows.Err()
+	}))
+	mux.HandleFunc(&quot;PATCH /tasks/{id}&quot;, a.wrap(&quot;write&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		id, err := positive(r.PathValue(&quot;id&quot;))
+		if err != nil {
+			return nil, err
+		}
+		var input struct {
+			Done *bool `json:&quot;done&quot;`
+		}
+		if err = decode(r, &amp;input); err != nil {
+			return nil, err
+		}
+		if input.Done == nil {
+			return nil, problem{400, &quot;done required&quot;}
+		}
+		var saved int64
+		err = tx.QueryRow(ctx, &quot;UPDATE task SET done=$1 WHERE tenant_id=$2 AND id=$3 RETURNING id&quot;, *input.Done, p.Tenant, id).Scan(&amp;saved)
+		return map[string]int64{&quot;id&quot;: saved}, err
+	}))
+	mux.HandleFunc(&quot;DELETE /tasks/{id}&quot;, a.wrap(&quot;write&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		id, err := positive(r.PathValue(&quot;id&quot;))
+		if err != nil {
+			return nil, err
+		}
+		var saved int64
+		err = tx.QueryRow(ctx, &quot;DELETE FROM task WHERE tenant_id=$1 AND id=$2 RETURNING id&quot;, p.Tenant, id).Scan(&amp;saved)
+		return map[string]int64{&quot;id&quot;: saved}, err
+	}))
+	mux.HandleFunc(&quot;GET /subscription&quot;, a.wrap(&quot;read&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		var output struct {
+			Status string `json:&quot;status&quot;`
+			Limit  int    `json:&quot;task_limit&quot;`
+		}
+		err := tx.QueryRow(ctx, &quot;SELECT status,task_limit FROM subscription WHERE tenant_id=$1&quot;, p.Tenant).Scan(&amp;output.Status, &amp;output.Limit)
+		return output, err
+	}))
+	mux.HandleFunc(&quot;PATCH /subscription&quot;, a.wrap(&quot;owner&quot;, func(ctx context.Context, tx pgx.Tx, p Principal, r *http.Request) (any, error) {
+		var input struct {
+			Status string `json:&quot;status&quot;`
+			Limit  int    `json:&quot;task_limit&quot;`
+		}
+		if err := decode(r, &amp;input); err != nil {
+			return nil, err
+		}
+		var tenant int64
+		err := tx.QueryRow(ctx, &quot;UPDATE subscription SET status=$1,task_limit=$2 WHERE tenant_id=$3 RETURNING tenant_id&quot;, input.Status, input.Limit, p.Tenant).Scan(&amp;tenant)
+		return map[string]int64{&quot;tenant_id&quot;: tenant}, err
+	}))
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+		defer cancel()
+		if err := a.db.Ping(ctx); err != nil {
+			reply(w, 503, map[string]string{&quot;status&quot;: &quot;unavailable&quot;})
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: &quot;ready&quot;})
+	})
+	return mux
+}
+func issueSession(ctx context.Context, db *pgx.Conn, tenant, user int64, ttl time.Duration) (string, error) {
+	if tenant &lt;= 0 || user &lt;= 0 || ttl &lt; time.Minute || ttl &gt; 24*time.Hour {
+		return &quot;&quot;, errors.New(&quot;invalid session parameters&quot;)
+	}
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return &quot;&quot;, err
+	}
+	token := base64.RawURLEncoding.EncodeToString(raw)
+	digest := sha256.Sum256([]byte(token))
+	var saved int64
+	err := db.QueryRow(ctx, &quot;INSERT INTO app_session(token_hash,tenant_id,user_id,expires_at) SELECT $1,tenant_id,user_id,$2 FROM membership WHERE tenant_id=$3 AND user_id=$4 RETURNING user_id&quot;, digest[:], time.Now().UTC().Add(ttl), tenant, user).Scan(&amp;saved)
+	if err != nil {
+		return &quot;&quot;, errors.New(&quot;session issuance failed&quot;)
+	}
+	return token, nil
+}
+func start() error {
+	flags := flag.NewFlagSet(&quot;saas&quot;, flag.ContinueOnError)
+	issue := flags.Bool(&quot;issue-session&quot;, false, &quot;operator session provisioning&quot;)
+	tenant := flags.Int64(&quot;tenant&quot;, 0, &quot;organization ID&quot;)
+	user := flags.Int64(&quot;user&quot;, 0, &quot;user ID&quot;)
+	ttl := flags.Duration(&quot;ttl&quot;, time.Hour, &quot;session lifetime&quot;)
+	if err := flags.Parse(os.Args[1:]); err != nil {
+		return err
+	}
+	if len(flags.Args()) != 0 {
+		return errors.New(&quot;unexpected arguments&quot;)
+	}
+	if *issue {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		url := os.Getenv(&quot;SAAS_ADMIN_DATABASE_URL&quot;)
+		if url == &quot;&quot; {
+			return errors.New(&quot;operator database configuration required&quot;)
+		}
+		db, err := pgx.Connect(ctx, url)
+		if err != nil {
+			return errors.New(&quot;operator database unavailable&quot;)
+		}
+		defer db.Close(ctx)
+		token, err := issueSession(ctx, db, *tenant, *user, *ttl)
+		if err != nil {
+			return err
+		}
+		fmt.Println(token)
+		return nil
+	}
+	url := os.Getenv(&quot;SAAS_DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		return errors.New(&quot;runtime database configuration required&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New(&quot;invalid database configuration&quot;)
+	}
+	cfg.MaxConns = 5
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return errors.New(&quot;database setup failed&quot;)
+	}
+	defer db.Close()
+	var super, bypass, owner bool
+	err = db.QueryRow(ctx, &quot;SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user&quot;).Scan(&amp;super, &amp;bypass)
+	if err != nil {
+		return errors.New(&quot;database role check failed&quot;)
+	}
+	err = db.QueryRow(ctx, &quot;SELECT EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relname IN (&#x27;project&#x27;,&#x27;task&#x27;) AND pg_has_role(current_user,c.relowner,&#x27;USAGE&#x27;))&quot;).Scan(&amp;owner)
+	if err != nil || super || bypass || owner {
+		return errors.New(&quot;runtime role must not bypass RLS or own tenant tables&quot;)
+	}
+	address := os.Getenv(&quot;SAAS_LISTEN&quot;)
+	if address == &quot;&quot; {
+		address = &quot;127.0.0.1:8080&quot;
+	}
+	srv := &amp;http.Server{Addr: address, Handler: (API{db}).handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done &lt;- srv.ListenAndServe() }()
+	select {
+	case err = &lt;-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return errors.New(&quot;HTTP server stopped&quot;)
+		}
+		return nil
+	case &lt;-stopped.Done():
+	}
+	shutdown, finish := context.WithTimeout(context.Background(), 5*time.Second)
+	defer finish()
+	if err = srv.Shutdown(shutdown); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
+}
+func main() {
+	if err := start(); err != nil {
+		slog.Error(&quot;saas stopped&quot;, &quot;reason&quot;, err.Error())
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="api-grants">منح الحقوق داخل مخطط الاختبار · grants.sql</h2><pre><code class="language-sql">GRANT USAGE ON SCHEMA public TO saas_runtime;
+GRANT SELECT ON organization,membership,subscription,project,task TO saas_runtime;
+GRANT INSERT ON project,task TO saas_runtime;
+GRANT UPDATE(title,done) ON task TO saas_runtime;
+GRANT DELETE ON task TO saas_runtime;
+GRANT UPDATE(status,task_limit) ON subscription TO saas_runtime;
+GRANT USAGE ON SEQUENCE project_id_seq,task_id_seq TO saas_runtime;
+</code></pre><p>يفترض هذا الملف إنشاء saas_runtime وsaas_app مرة واحدة كما في role.sql وauth-role.sql. يعيد الاختبار ضبط اسم المخطط إلى مخططه المؤقت الموثوق. لا يملك runtime الجدول أو BYPASSRLS، ولا يقرأ جدول الجلسات مباشرة.</p><h2 id="api-tests">اختبارات التكامل · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+type fixture struct {
+	db     *pgxpool.Pool
+	admin  *pgx.Conn
+	tokens map[string]string
+}
+
+func setup(t *testing.T, connections int32) fixture {
+	t.Helper()
+	ctx := context.Background()
+	url := os.Getenv(&quot;TEST_DATABASE_URL&quot;)
+	runtimeURL := os.Getenv(&quot;TEST_RUNTIME_DATABASE_URL&quot;)
+	if url == &quot;&quot; || runtimeURL == &quot;&quot; {
+		t.Fatal(&quot;separate disposable migration and restricted runtime URLs required&quot;)
+	}
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf(&quot;saas_test_%d&quot;, time.Now().UnixNano())
+	quoted := pgx.Identifier{name}.Sanitize()
+	if _, err = admin.Exec(ctx, &quot;CREATE SCHEMA &quot;+quoted); err != nil {
+		admin.Close(ctx)
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, err := admin.Exec(ctx, &quot;DROP SCHEMA &quot;+quoted+&quot; CASCADE&quot;)
+		if err != nil {
+			t.Error(err)
+		}
+		admin.Close(ctx)
+	})
+	if _, err = admin.Exec(ctx, &quot;SET search_path TO &quot;+quoted); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{&quot;schema.sql&quot;, &quot;auth.sql&quot;, &quot;seed.sql&quot;, &quot;grants.sql&quot;} {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sql := strings.ReplaceAll(string(b), &quot;SCHEMA public&quot;, &quot;SCHEMA &quot;+quoted)
+		if _, err = admin.Exec(ctx, sql); err != nil {
+			t.Fatal(file, err)
+		}
+	}
+	cfg, err := pgxpool.ParseConfig(runtimeURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams[&quot;search_path&quot;] = name
+	cfg.MaxConns = connections
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	var user string
+	if err = db.QueryRow(ctx, &quot;SELECT current_user&quot;).Scan(&amp;user); err != nil || user != &quot;saas_app&quot; {
+		t.Fatal(&quot;tests require actual restricted LOGIN&quot;, user, err)
+	}
+	tokens := map[string]string{}
+	for label, pair := range map[string][2]int64{&quot;owner&quot;: {1, 1}, &quot;editor&quot;: {1, 2}, &quot;viewer&quot;: {1, 3}, &quot;other&quot;: {2, 4}} {
+		token, err := issueSession(ctx, admin, pair[0], pair[1], time.Hour)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tokens[label] = token
+	}
+	return fixture{db, admin, tokens}
+}
+func request(h http.Handler, method, path, body, token string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != &quot;&quot; {
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	}
+	if token != &quot;&quot; {
+		r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+token)
+	}
+	r.Header.Set(&quot;X-Tenant-ID&quot;, &quot;2&quot;)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+func TestTenantAPI(t *testing.T) {
+	f := setup(t, 1)
+	h := (API{f.db}).handler()
+	ctx := context.Background()
+	for i := 0; i &lt; 5; i++ {
+		for _, c := range []struct {
+			key    string
+			tenant int64
+		}{{&quot;owner&quot;, 1}, {&quot;other&quot;, 2}} {
+			w := request(h, &quot;GET&quot;, &quot;/me&quot;, &quot;&quot;, f.tokens[c.key])
+			var p Principal
+			if err := json.Unmarshal(w.Body.Bytes(), &amp;p); err != nil || w.Code != 200 || p.Tenant != c.tenant {
+				t.Fatal(&quot;principal/context leak&quot;, w.Code, w.Body.String(), err)
+			}
+		}
+	}
+	for _, c := range []struct {
+		key, method, path, body string
+		status                  int
+	}{
+		{&quot;&quot;, &quot;GET&quot;, &quot;/me&quot;, &quot;&quot;, 401},
+		{&quot;viewer&quot;, &quot;POST&quot;, &quot;/projects&quot;, `{&quot;name&quot;:&quot;denied&quot;}`, 403},
+		{&quot;editor&quot;, &quot;POST&quot;, &quot;/tasks&quot;, `{&quot;request_key&quot;:&quot;cross&quot;,&quot;project_id&quot;:2,&quot;title&quot;:&quot;denied&quot;}`, 400},
+		{&quot;other&quot;, &quot;GET&quot;, &quot;/projects/1/tasks&quot;, &quot;&quot;, 404},
+		{&quot;owner&quot;, &quot;GET&quot;, &quot;/projects/2/tasks&quot;, &quot;&quot;, 404},
+		{&quot;owner&quot;, &quot;POST&quot;, &quot;/tasks&quot;, `{&quot;request_key&quot;:&quot;spoof&quot;,&quot;project_id&quot;:1,&quot;title&quot;:&quot;x&quot;,&quot;tenant_id&quot;:2}`, 400},
+		{&quot;editor&quot;, &quot;PATCH&quot;, &quot;/subscription&quot;, `{&quot;status&quot;:&quot;active&quot;,&quot;task_limit&quot;:100}`, 403},
+	} {
+		w := request(h, c.method, c.path, c.body, f.tokens[c.key])
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s: %d %s&quot;, c.path, w.Code, w.Body.String())
+		}
+	}
+	body := `{&quot;request_key&quot;:&quot;task-1&quot;,&quot;project_id&quot;:1,&quot;title&quot;:&quot;Training task&quot;}`
+	w := request(h, &quot;POST&quot;, &quot;/tasks&quot;, body, f.tokens[&quot;editor&quot;])
+	var saved struct {
+		ID int64 `json:&quot;id&quot;`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;saved); err != nil || w.Code != 200 || saved.ID &lt;= 0 {
+		t.Fatal(w.Code, w.Body.String(), err)
+	}
+	repeated := request(h, &quot;POST&quot;, &quot;/tasks&quot;, body, f.tokens[&quot;editor&quot;])
+	if repeated.Body.String() != w.Body.String() {
+		t.Fatal(&quot;replay changed ID&quot;)
+	}
+	taskPath := fmt.Sprintf(&quot;/tasks/%d&quot;, saved.ID)
+	for _, c := range []struct {
+		key, method, path, body string
+		status                  int
+	}{
+		{&quot;other&quot;, &quot;PATCH&quot;, taskPath, `{&quot;done&quot;:true}`, 404},
+		{&quot;viewer&quot;, &quot;PATCH&quot;, taskPath, `{&quot;done&quot;:true}`, 403},
+		{&quot;editor&quot;, &quot;PATCH&quot;, taskPath, `{&quot;done&quot;:true}`, 200},
+		{&quot;owner&quot;, &quot;PATCH&quot;, &quot;/subscription&quot;, `{&quot;status&quot;:&quot;paused&quot;,&quot;task_limit&quot;:2}`, 200},
+		{&quot;editor&quot;, &quot;POST&quot;, &quot;/projects&quot;, `{&quot;name&quot;:&quot;paused&quot;}`, 403},
+		{&quot;viewer&quot;, &quot;GET&quot;, &quot;/projects/1/tasks&quot;, &quot;&quot;, 200},
+		{&quot;owner&quot;, &quot;PATCH&quot;, &quot;/subscription&quot;, `{&quot;status&quot;:&quot;active&quot;,&quot;task_limit&quot;:3}`, 200},
+		{&quot;editor&quot;, &quot;POST&quot;, &quot;/tasks&quot;, `{&quot;request_key&quot;:&quot;task-1&quot;,&quot;project_id&quot;:1,&quot;title&quot;:&quot;changed&quot;}`, 409},
+		{&quot;editor&quot;, &quot;GET&quot;, &quot;/projects?after=-1&quot;, &quot;&quot;, 400},
+	} {
+		w = request(h, c.method, c.path, c.body, f.tokens[c.key])
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s: %d %s&quot;, c.path, w.Code, w.Body.String())
+		}
+	}
+	w = request(h, &quot;GET&quot;, &quot;/projects/1/tasks&quot;, &quot;&quot;, f.tokens[&quot;owner&quot;])
+	var items []struct {
+		ID   int64 `json:&quot;id&quot;`
+		Done bool  `json:&quot;done&quot;`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;items); err != nil || len(items) != 1 || !items[0].Done {
+		t.Fatal(w.Body.String(), err)
+	}
+	var count int
+	if err := f.db.QueryRow(ctx, &quot;SELECT count(*) FROM project&quot;).Scan(&amp;count); err != nil || count != 0 {
+		t.Fatal(&quot;context survived transaction&quot;, count, err)
+	}
+	if _, err := f.db.Exec(ctx, &quot;SELECT * FROM app_session&quot;); err == nil {
+		t.Fatal(&quot;runtime can read session secrets&quot;)
+	}
+	if _, err := f.admin.Exec(ctx, &quot;UPDATE app_session SET revoked=true WHERE tenant_id=1 AND user_id=2&quot;); err != nil {
+		t.Fatal(err)
+	}
+	if w = request(h, &quot;GET&quot;, &quot;/me&quot;, &quot;&quot;, f.tokens[&quot;editor&quot;]); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if _, err := f.admin.Exec(ctx, &quot;DELETE FROM membership WHERE tenant_id=1 AND user_id=3&quot;); err != nil {
+		t.Fatal(err)
+	}
+	if w = request(h, &quot;GET&quot;, &quot;/me&quot;, &quot;&quot;, f.tokens[&quot;viewer&quot;]); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if w = request(h, &quot;GET&quot;, &quot;/me&quot;, &quot;&quot;, base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;x&quot;, 32)))); w.Code != 401 {
+		t.Fatal(w.Code)
+	}
+	if token, err := issueSession(ctx, f.admin, 1, 999, time.Hour); err == nil || token != &quot;&quot; {
+		t.Fatal(&quot;issued session without membership&quot;)
+	}
+	if token, err := issueSession(ctx, f.admin, 1, 1, 25*time.Hour); err == nil || token != &quot;&quot; {
+		t.Fatal(&quot;accepted unlimited session lifetime&quot;)
+	}
+}
+func TestConcurrentQuota(t *testing.T) {
+	f := setup(t, 2)
+	ctx := context.Background()
+	if _, err := f.admin.Exec(ctx, &quot;UPDATE subscription SET task_limit=1 WHERE tenant_id=1&quot;); err != nil {
+		t.Fatal(err)
+	}
+	h := (API{f.db}).handler()
+	var group sync.WaitGroup
+	codes := make(chan int, 2)
+	for _, key := range []string{&quot;race-a&quot;, &quot;race-b&quot;} {
+		group.Add(1)
+		go func(key string) {
+			defer group.Done()
+			codes &lt;- request(h, &quot;POST&quot;, &quot;/tasks&quot;, fmt.Sprintf(`{&quot;request_key&quot;:%q,&quot;project_id&quot;:1,&quot;title&quot;:&quot;Concurrent&quot;}`, key), f.tokens[&quot;editor&quot;]).Code
+		}(key)
+	}
+	group.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for code := range codes {
+		counts[code]++
+	}
+	if counts[200] != 1 || counts[409] != 1 {
+		t.Fatal(counts)
+	}
+	var count int
+	if err := f.admin.QueryRow(ctx, &quot;SELECT count(*) FROM task WHERE tenant_id=1&quot;).Scan(&amp;count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+	if w := request(h, &quot;PATCH&quot;, &quot;/subscription&quot;, `{&quot;status&quot;:&quot;active&quot;,&quot;task_limit&quot;:1}`, f.tokens[&quot;other&quot;]); w.Code != 200 {
+		t.Fatal(w.Code)
+	}
+	w := request(h, &quot;GET&quot;, &quot;/projects/2/tasks&quot;, &quot;&quot;, f.tokens[&quot;other&quot;])
+	if w.Code != 200 || strings.TrimSpace(w.Body.String()) != &quot;[]&quot; {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+</code></pre><p>يحتاج TEST_DATABASE_URL إلى حساب migrations في قاعدة تدريب، ويحتاج TEST_RUNTIME_DATABASE_URL إلى اتصال LOGIN حقيقي باسم saas_app في القاعدة نفسها. تنشئ الاختبارات مخططات مستقلة وتحذفها؛ لا تستعمل حسابات الإنتاج. لا تستبدل URL المحدود بعنوان superuser لتسهيل الاختبار.</p><h2 id="provision">إصدار جلسة من أداة المشغل</h2><pre><code class="language-bash">./saas -issue-session -tenant 1 -user 1 -ttl 1h</code></pre><p>يشغل الأمر مساراً منفصلاً لا يبدأ HTTP، ويحتاج SAAS_ADMIN_DATABASE_URL في بيئة المشغل فقط. يولد 32 بايت عشوائية ويحفظ SHA-256 للنص المرمز، ويتحقق من عضوية قائمة، ويطبع الرمز مرة واحدة إلى stdout. يتراوح ttl المقبول من دقيقة إلى 24 ساعة. لا تحفظ stdout في سجل عام أو تشارك الرمز في تذكرة دعم.</p><p>لا تمنح عملية HTTP هذا الاعتماد الإداري؛ تستعمل SAAS_DATABASE_URL المحدودة فقط. هذه أداة تهيئة موثوقة وليست تسجيل دخول عاماً. إضافة OIDC أو حسابات كلمات مرور أو دعوات تحتاج عقد هوية وسياسة جلسات خاصة بها.</p><h2 id="api-readme">README وبنية الملفات</h2><pre><code class="language-text">saas/
+  go.mod
+  go.sum
+  schema.sql
+  role.sql
+  auth.sql
+  auth-role.sql
+  seed.sql
+  grants.sql
+  main.go
+  main_test.go</code></pre><pre><code class="language-bash">go mod init example.com/saas
+go get github.com/jackc/pgx/v5/pgxpool@v5.13.0
+go mod tidy
+gofmt -w main.go main_test.go
+# In a new disposable database, run schema.sql, role.sql, auth.sql, auth-role.sql, seed.sql.
+# Configure separate TEST_DATABASE_URL and TEST_RUNTIME_DATABASE_URL.
+go test -race ./...
+go vet ./...
+go build -o saas .
+# Configure restricted SAAS_DATABASE_URL for the server process only.
+./saas</code></pre><p>انسخ المقاطع إلى الملفات المسماة في مجلد تجربة خارج مستودع الأكاديمية. يتطلب اختبار الأدوار وجود saas_runtime وsaas_app مسبقاً. يحتفظ go.sum بتبعيات البناء، ولا يحتوي أسرار الاتصال. اختبرت النسخة مع Go 1.27.5 وpgx v5.13.0.</p><p>يرفض startup دوراً superuser أو BYPASSRLS أو صاحب حقوق ملكية فعالة على project أو task. راجع الاتصال والمخطط الفعليين؛ لا تعالج رفضه بإزالة الفحص. تستمع النسخة إلى 127.0.0.1:8080، ويمكن للمشغل ضبط SAAS_LISTEN وفق سياسة النشر لاحقاً.</p><h2 id="api-example">جلسة قراءة وإنشاء مهمة</h2><pre><code class="language-bash"># SAAS_TOKEN is issued by the trusted operator and belongs to one membership.
+curl http://127.0.0.1:8080/me -H &quot;Authorization: Bearer $SAAS_TOKEN&quot;
+curl http://127.0.0.1:8080/projects -H &quot;Authorization: Bearer $SAAS_TOKEN&quot;
+curl http://127.0.0.1:8080/tasks \
+  -H &quot;Authorization: Bearer $SAAS_TOKEN&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;request_key&quot;:&quot;task-1&quot;,&quot;project_id&quot;:1,&quot;title&quot;:&quot;Training task&quot;}&#x27;
+curl http://127.0.0.1:8080/projects/1/tasks \
+  -H &quot;Authorization: Bearer $SAAS_TOKEN&quot;</code></pre><p>على seed المعروض تعيد جلسة Core مشروع المؤسسة فقط. يتطلب الإنشاء owner أو editor واشتراكاً نشطاً. استعمل project_id الفعلي ضمن المؤسسة، ولا تستنتج الملكية من رقمه. إرسال tenant_id في جسم المهمة يرفض لأنه حقل غير معروف، ولا يحول header مختار جلسة Core إلى Other.</p><h2 id="api-verification">نتائج التحقق وحدود النسخة</h2><p>نجحت go test -race وgo vet وgo build ضد PostgreSQL 18.7 معزولة. اتصلت الاختبارات فعلياً باسم saas_app المحدود. تعاقبت جلستا مؤسستين خمس مرات على pool بحد اتصال واحد دون تسرب سياق، وبقي استعلام الموارد خارج المعاملة بلا صفوف. نجح أيضاً اختبار طلبين متزامنين على الحصة باستخدام اتصالين.</p><p>اختبرت رفض viewer، ومنع مشروع مؤسسة أخرى، وعدم تأثر الهوية بـ X-Tenant-ID، ورفض tenant_id في JSON، ورفض تعديل اشتراك بصفة editor، وتوقف الكتابة عند paused، وتكرار المهمة، وإبطال الجلسة وحذف العضوية. لا يثبت ذلك اكتمال تدقيق أمني أو أداء تحت حمل.</p><p>أضيف دليل التغليف والتشغيل أدناه، ونجحت الاستعادة وتشغيل العملية الحقيقية وإغلاقها بحساب محدود. بقي تحقق Docker وSystemd وVPS غير منفذ لعدم توفرها هنا. لا يوجد حالياً onboarding عام أو دعوات أو مزود دفع؛ الاشتراك حالة وسعة في العقد الموضح، ولا يمثل تسوية فوترة.</p><h2 id="architecture">مخطط الثقة والتشغيل</h2><pre><code class="language-text">Trusted operator -&gt; membership provisioning -&gt; issue-session
+                                              | random token shown once
+                                              v
+Client -&gt; Bearer token -&gt; SHA-256 -&gt; authenticate_session
+                                      | principal (tenant,user)
+                                      v
+                             transaction-local context
+                                      | membership role
+                                      v
+                         endpoint + explicit tenant filters
+                                      |
+                              RLS + composite FK
+                                      |
+                         task quota trigger + replay key
+                                      v
+                              COMMIT -&gt; JSON response
+
+HTTP process: restricted SAAS_DATABASE_URL only
+Operator process: SAAS_ADMIN_DATABASE_URL only when provisioning</code></pre><p>التهيئة والإصدار حد ثقة منفصلان عن الخدمة. لا تضع اعتماد migrations في بيئة HTTP لتسهيل تشغيل أمر المشغل. رمز الجلسة مرتبط بمؤسسة واحدة وعضوية واحدة، ولا يختار العميل سياقاً جديداً من header.</p><h2 id="runtime-roles">تهيئة الأدوار والبيئة</h2><ol><li>أنشئ قاعدة جديدة بحساب migrations، ونفذ schema.sql ثم role.sql ثم auth.sql ثم auth-role.sql. نفذ seed.sql للتدريب فقط.</li><li>اضبط مصادقة LOGIN للحساب saas_app بكلمة مرور قوية أو شهادة وسياسة pg_hba وشبكة مناسبة. لا تنقل trust من cluster الاختبار إلى خادم عام.</li><li>تحقق من عدم superuser وعدم BYPASSRLS وعدم ملكية جداول المستأجرين، ومن غياب SELECT على app_session وapp_user.</li><li>خصص SAAS_DATABASE_URL لحساب الخدمة. احتفظ SAAS_ADMIN_DATABASE_URL في جلسة مشغل منفصلة لإصدار الرموز والتحكم الإداري.</li><li>جرب جلستين من مؤسستين مختلفتين وعضوية viewer قبل إتاحة الخدمة لأي عميل.</li></ol><p>في psql يمكن للمشغل استعمال <code>\password saas_app</code> لتعيين كلمة مرور دون وضعها في سطر SQL محفوظ؛ تحقق من سياسة تشفير كلمات المرور وTLS على الخادم المستهدف. لا تشارك رابط الاتصال في Git أو تقرير اختبار.</p><h2 id="container">Dockerfile</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /saas .
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /saas /saas
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT [&quot;/saas&quot;]</code></pre><p>لا تنسخ رموز جلسات أو اعتماد المشغل إلى image. يحتاج اتصال قاعدة بعيد بـ TLS إلى سلسلة CA وإعداد يطابق الخادم. EXPOSE وصف للمنفذ ولا ينشره تلقائياً، وlocalhost داخل الحاوية لا يشير إلى المضيف.</p><pre><code class="language-bash">docker build -t saas:training .
+# private runtime env file: SAAS_DATABASE_URL only; no operator credential
+docker run --rm --name saas \
+  --env-file /private/path/saas-runtime.env \
+  -e SAAS_LISTEN=0.0.0.0:8080 \
+  -p 127.0.0.1:8080:8080 saas:training</code></pre><p>Docker غير مثبت في بيئة التحقق؛ لم تختبر image أو الصور ومعمارية المضيف وشهادة CA وشبكة الحاوية فعلياً. اختبر هذه العناصر على منصتك قبل اعتماد التغليف. نجاح binary المحلي لا يثبت عمل الحاوية.</p><h2 id="deployment">نشر binary وخدمة Linux</h2><ol><li>ابن binary للمنصة المستهدفة، وضع الإصدار في مجلد ثابت مملوك للمشغل وشغله بحساب خدمة محدود.</li><li>اضبط رابط قاعدة runtime في ملف خاص بصلاحية 0600 أو مخزن أسرار، مع schema موثوقة لا يستطيع runtime إنشاء كائنات فيها.</li><li>افحص health ثم /me وبيانات مؤسستين ورفض الكتابة بصفة viewer. لا تختبر النجاح بحساب owner فقط.</li><li>أضف TLS وreverse proxy وحدود شبكة وطلبات قبل الوصول البعيد، وفق دروس Nginx وHTTPS.</li><li>احتفظ بالإصدار السابق وخطة رجوع وأعد مجموعة عزل وصلاحيات وحصة بعد كل تغيير في SQL أو API أو pool.</li></ol><p>مثال وحدة Systemd بعد تجهيز المستخدم والمجلدات والبيئة:</p><pre><code class="language-ini">[Unit]
+Description=Multi-tenant SaaS API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=saas
+Group=saas
+WorkingDirectory=/opt/saas/current
+ExecStart=/opt/saas/current/saas
+EnvironmentFile=/etc/saas/runtime.env
+Restart=on-failure
+TimeoutStopSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target</code></pre><p>لا تضف SAAS_ADMIN_DATABASE_URL إلى runtime.env. لم تشغل Systemd أو VPS فعلياً هنا؛ تحقق من المسارات والحقوق وشبكة القاعدة وTLS في بيئتك. الوحدة لا تستبدل جدار الحماية أو سياسة إبطال الجلسة.</p><h2 id="restore">النسخ والاستعادة مع الصلاحيات</h2><pre><code class="language-bash">pg_dump --format=custom --file=saas.dump &quot;$MIGRATION_DATABASE_URL&quot;
+# Restore into a separate empty database; cluster roles must exist first.
+pg_restore --exit-on-error --no-owner --no-acl \
+  --dbname=&quot;$RESTORE_MIGRATION_DATABASE_URL&quot; saas.dump
+psql -X -v ON_ERROR_STOP=1 &quot;$RESTORE_MIGRATION_DATABASE_URL&quot; -f grants.sql</code></pre><p>--no-acl لا يعيد GRANT وREVOKE. بعد grants.sql أعد صراحة تقييد دالة المصادقة كما في المقطع التالي، وافحص بقية الحقوق ومالك الدالة وsearch_path. لا تعد تشغيل auth.sql كاملاً فوق جدول مستعاد قائم.</p><pre><code class="language-sql">REVOKE ALL ON FUNCTION authenticate_session(bytea) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION authenticate_session(bytea) TO saas_runtime;</code></pre><p>نفذت الاستعادة إلى قاعدة جديدة في cluster اختباري تملك أدواره مسبقاً. بعد إعادة الحقوق، ظل runtime ممنوعاً من قراءة جدول الجلسات، ولم ير مشاريع خارج معاملة السياق. شغلت binary على القاعدة المستعادة: عادت هوية كل جلسة إلى مؤسستها فقط، وظلت مهمة Core غير مرئية لـ Other، وأعاد طلب المهمة بالمفتاح نفسه id السابق دون صف إضافي.</p><p>احتفظ الاختبار بالجلسات السارية للتحقق من الاستمرارية. في حادث أمني قد تحتاج إبطال الجلسات المستعادة وتدوير الاعتمادات؛ حدد ذلك في خطة الاستعادة. تحوي النسخة بصمات جلسات وبيانات مؤسسات، فتحتاج تخزيناً خاصاً واحتفاظاً وتشفيراً مناسبين. لا يثبت اختبار قاعدة جديدة استعادة cluster كامل أو RPO وRTO للإنتاج.</p><h2 id="runtime-check">اختبار العملية الحقيقية والإصدار</h2><p>بنيت binary وشغلت أمر إصدار جلستين بمستخدمين من مؤسستين، مع حفظ الرموز في ذاكرة أداة الاختبار وعدم عرضها في سجل النتائج. رفض إصدار جلسة لعضوية غير موجودة. رفض startup الاتصال بحساب migrations الذي يتجاوز RLS بدلاً من بدء خدمة مكشوفة.</p><p>شغلت HTTP فعلياً على loopback بحساب saas_app المحدود ودون اعتماد المشغل في بيئة الخدمة. رفض /me بلا اعتماد، وعادت هوية كل جلسة صحيحة رغم إرسال X-Tenant-ID مخالف. نجحت مهمة Core، وبقي الوصول إليها من Other مرفوضاً، ثم انتهت العملية برمز 0 بعد SIGTERM. أعيدت التجربة على القاعدة المستعادة للتحقق من العزل والتكرار.</p><h2 id="readiness">مراجعة الجاهزية والتحسينات</h2><ul><li>راقب أخطاء المصادقة ورفض الصلاحيات والحصة وانتظار الأقفال وزمن الطلب دون تسجيل رمز جلسة أو نص مهمة خاص.</li><li>قِس حملاً ممثلاً قبل ضبط pool والمهل وحدود التزامن لكل مؤسسة؛ RLS لا تمنع استنزاف موارد مشتركة.</li><li>أعد اختبارات العزل عند كل join أو export أو cache أو worker جديد، وضم tenant إلى مفاتيح التخزين ونطاقات الوصول.</li><li>أضف migrations مرقمة وخطة ترقية ونسخ عقد API، ولا تجعل migrations تعتمد حساب runtime.</li><li>اختبر Docker وLinux وTLS ودور قاعدة البيانات في البيئة المستهدفة.</li></ul><p>تحسينات عند الحاجة: onboarding ودعوات وإدارة عضويات مع حماية آخر owner، OIDC أو تسجيل دخول بشري، سجل audit لهوية المستخدم، وحالة اشتراك تأتي من مزود دفع موثق بتوقيع وإعادة طلب آمنة. لا تقدم PATCH الحالي للخطط على أنه تكامل فوترة؛ هو تحكم سعة من owner في هذا العقد.</p><p>يتضمن الدليل متطلبات وبيانات وRLS وجلسات وAPI ومصدراً كاملاً واختبارات ومراجعة أمان وأداء وتغليفاً وتشغيلاً. تظل اختبارات Docker وSystemd وVPS غير منفذة لعدم توفرها هنا، ولا يحمل المشروع اعتماد إنتاج شامل.</p></article></main></div></body></html>

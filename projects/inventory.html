@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع إدارة المخزون · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>نظام إدارة المخزون</h1><p class="term" lang="en" dir="ltr">Project 03 · Inventory Management System</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع وحالة التنفيذ</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#data">ERD وتصميم البيانات</a></li><li><a href="#mechanics">شرح المعاملة والدالة</a></li><li><a href="#schema">المخطط والدالة · schema.sql</a></li><li><a href="#checks">اختبارات القبول · checks.sql</a></li><li><a href="#concurrency">اختبار التزامن</a></li><li><a href="#execution">التشغيل ونطاق التحقق</a></li><li><a href="#security">الأمان والصلاحيات</a></li><li><a href="#performance">الأداء وحدود الاتساق</a></li><li><a href="#milestones">مراحل التنفيذ المتبقية</a></li><li><a href="#api-contract">عقد واجهة HTTP</a></li><li><a href="#api-source">المصدر الكامل للواجهة · main.go</a></li><li><a href="#api-tests">اختبارات تكامل الواجهة · main_test.go</a></li><li><a href="#api-readme">README · بنية الملفات والتشغيل</a></li><li><a href="#api-example">جلسة HTTP قابلة للتجربة</a></li><li><a href="#api-review">نتيجة التحقق وحدود النسخة</a></li><li><a href="#access">مفاتيح القراءة والكتابة</a></li><li><a href="#runtime-db">هوية قاعدة البيانات ومراجعة الصلاحيات</a></li><li><a href="#container">Dockerfile للتغليف</a></li><li><a href="#deployment">دليل تشغيل binary والنشر</a></li><li><a href="#recovery">النسخ الاحتياطي والاستعادة والرجوع</a></li><li><a href="#readiness">مراجعة الجاهزية والتحسينات</a></li><li><a href="#refs">المراجع</a></li></ol></details><article><h2 id="intro">هدف المشروع وحالة التنفيذ</h2><p>نظام موردين ومنتجات ووارد وصادر المخزون، مع رصيد غير سالب وسجل حركة. اكتملت هنا مرحلة تصميم البيانات وحركة المخزون واختبارها على PostgreSQL. أضيفت واجهة HTTP بمصدرها الكامل واختبارات تكاملها المتحقق منها؛ أضيفت صلاحيات مفاتيح الوصول ودليل التغليف والتشغيل أدناه، مع بيان ما لم يختبر محلياً؛ لا تعد هذه الصفحة اعتماداً نهائياً للمشروع.</p><p>راجع العلاقات والقيود والمعاملات ومستويات العزل وpgx واختبارات قاعدة البيانات من المرحلة الخامسة. تستعمل الدالة PL/pgSQL، لغة PostgreSQL لتنفيذ عدة عبارات داخل دالة؛ يشرح القسم التالي تركيبها قبل استعمالها.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>تعريف المورد باسمه، ومنتج برمز SKU فريد واسم ومورد رئيسي.</li><li>استلام وحدات يزيد الرصيد، وصرف وحدات دون السماح بالسالب.</li><li>تسجيل سبب ومعرف عملية لا يتكرر؛ إعادة الطلب نفسه لا تعيد أثره.</li><li>رفض إعادة استعمال المفتاح لمنتج أو كمية أو سبب مختلف.</li><li>قراءة الرصيد وسجل الحركة مرتباً لكل منتج.</li><li>تصحيح خطأ الحركة بحركة عكسية جديدة، مع التحقق من رصيدها.</li></ul><p>النسخة لمخزن واحد ومؤسسة واحدة وكميات وحدات صحيحة. لا تشمل دفعات الصلاحية والأرقام التسلسلية والكميات الكسرية وتقييم التكلفة. أضف هذه المتطلبات بعقود مستقلة عند الحاجة.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أستلم 10 وحدات وأصرف 7</td><td>الرصيد 3 وحركتان محفوظتان.</td></tr><tr><td>أعيد طلب الصرف نفسه</td><td>تعاد stock_after السابقة دون حركة ثانية.</td></tr><tr><td>أصرف 4 من رصيد 3</td><td>يفشل الطلب ويبقى الرصيد والسجل كما كانا.</td></tr><tr><td>يصرف موظفان وحدتين لكل منهما من رصيد 3</td><td>تنجح حركة واحدة وتفشل الأخرى، ويبقى رصيد 1.</td></tr><tr><td>أغير الكمية بالمفتاح نفسه</td><td>يرفض التعارض بدل إخفائه بإعادة نتيجة مختلفة.</td></tr></tbody></table><h2 id="data">ERD وتصميم البيانات</h2><pre>supplier 1 ---- N product 1 ---- N stock_movement
+product.supplier_id -> supplier.id
+stock_movement.product_id -> product.id
+product.sku UNIQUE
+stock_movement.operation_key UNIQUE</pre><p>on_hand رصيد حالي لتحسين القراءة، ويحفظ السجل delta وstock_after لتتبع الأثر. يجب تحديثهما في المعاملة نفسها. المورد الرئيسي علاقة واحدة لا تمثل جميع عقود التوريد المحتملة. تمنع المفاتيح الأجنبية حذف مورد أو منتج تعتمد عليه سجلات دون معالجة صريحة.</p><h2 id="mechanics">شرح المعاملة والدالة</h2><p>تعلن DECLARE متغيرات محلية؛ يحمل previous نوع صف من stock_movement. تقفل SELECT FOR UPDATE صف المنتج حتى تنتهي المعاملة فتتسلسل حركاته. بعد القفل تفحص الدالة المفتاح السابق وتقارن معناه قبل إعادة نتيجته المحفوظة. تحسب الرصيد التالي وتفحص حدوده ثم تحدث المنتج وتضيف الحركة.</p><p>ترفع RAISE EXCEPTION خطأ SQLSTATE. يتراجع أثر عبارة الدالة عند الخطأ، فلا يحفظ UPDATE منفرداً إذا فشل INSERT بعدها. لا تمسك الخطأ ثم تعتمد المعاملة باعتبارها ناجحة. stock_after عند replay نتيجة العملية الأصلية، وليس بالضرورة الرصيد الحالي بعد حركات لاحقة.</p><p>إذا أضفت تحويلات متعددة المنتجات، حدد ترتيب أقفال ثابتاً واختبر deadlocks. قد تتسابق مفاتيح متطابقة على منتجين مختلفين؛ يرفض UNIQUE إحدى العمليتين وتتراجع معاملتها. يجب أن يميز adapter هذا التعارض ولا يعرضه نجاحاً صامتاً.</p><h2 id="schema">المخطط والدالة · schema.sql</h2><pre><code class="language-sql">CREATE TABLE supplier (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 120)
+);
+CREATE TABLE product (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ sku text NOT NULL UNIQUE CHECK (sku ~ &#x27;^[A-Z0-9-]{1,40}$&#x27;),
+ name text NOT NULL CHECK (length(btrim(name)) BETWEEN 1 AND 160),
+ supplier_id bigint NOT NULL REFERENCES supplier(id),
+ on_hand bigint NOT NULL DEFAULT 0 CHECK (on_hand BETWEEN 0 AND 1000000000000)
+);
+CREATE TABLE stock_movement (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ operation_key text NOT NULL UNIQUE CHECK (length(operation_key) BETWEEN 1 AND 80),
+ product_id bigint NOT NULL REFERENCES product(id),
+ delta bigint NOT NULL CHECK (delta &lt;&gt; 0 AND delta BETWEEN -1000000000 AND 1000000000),
+ reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 200),
+ stock_after bigint NOT NULL CHECK (stock_after BETWEEN 0 AND 1000000000000),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX stock_movement_product_id_id ON stock_movement(product_id,id);
+
+CREATE FUNCTION apply_stock(p_key text,p_product bigint,p_delta bigint,p_reason text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE current_stock bigint; previous stock_movement%ROWTYPE; next_stock bigint;
+BEGIN
+ IF p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 80 OR
+    p_delta IS NULL OR p_delta=0 OR p_delta NOT BETWEEN -1000000000 AND 1000000000 OR
+    p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 200 THEN
+  RAISE EXCEPTION &#x27;invalid movement&#x27; USING ERRCODE=&#x27;22023&#x27;;
+ END IF;
+ SELECT on_hand INTO current_stock FROM product WHERE id=p_product FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION &#x27;product not found&#x27; USING ERRCODE=&#x27;P0002&#x27;; END IF;
+ SELECT * INTO previous FROM stock_movement WHERE operation_key=p_key;
+ IF FOUND THEN
+  IF previous.product_id&lt;&gt;p_product OR previous.delta&lt;&gt;p_delta OR previous.reason&lt;&gt;p_reason THEN
+   RAISE EXCEPTION &#x27;operation key conflict&#x27; USING ERRCODE=&#x27;22023&#x27;;
+  END IF;
+  RETURN previous.stock_after;
+ END IF;
+ next_stock:=current_stock+p_delta;
+ IF next_stock&lt;0 OR next_stock&gt;1000000000000 THEN
+  RAISE EXCEPTION &#x27;stock outside allowed range&#x27; USING ERRCODE=&#x27;23514&#x27;;
+ END IF;
+ UPDATE product SET on_hand=next_stock WHERE id=p_product;
+ INSERT INTO stock_movement(operation_key,product_id,delta,reason,stock_after)
+ VALUES(p_key,p_product,p_delta,p_reason,next_stock);
+ RETURN next_stock;
+END;
+$$;
+</code></pre><h2 id="checks">اختبارات القبول · checks.sql</h2><pre><code class="language-sql">INSERT INTO supplier(name) VALUES(&#x27;Training Supplier&#x27;);
+INSERT INTO product(sku,name,supplier_id) VALUES(&#x27;SKU-1&#x27;,&#x27;Training Product&#x27;,1);
+SELECT apply_stock(&#x27;receive-1&#x27;,1,10,&#x27;receipt&#x27;);
+SELECT apply_stock(&#x27;ship-1&#x27;,1,-7,&#x27;dispatch&#x27;);
+SELECT apply_stock(&#x27;ship-1&#x27;,1,-7,&#x27;dispatch&#x27;);
+DO $$ BEGIN
+ IF (SELECT on_hand FROM product WHERE id=1)&lt;&gt;3 THEN RAISE EXCEPTION &#x27;wrong stock&#x27;; END IF;
+ IF (SELECT count(*) FROM stock_movement)&lt;&gt;2 THEN RAISE EXCEPTION &#x27;duplicate movement&#x27;; END IF;
+ BEGIN
+  PERFORM apply_stock(&#x27;too-much&#x27;,1,-4,&#x27;dispatch&#x27;);
+  RAISE EXCEPTION &#x27;accepted negative stock&#x27;;
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  PERFORM apply_stock(&#x27;ship-1&#x27;,1,-1,&#x27;dispatch&#x27;);
+  RAISE EXCEPTION &#x27;accepted conflicting key&#x27;;
+ EXCEPTION WHEN invalid_parameter_value THEN NULL;
+ END;
+ IF (SELECT on_hand FROM product WHERE id=1)&lt;&gt;3 THEN RAISE EXCEPTION &#x27;failed operation changed stock&#x27;; END IF;
+ IF (SELECT count(*) FROM stock_movement)&lt;&gt;2 THEN RAISE EXCEPTION &#x27;failed operation changed ledger&#x27;; END IF;
+END $$;
+</code></pre><p>تنفذ كتل DO فحوصاً حتمية وترفع خطأ عند مخالفة النتيجة. تعالج الاختبارات check_violation وinvalid_parameter_value المتوقعين فقط؛ لا تبتلع أي خطأ قاعدة بيانات. تستعمل بيانات تدريب داخل قاعدة فارغة مستقلة.</p><h2 id="concurrency">اختبار التزامن</h2><p>بعد checks.sql الرصيد 3. شغل الجملتين من اتصالين منفصلين في الوقت نفسه. يجب أن تنجح واحدة وتفشل الأخرى، ويصبح الرصيد 1. لا يشترط ترتيب النجاح.</p><pre><code class="language-sql">-- connection A
+SELECT apply_stock(&#x27;race-a&#x27;,1,-2,&#x27;concurrent dispatch&#x27;);
+-- connection B
+SELECT apply_stock(&#x27;race-b&#x27;,1,-2,&#x27;concurrent dispatch&#x27;);
+-- after both complete
+SELECT on_hand FROM product WHERE id=1;</code></pre><p>أضف بعدها 10، ثم أرسل duplicate-race من اتصالين. يعيد كلاهما 8 وتبقى حركة واحدة بهذا المفتاح.</p><pre><code class="language-sql">SELECT apply_stock(&#x27;receive-2&#x27;,1,10,&#x27;receipt&#x27;);
+-- execute this call concurrently on two connections:
+SELECT apply_stock(&#x27;duplicate-race&#x27;,1,-3,&#x27;dispatch&#x27;);
+SELECT count(*) FROM stock_movement WHERE operation_key=&#x27;duplicate-race&#x27;;</code></pre><h2 id="execution">التشغيل ونطاق التحقق</h2><pre><code class="language-bash">psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f schema.sql
+psql -X -v ON_ERROR_STOP=1 "$DATABASE_URL" -f checks.sql</code></pre><p>تحتاج قاعدة تدريب فارغة، ولا تنفذ المخطط في قاعدة قائمة أو إنتاجية. يعطل -X إعدادات psql الشخصية، ويوقف ON_ERROR_STOP التنفيذ عند الخطأ، ويقرأ -f الملف. لا تضع رابط اتصال يحوي سراً في Git. لا يعاد schema.sql على جداول موجودة؛ migrations تحتاج نسخاً مرقمة ومسار ترقية.</p><p>اختبرت المخطط والوارد والصادر وإعادة الطلب والتعارض ورفض الرصيد السالب والتراجع، ثم اختباري التزامن على cluster PostgreSQL مؤقت باستخدام Unix socket دون TCP وأوقفته بعد الاختبار. هذه نتيجة قاعدة البيانات وحدها؛ نتائج واجهة HTTP موثقة في الأقسام التالية، ولا تشمل مصادقة أو حاوية.</p><h2 id="security">الأمان والصلاحيات</h2><p>الدالة SECURITY INVOKER افتراضياً؛ تحتاج هوية الاستدعاء إلى حقوق الجداول. لذلك ليست وحدها حد صلاحيات يمنع تعديل الرصيد مباشرة. احصر حساب الخدمة والمسارات واختبر دوره الفعلي. إذا اخترت SECURITY DEFINER فراجع search_path ومالك الدالة ومخططها وGRANT وREVOKE؛ لا تحولها إلى DEFINER بمجرد حذف مشكلة إذن.</p><p>لا تعرض حساب مالك المخطط للواجهة ولا تقبل SQL حراً. استخدم parameters في pgx. لا تنشر هذه النسخة الإدارية المحلية على شبكة عامة قبل المصادقة والتفويض والتسجيل الآمن. افحص صلاحية الموظف لكل حركة، ولا تستمد الهوية من نص يرسله المستخدم وحده.</p><h2 id="performance">الأداء وحدود الاتساق</h2><p>يقفل المنتج أثناء تعديل واحد، فتكون المنتجات الساخنة نقطة تنافس متوقعة. أبق المعاملة قصيرة ولا تنتظر خدمة خارجية بداخلها. يخدم index(product_id,id) تصفح السجل بصفحات keyset. UNIQUE operation_key يحمي التكرار عالمياً؛ لا تحذف المفاتيح القديمة بلا سياسة مدة وإعادة طلب.</p><p>حد الرصيد 10^12 وحد الحركة المطلقة 10^9 يمنعان تجاوز bigint في الحساب المعروض. لا يثبت اختبار صغير الإنتاجية تحت الحمل؛ قس انتظار الأقفال وعدد الاتصالات وحجم السجل على بيانات ممثلة.</p><h2 id="milestones">مراحل التنفيذ المتبقية</h2><ol><li>طبقة البيانات: مخطط وقيود ودالة حركة واختبارات قبول وتزامن؛ متحقق منها.</li><li>واجهة Go لإدارة المورد والمنتج وتنفيذ الحركة وقراءة السجل بمهل وparameters وتصنيف أخطاء؛ منفذة ومختبرة أدناه.</li><li>اختبارات تكامل HTTP مع PostgreSQL وإعادة الطلب وفشل الجاهزية؛ نجحت.</li><li>توثيق الواجهة والمصدر الكامل وشجرة الملفات وREADME؛ متاح أدناه.</li><li>أضيف دليل التغليف والبيئة والصلاحيات والنسخ والاستعادة أدناه؛ نجحت دورة الاستعادة المعزولة؛ تحقق الحاوية والتشغيل الفعلي ما زال متبقياً.</li></ol><p>تظل حالة المشروع قيد التنفيذ حتى يتحقق عقده كاملاً؛ نجاح طبقة البيانات لا يثبت اكتمال التطبيق.</p><h2 id="api-contract">عقد واجهة HTTP</h2><p>واجهة إدارية تدريبية تستمع إلى 127.0.0.1:8080 فقط. تتطلب مفاتيح وصول منفصلة للقراءة والكتابة. لا تستبدل هذه المفاتيح حسابات موظفين أو سياسات موارد تفصيلية. أبقِ الربط محلياً افتراضياً، وأضف TLS وحدود الشبكة قبل وصول عن بعد. تقبل عمليات الكتابة application/json ومستنداً واحداً وحداً أقصى 4096 بايت، وترفض الحقول غير المعروفة. الاستعلامات تستعمل parameters، وتخفي رسائل PostgreSQL التفصيلية عن العميل.</p><table><thead><tr><th>الطلب</th><th>المدخل أو الخرج</th></tr></thead><tbody><tr><td><code>POST /suppliers</code></td><td>name؛ يعيد 201 وid.</td></tr><tr><td><code>POST /products</code></td><td>sku وname وsupplier_id؛ يعيد 201 وid.</td></tr><tr><td><code>GET /products/{id}</code></td><td>المنتج ورصيده، أو 404.</td></tr><tr><td><code>POST /movements</code></td><td>operation_key وproduct_id وdelta وreason؛ يعيد stock_after.</td></tr><tr><td><code>GET /products/{id}/movements?after=0</code></td><td>حتى 50 حركة مرتبة بالمعرف؛ مرر آخر id للصفحة التالية.</td></tr><tr><td><code>GET /health</code></td><td>200 عند نجاح اتصال قاعدة البيانات، أو 503 عند فشله.</td></tr></tbody></table><p>تعيد صيغة JSON غير الصالحة 400، ونوع المحتوى غير المدعوم 415، وتعارض المورد أو قيد المخزون 409، والمهلة المعروفة 504، والفشل غير المصنف 500. يعامل هذا العقد أسماء أو رموزاً تخالف CHECK كتعارض 409؛ يمكن لنسخة منتج أوسع تفصيل أخطاء حقول مستقلة. لا يعني 200 في حركة مكررة أن الرصيد الحالي يطابق stock_after القديمة؛ تلك نتيجة العملية الأصلية.</p><h2 id="api-source">المصدر الكامل للواجهة · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;crypto/sha256&quot;
+	&quot;crypto/subtle&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgconn&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;io&quot;
+	&quot;log/slog&quot;
+	&quot;mime&quot;
+	&quot;net/http&quot;
+	&quot;os&quot;
+	&quot;os/signal&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;syscall&quot;
+	&quot;time&quot;
+)
+
+type Access struct {
+	read, write [32]byte
+	configured  bool
+}
+
+func accessKeys(read, write string) (Access, error) {
+	for _, key := range []string{read, write} {
+		raw, err := base64.RawURLEncoding.DecodeString(key)
+		if err != nil || len(raw) != 32 {
+			return Access{}, errors.New(&quot;access keys must encode 32 random bytes&quot;)
+		}
+	}
+	if read == write {
+		return Access{}, errors.New(&quot;read and write keys must differ&quot;)
+	}
+	return Access{sha256.Sum256([]byte(read)), sha256.Sum256([]byte(write)), true}, nil
+}
+func (a Access) authorize(w http.ResponseWriter, r *http.Request) bool {
+	token, ok := strings.CutPrefix(r.Header.Get(&quot;Authorization&quot;), &quot;Bearer &quot;)
+	digest := sha256.Sum256([]byte(token))
+	read := subtle.ConstantTimeCompare(digest[:], a.read[:]) == 1
+	write := subtle.ConstantTimeCompare(digest[:], a.write[:]) == 1
+	if !a.configured || !ok || (!read &amp;&amp; !write) {
+		w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;inventory&quot;`)
+		reply(w, 401, map[string]string{&quot;error&quot;: &quot;authentication required&quot;})
+		return false
+	}
+	if !write &amp;&amp; r.Method != &quot;GET&quot; &amp;&amp; r.Method != &quot;HEAD&quot; {
+		reply(w, 403, map[string]string{&quot;error&quot;: &quot;write access required&quot;})
+		return false
+	}
+	return true
+}
+
+type API struct {
+	db     *pgxpool.Pool
+	access Access
+}
+
+func reply(w http.ResponseWriter, status int, value any) {
+	w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(value)
+}
+func failure(w http.ResponseWriter, err error) {
+	status := 500
+	message := &quot;internal error&quot;
+	var pg *pgconn.PgError
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		status = 404
+		message = &quot;not found&quot;
+	case errors.As(err, &amp;pg):
+		switch pg.Code {
+		case &quot;P0002&quot;:
+			status = 404
+			message = &quot;not found&quot;
+		case &quot;23505&quot;, &quot;23514&quot;, &quot;22023&quot;:
+			status = 409
+			message = &quot;movement or resource conflict&quot;
+		case &quot;23503&quot;, &quot;23502&quot;:
+			status = 400
+			message = &quot;invalid resource&quot;
+		}
+	case errors.Is(err, context.DeadlineExceeded):
+		status = 504
+		message = &quot;database timeout&quot;
+	}
+	reply(w, status, map[string]string{&quot;error&quot;: message})
+}
+func decode(w http.ResponseWriter, r *http.Request, target any) bool {
+	media, _, err := mime.ParseMediaType(r.Header.Get(&quot;Content-Type&quot;))
+	if err != nil || media != &quot;application/json&quot; {
+		reply(w, 415, map[string]string{&quot;error&quot;: &quot;use application/json&quot;})
+		return false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4096)
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err = d.Decode(target); err != nil {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid JSON&quot;})
+		return false
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;one JSON document required&quot;})
+		return false
+	}
+	return true
+}
+func number(w http.ResponseWriter, s string) (int64, bool) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil || n &lt;= 0 {
+		reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid ID&quot;})
+		return 0, false
+	}
+	return n, true
+}
+func (a API) handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc(&quot;POST /suppliers&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Name string `json:&quot;name&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if len(input.Name) == 0 || len(input.Name) &gt; 480 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid name&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;INSERT INTO supplier(name) VALUES($1) RETURNING id&quot;, input.Name).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 201, map[string]int64{&quot;id&quot;: id})
+	})
+	mux.HandleFunc(&quot;POST /products&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			SKU        string `json:&quot;sku&quot;`
+			Name       string `json:&quot;name&quot;`
+			SupplierID int64  `json:&quot;supplier_id&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if input.SupplierID &lt;= 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid supplier&quot;})
+			return
+		}
+		var id int64
+		err := a.db.QueryRow(r.Context(), &quot;INSERT INTO product(sku,name,supplier_id) VALUES($1,$2,$3) RETURNING id&quot;, input.SKU, input.Name, input.SupplierID).Scan(&amp;id)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 201, map[string]int64{&quot;id&quot;: id})
+	})
+	mux.HandleFunc(&quot;GET /products/{id}&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		var p struct {
+			ID         int64  `json:&quot;id&quot;`
+			SKU        string `json:&quot;sku&quot;`
+			Name       string `json:&quot;name&quot;`
+			SupplierID int64  `json:&quot;supplier_id&quot;`
+			OnHand     int64  `json:&quot;on_hand&quot;`
+		}
+		err := a.db.QueryRow(r.Context(), &quot;SELECT id,sku,name,supplier_id,on_hand FROM product WHERE id=$1&quot;, id).Scan(&amp;p.ID, &amp;p.SKU, &amp;p.Name, &amp;p.SupplierID, &amp;p.OnHand)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, p)
+	})
+	mux.HandleFunc(&quot;POST /movements&quot;, func(w http.ResponseWriter, r *http.Request) {
+		var input struct {
+			Key       string `json:&quot;operation_key&quot;`
+			ProductID int64  `json:&quot;product_id&quot;`
+			Delta     int64  `json:&quot;delta&quot;`
+			Reason    string `json:&quot;reason&quot;`
+		}
+		if !decode(w, r, &amp;input) {
+			return
+		}
+		if input.ProductID &lt;= 0 {
+			reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid product&quot;})
+			return
+		}
+		var stock int64
+		err := a.db.QueryRow(r.Context(), &quot;SELECT apply_stock($1,$2,$3,$4)&quot;, input.Key, input.ProductID, input.Delta, input.Reason).Scan(&amp;stock)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, map[string]int64{&quot;stock_after&quot;: stock})
+	})
+	mux.HandleFunc(&quot;GET /products/{id}/movements&quot;, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := number(w, r.PathValue(&quot;id&quot;))
+		if !ok {
+			return
+		}
+		after := int64(0)
+		if s := r.URL.Query().Get(&quot;after&quot;); s != &quot;&quot; {
+			var err error
+			after, err = strconv.ParseInt(s, 10, 64)
+			if err != nil || after &lt; 0 {
+				reply(w, 400, map[string]string{&quot;error&quot;: &quot;invalid cursor&quot;})
+				return
+			}
+		}
+		var exists bool
+		err := a.db.QueryRow(r.Context(), &quot;SELECT EXISTS(SELECT 1 FROM product WHERE id=$1)&quot;, id).Scan(&amp;exists)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		if !exists {
+			failure(w, pgx.ErrNoRows)
+			return
+		}
+		rows, err := a.db.Query(r.Context(), &quot;SELECT id,operation_key,delta,reason,stock_after FROM stock_movement WHERE product_id=$1 AND id&gt;$2 ORDER BY id LIMIT 50&quot;, id, after)
+		if err != nil {
+			failure(w, err)
+			return
+		}
+		defer rows.Close()
+		type movement struct {
+			ID     int64  `json:&quot;id&quot;`
+			Key    string `json:&quot;operation_key&quot;`
+			Delta  int64  `json:&quot;delta&quot;`
+			Reason string `json:&quot;reason&quot;`
+			Stock  int64  `json:&quot;stock_after&quot;`
+		}
+		items := []movement{}
+		for rows.Next() {
+			var m movement
+			if err = rows.Scan(&amp;m.ID, &amp;m.Key, &amp;m.Delta, &amp;m.Reason, &amp;m.Stock); err != nil {
+				failure(w, err)
+				return
+			}
+			items = append(items, m)
+		}
+		if err = rows.Err(); err != nil {
+			failure(w, err)
+			return
+		}
+		reply(w, 200, items)
+	})
+	mux.HandleFunc(&quot;GET /health&quot;, func(w http.ResponseWriter, r *http.Request) {
+		if err := a.db.Ping(r.Context()); err != nil {
+			reply(w, 503, map[string]string{&quot;status&quot;: &quot;unavailable&quot;})
+			return
+		}
+		reply(w, 200, map[string]string{&quot;status&quot;: &quot;ready&quot;})
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !(r.URL.Path == &quot;/health&quot; &amp;&amp; (r.Method == &quot;GET&quot; || r.Method == &quot;HEAD&quot;)) &amp;&amp; !a.access.authorize(w, r) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
+		defer cancel()
+		mux.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
+func start() error {
+	access, err := accessKeys(os.Getenv(&quot;INVENTORY_READ_KEY&quot;), os.Getenv(&quot;INVENTORY_WRITE_KEY&quot;))
+	if err != nil {
+		return err
+	}
+	url := os.Getenv(&quot;DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		return errors.New(&quot;DATABASE_URL required&quot;)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		return errors.New(&quot;invalid database configuration&quot;)
+	}
+	cfg.MaxConns = 5
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		return errors.New(&quot;database setup failed&quot;)
+	}
+	defer db.Close()
+	if err = db.Ping(ctx); err != nil {
+		return errors.New(&quot;database unavailable&quot;)
+	}
+	address := os.Getenv(&quot;INVENTORY_LISTEN&quot;)
+	if address == &quot;&quot; {
+		address = &quot;127.0.0.1:8080&quot;
+	}
+	srv := &amp;http.Server{Addr: address, Handler: (API{db: db, access: access}).handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 5 * time.Second, WriteTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	stopped, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done &lt;- srv.ListenAndServe() }()
+	select {
+	case err = &lt;-done:
+		if !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf(&quot;HTTP server stopped&quot;)
+		}
+		return nil
+	case &lt;-stopped.Done():
+	}
+	shutdown, finish := context.WithTimeout(context.Background(), 5*time.Second)
+	defer finish()
+	if err = srv.Shutdown(shutdown); err != nil {
+		_ = srv.Close()
+		return err
+	}
+	return nil
+}
+func main() {
+	if err := start(); err != nil {
+		slog.Error(&quot;inventory stopped&quot;, &quot;reason&quot;, err.Error())
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="api-tests">اختبارات تكامل الواجهة · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;encoding/base64&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;github.com/jackc/pgx/v5&quot;
+	&quot;github.com/jackc/pgx/v5/pgxpool&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;os&quot;
+	&quot;strings&quot;
+	&quot;sync&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func testDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
+	url := os.Getenv(&quot;TEST_DATABASE_URL&quot;)
+	if url == &quot;&quot; {
+		t.Fatal(&quot;TEST_DATABASE_URL must point to a disposable training database&quot;)
+	}
+	ctx := context.Background()
+	admin, err := pgx.Connect(ctx, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := fmt.Sprintf(&quot;inventory_test_%d&quot;, time.Now().UnixNano())
+	quoted := pgx.Identifier{name}.Sanitize()
+	if _, err = admin.Exec(ctx, &quot;CREATE SCHEMA &quot;+quoted); err != nil {
+		admin.Close(ctx)
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, err := admin.Exec(ctx, &quot;DROP SCHEMA &quot;+quoted+&quot; CASCADE&quot;)
+		if err != nil {
+			t.Error(err)
+		}
+		admin.Close(ctx)
+	})
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams[&quot;search_path&quot;] = name
+	db, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(db.Close)
+	schema, err := os.ReadFile(&quot;schema.sql&quot;)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(ctx, string(schema)); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+func testAccess(t *testing.T) Access {
+	t.Helper()
+	a, err := accessKeys(readKey(), writeKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a
+}
+func readKey() string  { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;r&quot;, 32))) }
+func writeKey() string { return base64.RawURLEncoding.EncodeToString([]byte(strings.Repeat(&quot;w&quot;, 32))) }
+func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	if body != &quot;&quot; {
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+	}
+	r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+writeKey())
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+func TestAPI(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		method, path, body string
+		status             int
+	}{
+		{&quot;POST&quot;, &quot;/suppliers&quot;, `{&quot;name&quot;:&quot;Training Supplier&quot;}`, 201},
+		{&quot;POST&quot;, &quot;/products&quot;, `{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Training Product&quot;,&quot;supplier_id&quot;:1}`, 201},
+		{&quot;POST&quot;, &quot;/movements&quot;, `{&quot;operation_key&quot;:&quot;receive-1&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:10,&quot;reason&quot;:&quot;receipt&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/movements&quot;, `{&quot;operation_key&quot;:&quot;ship-1&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:-7,&quot;reason&quot;:&quot;dispatch&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/movements&quot;, `{&quot;operation_key&quot;:&quot;ship-1&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:-7,&quot;reason&quot;:&quot;dispatch&quot;}`, 200},
+		{&quot;POST&quot;, &quot;/movements&quot;, `{&quot;operation_key&quot;:&quot;ship-1&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:-1,&quot;reason&quot;:&quot;dispatch&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/movements&quot;, `{&quot;operation_key&quot;:&quot;too-much&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:-4,&quot;reason&quot;:&quot;dispatch&quot;}`, 409},
+		{&quot;POST&quot;, &quot;/products&quot;, `{&quot;sku&quot;:&quot;NEW&quot;,&quot;name&quot;:&quot;bad supplier&quot;,&quot;supplier_id&quot;:999}`, 400},
+		{&quot;POST&quot;, &quot;/suppliers&quot;, `{&quot;name&quot;:&quot;x&quot;,&quot;admin&quot;:true}`, 400},
+		{&quot;POST&quot;, &quot;/suppliers&quot;, `{&quot;name&quot;:&quot;x&quot;} {&quot;name&quot;:&quot;y&quot;}`, 400},
+		{&quot;GET&quot;, &quot;/products/999&quot;, &quot;&quot;, 404},
+		{&quot;GET&quot;, &quot;/products/bad&quot;, &quot;&quot;, 400},
+		{&quot;GET&quot;, &quot;/products/1/movements?after=-1&quot;, &quot;&quot;, 400},
+	} {
+		w := request(h, c.method, c.path, c.body)
+		if w.Code != c.status {
+			t.Fatalf(&quot;%s %s: %d %s&quot;, c.method, c.path, w.Code, w.Body.String())
+		}
+	}
+	w := request(h, &quot;GET&quot;, &quot;/products/1&quot;, &quot;&quot;)
+	var p struct {
+		Stock int64 `json:&quot;on_hand&quot;`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;p); err != nil || p.Stock != 3 {
+		t.Fatal(w.Body.String(), err)
+	}
+	w = request(h, &quot;GET&quot;, &quot;/products/1/movements&quot;, &quot;&quot;)
+	var rows []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &amp;rows); err != nil || len(rows) != 2 {
+		t.Fatal(w.Body.String(), err)
+	}
+	var group sync.WaitGroup
+	codes := make(chan int, 2)
+	for _, key := range []string{&quot;race-a&quot;, &quot;race-b&quot;} {
+		group.Add(1)
+		go func(key string) {
+			defer group.Done()
+			body := fmt.Sprintf(`{&quot;operation_key&quot;:%q,&quot;product_id&quot;:1,&quot;delta&quot;:-2,&quot;reason&quot;:&quot;dispatch&quot;}`, key)
+			codes &lt;- request(h, &quot;POST&quot;, &quot;/movements&quot;, body).Code
+		}(key)
+	}
+	group.Wait()
+	close(codes)
+	counts := map[int]int{}
+	for c := range codes {
+		counts[c]++
+	}
+	if counts[200] != 1 || counts[409] != 1 {
+		t.Fatal(counts)
+	}
+	var stock int64
+	if err := db.QueryRow(context.Background(), &quot;SELECT on_hand FROM product WHERE id=1&quot;).Scan(&amp;stock); err != nil || stock != 1 {
+		t.Fatal(stock, err)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/suppliers&quot;, `{&quot;name&quot;:&quot;`+strings.Repeat(&quot;a&quot;, 5000)+`&quot;}`); w.Code != 400 {
+		t.Fatal(w.Code)
+	}
+	if w = request(h, &quot;POST&quot;, &quot;/suppliers&quot;, &quot;&quot;); w.Code != 415 {
+		t.Fatal(w.Code)
+	}
+}
+func TestDatabaseUnavailable(t *testing.T) {
+	db := testDB(t)
+	db.Close()
+	w := request((API{db: db, access: testAccess(t)}).handler(), &quot;GET&quot;, &quot;/health&quot;, &quot;&quot;)
+	if w.Code != 503 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+}
+
+func TestAuthorization(t *testing.T) {
+	db := testDB(t)
+	h := (API{db: db, access: testAccess(t)}).handler()
+	for _, c := range []struct {
+		key, method, path string
+		want              int
+	}{{&quot;&quot;, &quot;GET&quot;, &quot;/products/1&quot;, 401}, {&quot;wrong&quot;, &quot;POST&quot;, &quot;/suppliers&quot;, 401}, {readKey(), &quot;POST&quot;, &quot;/suppliers&quot;, 403}, {readKey(), &quot;GET&quot;, &quot;/products/999&quot;, 404}} {
+		r := httptest.NewRequest(c.method, c.path, strings.NewReader(`{&quot;name&quot;:&quot;x&quot;}`))
+		r.Header.Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		if c.key != &quot;&quot; {
+			r.Header.Set(&quot;Authorization&quot;, &quot;Bearer &quot;+c.key)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.want {
+			t.Fatal(c.want, w.Code, w.Body.String())
+		}
+	}
+	var count int
+	if err := db.QueryRow(context.Background(), &quot;SELECT count(*) FROM supplier&quot;).Scan(&amp;count); err != nil || count != 0 {
+		t.Fatal(count, err)
+	}
+	for _, pair := range [][2]string{{&quot;&quot;, &quot;&quot;}, {&quot;short&quot;, writeKey()}, {readKey(), readKey()}} {
+		if _, err := accessKeys(pair[0], pair[1]); err == nil {
+			t.Fatal(&quot;accepted unsafe key configuration&quot;)
+		}
+	}
+}
+</code></pre><p>تنشئ الاختبارات schema مستقلة وتحذفها بعد الانتهاء. يجب أن يشير TEST_DATABASE_URL إلى قاعدة تدريب قابلة للتخلص منها بصلاحيات إنشاء schema؛ لا تستعمل حساب الإنتاج. يغطي الاختبار HTTP وقاعدة البيانات معاً، بما يشمل تكرار الحركة والرفض والتزامن والحقول الزائدة وحجم الجسم والموارد المفقودة وفشل health.</p><h2 id="api-readme">README · بنية الملفات والتشغيل</h2><pre><code class="language-text">inventory/
+  go.mod
+  go.sum
+  schema.sql
+  checks.sql
+  main.go
+  main_test.go</code></pre><pre><code class="language-bash">go mod init example.com/inventory
+go get github.com/jackc/pgx/v5/pgxpool@v5.13.0
+go mod tidy
+gofmt -w main.go main_test.go
+# Set DATABASE_URL and TEST_DATABASE_URL securely to training databases.
+psql -X -v ON_ERROR_STOP=1 &quot;$DATABASE_URL&quot; -f schema.sql
+go test -race ./...
+go vet ./...
+go build -o inventory .
+./inventory</code></pre><p>انسخ المقاطع المعروضة إلى الملفات المسماة في مجلد تجربة خارج مستودع الأكاديمية. يحمل المتغير الأول اتصال التطبيق، والثاني اتصال قاعدة الاختبار المعزولة. احتفظ go.mod وgo.sum لإعادة البناء ولا تحفظ الأسرار. يستعمل المصدر pgx v5.13.0 التي بنيت واختبرت معها هذه النسخة. تفرض pool خمسة اتصالات كحد أعلى، ولكل طلب context بمهلة ثلاث ثوانٍ، ويغلق الخادم تدريجياً عند SIGTERM.</p><h2 id="api-example">جلسة HTTP قابلة للتجربة</h2><pre><code class="language-bash">curl -i http://127.0.0.1:8080/suppliers \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;name&quot;:&quot;Training Supplier&quot;}&#x27;
+curl -i http://127.0.0.1:8080/products \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;sku&quot;:&quot;SKU-1&quot;,&quot;name&quot;:&quot;Training Product&quot;,&quot;supplier_id&quot;:1}&#x27;
+curl -i http://127.0.0.1:8080/movements \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;operation_key&quot;:&quot;receive-1&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:10,&quot;reason&quot;:&quot;receipt&quot;}&#x27;
+curl http://127.0.0.1:8080/products/1
+curl http://127.0.0.1:8080/products/1/movements?after=0</code></pre><p>تتوقع الجلسة قاعدة تطبيق جديدة لا تحوي بيانات checks.sql: المورد والمنتج يحصلان على id=1، ثم تعيد الحركة stock_after=10. استعمل المعرفات الفعلية المعادة إذا أضفت بيانات سابقاً. عند timeout لا تنشئ operation_key جديدة تلقائياً؛ أعد المعنى نفسه بالمفتاح نفسه بعد مصالحة النتيجة.</p><h2 id="api-review">نتيجة التحقق وحدود النسخة</h2><p>شغلت go test -race وgo vet وgo build مع Go 1.27.5 وpgx v5.13.0 على PostgreSQL مؤقتة معزولة، ونجحت. يشمل الاختبار طبقة HTTP والبيانات ومنافستين على الرصيد. المصدر المعروض هو الملف المنسق نفسه الذي خضع للفحوص.</p><p>لا تثبت الاختبارات أداء حمل إنتاجي أو حماية شبكة عامة. health هنا جاهزية قاعدة البيانات، وليس liveness مستقلاً. لا يوجد نظام حسابات موظفين أو سجل هوية فردية موثوق. أضيفت مفاتيح قراءة وكتابة واختبارات رفض، وترد تعليمات التشغيل والتغليف أدناه؛ لم يشغل Docker في بيئة التحقق. تخفي الواجهة الأخطاء الخام، ويحتاج التشغيل الحقيقي إلى سجلات آمنة بمعرف طلب ومقاييس دون أسرار اتصال.</p><p>راجع <a href="https://pkg.go.dev/github.com/jackc/pgx/v5">توثيق pgx</a> و<a href="../phases/04/lesson-04.html">خادم HTTP</a> قبل تعديل adapter أو فتح عنوان الاستماع.</p><h2 id="access">مفاتيح القراءة والكتابة</h2><p>تتطلب INVENTORY_READ_KEY وINVENTORY_WRITE_KEY قيمتين مختلفتين، كل منهما ترميز Base64url دون padding لعدد 32 بايت عشوائي. يتحقق البرنامج من الصيغة والطول والتمايز، لكنه لا يستطيع قياس عشوائية مفتاح اختاره شخص. يولد المثال التالي مفاتيح باستخدام مولد النظام؛ لا تستعمل القيم المتكررة في الاختبار كمفاتيح تشغيل.</p><pre><code class="language-bash">export INVENTORY_READ_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;
+export INVENTORY_WRITE_KEY=&quot;$(python3 -c &#x27;import secrets; print(secrets.token_urlsafe(32))&#x27;)&quot;</code></pre><p>يمرر العميل Authorization: Bearer مع المفتاح المناسب. يتيح مفتاح الكتابة القراءة أيضاً؛ يتيح مفتاح القراءة GET وHEAD فقط. تعاد 401 عند غياب الاعتماد أو بطلانه و403 عند نقص صلاحية الكتابة. health متاح دون مفتاح لتجربة الجاهزية المحلية. يحول الخادم المفاتيح إلى SHA-256 للمقارنة الثابتة الزمن؛ هذه معالجة API keys عشوائية وليست خوارزمية لحفظ كلمات المرور البشرية.</p><p>تحتاج كل أوامر curl السابقة ما عدا health إلى header إضافي كما في المثال التالي. لا تسجل Authorization ولا تضع المفاتيح في ملفات عامة. عند التدوير يتطلب عقد هذه النسخة إعادة تشغيل بالقيم الجديدة، فتُبطل القديمة؛ إن احتجت انتقالاً تدريجياً فصمم فترة تداخل ومعرف مفتاح وتدقيقاً واضحاً.</p><pre><code class="language-bash">curl http://127.0.0.1:8080/products/1 \
+  -H &quot;Authorization: Bearer $INVENTORY_READ_KEY&quot;
+curl http://127.0.0.1:8080/movements \
+  -H &quot;Authorization: Bearer $INVENTORY_WRITE_KEY&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;operation_key&quot;:&quot;receive-2&quot;,&quot;product_id&quot;:1,&quot;delta&quot;:5,&quot;reason&quot;:&quot;receipt&quot;}&#x27;</code></pre><h2 id="runtime-db">هوية قاعدة البيانات ومراجعة الصلاحيات</h2><p>افصل حساب migrations عن حساب التطبيق، ولا تمنح حساب الخدمة superuser أو إنشاء أدوار أو مخططات. لأن الدالة الحالية SECURITY INVOKER، يحتاج حساب التطبيق إلى حقوق SELECT وINSERT على supplier وproduct، وSELECT وUPDATE على product، وSELECT وINSERT على stock_movement، وUSAGE على sequences اللازمة وEXECUTE على apply_stock. راجع GRANT وفق schema الحقيقية، ولا تمنح CREATE عليها لغير مالك migrations.</p><p>هذه الحقوق تعني أن من يحصل على اعتماد قاعدة التطبيق قد يعدل الرصيد مباشرة خارج الدالة. لذلك لا تصف الدالة كحاجز يمنع كل مسار SQL؛ احمِ الاعتماد والشبكة واختبر حدود الدور. عندما يتطلب المنتج حظراً داخل قاعدة البيانات، صمم إجراء SECURITY DEFINER محدوداً بمالك منفصل وsearch_path ثابت وREVOKE وGRANT مدروسين، ثم اختبره بدور الخدمة. لا تقدم تلك الضمانة في هذه النسخة قبل تنفيذها.</p><h2 id="container">Dockerfile للتغليف</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /inventory .
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /inventory /inventory
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT [&quot;/inventory&quot;]</code></pre><p>لا تنسخ الأسرار إلى image. اضبط INVENTORY_LISTEN=0.0.0.0:8080 داخل الحاوية مع نشر المنفذ على loopback المضيف فقط. تستخدم هذه الصورة قاعدة بيانات منفصلة يمكن الوصول إليها من شبكة الحاوية؛ localhost داخلها لا يشير إلى المضيف. اضبط DATABASE_URL وفق DNS الشبكة وTLS وقاعدة الجذر المطلوبة.</p><pre><code class="language-bash">docker build -t inventory:training .
+# The private env file supplies DATABASE_URL and both access keys.
+docker run --rm --name inventory \
+  --env-file /private/path/inventory.env \
+  -e INVENTORY_LISTEN=0.0.0.0:8080 \
+  -p 127.0.0.1:8080:8080 inventory:training</code></pre><p>Docker غير متاح في بيئة التحقق الحالية، لذلك لم تختبر image أو أوامر الحاوية فعلياً. تحقق من توفر الصور ودعم المعمارية ووجود شهادة CA والاتصال بدور قاعدة البيانات في بيئتك. EXPOSE وصف للمنفذ ولا ينشره تلقائياً. لا تنشر هذا المثال على 0.0.0.0 في المضيف دون إعداد TLS وحدود الوصول.</p><h2 id="deployment">دليل تشغيل binary والنشر</h2><ol><li>أنشئ قاعدة PostgreSQL خاصة وشبكة وصول محدودة، وحساب migrations منفصلاً. نفذ schema.sql مرة واحدة على قاعدة جديدة.</li><li>ابنِ binary باستخدام go build، وانقل binary وملفات migrations المراجعة إلى مجلد إصدار بحساب خدمة مستقل.</li><li>اضبط DATABASE_URL وINVENTORY_READ_KEY وINVENTORY_WRITE_KEY عبر مخزن أسرار أو ملف بيئة خاص بصلاحية 0600، ولا تضفها إلى Git.</li><li>شغل binary وربط 127.0.0.1 الافتراضي. افحص health ثم عملية قراءة بمفتاح القراءة، وتحقق من رفض الكتابة بهذا المفتاح.</li><li>لخادم VPS راجع دروس Systemd وNginx وHTTPS قبل إعداد الخدمة والوكيل؛ يجب أن يمر الوصول البعيد عبر TLS، مع شبكة قاعدة محدودة وقيود طلبات مناسبة.</li><li>جرب SIGTERM وتأكد من انتهاء الطلبات أو إرجاع فشل واضح ضمن المهلة. لا يعتبر العميل timeout إثباتاً أن حركة المخزون لم تنفذ؛ أعد المفتاح نفسه للمصالحة.</li></ol><p>INVENTORY_LISTEN إعداد موثوق من المشغل، وافتراضه localhost. لا تسمح لطلب HTTP بتعديله. لا تحول هذا المثال إلى خدمة عامة بمجرد تغيير عنوانه.</p><h2 id="recovery">النسخ الاحتياطي والاستعادة والرجوع</h2><pre><code class="language-bash">pg_dump --format=custom --file=inventory.dump &quot;$DATABASE_URL&quot;
+# Restore into a separate empty training database.
+pg_restore --exit-on-error --no-owner --no-acl \
+  --dbname=&quot;$RESTORE_DATABASE_URL&quot; inventory.dump</code></pre><p>تحتوي النسخة على بيانات عمل؛ احفظها في مخزن خاص مشفر وفق سياسة المؤسسة ولا تضعها في Git. تحقق بعد الاستعادة من أعداد المنتجات والحركات ومطابقة الرصيد لمجموع الحركات لكل منتج. عند اختبار قاعدة جديدة أعد الطلب بالمفتاح السابق وتأكد من عدم تكراره. افحص ملكية الدالة والصلاحيات بعد no-owner وno-acl؛ هذه flags لا تعيد سياسة الأدوار تلقائياً.</p><p>نفذت دورة pg_dump وpg_restore إلى قاعدة فارغة معزولة، وتحققت من الرصيد وعدد الحركات ثم أعدت طلباً بمفتاح سابق دون تكرار أثره. لا يثبت هذا استعادة أدوار الإنتاج أو سياسة الصلاحيات؛ راجع درسي النسخ والاستعادة واختبر الدور الفعلي. عند نشر binary جديد احتفظ بالإصدار السابق، وميز رجوع binary عن رجوع البيانات؛ لا تحذف سجلات مخزون لمجرد الرجوع إلى إصدار برنامج.</p><h2 id="readiness">مراجعة الجاهزية والتحسينات</h2><p>نجحت اختبارات الواجهة والبيانات والتزامن، وأضيفت اختبارات 401 و403 ورفض إعداد مفاتيح غير صالح وعدم حدوث أثر عند رفض الصلاحية. أعيد تشغيل go test -race وgo vet وgo build بعد التغيير. لا تكفي هذه النتائج وحدها لاعتماد الإنتاج.</p><ul><li>جرب image والاتصال بدور قاعدة الخدمة على بيئتك.</li><li>اختبر النسخ والاستعادة والخدمة والوكيل وTLS.</li><li>قِس انتظار الأقفال وزمن الطلب تحت حمل ممثل، واضبط pool وtimeouts بناء على القياس.</li><li>أضف حسابات موظفين وهوية حركة موثوقة إذا احتجت تدقيق من قام بالصرف.</li><li>أضف migrations مرقمة ونسخ عقد API وسياسة احتفاظ بمفاتيح التكرار.</li></ul><p>تستعمل النسخة مفاتيح خدمة بنطاقين، وليست نظام RBAC كاملاً أو SaaS متعدد المستأجرين. التحسينات تأتي من متطلبات عمل فعلية؛ لا تضف broker أو microservices لتغيير مخزون واحد دون حاجة مثبتة.</p><h2 id="refs">المراجع</h2><p><a href="https://www.postgresql.org/docs/current/explicit-locking.html">أقفال PostgreSQL</a> · <a href="https://www.postgresql.org/docs/current/plpgsql.html">PL/pgSQL</a> · <a href="../phases/05/lesson-11.html">درس المعاملات</a> · <a href="../phases/08/lesson-21.html">Idempotency</a></p></article></main></div></body></html>

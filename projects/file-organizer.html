@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع تنظيم الملفات · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>تنظيم الملفات تلقائياً</h1><p class="term" lang="en" dir="ltr">Project 02 · Smart File Organizer</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#intro">هدف المشروع والمتطلبات السابقة</a></li><li><a href="#business">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#limits">متطلبات التشغيل وحدوده</a></li><li><a href="#data">نموذج البيانات وERD</a></li><li><a href="#architecture">المعمارية ومسار التنفيذ</a></li><li><a href="#milestones">البنية ومراحل التنفيذ</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#api">عقد واجهة CLI</a></li><li><a href="#readme">README · التشغيل</a></li><li><a href="#security">المراجعة الأمنية</a></li><li><a href="#performance">الأداء والذاكرة</a></li><li><a href="#docker">تغليف Docker اختياري</a></li><li><a href="#deploy">التوزيع والاستعادة من فشل جزئي</a></li><li><a href="#review">التحقق والتحسينات المقبلة</a></li></ol></details><article><h2 id="intro">هدف المشروع والمتطلبات السابقة</h2><p>نظم ملفات صندوق محلي إلى مجلدات حسب الامتداد وشهر آخر تعديل والحجم. تبدأ الأداة بالمعاينة، ولا تنقل إلا عند إضافة -apply. هذه نسخة لمستخدم واحد ومجلدات موثوقة على نظام ملفات واحد، وليست خدمة تعمل على مجلد يغيره مهاجم أو عدة عمليات.</p><p>راجع الملفات وfilepath وtime وflag والأخطاء من المرحلة الأولى. يستعمل قسم الاختبارات مبادئ المرحلة الثالثة، والتغليف الاختياري مفاهيم Docker من المرحلة التاسعة. لا تحتاج هذه النسخة goroutines؛ العمل تسلسلي لتبسيط أثر النقل والفشل الجزئي.</p><h2 id="business">متطلبات العمل والوظائف</h2><ul><li>اقرأ الملفات العادية المباشرة داخل source فقط، وتجاهل المجلدات والروابط الرمزية.</li><li>صنف الامتدادات إلى images وdocuments وarchives وother؛ التصنيف بالاسم وليس تحليل محتوى الملف.</li><li>استخدم شهر آخر تعديل بتوقيت UTC، وليس تاريخ التقاط الصورة أو إنشاء المستند.</li><li>صنف الحجم: small أقل من 1 MiB، وmedium من 1 MiB إلى أقل من 100 MiB، وlarge بدءاً من 100 MiB.</li><li>اعرض خطة المسارات، ثم نفذها فقط مع -apply، مع رفض أي هدف موجود.</li><li>توقف عند أول خطأ وأعد رمز خروج 1؛ لا تخف الفشل الجزئي.</li></ul><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>القبول</th></tr></thead><tbody><tr><td>أريد المعاينة</td><td>الأمر بلا -apply يعرض الخطة ولا يغير الملف المصدر.</td></tr><tr><td>أنقل invoice.PDF</td><td>ملف صغير معدل في يناير 2026 ينتقل إلى documents/2026-01/small مع المحتوى نفسه.</td></tr><tr><td>يوجد ملف بالاسم نفسه</td><td>لا يستبدله التطبيق، ويحافظ على المصدر.</td></tr><tr><td>تغير المصدر بعد المعاينة</td><td>يفشل فحص الهوية أو الحجم أو الوقت قبل تنفيذ الحركة.</td></tr><tr><td>أعيد تشغيل المصدر الفارغ</td><td>تعرض المعاينة صفر ملفات دون إنشاء نسخ إضافية.</td></tr></tbody></table><h2 id="limits">متطلبات التشغيل وحدوده</h2><p>اختر source وdestination موجودين ومختلفين ومملوكين للمستخدم، ولا تسمح لكاتب آخر بتغييرهما أثناء التنفيذ. تستخدم الخطة مسارات canonical بعد EvalSymlinks؛ قد تظهر /private/var بدلاً من /var على macOS. لا يوجد مسح متداخل للمجلدات. أوقف أي تنزيل أو محرر قد يغير الملف، وخذ نسخة احتياطية قبل أول تشغيل على بيانات مهمة.</p><p>عملية النقل تستخدم hard link ثم حذف اسم المصدر. يرفض os.Link الهدف الموجود والنقل بين نظامي ملفات. إذا نجح الربط وفشل الحذف يبقى الاسمان للمحتوى نفسه؛ تظهر رسالة خطأ تحتاج مراجعة. لا تدعي هذه الآلية معاملة شاملة لكل الملفات أو ضماناً بعد فقد الطاقة.</p><h2 id="data">نموذج البيانات وERD</h2><p>لا تحتاج النسخة قاعدة بيانات؛ Move سجل خطة مؤقتة يحمل مصدر الحركة وهدفها والحجم ووقت التعديل وهوية الملف. تشتق مجلدات التصنيف من قواعد ثابتة، ولا تحفظ خطة قابلة لإعادة الاستعمال من قرص غير موثوق.</p><pre><code class="language-text">SourceFile 1 ---- 1 PlannedMove ---- 1 TargetPath
+SourceFile: absolute path, file identity, size, modified time
+PlannedMove: Source, Target, Size, Modified
+TargetPath: destination / kind / YYYY-MM / sizeClass / filename</code></pre><h2 id="architecture">المعمارية ومسار التنفيذ</h2><pre><code class="language-text">CLI flags -&gt; plan -&gt; validated list of Move
+                     |
+                     +-&gt; preview to stdout
+                     +-&gt; apply flag? -&gt; recheck source
+                                      -&gt; create directories
+                                      -&gt; hard link (no overwrite)
+                                      -&gt; remove source name</code></pre><p>plan لا ينقل الملفات، وapply يراجع المصدر قبل كل حركة. طباعة الخطة تسبق التنفيذ. لا يوجد اعتماد إطار عمل أو قاعدة بيانات. فصل الدالتين يسمح باختبار حالات collision والتغير بين التخطيط والتنفيذ.</p><h2 id="milestones">البنية ومراحل التنفيذ</h2><pre><code class="language-text">organizer/
+  go.mod
+  main.go
+  main_test.go
+  Dockerfile  # optional, after learning Docker</code></pre><ol><li>اختبر kind وsizeClass عند الحدود.</li><li>ابن plan وتحقق من المسارات canonical وتجاهل الروابط والمجلدات.</li><li>أضف معاينة لا تغير البيانات.</li><li>نفذ apply مع منع الاستبدال وفحص تغير المصدر.</li><li>اختبر دورة النقل والفشل، ثم ابنِ binary ووزعه مع تحذير الحدود التشغيلية.</li></ol><h2 id="source">الكود الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;errors&quot;
+	&quot;flag&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+type Move struct {
+	Source, Target string
+	Size           int64
+	Modified       time.Time
+	info           os.FileInfo
+}
+
+func kind(name string) string {
+	switch strings.ToLower(filepath.Ext(name)) {
+	case &quot;.jpg&quot;, &quot;.jpeg&quot;, &quot;.png&quot;, &quot;.gif&quot;:
+		return &quot;images&quot;
+	case &quot;.pdf&quot;, &quot;.txt&quot;, &quot;.csv&quot;, &quot;.docx&quot;:
+		return &quot;documents&quot;
+	case &quot;.zip&quot;, &quot;.tar&quot;, &quot;.gz&quot;:
+		return &quot;archives&quot;
+	default:
+		return &quot;other&quot;
+	}
+}
+func sizeClass(size int64) string {
+	if size &lt; 1024*1024 {
+		return &quot;small&quot;
+	}
+	if size &lt; 100*1024*1024 {
+		return &quot;medium&quot;
+	}
+	return &quot;large&quot;
+}
+func plan(source, destination string) ([]Move, error) {
+	source, err := filepath.Abs(source)
+	if err != nil {
+		return nil, err
+	}
+	destination, err = filepath.Abs(destination)
+	if err != nil {
+		return nil, err
+	}
+	source, err = filepath.EvalSymlinks(source)
+	if err != nil {
+		return nil, err
+	}
+	destination, err = filepath.EvalSymlinks(destination)
+	if err != nil {
+		return nil, err
+	}
+	if source == destination {
+		return nil, errors.New(&quot;source and destination must differ&quot;)
+	}
+	for _, dir := range []string{source, destination} {
+		info, err := os.Stat(dir)
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			return nil, errors.New(&quot;not a directory&quot;)
+		}
+	}
+	entries, err := os.ReadDir(source)
+	if err != nil {
+		return nil, err
+	}
+	moves := []Move{}
+	for _, entry := range entries {
+		if entry.Type()&amp;os.ModeSymlink != 0 || entry.IsDir() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			continue
+		}
+		// Metadata date is modification time in UTC, not EXIF creation date.
+		target := filepath.Join(destination, kind(entry.Name()), info.ModTime().UTC().Format(&quot;2006-01&quot;), sizeClass(info.Size()), entry.Name())
+		if _, err = os.Lstat(target); err == nil {
+			return nil, fmt.Errorf(&quot;target exists: %s&quot;, target)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+		moves = append(moves, Move{filepath.Join(source, entry.Name()), target, info.Size(), info.ModTime(), info})
+	}
+	return moves, nil
+}
+func apply(moves []Move) error {
+	for _, move := range moves {
+		info, err := os.Lstat(move.Source)
+		if err != nil {
+			return err
+		}
+		if !info.Mode().IsRegular() || !os.SameFile(info, move.info) || info.Size() != move.Size || !info.ModTime().Equal(move.Modified) {
+			return fmt.Errorf(&quot;source changed: %s&quot;, move.Source)
+		}
+		if err = os.MkdirAll(filepath.Dir(move.Target), 0700); err != nil {
+			return err
+		}
+		// Link fails if the target already exists, and across filesystems.
+		if err = os.Link(move.Source, move.Target); err != nil {
+			return err
+		}
+		if err = os.Remove(move.Source); err != nil {
+			return fmt.Errorf(&quot;target linked but source removal failed: %w&quot;, err)
+		}
+	}
+	return nil
+}
+func run(args []string, out io.Writer) error {
+	f := flag.NewFlagSet(&quot;organize&quot;, flag.ContinueOnError)
+	f.SetOutput(io.Discard)
+	source := f.String(&quot;source&quot;, &quot;&quot;, &quot;input directory&quot;)
+	destination := f.String(&quot;destination&quot;, &quot;&quot;, &quot;existing output directory&quot;)
+	execute := f.Bool(&quot;apply&quot;, false, &quot;perform planned moves&quot;)
+	if err := f.Parse(args); err != nil {
+		return err
+	}
+	if *source == &quot;&quot; || *destination == &quot;&quot; || len(f.Args()) != 0 {
+		return errors.New(&quot;use -source DIR -destination DIR [-apply]&quot;)
+	}
+	moves, err := plan(*source, *destination)
+	if err != nil {
+		return err
+	}
+	for _, move := range moves {
+		if _, err = fmt.Fprintf(out, &quot;%q -&gt; %q (%d bytes)\n&quot;, move.Source, move.Target, move.Size); err != nil {
+			return err
+		}
+	}
+	if !*execute {
+		_, err = fmt.Fprintf(out, &quot;preview: %d files; no changes\n&quot;, len(moves))
+		return err
+	}
+	if err = apply(moves); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, &quot;moved: %d files\n&quot;, len(moves))
+	return err
+}
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="tests">الاختبارات · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+	&quot;time&quot;
+)
+
+func fixture(t *testing.T) (string, string, string) {
+	t.Helper()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := filepath.Join(root, &quot;input&quot;)
+	dest := filepath.Join(root, &quot;output&quot;)
+	for _, p := range []string{source, dest} {
+		if err := os.Mkdir(p, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	file := filepath.Join(source, &quot;invoice.PDF&quot;)
+	if err := os.WriteFile(file, []byte(&quot;training&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	date := time.Date(2026, 1, 2, 12, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(file, date, date); err != nil {
+		t.Fatal(err)
+	}
+	return source, dest, file
+}
+func TestPreviewAndApply(t *testing.T) {
+	source, dest, file := fixture(t)
+	var out bytes.Buffer
+	if err := run([]string{&quot;-source&quot;, source, &quot;-destination&quot;, dest}, &amp;out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), &quot;preview: 1 files; no changes&quot;) {
+		t.Fatal(out.String())
+	}
+	if _, err := os.Stat(file); err != nil {
+		t.Fatal(&quot;preview changed input&quot;, err)
+	}
+	moves, err := plan(source, dest)
+	if err != nil || len(moves) != 1 {
+		t.Fatal(moves, err)
+	}
+	want := filepath.Join(dest, &quot;documents&quot;, &quot;2026-01&quot;, &quot;small&quot;, &quot;invoice.PDF&quot;)
+	if moves[0].Target != want {
+		t.Fatal(moves[0].Target)
+	}
+	if err = apply(moves); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(want)
+	if err != nil || string(b) != &quot;training&quot; {
+		t.Fatal(string(b), err)
+	}
+	if _, err = os.Stat(file); !os.IsNotExist(err) {
+		t.Fatal(&quot;source still present&quot;, err)
+	}
+	moves, err = plan(source, dest)
+	if err != nil || len(moves) != 0 {
+		t.Fatal(moves, err)
+	}
+}
+func TestNoOverwrite(t *testing.T) {
+	source, dest, file := fixture(t)
+	moves, err := plan(source, dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := moves[0].Target
+	if err = os.MkdirAll(filepath.Dir(target), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(target, []byte(&quot;keep&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = apply(moves); err == nil {
+		t.Fatal(&quot;overwrote target&quot;)
+	}
+	b, _ := os.ReadFile(target)
+	if string(b) != &quot;keep&quot; {
+		t.Fatal(string(b))
+	}
+	if _, err = os.Stat(file); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestChangedAndSymlink(t *testing.T) {
+	source, dest, file := fixture(t)
+	moves, err := plan(source, dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(file, []byte(&quot;changed size&quot;), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = apply(moves); err == nil {
+		t.Fatal(&quot;accepted changed source&quot;)
+	}
+	if err = os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Symlink(dest, file); err != nil {
+		t.Fatal(err)
+	}
+	moves, err = plan(source, dest)
+	if err != nil || len(moves) != 0 {
+		t.Fatal(moves, err)
+	}
+}
+func TestClassification(t *testing.T) {
+	if kind(&quot;photo.PNG&quot;) != &quot;images&quot; || kind(&quot;unknown.exe&quot;) != &quot;other&quot; {
+		t.Fatal(&quot;type classification&quot;)
+	}
+	for _, c := range []struct {
+		n    int64
+		want string
+	}{{0, &quot;small&quot;}, {1024*1024 - 1, &quot;small&quot;}, {1024 * 1024, &quot;medium&quot;}, {100 * 1024 * 1024, &quot;large&quot;}} {
+		if sizeClass(c.n) != c.want {
+			t.Fatal(c)
+		}
+	}
+}
+</code></pre><p>تغطي الاختبارات المعاينة وعدم تغيير المصدر والمسار المتوقع ونقل المحتوى ومنع الاستبدال وتغير المصدر وتجاهل الرابط وحدود الحجم. تعتمد hard links وروابط رمزية على دعم نظام الملفات وصلاحيات النظام. لا تثبت هذه الاختبارات مقاومة سباق مهاجم أو سلوك فقد الطاقة.</p><h2 id="api">عقد واجهة CLI</h2><pre><code class="language-bash">organize -source DIR -destination DIR [-apply]</code></pre><p>المعاملان -source و-destination إلزاميان. -apply قيمة منطقية؛ غيابها يجعل التنفيذ معاينة. لا يقبل الأمر وسائط موضعية إضافية. يطبع كل مصدر وهدف بصيغة مقتبسة ثم ملخص preview أو moved، ويعيد الأخطاء إلى stderr. لا يوجد HTTP API لهذه النسخة المحلية.</p><h2 id="readme">README · التشغيل</h2><pre><code class="language-bash">mkdir organizer
+cd organizer
+go mod init example.com/organizer
+# Copy the two Go blocks to main.go and main_test.go.
+gofmt -w main.go main_test.go
+go test -race ./...
+go vet ./...
+go build -o organize .
+mkdir input output
+printf &quot;training&quot; &gt; input/sample.txt
+./organize -source input -destination output
+./organize -source input -destination output -apply</code></pre><p>في هذا المثال يعرض التشغيل الأول preview: 1 files; no changes، والثاني moved: 1 files. يختلف مجلد الشهر وفق وقت تعديل sample.txt، وتكون فئته documents وsmall. -race يفحص سباقات الذاكرة ضمن التشغيل ولا يفحص تعارض عمليتين مستقلتين. لا تجرب النقل أول مرة على مجلد التنزيلات الحقيقي.</p><h2 id="security">المراجعة الأمنية</h2><p>يفحص التطبيق الروابط الرمزية ويتجاهلها عند بناء الخطة، لكنه ليس sandbox. قد يتغير مسار أو مجلد أب بين الفحص والربط؛ تشترط هذه النسخة ألا يكتب غيرك في المجلدات أثناء التنفيذ. لا تشغله كـ root، ولا تعطه مجلد نظام أو home لمستخدم آخر. يولد المسار من اسم ملف مباشر وتصنيفات ثابتة، لكن ذلك وحده لا يحمي من تغير المجلدات المتزامن.</p><p>ينشئ المجلدات الجديدة بطلب صلاحية 0700؛ المجلد الموجود يحتفظ بصلاحياته. hard link يحتفظ بهوية ومحتوى وصلاحيات المصدر، ولا ينشئ نسخة مشفرة. تظهر أسماء الملفات في الخطة؛ احفظ تقاريرها وفق حساسيتها.</p><h2 id="performance">الأداء والذاكرة</h2><p>التخطيط O(n) في عدد المدخلات مع حفظ خطة في الذاكرة، ويعيد ReadDir القائمة مرتبة بالأسماء. لا تنسخ hard links بايتات الملف، لكن العمليات الوصفية قد تكون مكلفة في مخازن بطيئة. عند ملايين الملفات استخدم مسحاً على دفعات وسجلاً دائماً للتقدم؛ لا تبدأ بآلاف goroutines تحرك ملفات بلا حد. لا تغير هنا إلى نسخ ثم حذف عابر لأنظمة الملفات دون تصميم سلامة مستقل.</p><h2 id="docker">تغليف Docker اختياري</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /organize .
+FROM scratch
+COPY --from=build /organize /organize
+USER 10001:10001
+ENTRYPOINT [&quot;/organize&quot;]</code></pre><p>إن استخدمت حاوية، اربط مجلد عمل واحد يحوي input وoutput على نظام الملفات نفسه وبصلاحية مناسبة لـ UID 10001؛ ربط المصدر والهدف كـ mount منفصلين قد يمنع hard links حتى إن بدا التخزين واحداً على المضيف. لا تمنح الحاوية بقية ملفات الجهاز. لم يُشغّل Docker في هذا التحقق؛ اختبر mount والهوية ودعم hard links في بيئتك.</p><h2 id="deploy">التوزيع والاستعادة من فشل جزئي</h2><p>وزع binary مناسباً لمعمارية الجهاز وشغله بحساب المستخدم. لا يحتاج CLI إلى VPS أو منفذ شبكة. ابدأ بمجلد تدريب وراجع المعاينة. إذا فشلت حركة، افحص المصدر والهدف قبل إعادة التشغيل؛ قد تكون الحركات السابقة اكتملت. عند بقاء الاسمين بعد فشل الحذف، لا تعدهما نسختين مستقلتين لأنهما قد يشيران إلى inode واحد.</p><p>للتراجع استخدم النسخة الاحتياطية أو خطة راجعتها يدوياً بعد التأكد من المسارات والمحتوى وعدم وجود أسماء متعارضة؛ لا يعرض المشروع أمر undo تلقائياً. إذا احتجت ضمان تراجع وتدقيق دائم، أضف journal بحالات كل حركة وخطة مصالحة واختبارات تعطل قبل توسيع عقد المنتج.</p><h2 id="review">التحقق والتحسينات المقبلة</h2><p>نجحت go test -race وgo vet وgo build باستخدام Go 1.27.5 في مجلد مؤقت. أصلحت اختبار المسارات ليراعي canonical path في macOS ثم أعدت الفحوص بنجاح. المصدر المعروض هو الملف المنسق نفسه؛ لا توجد ملفات Go في مستودع الأكاديمية.</p><p>تحسينات مستقلة: قواعد تصنيف يحددها المستخدم بمخطط محدود، مسح recursive مع سياسة واضحة للمجلدات والروابط، journal دائم، hash للتحقق من نسخ ملفات عبر أنظمة مختلفة، وتقرير JSON للفشل الجزئي. لكل توسيع تكلفة وسلامة مختلفة؛ لا تعرض المعاينة الحالية كأنها تفويض دائم لكل تغيير لاحق.</p><p>راجع <a href="https://pkg.go.dev/os#Link">os.Link</a> و<a href="https://pkg.go.dev/path/filepath">filepath</a> و<a href="../phases/01/lesson-49.html">درس الملفات</a>.</p></article></main></div></body></html>

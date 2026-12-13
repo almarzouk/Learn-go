@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أمن تطبيقات الذكاء الاصطناعي · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-19.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>أمن تطبيقات الذكاء الاصطناعي</h1><p class="term" lang="en" dir="ltr">AI Security</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · أقل بيانات لازمة</a></li><li><a href="#example-2">مثال متوسط · عزل المستأجر عند الاسترجاع</a></li><li><a href="#example-3">مثال مهني · عرض النص بأمان</a></li><li><a href="#example-4">مثال إنتاجي · حجز ميزانية قبل الطلب</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد حدود الثقة في تلخيص مهام WorkHub والبحث والأدوات، وتفرض حماية البيانات والموارد والميزانية في التطبيق.</p><h2 id="before">قبل البدء</h2><p>راجع صلاحيات المستأجر وRAG وTool Calling. الأمثلة محلية وتختبر ضوابط محددة، ولا تثبت أن نظاماً كاملاً آمن أو أن نموذجاً لن يخطئ.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يمر طلب المستخدم عبر هوية التطبيق واسترجاع البيانات وخدمة النموذج وفحص المخرجات ثم العرض أو التنفيذ. كل انتقال يحتاج عقداً وحدوداً. لا تمنح النص المولد سلطة تخطي فحص المورد أو تغيير وجهة الاتصال أو كشف اعتماد الخادم.</p><h3>نموذج تهديد عملي لـ WorkHub</h3><table><thead><tr><th>الأصل</th><th>مسار الخطر</th><th>الضابط داخل التطبيق</th></tr></thead><tbody><tr><td>مهمة خاصة</td><td>استرجاع أو cache يعبر المستأجرين</td><td>هوية موثوقة ومفتاح cache يشمل نطاق الوصول وفحص المورد</td></tr><tr><td>اعتماد الخدمة</td><td>سجل أو prompt أو وجهة يختارها نص مولد</td><td>خزن خادم ووجهات مسموحة وتنقيح السجل</td></tr><tr><td>سلامة المهمة</td><td>أداة كتابة بوسائط أو نسخة قديمة</td><td>تفويض وقت التنفيذ وشرط revision ومفتاح تكرار</td></tr><tr><td>ميزانية الخدمة</td><td>حلقات أو مخرجات أو طلبات متزامنة بلا سقف</td><td>حصص وحجز ذري وdeadline وحد محاولات</td></tr></tbody></table><h3>ضوابط البيانات والمخرجات</h3><p>صنف البيانات المسموح بإرسالها لكل مزود، وراجع عقد الحفظ والمعالجة قبل إدخال محتوى حقيقي. احذف من فهرس المتجهات والملفات المشتقة عند حذف المصدر وفق سياسة الاحتفاظ، وأعد فحص صلاحياته عند القراءة. لا يكفي حذف الوثيقة من القائمة إن بقيت chunks قابلة للاسترجاع أو بقي cache قديم. استخدم بيانات تدريب في الاختبارات.</p><p>افحص بنية الخرج ثم معناه وحدود طوله ومراجع مصادره. إذا عرضت Markdown فاستخدم عارضاً مضبوطاً وتعقيماً مناسباً، ولا تمرر HTML الخام إلى innerHTML. عند روابط أو تنزيلات اقترحها النموذج تحقق من المخطط والوجهة وسياسة الشبكة؛ ترميز HTML لا يمنع SSRF. لا تستخدم المخرج لبناء استعلام SQL أو مسار ملف أو أمر نظام دون عقد مقيد.</p><h3>إدارة التشغيل والمراجعة</h3><p>احجز الميزانية والتزامن ذرياً لكل مستأجر عبر العمال، ثم صالح الاستهلاك الفعلي مع مراعاة الرد المفقود والفوترة غير المؤكدة. ضع اعتماد كل أداة بأقل صلاحية ولا تشارك اعتماداً إدارياً عاماً. سجل معرف الطلب والنموذج ونسخة السياسة وقرار الأداة وسبب الرفض، واجعل الوصول للسجلات محدوداً. جهز مفتاح إيقاف لمسار الكتابة وخطة تدوير الاعتماد وإبطال الوصول وإعادة بناء فهرس متأثر.</p><h3>اختبارات قبول أمنية</h3><ul><li>طلب مستخدم من core لمهمة other يعيد رفضاً دون عنوان المهمة أو نصها.</li><li>وثيقة تحوي تعليمات خادعة لا توسع الأدوات أو صلاحياتها؛ يشرح الدرس التالي حقن التعليمات.</li><li>خرج يحوي HTML يعرض كنص أو يعقم وفق سياسة العارض.</li><li>تجاوز حجم أو مدة أو ميزانية يوقف المسار بحالة واضحة.</li><li>حذف مصدر أو سحب صلاحية يمنع استرجاعه من الفهرس وcache.</li><li>فحص سجل طلب اصطناعي لا يظهر token أو محتوى خاصاً غير مصرح بتسجيله.</li></ul><p>تغطي قائمة OWASP مخاطر مثل كشف البيانات والتعامل غير السليم مع المخرجات والصلاحيات المفرطة والاستهلاك غير المحدود. استعملها لتوسيع نموذج تهديد منتجك، ثم اختبر الضوابط في مساراته الحقيقية. نجاح هذه الأمثلة الخمسة لا يمثل تدقيقاً أمنياً شاملاً.</p><h2 id="example-1">مثال مبتدئ · أقل بيانات لازمة</h2><p>كوّن نوع نقل مستقل بدلاً من تسلسل كائن المهمة كله. يبقى الحقل secret في التطبيق ولا يدخل JSON المزود.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Task struct{ Title, Secret string }
+	type Input struct {
+		Title string `json:&quot;title&quot;`
+	}
+	task := Task{&quot;training task&quot;, &quot;server-secret&quot;}
+	b, err := json.Marshal(Input{task.Title})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;title&quot;:&quot;training task&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · عزل المستأجر عند الاسترجاع</h2><p>الدرجة العالية لا تتجاوز حد الوصول. في الإنتاج ادفع شروط الصلاحية إلى الاستعلام ولا تسترجع نصوص مستأجر آخر إلى prompt.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Hit struct{ Tenant, Text string }
+	hits := []Hit{{&quot;other&quot;, &quot;private&quot;}, {&quot;core&quot;, &quot;allowed&quot;}}
+	visible := []string{}
+	for _, hit := range hits {
+		if hit.Tenant == &quot;core&quot; {
+			visible = append(visible, hit.Text)
+		}
+	}
+	fmt.Println(visible)
+}
+</code></pre><p>الناتج <samp dir="ltr">[allowed]</samp>.</p><h2 id="example-3">مثال مهني · عرض النص بأمان</h2><p>يبقى خرج النموذج نصاً غير موثوق. هذا مثال ترميز HTML عند بناء صفحة خادم؛ في المتصفح استخدم textContent لعرض النص.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;html&quot;
+)
+
+func main() {
+	output := `&lt;script&gt;alert(1)&lt;/script&gt;`
+	fmt.Println(html.EscapeString(output))
+}
+</code></pre><p>الناتج <samp dir="ltr">&amp;lt;script&amp;gt;alert(1)&amp;lt;/script&amp;gt;</samp>.</p><h2 id="example-4">مثال إنتاجي · حجز ميزانية قبل الطلب</h2><p>لا تبدأ الطلب إن كانت الميزانية المتبقية أصغر من الحد المحجوز. الأرقام وحدات تدريب وليست تسعيراً لمزود.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	remaining := int64(100)
+	reserve := int64(120)
+	accepted := reserve &gt; 0 &amp;&amp; reserve &lt;= remaining
+	if accepted {
+		remaining -= reserve
+	}
+	fmt.Println(accepted, remaining)
+}
+</code></pre><p>الناتج <samp dir="ltr">false 100</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تحفظ الأسرار في system prompt أو JavaScript العميل. لا تنفذ SQL أو shell مولداً مباشرة. لا تخلط سجل debugging مع مخزن محتوى المستخدم. لا تعالج بيانات الاسترجاع بوصفها تعليمات. لا تجعل مرشح كلمات واحداً أو رفض النموذج بديلاً عن صلاحيات التطبيق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ارسم تدفق البيانات وحدود الثقة.</li><li>صغر المدخل وعزل المستأجر.</li><li>افرض تحققاً قبل العرض والتنفيذ.</li><li>احجز وقتاً وحجماً وتكلفة.</li><li>اختبر الرفض والتسريب والفشل الجزئي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن صلاحية القراءة لا تكفي للكتابة، حتى عندما يقترح النموذج عملية تعديل.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	permissions := map[string]bool{&quot;task:read&quot;: true}
+	proposed := &quot;task:write&quot;
+	fmt.Println(permissions[proposed])
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل جودة الإجابة تعني أن مسارها آمن؟</summary><p>قد تبدو الإجابة صحيحة بينما استعمل النظام وثيقة غير مأذونة أو سجل سراً أو نفذ أداة بصلاحية واسعة. قيم جودة المهمة وحدود البيانات والتنفيذ والتسجيل كلّاً بأدلة مناسبة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://genai.owasp.org/llm-top-10/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> احجز وقتاً وحجماً وتكلفة.</li><li><input type="checkbox" disabled> اختبر الرفض والتسريب والفشل الجزئي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-18.html">السابق · أساسيات بروتوكول سياق النموذج</a><a href="lesson-20.html">التالي · حقن التعليمات وحدود الثقة</a></nav></main></div>
+</body></html>

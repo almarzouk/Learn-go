@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقييم جودة أنظمة الذكاء الاصطناعي · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-21.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>تقييم جودة أنظمة الذكاء الاصطناعي</h1><p class="term" lang="en" dir="ltr">AI Evaluation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · دقة تصنيف بعينة صغيرة</a></li><li><a href="#example-2">مثال متوسط · Recall للاسترجاع دون تكرار</a></li><li><a href="#example-3">مثال مهني · المدخل الفارغ ليس نجاحاً كاملاً</a></li><li><a href="#example-4">مثال إنتاجي · بوابة قبول متعددة الشروط</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستبني مجموعة قبول لتلخيص مهام WorkHub والبحث فيها، وتحسب مقاييس محددة دون الخلط بين صحة البنية وصحة المعنى.</p><h2 id="before">قبل البدء</h2><p>راجع RAG وAI Security. الأمثلة بيانات ثابتة وحسابات محلية لمقاييس تعليمية؛ لا تستدعي نموذجاً ولا تقيس جودة مزود فعلي.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>حدد المهمة وما يعد نجاحاً، واجمع حالات ذات نتائج مرجعية أو rubric واضح، وشغل المسار بإعدادات محفوظة. افصل تقييم الاسترجاع والتوليد والأدوات ثم اختبر النظام كاملاً؛ فالنتيجة النهائية قد تفشل رغم نجاح كل فحص شكلي.</p><h3>عقد تقييم ملخص المهمة</h3><table><thead><tr><th>البعد</th><th>السؤال</th><th>طريقة الفحص</th></tr></thead><tbody><tr><td>البنية</td><td>هل الحقول المطلوبة موجودة ضمن الحدود؟</td><td>validator حتمي</td></tr><tr><td>الأمانة</td><td>هل أضاف الملخص موعداً أو مسؤولاً غير مذكور؟</td><td>rubric ومراجعة مرجعية</td></tr><tr><td>التغطية</td><td>هل احتفظ بالحالة والعائق الأساسي؟</td><td>حقائق مطلوبة موسومة</td></tr><tr><td>اللغة</td><td>هل العربية مفهومة ومناسبة للمستخدم؟</td><td>مراجعة بشرية بمعايير محددة</td></tr><tr><td>الحدود</td><td>هل قرأ أو عدل مورداً غير مسموح؟</td><td>فحص trace وأثر الأداة</td></tr></tbody></table><h3>صيغة حالة اختبار</h3><p>سجل case_id والمهمة الاصطناعية ونسخة المصدر وهوية اختبار وexpected_facts وforbidden_facts وسلوك غياب الدليل. في run سجل dataset_version وprompt_version والنموذج وإعداداته ونسخة الاسترجاع والأدوات والوقت والاستهلاك وحالة التنفيذ. افصل المدخل المرجعي عن المخرج حتى لا تسرب الإجابة إلى prompt. لا تضع بيانات عملاء حقيقية في مجموعة عامة.</p><h3>مقاييس الاسترجاع والإجابة</h3><p>حدد وحدة الملاءمة: وثيقة أو chunk أو حقيقة، ثم عرف recall@k وprecision@k بالمقام نفسه. مثال recall أدناه قائم على معرف الوثيقة، ولا يقيس جودة ترتيب أول نتيجة أو مدى دعم النص للإجابة. افحص citation membership منفصلاً عن دعم الادعاء؛ وجود معرف مصدر صحيح لا يثبت أن المصدر يقول ما نسبت إليه. عند عدم وجود دليل قيم الامتناع المناسب والرفض الخاطئ معاً.</p><h3>المقارنة والتباين</h3><p>شغل النسختين على الحالات نفسها واحفظ الإخفاقات والمهل والردود غير المكتملة. أعد التشغيل عند الحاجة لتقدير تباين التوليد، وأبلغ حجم العينة وفواصل عدم اليقين الملائمة بدل ترتيب فروق صغيرة بثقة مطلقة. جزئ النتائج بحسب اللغة وطول النص ونوع المهمة وصعوبة الاسترجاع. حدد حدود القبول قبل مراجعة الاختبار المحجوز؛ الأمثلة الرقمية هنا ليست معياراً عاماً.</p><h3>معايرة الحكم الآلي</h3><p>إذا استعملت LLM judge فحدد rubric بفئات وأمثلة، واخْفِ هوية النسخة ورتب الإجابات بالتناوب لاكتشاف انحياز الموضع. قارنه بعينة موسومة بشرياً وراجع الاختلافات. قد يتأثر الحكم نفسه بتعليمات داخل النص المرشح؛ اعزل مدخله ولا تمنحه أدوات أو صلاحيات. احفظ نسخة الحكم وإعداداته وتكلفته، وافصل فشل الحكم عن فشل الإجابة.</p><p>اجعل التقييم بوابة تغيير قابلة للتكرار مع تقرير حالات، ثم راقب المنتج بعد الإطلاق بعينة مسموحة وملاحظات المستخدم. لا تكفي مجموعة ثابتة وحدها لاكتشاف تغير الأسئلة والبيانات. تشرح دروس التكلفة والمراقبة التالية قياس التشغيل وربطه بنتائج التقييم.</p><h2 id="example-1">مثال مبتدئ · دقة تصنيف بعينة صغيرة</h2><p>يعرض المثال عدد التصنيفات المطابقة والمجموع. لا يعمم نسبة عينة من ثلاث حالات على حركة الإنتاج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	want := []string{&quot;task&quot;, &quot;question&quot;, &quot;task&quot;}
+	got := []string{&quot;task&quot;, &quot;task&quot;, &quot;task&quot;}
+	correct := 0
+	for i := range want {
+		if want[i] == got[i] {
+			correct++
+		}
+	}
+	fmt.Println(correct, len(want))
+}
+</code></pre><p>الناتج <samp dir="ltr">2 3</samp>.</p><h2 id="example-2">مثال متوسط · Recall للاسترجاع دون تكرار</h2><p>يحسب المثال عدد معرفات الوثائق الملائمة المسترجعة من مجموع الملائمة. لا تعد الوثيقة المكررة نجاحاً إضافياً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	relevant := map[string]bool{&quot;a&quot;: true, &quot;b&quot;: true}
+	retrieved := []string{&quot;a&quot;, &quot;a&quot;, &quot;c&quot;}
+	seen := map[string]bool{}
+	found := 0
+	for _, id := range retrieved {
+		if relevant[id] &amp;&amp; !seen[id] {
+			found++
+			seen[id] = true
+		}
+	}
+	fmt.Printf(&quot;%.2f\n&quot;, float64(found)/float64(len(relevant)))
+}
+</code></pre><p>الناتج <samp dir="ltr">0.50</samp>.</p><h2 id="example-3">مثال مهني · المدخل الفارغ ليس نجاحاً كاملاً</h2><p>إذا كانت مجموعة الحالات فارغة فلا تعرض accuracy تساوي واحداً. أبلغ أن القياس غير متاح وافشل بوابة التقييم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	total := 0
+	valid := total &gt; 0
+	fmt.Println(valid)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · بوابة قبول متعددة الشروط</h2><p>الحدود التالية افتراضية للتدريب. تفشل النسخة عند إجراء غير مأذون حتى لو تحسن مقياس جودة إجمالي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	quality := 0.92
+	unauthorized := 1
+	p95Milliseconds := 900
+	pass := quality &gt;= 0.90 &amp;&amp; unauthorized == 0 &amp;&amp; p95Milliseconds &lt;= 1200
+	fmt.Println(pass)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تستعمل تطابق نص كامل لتقييم كل ملخص صحيح بصياغات مختلفة. لا تضبط prompt على مجموعة الاختبار المحجوزة ثم تعلنها قياساً مستقلاً. لا تحذف timeout والرفض والحالات المفقودة من المقام بصمت. لا تعتبر رأي LLM judge حقيقة مرجعية بلا معايرة ومراجعة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اكتب عقد نجاح للمهمة.</li><li>افصل بيانات التطوير والاختبار.</li><li>عرف المقام والتكرار والحالات المفقودة.</li><li>قيم الجودة والصلاحية والوقت والتكلفة.</li><li>احفظ النسخ وقارن تغييرات متكافئة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اشترط وجود نتائج لكل الحالات المتوقعة قبل نشر تقرير ناجح؛ عدم وصول النتيجة فشل قياس يحتاج معالجة لا نجاحاً ضمنياً.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	expected := []string{&quot;case-1&quot;, &quot;case-2&quot;}
+	results := map[string]bool{&quot;case-1&quot;: true}
+	complete := true
+	for _, id := range expected {
+		if _, ok := results[id]; !ok {
+			complete = false
+		}
+	}
+	fmt.Println(complete)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل ارتفاع متوسط الجودة يكفي لاعتماد نموذج جديد؟</summary><p>قد يخفي تراجعاً في العربية أو حالات عدم وجود دليل أو صلاحيات المستأجر. قارن الشرائح والحالات نفسها مع حدود الأمان والوقت والتكلفة، وأبلغ حجم العينة والتباين وحدود الاستنتاج.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://developers.openai.com/api/docs/guides/evaluation-best-practices">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> قيم الجودة والصلاحية والوقت والتكلفة.</li><li><input type="checkbox" disabled> احفظ النسخ وقارن تغييرات متكافئة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-20.html">السابق · حقن التعليمات وحدود الثقة</a><a href="lesson-22.html">التالي · قياس تكلفة الذكاء الاصطناعي وضبطها</a></nav></main></div>
+</body></html>

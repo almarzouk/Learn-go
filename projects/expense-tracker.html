@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع إدارة المصروفات · أكاديمية Go</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/lessons.js"></script><script defer src="../assets/site.js"></script>
+</head>
+<body data-base="../">
+<header><a href="../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../index.html">لوحة الدراسة</a><a href="../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main><nav class="crumb"><a href="../index.html">الأكاديمية</a> / <a href="index.html">المشاريع</a></nav><h1>إدارة المصروفات الشخصية</h1><p class="term" lang="en" dir="ltr">Project 01 · Personal Expense Tracker</p><details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">المشكلة وحدود النسخة</a></li><li><a href="#requirements">متطلبات العمل والوظائف</a></li><li><a href="#acceptance">قصص المستخدم ومعايير القبول</a></li><li><a href="#nonfunctional">المتطلبات غير الوظيفية</a></li><li><a href="#data">تصميم البيانات وERD</a></li><li><a href="#architecture">المعمارية ومسار البيانات</a></li><li><a href="#structure">بنية المشروع ومراحل التنفيذ</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#api">عقد واجهة CLI</a></li><li><a href="#readme">README · التشغيل والتحقق</a></li><li><a href="#security">المراجعة الأمنية</a></li><li><a href="#performance">مراجعة الأداء</a></li><li><a href="#docker">تغليف Docker اختياري</a></li><li><a href="#deployment">التوزيع والنسخ الاحتياطي</a></li><li><a href="#verification">نتيجة التحقق والتحسينات المقبلة</a></li></ol></details><article><h2 id="overview">المشكلة وحدود النسخة</h2><p>يريد مستخدم واحد تسجيل مصروفاته المحلية بعملة واحدة ومراجعة إجمالي كل تصنيف في شهر. هذه نسخة CLI كاملة لعقدها المحدد؛ لا تتضمن مزامنة أو مستخدمين متعددين أو تحريراً متزامناً. تعرض الصفحة ملفات المشروع كتوثيق قابل للنسخ، ولا تضيف تطبيق Go إلى مستودع الأكاديمية.</p><p>المتطلبات السابقة: المتغيرات والدوال وstructs وJSON والملفات والأخطاء وflag وtime من المرحلة الأولى. اقرأ الاختبارات من المرحلة الثالثة قبل جزء التحقق، وDocker من المرحلة التاسعة قبل قسم الحاوية الاختياري.</p><h2 id="requirements">متطلبات العمل والوظائف</h2><ul><li>إضافة سجل بتاريخ وتصنيف ومبلغ موجب وملاحظة.</li><li>عرض السجلات المحفوظة بمعرف ثابت لكل سجل.</li><li>تقرير شهري يجمع المصروفات حسب التصنيف ويرتب أسماء التصنيفات.</li><li>حفظ JSON محلي وإعادة تحميله بين التشغيلات.</li><li>رفض البيانات غير الصالحة دون تعديل الملف السابق.</li></ul><p>تستعمل النسخة أرقاماً صحيحة لأصغر وحدة نقدية، بحد 999999999.99 للسجل ودقتين عشريتين. يختار المستخدم عملة واحدة للملف خارج التطبيق؛ لا تجمع عملات مختلفة فيه. التصنيف اسم نصي، وليس جدولاً قابلاً للتحرير أو مرجعاً خارجياً.</p><h2 id="acceptance">قصص المستخدم ومعايير القبول</h2><table><thead><tr><th>القصة</th><th>دليل القبول</th></tr></thead><tbody><tr><td>أريد إضافة وجبة</td><td>add بتاريخ صحيح ومبلغ 12.05 يعيد added 1 ويحفظ cents=1205.</td></tr><tr><td>أريد تقرير يناير</td><td>12.05 و2.00 ضمن food في يناير يعطيان 14.05، مع استبعاد فبراير.</td></tr><tr><td>أخطأت في التاريخ</td><td>2026-02-30 يفشل برمز خروج غير صفري ولا يغير الملف.</td></tr><tr><td>ملفي تالف</td><td>يرفض JSON غير الصالح والحقول الزائدة والمحتوى الإضافي بعد المستند.</td></tr><tr><td>أعيد فتح البرنامج</td><td>يحمل السجلات السابقة ويختار معرفاً أعلى من الموجود.</td></tr></tbody></table><h2 id="nonfunctional">المتطلبات غير الوظيفية</h2><p>لا اتصال بالشبكة ولا اعتمادات خدمة. حد الملف 4 MiB عند القراءة والكتابة، وحد التصنيف 80 بايت والملاحظة 500 بايت؛ هذه حدود بايت لا عدد حروف عربية. يعاد الخطأ إلى stderr ويخرج البرنامج برمز 1. يفترض التشغيل عملية كاتبة واحدة ومساراً في مجلد يملكه المستخدم؛ لا يحاول توفير قفل متعدد العمليات أو متانة قاعدة بيانات.</p><h2 id="data">تصميم البيانات وERD</h2><p>المخزن مصفوفة Expense، وID مفتاح منطقي فريد يفحص عند التحميل. لا توجد قاعدة خادم في هذه المرحلة؛ JSON مخزن ملفات، ولا يحتاج المشروع PostgreSQL كي يحقق متطلبات المستخدم المحلي.</p><pre><code class="language-text">Expense
+-------
+ID        integer, unique, positive
+Date      YYYY-MM-DD
+Category  string, required
+Cents     int64, positive
+Note      string
+
+Expense.Category --&gt; logical category name (no separate entity)</code></pre><h2 id="architecture">المعمارية ومسار البيانات</h2><pre><code class="language-text">arguments -&gt; flag parser -&gt; run
+                          |
+                          +-&gt; load -&gt; validate existing rows
+                          +-&gt; add / list / monthly report
+                          +-&gt; save temp -&gt; sync -&gt; close -&gt; rename
+                          +-&gt; stdout / returned error -&gt; stderr</code></pre><p>يفصل run نتيجة التنفيذ عن os.Exit لتسهيل الاختبار. تفصل amount تحويل المال عن منطق التخزين. الكتابة إلى ملف مؤقت في المجلد نفسه ثم rename تقلل خطر ترك JSON جزئي في بيئة POSIX، لكنها لا تمنع lost update بين عمليتين ولا تضمن بقاء آخر تحديث بعد فقد الطاقة على كل نظام ملفات.</p><h2 id="structure">بنية المشروع ومراحل التنفيذ</h2><pre><code class="language-text">expense/
+  go.mod
+  main.go
+  main_test.go
+  Dockerfile   # optional packaging after Phase 09
+  expenses.json # runtime data; keep private</code></pre><ol><li>نفذ amount وvalid واختبر المدخلات الحدودية.</li><li>أضف load وsave واختبار المخزن التالف.</li><li>أضف أوامر CLI والتقرير الشهري واختبار المسار الكامل.</li><li>نفذ اختبار الرفض دون تغيير الملف ومراجعة صلاحياته.</li><li>ابنِ binary وجرب بيانات تدريب، ثم انتقل للحاوية إن درستها.</li></ol><h2 id="source">الكود الكامل · main.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;errors&quot;
+	&quot;flag&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;math&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;regexp&quot;
+	&quot;sort&quot;
+	&quot;strconv&quot;
+	&quot;strings&quot;
+	&quot;time&quot;
+)
+
+type Expense struct {
+	ID       int    `json:&quot;id&quot;`
+	Date     string `json:&quot;date&quot;`
+	Category string `json:&quot;category&quot;`
+	Cents    int64  `json:&quot;cents&quot;`
+	Note     string `json:&quot;note&quot;`
+}
+
+var amountPattern = regexp.MustCompile(`^[0-9]{1,9}\.[0-9]{2}$`)
+
+func amount(s string) (int64, error) {
+	if !amountPattern.MatchString(s) {
+		return 0, errors.New(&quot;amount must be positive with two decimals&quot;)
+	}
+	parts := strings.Split(s, &quot;.&quot;)
+	whole, _ := strconv.ParseInt(parts[0], 10, 64)
+	fraction, _ := strconv.ParseInt(parts[1], 10, 64)
+	cents := whole*100 + fraction
+	if cents == 0 {
+		return 0, errors.New(&quot;zero amount&quot;)
+	}
+	return cents, nil
+}
+func valid(e Expense) error {
+	if e.ID &lt;= 0 || e.Cents &lt;= 0 || e.Cents &gt; 99999999999 {
+		return errors.New(&quot;invalid ID or amount&quot;)
+	}
+	if _, err := time.Parse(&quot;2006-01-02&quot;, e.Date); err != nil {
+		return errors.New(&quot;invalid date&quot;)
+	}
+	if strings.TrimSpace(e.Category) == &quot;&quot; || len(e.Category) &gt; 80 || len(e.Note) &gt; 500 {
+		return errors.New(&quot;invalid category or note&quot;)
+	}
+	if strings.ContainsAny(e.Category+e.Note, &quot;\r\n\t\x1b&quot;) {
+		return errors.New(&quot;control characters not allowed&quot;)
+	}
+	return nil
+}
+func load(path string) ([]Expense, error) {
+	f, err := os.Open(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return []Expense{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, 4*1024*1024+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) &gt; 4*1024*1024 {
+		return nil, errors.New(&quot;file too large&quot;)
+	}
+	d := json.NewDecoder(strings.NewReader(string(b)))
+	d.DisallowUnknownFields()
+	var rows []Expense
+	if err = d.Decode(&amp;rows); err != nil {
+		return nil, err
+	}
+	var extra any
+	if d.Decode(&amp;extra) != io.EOF {
+		return nil, errors.New(&quot;trailing JSON&quot;)
+	}
+	seen := map[int]bool{}
+	for _, e := range rows {
+		if err = valid(e); err != nil {
+			return nil, err
+		}
+		if seen[e.ID] {
+			return nil, errors.New(&quot;duplicate ID&quot;)
+		}
+		seen[e.ID] = true
+	}
+	return rows, nil
+}
+func save(path string, rows []Expense) (err error) {
+	b, err := json.MarshalIndent(rows, &quot;&quot;, &quot;  &quot;)
+	if err != nil {
+		return err
+	}
+	if len(b) &gt; 4*1024*1024 {
+		return errors.New(&quot;file too large&quot;)
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), &quot;.expenses-*&quot;)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	if _, err = f.Write(b); err != nil {
+		return err
+	}
+	if err = f.Sync(); err != nil {
+		return err
+	}
+	if err = f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
+func money(n int64) string { return fmt.Sprintf(&quot;%d.%02d&quot;, n/100, n%100) }
+func run(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet(&quot;expense&quot;, flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	path := flags.String(&quot;file&quot;, &quot;expenses.json&quot;, &quot;JSON file&quot;)
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	a := flags.Args()
+	if len(a) == 0 {
+		return errors.New(&quot;use add DATE CATEGORY AMOUNT NOTE | list | report YYYY-MM&quot;)
+	}
+	rows, err := load(*path)
+	if err != nil {
+		return err
+	}
+	switch a[0] {
+	case &quot;add&quot;:
+		if len(a) != 5 {
+			return errors.New(&quot;add requires date category amount note&quot;)
+		}
+		cents, err := amount(a[3])
+		if err != nil {
+			return err
+		}
+		id := 0
+		for _, e := range rows {
+			if e.ID &gt; id {
+				id = e.ID
+			}
+		}
+		if id == math.MaxInt {
+			return errors.New(&quot;ID exhausted&quot;)
+		}
+		e := Expense{id + 1, a[1], a[2], cents, a[4]}
+		if err = valid(e); err != nil {
+			return err
+		}
+		rows = append(rows, e)
+		if err = save(*path, rows); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(out, &quot;added %d\n&quot;, e.ID)
+		return err
+	case &quot;list&quot;:
+		if len(a) != 1 {
+			return errors.New(&quot;list takes no arguments&quot;)
+		}
+		for _, e := range rows {
+			if _, err = fmt.Fprintf(out, &quot;%d\t%s\t%s\t%s\t%s\n&quot;, e.ID, e.Date, e.Category, money(e.Cents), e.Note); err != nil {
+				return err
+			}
+		}
+		return nil
+	case &quot;report&quot;:
+		if len(a) != 2 {
+			return errors.New(&quot;report requires YYYY-MM&quot;)
+		}
+		month, err := time.Parse(&quot;2006-01&quot;, a[1])
+		if err != nil {
+			return err
+		}
+		totals := map[string]int64{}
+		for _, e := range rows {
+			if strings.HasPrefix(e.Date, month.Format(&quot;2006-01&quot;)+&quot;-&quot;) {
+				if totals[e.Category] &gt; math.MaxInt64-e.Cents {
+					return errors.New(&quot;total overflow&quot;)
+				}
+				totals[e.Category] += e.Cents
+			}
+		}
+		names := []string{}
+		for name := range totals {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		for _, name := range names {
+			if _, err = fmt.Fprintf(out, &quot;%s\t%s\n&quot;, name, money(totals[name])); err != nil {
+				return err
+			}
+		}
+		return nil
+	default:
+		return errors.New(&quot;unknown command&quot;)
+	}
+}
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+</code></pre><h2 id="tests">الاختبارات · main_test.go</h2><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;os&quot;
+	&quot;path/filepath&quot;
+	&quot;strings&quot;
+	&quot;testing&quot;
+)
+
+func TestAmount(t *testing.T) {
+	for _, input := range []string{&quot;-1.00&quot;, &quot;0.00&quot;, &quot;1.001&quot;, &quot;NaN&quot;, &quot;1&quot;, &quot;1000000000.00&quot;} {
+		if _, err := amount(input); err == nil {
+			t.Errorf(&quot;accepted %q&quot;, input)
+		}
+	}
+	got, err := amount(&quot;12.05&quot;)
+	if err != nil || got != 1205 {
+		t.Fatal(got, err)
+	}
+}
+func TestFlow(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;expenses.json&quot;)
+	var out bytes.Buffer
+	for _, a := range [][]string{{&quot;add&quot;, &quot;2026-01-02&quot;, &quot;food&quot;, &quot;12.05&quot;, &quot;lunch&quot;}, {&quot;add&quot;, &quot;2026-01-03&quot;, &quot;food&quot;, &quot;2.00&quot;, &quot;tea&quot;}, {&quot;add&quot;, &quot;2026-02-01&quot;, &quot;food&quot;, &quot;9.00&quot;, &quot;later&quot;}} {
+		if err := run(append([]string{&quot;-file&quot;, path}, a...), &amp;out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out.Reset()
+	if err := run([]string{&quot;-file&quot;, path, &quot;report&quot;, &quot;2026-01&quot;}, &amp;out); err != nil {
+		t.Fatal(err)
+	}
+	if out.String() != &quot;food\t14.05\n&quot; {
+		t.Fatal(out.String())
+	}
+	rows, err := load(path)
+	if err != nil || len(rows) != 3 || rows[2].ID != 3 {
+		t.Fatal(rows, err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm()&amp;0077 != 0 {
+		t.Fatal(&quot;file readable by others&quot;)
+	}
+}
+func TestInvalidDoesNotChangeFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;data.json&quot;)
+	original := []byte(&quot;[]&quot;)
+	if err := os.WriteFile(path, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range [][]string{{&quot;add&quot;, &quot;2026-02-30&quot;, &quot;food&quot;, &quot;1.00&quot;, &quot;bad&quot;}, {&quot;add&quot;, &quot;2026-01-01&quot;, &quot;food&quot;, &quot;-1.00&quot;, &quot;bad&quot;}, {&quot;add&quot;, &quot;2026-01-01&quot;, &quot;food&quot;, &quot;1.00&quot;, &quot;bad\nline&quot;}} {
+		if err := run(append([]string{&quot;-file&quot;, path}, a...), &amp;bytes.Buffer{}); err == nil {
+			t.Fatal(&quot;accepted invalid expense&quot;)
+		}
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || string(b) != string(original) {
+		t.Fatal(string(b), err)
+	}
+}
+func TestCorruptStorage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), &quot;data.json&quot;)
+	for _, body := range []string{&quot;not JSON&quot;, &quot;[] {}&quot;, `[{&quot;id&quot;:1,&quot;date&quot;:&quot;2026-01-01&quot;,&quot;category&quot;:&quot;food&quot;,&quot;cents&quot;:100,&quot;note&quot;:&quot;&quot;,&quot;admin&quot;:true}]`, strings.Repeat(&quot; &quot;, 4*1024*1024+1)} {
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := load(path); err == nil {
+			t.Fatal(&quot;accepted corrupt storage&quot;)
+		}
+	}
+}
+</code></pre><p>تغطي الاختبارات دقة المال والمدخلات غير الصالحة والتجميع الشهري والاستمرار بين الأوامر وصلاحيات الملف وعدم تغييره عند الرفض وحد الحجم. لا يحاكي اختبار عادي فقد الطاقة، ولا يثبت race detector الأمان عند تشغيل عمليتين مستقلتين.</p><h2 id="api">عقد واجهة CLI</h2><p>لا تقدم هذه النسخة HTTP API؛ واجهتها أوامر CLI. يأتي -file قبل اسم الأمر. يتطلب add أربعة وسائط، وتوضع الملاحظة ذات المسافات بين علامتي اقتباس. المبالغ موجبة بصيغة 0.00 بدقتين؛ التواريخ يومية، والتقرير يقبل سنة وشهراً. يخرج list أسطر TSV بالترتيب المحفوظ، وreport تصنيفات مرتبة. القائمة والتقرير الخاليان لا يطبعان أسطر بيانات.</p><pre><code class="language-bash">expense [-file PATH] add DATE CATEGORY AMOUNT NOTE
+expense [-file PATH] list
+expense [-file PATH] report YYYY-MM</code></pre><h2 id="readme">README · التشغيل والتحقق</h2><pre><code class="language-bash">mkdir expense
+cd expense
+go mod init example.com/expense
+# Copy the two Go blocks to main.go and main_test.go.
+gofmt -w main.go main_test.go
+go test -race ./...
+go vet ./...
+go build -o expense .
+./expense -file expenses.json add 2026-01-02 food 12.05 &quot;lunch&quot;
+./expense -file expenses.json add 2026-01-03 food 2.00 &quot;tea&quot;
+./expense -file expenses.json report 2026-01
+./expense -file expenses.json list</code></pre><p>على ملف جديد يعيد أمرا الإضافة added 1 وadded 2، ويطبع التقرير <samp dir="ltr">food&#9;14.05</samp>. يحتوي list على سجلين. اختبر في مجلد خاص قبل إدخال بيانات شخصية. gofmt ينسق الملفين، وgo test يشغل الاختبارات، و-race يفحص سباقات الذاكرة ضمن التشغيل، وgo vet يفحص أخطاء شائعة، و-o يحدد اسم binary.</p><h2 id="security">المراجعة الأمنية</h2><p>ينشئ CreateTemp ملفاً بصلاحية 0600. يجب أن يملك المستخدم المجلد وألا يسمح لغير الموثوقين بتغيير مساره أو محتواه. لا يوجد تشفير للبيانات على القرص؛ استخدم حماية الجهاز والنسخ الاحتياطية. لا تختَر مسار مستخدم آخر، ولا تشارك الملف في Git. يرفض المثال newline وtab وescape في النصوص، لكنه لا يمثل معالجة شاملة لكل محارف التحكم أو سياسة عرض طرفية عامة. توسيع عقد الإدخال يحتاج مراجعة واختبارات مناسبة.</p><h2 id="performance">مراجعة الأداء</h2><p>تقرأ النسخة جميع السجلات في الذاكرة: O(n) للقراءة والإضافة والتقرير، وO(c log c) لترتيب c تصنيفات. حد الملف يقلل الحجم المدخل لكنه ليس قياساً دقيقاً لذاكرة JSON المفكوكة. تختار إعادة كتابة الملف لبساطة هذه النسخة الصغيرة. عند الحاجة لكاتبين متزامنين أو بحث واسع انتقل إلى قاعدة بيانات مع معاملات؛ لا تضع goroutines حول save وتتوقع اتساقاً.</p><h2 id="docker">تغليف Docker اختياري</h2><pre><code class="language-dockerfile">FROM golang:1.27.5 AS build
+WORKDIR /src
+COPY go.mod main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /expense .
+FROM scratch
+COPY --from=build /expense /expense
+USER 10001:10001
+WORKDIR /data
+ENTRYPOINT [&quot;/expense&quot;, &quot;-file&quot;, &quot;/data/expenses.json&quot;]</code></pre><p>تعلم multi-stage build قبل هذا القسم. يحتاج /data إلى volume خاص قابل للكتابة بواسطة UID 10001. لا تشغل عدة حاويات كاتبة على الملف نفسه. لم يجر تشغيل Docker محلياً في هذا التحقق؛ تحقق من صورة Go المختارة ومعمارية المضيف وصلاحيات volume في بيئتك قبل الاستخدام. لا تفترض أن نجاح build المحلي يثبت عمل الحاوية.</p><h2 id="deployment">التوزيع والنسخ الاحتياطي</h2><p>وزع binary المبني لمعمارية الجهاز مع رقم إصدار وتعليمات العملة والمسار. أنشئ مجلداً خاصاً للمستخدم، ولا يحتاج CLI منفذاً أو VPS. أوقف الكتابة قبل نسخ الملف احتياطياً، واحفظ نسخة في مكان خاص، ثم جرب الاستعادة إلى مسار جديد وشغل list وreport وقارن النتائج. عند ترقية صيغة JSON أضف version وخطة ترحيل قابلة للاختبار قبل تغيير عقد المخزن. تعذر ضمان حفظ تحديث وقع مباشرة قبل انقطاع الطاقة دون معالجة متانة أوسع.</p><h2 id="verification">نتيجة التحقق والتحسينات المقبلة</h2><p>شغلت الأمثلة المستخرجة خارج مستودع الأكاديمية باستخدام Go 1.27.5: نجح go test -race وgo vet وgo build. الكود المعروض هو الملف المنسق نفسه الذي خضع للتحقق. لا يوجد تطبيق Go داخل مستودع الأكاديمية.</p><p>تحسينات مستقلة لاحقة: تحرير وحذف مع audit محلي، استيراد CSV مع تقرير رفض، دعم عملات بقواعد دقة واضحة، version للمخزن، ومخزن SQLite أو PostgreSQL عند تعلم المعاملات. لا تضف مصادقة أو microservices لتطبيق محلي لمستخدم واحد دون حاجة.</p><p>راجع <a href="https://pkg.go.dev/flag">flag</a> و<a href="https://pkg.go.dev/encoding/json">encoding/json</a> و<a href="https://pkg.go.dev/os#Rename">عقد os.Rename</a> و<a href="../phases/01/lesson-49.html">درس الملفات</a>.</p></article></main></div></body></html>
