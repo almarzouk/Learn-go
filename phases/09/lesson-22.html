@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فهم سلوك الخدمة عبر قابلية المراقبة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-22.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>فهم سلوك الخدمة عبر قابلية المراقبة</h1><p class="term" lang="en" dir="ltr">Observability</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · نسبة الطلبات الجيدة</a></li><li><a href="#example-2">مثال متوسط · نافذة بلا طلبات</a></li><li><a href="#example-3">مثال مهني · تجميع نسخ غير متساوية</a></li><li><a href="#example-4">مثال إنتاجي · معرف ربط محدود الاستخدام</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستختار إشارات تساعدك على تفسير فشل WorkHub وبطئه، وتحدد مؤشراً مرتبطاً بتجربة المستخدم. ستتعامل مع انعدام البيانات والتجميع الصحيح وحدود تكلفة القياس.</p><h2 id="before">قبل البدء</h2><p>راجع السجلات المنظمة وسياق الطلب. الأمثلة حسابات محلية توضح معنى المؤشر، ولا تثبت وجود نظام تجميع أو تنبيه إنتاجي.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ابدأ بسؤال تشغيلي مثل لماذا تأخر إكمال المهمة. تلخص metrics المعدلات والتوزيعات عبر الزمن، وتشرح logs أحداثاً محددة، وتربط traces خطوات عملية موزعة بعلاقاتها. اربط الإشارات ببيانات الخدمة والإصدار والبيئة، ثم اختبر قدرتك على الانتقال من عرض الخلل إلى الدليل المناسب.</p><h3>خطة مراقبة WorkHub</h3><table><thead><tr><th>السؤال</th><th>إشارة أولية</th><th>تحقيق لاحق</th></tr></thead><tbody><tr><td>هل يفشل إكمال المهام؟</td><td>نسبة نجاح العملية بزمن معلوم</td><td>سجل خطأ مرتبط بالطلب</td></tr><tr><td>أين يضيع زمن الطلب؟</td><td>توزيع زمن العملية</td><td>trace لخطوات HTTP وقاعدة البيانات</td></tr><tr><td>هل يتراكم العمل؟</td><td>عمر أقدم رسالة وحجم الطابور</td><td>أخطاء المستهلك واعتمادات التنفيذ</td></tr><tr><td>هل فقدنا القياس؟</td><td>صحة الجمع وتأخر آخر عينة</td><td>حالة exporter وcollector والوجهة</td></tr></tbody></table><p>استخدم route template مثل /tasks/{id} بدلاً من مسار كل مهمة في labels، واختر أبعاداً محدودة مثل method وstatus class. لا ترسل tokens أو أجسام طلبات حساسة في traces أو baggage. حدد الاحتفاظ والوصول وميزانية عدد السلاسل وحجم السجلات والتتبعات.</p><p>اعمل على حادث تجريبي واحد مثل بطء قاعدة البيانات. حدد تنبيهاً ذا أثر واضح ومسؤول واستجابة، ثم قس الوقت للوصول إلى الدليل. تنبيه لا يملك إجراءً قد يزيد الضجيج. راقب قناة القياس نفسها حتى لا يفسر الفريق فشلها على أنه تعافي الخدمة.</p><h2 id="example-1">مثال مبتدئ · نسبة الطلبات الجيدة</h2><p>حدد المقام وما يعد طلباً جيداً قبل حساب SLI. لا تستخدم integer division للنسبة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	total, good := 1000, 995
+	fmt.Printf(&quot;%.2f%%\n&quot;, 100*float64(good)/float64(total))
+}
+</code></pre><p>الناتج <samp dir="ltr">99.50%</samp>.</p><h2 id="example-2">مثال متوسط · نافذة بلا طلبات</h2><p>لا تحول غياب المقام إلى نجاح كامل. قد يكون السبب غياب الحركة أو انقطاع القياس.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	total := 0
+	if total == 0 {
+		fmt.Println(&quot;no observations&quot;)
+		return
+	}
+	fmt.Println(&quot;observed&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">no observations</samp>.</p><h2 id="example-3">مثال مهني · تجميع نسخ غير متساوية</h2><p>اجمع العدادات أولاً ثم اقسم؛ متوسط نسب النسخ يعطي وزناً خاطئاً عندما تختلف الحركة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	good := []int{99, 1}
+	total := []int{100, 10}
+	g, n := 0, 0
+	for i := range good {
+		g += good[i]
+		n += total[i]
+	}
+	fmt.Printf(&quot;%.2f%%\n&quot;, 100*float64(g)/float64(n))
+}
+</code></pre><p>الناتج <samp dir="ltr">90.91%</samp>.</p><h2 id="example-4">مثال إنتاجي · معرف ربط محدود الاستخدام</h2><p>اربط سجل الحدث بالـtrace في سياق مناسب، لكن لا تجعل trace_id label لكل time series.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	event := struct {
+		Event   string `json:&quot;event&quot;`
+		TraceID string `json:&quot;trace_id&quot;`
+	}{&quot;task.failed&quot;, &quot;training-trace-7&quot;}
+	b, err := json.Marshal(event)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;event&quot;:&quot;task.failed&quot;,&quot;trace_id&quot;:&quot;training-trace-7&quot;}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>راقب معدل الطلبات والأخطاء والزمن وتشبّع الموارد حسب سياق الخدمة، ولا تجعل CPU وحده مؤشراً لتجربة العميل. حدد SLO ونافذته والاستثناءات قبل التنبيه. لا تجمع p95 لكل نسخة بأخذ متوسطها؛ تحتاج تجميع توزيع مناسب أو histogram متوافق. افحص فجوات الجمع وإعادة تشغيل counters وsampling قبل تفسير تغير المؤشر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد سؤالاً تشغيلياً.</li><li>عرّف SLI ومقامه.</li><li>ميز غياب البيانات عن النجاح.</li><li>اجمع العدادات قبل النسب.</li><li>راجع cardinality والخصوصية.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>إذا كان هدف النجاح 99.9% في نافذة ذات 10000 طلب، احسب ميزانية الطلبات غير الجيدة ضمن هذا التعريف المبسط، ثم قارن 15 فشلاً بها.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	total := 10000
+	allowed := total / 1000
+	bad := 15
+	fmt.Println(allowed, bad &gt; allowed)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل وجود dashboards كثيرة يثبت أن النظام قابل للتفسير أثناء الحادث؟</summary><p>تحتاج إشارات صحيحة مرتبطة بسؤال وسياق، وإجراء بحث وتنبيه وتحقق من وصول البيانات. اختبر حادثاً معروفاً وتأكد أن الفريق يستطيع تحديد أثره وسببه المحتمل دون الاعتماد على رسم أخضر فقط.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://opentelemetry.io/docs/concepts/observability-primer/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اجمع العدادات قبل النسب.</li><li><input type="checkbox" disabled> راجع cardinality والخصوصية.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-21.html">السابق · التسجيل المنظم باستخدام slog</a><a href="lesson-23.html">التالي · تتبّع عمليات الخدمة باستخدام OpenTelemetry</a></nav></main></div>
+</body></html>

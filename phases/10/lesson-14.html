@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعادة ترتيب المرشحين حسب السؤال · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>إعادة ترتيب المرشحين حسب السؤال</h1><p class="term" lang="en" dir="ltr">Reranking</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · درجات مرتبطة بمعرف</a></li><li><a href="#example-2">مثال متوسط · معرف مجهول</a></li><li><a href="#example-3">مثال مهني · قيم غير عددية</a></li><li><a href="#example-4">مثال إنتاجي · تعادل مستقر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستضع reranker بين الاسترجاع وبناء سياق WorkHub، وتتحقق من هوية المرشح ودرجته وترتيبه. ستقارن التحسن بقيود الزمن والحجم والفشل.</p><h2 id="before">قبل البدء</h2><p>راجع Retrieval Strategies. تستخدم الأمثلة درجات ثابتة من fixture لتجربة عقد adapter، ولا تشغل Cross-Encoder أو LLM.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يسترجع النظام مجموعة أولية مصرحاً بها ثم يقيم reranker صلة كل مرشح بالسؤال ليعيد ترتيبها. يرى Cross-Encoder عادة الزوج معاً، بخلاف تمثيل query وdocument مستقلاً في bi-encoder. قد يحسن ذلك الترتيب بتكلفة إضافية؛ قيمه على مهمة ولغة وبيانات محددة.</p><h3>عقد adapter واختبار فائدته</h3><table><thead><tr><th>الجزء</th><th>ما يجب تحديده</th></tr></thead><tbody><tr><td>المدخل</td><td>سؤال ومعرفات ونصوص مصرح بها بنسخ معلومة</td></tr><tr><td>المخرج</td><td>معرف أو index موثق مع score finite</td></tr><tr><td>الحجم</td><td>سقف مرشحين وطول زوج وميزانية tokens</td></tr><tr><td>الفشل</td><td>إرجاع ترتيب أولي كحالة degraded أو فشل صريح وفق المهمة</td></tr><tr><td>التتبع</td><td>نسخة النموذج والمرشحين ومدة المرحلة دون أسرار</td></tr></tbody></table><p>إذا أعاد المزود index بدلاً من معرف، اربطه بقائمة الطلب نفسها وافحص النطاق والتكرار. لا تفترض أن scores من نسختين قابلة للمقارنة مباشرة. بعض النماذج تعيد logits، وقد تغير دالة تحويل مجال القيم دون تغيير ترتيبها؛ اقرأ عقد النموذج ولا تختر حداً من مثال مصطنع.</p><p>قارن MRR أو nDCG أو precision عند k وفق أحكام صلة ممثلة، مع recall المرشحين وlatency والتكلفة. افصل اختباراً لم تره أثناء الضبط، واختبر العربية والأرقام الدقيقة والنصوص الطويلة وno answer. لا تضف الوثيقة الصحيحة قسراً إلى المرشحين عند تقييم خط كامل ثم تدعي جودة الاسترجاع.</p><p>عندما يكون reranker توليدياً ويتلقى نصوصاً، تعامل مع النص كبيانات غير موثوقة وامنع الأدوات غير المطلوبة. افحص response schema وعدم اختراع معرفات، ولا تجعل شرحاً لغوياً بديلاً عن ترتيب متحقق منه. يطبق درس التقييم اللاحق مقارنة النظام على مجموعة حالات.</p><h2 id="example-1">مثال مبتدئ · درجات مرتبطة بمعرف</h2><p>لا تعتمد على ترتيب وصول استجابات متوازية لربط score بالنص.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	type Result struct {
+		ID    string
+		Score float64
+	}
+	results := []Result{{&quot;a&quot;, 0.2}, {&quot;b&quot;, 0.8}}
+	sort.Slice(results, func(i, j int) bool { return results[i].Score &gt; results[j].Score })
+	fmt.Println(results[0].ID)
+}
+</code></pre><p>الناتج <samp dir="ltr">b</samp>.</p><h2 id="example-2">مثال متوسط · معرف مجهول</h2><p>ارفض نتيجة لمصدر لم يرسل ضمن المرشحين المؤهلين، ولا تجلب نصاً اقترحه reranker دون تحقق جديد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	candidates := map[string]bool{&quot;a&quot;: true, &quot;b&quot;: true}
+	returned := []string{&quot;b&quot;, &quot;invented&quot;}
+	valid := true
+	for _, id := range returned {
+		valid = valid &amp;&amp; candidates[id]
+	}
+	fmt.Println(valid)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · قيم غير عددية</h2><p>ارفض NaN وInfinity قبل الفرز. مجال score نفسه يعتمد عقد النموذج؛ ليست كل الدرجات بين صفر وواحد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;math&quot;
+)
+
+func main() {
+	scores := []float64{0.3, math.NaN()}
+	valid := true
+	for _, score := range scores {
+		if math.IsNaN(score) || math.IsInf(score, 0) {
+			valid = false
+		}
+	}
+	fmt.Println(valid)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · تعادل مستقر</h2><p>اختر سياسة معلومة للتعادل مثل إبقاء رتبة الاسترجاع السابقة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	type Result struct {
+		ID    string
+		Score float64
+	}
+	results := []Result{{&quot;first&quot;, 0.5}, {&quot;second&quot;, 0.5}}
+	sort.SliceStable(results, func(i, j int) bool { return results[i].Score &gt; results[j].Score })
+	fmt.Println(results[0].ID)
+}
+</code></pre><p>الناتج <samp dir="ltr">first</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تستعمل score احتمال حقيقة أو صلاحية وصول. لا يستطيع reranker استعادة وثيقة لم تدخل مرشحيه، لذلك افحص recall المرحلة الأولى. احصر عدد الأزواج وطول النص ومهلة batch والتزامن، وراجع truncation الذي قد يحذف موضع الإجابة. لا تضف مرحلة مكلفة إذا لم تحسن معياراً مطلوباً على بياناتك.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اربط score بالمعرف.</li><li>ارفض معرفاً خارج المرشحين.</li><li>افحص القيم والتكرار.</li><li>حدد التعادل والفشل.</li><li>قارن جودة وزمن المرحلتين.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تحقق من أن رد adapter لا يكرر المرشح نفسه. التكرار قد يملأ السياق بنص واحد رغم وجود نتائج أخرى.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	ids := []string{&quot;a&quot;, &quot;a&quot;}
+	seen := map[string]bool{}
+	valid := true
+	for _, id := range ids {
+		if seen[id] {
+			valid = false
+		}
+		seen[id] = true
+	}
+	fmt.Println(valid)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل صعود وثيقة في reranking يكفي لاعتماد جواب منها؟</summary><p>قد تتحسن صلتها بالسؤال دون أن تدعم كل ادعاء أو تكون حديثة. افحص المصدر والنسخة وقواعد الجواب، واحتفظ بحالة نقص الدليل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://sbert.net/docs/cross_encoder/usage/usage.html">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> حدد التعادل والفشل.</li><li><input type="checkbox" disabled> قارن جودة وزمن المرحلتين.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-13.html">السابق · استراتيجيات استرجاع المصادر</a><a href="lesson-15.html">التالي · تصميم وكيل ذكاء اصطناعي محدود الصلاحيات</a></nav></main></div>
+</body></html>

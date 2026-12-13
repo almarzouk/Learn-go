@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استراتيجيات التراجع عن الإصدار · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-32.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>استراتيجيات التراجع عن الإصدار</h1><p class="term" lang="en" dir="ltr">Rollback Strategies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · إصدار متاح</a></li><li><a href="#example-2">مثال متوسط · توافق مخطط البيانات</a></li><li><a href="#example-3">مثال مهني · عينات كافية للقرار</a></li><li><a href="#example-4">مثال إنتاجي · تعطيل مسار ميزة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد شروط تراجع WorkHub وتثبت توفر artifact السابق وتوافقه قبل اختياره. ستفرق بين تراجع التطبيق واستعادة البيانات وتعويض الآثار الخارجية.</p><h2 id="before">قبل البدء</h2><p>راجع توزيع الإصدارات واستعادة قاعدة البيانات والإيقاف المتدرج. الأمثلة نماذج قرار محلية وليست مدير نشر أو أوامر تراجع إلى خدمة حقيقية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يبدأ التراجع من أثر مؤكد وشروط قرار معلومة، ثم يوقف زيادة انتشار الإصدار المعيب ويختار إجراء استعادة متوافقاً. قد يكون الإجراء تعطيل ميزة أو إعادة توجيه نسخة أو إصدار إصلاح. يحتاج كل خيار فحص الجاهزية والبيانات والمراقبة بعد تنفيذه.</p><h3>خطة تراجع قابلة للمراجعة</h3><table><thead><tr><th>البند</th><th>الدليل المطلوب</th></tr></thead><tbody><tr><td>سبب القرار</td><td>أثر المستخدم ومقارنة baseline ونافذة القياس</td></tr><tr><td>مرجع الإصدار</td><td>digest أو checksum موثوق ونسخة إعداد متوافقة</td></tr><tr><td>البيانات</td><td>اختبار قراءة وكتابة الإصدار السابق بعد تغييرات الجديد</td></tr><tr><td>التفعيل</td><td>إجراء توجيه أو إعادة تشغيل مع تفريغ ومهلة</td></tr><tr><td>القبول</td><td>اختبار رحلة عمل ومراقبة زمن وأخطاء بعد التحويل</td></tr></tbody></table><p>في تحديث تدريجي قد تتعايش نسختان، فراجع توافق الرسائل والمخطط وواجهات API بينهما. احتفظ بفترة دعم للعقد القديم، وانقل البيانات تدريجياً مع تحقق ثم أزل القديم في تغيير لاحق. لا تعتبر dual write آمنة تلقائياً؛ تحتاج اتساقاً وإعادة محاولة وتعامل فشل.</p><p>تحتفظ أنظمة مثل Kubernetes بمراجعات للتطبيق ضمن حدودها، وقد يمنع حذف التاريخ الرجوع إلى مراجعة سابقة. لا تفترض أن rollout undo يعيد كل ConfigMap أو Secret أو بيانات خدمة خارجية. افحص ما يتضمنه مرجع النشر الفعلي.</p><p>اختر roll forward إذا كانت النسخة السابقة غير متوافقة أو صار أثر الجديد واقعاً يحتاج إصلاحاً. جهز إصلاحاً صغيراً مع بوابات تحقق ومراقبة، ولا تسم سرعة الإجراء سبباً لتجاوز الدليل. وثق من يقرر ومن ينفذ وكيف تتجنب نشرين متزامنين.</p><p><a href="https://martinfowler.com/bliki/ParallelChange.html">نمط Parallel Change</a></p><h2 id="example-1">مثال مبتدئ · إصدار متاح</h2><p>لا يكفي اسم v1 في سجل قديم؛ احتفظ بمحتوى محدد يمكن التحقق منه. يختبر المثال توافر معرف artifact تدريبي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	artifacts := map[string]string{&quot;v1&quot;: &quot;training-content-a&quot;, &quot;v2&quot;: &quot;training-content-b&quot;}
+	_, available := artifacts[&quot;v1&quot;]
+	fmt.Println(available)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · توافق مخطط البيانات</h2><p>هذا نطاق دعم معلن في نموذج التدريب. يجب إثبات التوافق باختبارات فعلية، ولا يكفي ترتيب رقمين في الإنتاج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	schema := 3
+	oldMin, oldMax := 1, 2
+	canRead := schema &gt;= oldMin &amp;&amp; schema &lt;= oldMax
+	fmt.Println(canRead)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · عينات كافية للقرار</h2><p>توقف البوابة القرار الآلي عندما لا تكفي المشاهدات بدلاً من تفسيرها نجاحاً أو فشلاً مؤكداً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	observations := 20
+	errorRatio := 0.2
+	if observations &lt; 100 {
+		fmt.Println(&quot;insufficient evidence&quot;)
+		return
+	}
+	fmt.Println(errorRatio &gt; 0.01)
+}
+</code></pre><p>الناتج <samp dir="ltr">insufficient evidence</samp>.</p><h2 id="example-4">مثال إنتاجي · تعطيل مسار ميزة</h2><p>يفصل flag قبول استخدام الميزة عن إزالة بياناتها. يحتاج تبديل flag نفسه إدارة انتشار وصلاحيات ومراقبة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	enabled := true
+	enabled = false
+	operation := func() string {
+		if !enabled {
+			return &quot;feature disabled&quot;
+		}
+		return &quot;new behavior&quot;
+	}
+	fmt.Println(operation())
+}
+</code></pre><p>الناتج <samp dir="ltr">feature disabled</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تنفذ down migration مدمرة تلقائياً مع rollback binary. البيانات التي كتبها الإصدار الجديد قد لا يفهمها القديم، كما قد تكون أحداثه وصلت إلى خدمات أخرى. استعادة نسخة قاعدة أقدم قد تفقد كتابات صحيحة وتحتاج قراراً مختلفاً عن إعادة التطبيق. اختبر expand ثم migrate ثم contract لتأخير حذف العقد القديم حتى تنتهي نافذة التوافق.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد أثر وشروط القرار.</li><li>احفظ artifact السابق ومعرفه.</li><li>اختبر توافق الإعداد والبيانات.</li><li>راجع الآثار الخارجية.</li><li>تحقق من السلوك بعد التراجع.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>اجمع شروط بوابة تراجع إلى artifact سابق. ارفضها إذا لم يثبت توافق البيانات ولو كان الملف متاحاً.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	canRollback := func(artifact, config, data bool) bool { return artifact &amp;&amp; config &amp;&amp; data }
+	fmt.Println(canRollback(true, true, false), canRollback(true, true, true))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل إعادة image قديمة تعيد قاعدة البيانات والرسائل تلقائياً؟</summary><p>تغير صورة العملية وفق إجراء النشر فقط. تظل البيانات والرسائل والآثار خارجها على حالها ما لم يوجد إجراء مستقل. خطط التعويض أو الإصلاح للأمام وفق طبيعة الأثر.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> راجع الآثار الخارجية.</li><li><input type="checkbox" disabled> تحقق من السلوك بعد التراجع.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-31.html">السابق · تشخيص مشاكل الخدمة في الإنتاج</a><a href="lesson-33.html">التالي · نشر الإصدارات مع استمرار الخدمة</a></nav></main></div>
+</body></html>

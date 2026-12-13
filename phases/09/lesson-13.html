@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تمرير الطلبات عبر Reverse Proxy · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>تمرير الطلبات عبر Reverse Proxy</h1><p class="term" lang="en" dir="ltr">Reverse Proxy</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · المسار الأصلي</a></li><li><a href="#example-2">مثال متوسط · رأس يرسله عميل غير موثوق</a></li><li><a href="#example-3">مثال مهني · حد جسم الطلب</a></li><li><a href="#example-4">مثال إنتاجي · فشل upstream</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستتبع الطلب بين العميل والوكيل وخادم WorkHub، وتحافظ على مساره وتحدد مصدر الرؤوس الموثوق. ستختبر تمرير طلب محلياً ثم تقرأ إعداد Nginx المقابل.</p><h2 id="before">قبل البدء</h2><p>راجع Nginx وHTTP وسياق الطلب. تستخدم أمثلة Go أدوات اختبار HTTP فقط، وتظهر الأكواد كتوضيح داخل HTML دون ملفات تطبيق في المشروع.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يستقبل reverse proxy الطلب باسم الخدمة، ثم ينشئ طلباً إلى upstream ويعيد استجابته. يستطيع إنهاء TLS وتطبيق حدود الحجم والمهل والتوجيه. يجب أن يميز التطبيق اتصال الوكيل الداخلي عن هوية العميل الأصلية وأن يثق في الرؤوس من وكلائه المعروفين فقط.</p><h3>إعداد Nginx على حافة واحدة</h3><p>يوضع المقطع التالي داخل server في إعداد الدرس السابق. يفترض خدمة محلية على 18081 وأن Nginx هو الحافة الوحيدة التي ترى العميل مباشرة. يبقي proxy_pass دون جزء URI المسار /api/tasks كما هو في هذا السياق. إضافة شرطة مائلة بعد المنفذ في location /api/ تستبدل بادئة الموقع وتغير العقد.</p><pre><code class="language-nginx">location /api/ {
+    proxy_pass http://127.0.0.1:18081;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_connect_timeout 2s;
+    proxy_send_timeout 10s;
+    proxy_read_timeout 10s;
+    client_max_body_size 1m;
+}
+</code></pre><p>يضبط المثال X-Forwarded-For من remote_addr بدل الاحتفاظ بقيمة العميل. إذا سبقه load balancer موثوق فاضبط real IP وحدود الثقة أولاً. اختبر الحالة والمسار والرؤوس والمهل فعلياً؛ لم يتوفر Nginx هنا لتشغيل هذا المقطع.</p><h2 id="example-1">مثال مبتدئ · المسار الأصلي</h2><p>يرسل الاختبار طلباً إلى proxy ثم خادم HTTP محلي مؤقت، ويثبت بقاء المسار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/http/httputil&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, r.URL.Path) }))
+	defer backend.Close()
+	target, err := url.Parse(backend.URL)
+	if err != nil {
+		panic(err)
+	}
+	proxy := &amp;httputil.ReverseProxy{Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target) }}
+	request := httptest.NewRequest(&quot;GET&quot;, &quot;http://public.test/api/tasks&quot;, nil)
+	result := httptest.NewRecorder()
+	proxy.ServeHTTP(result, request)
+	fmt.Print(result.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">/api/tasks</samp>.</p><h2 id="example-2">مثال متوسط · رأس يرسله عميل غير موثوق</h2><p>يحذف Rewrite رؤوس التوجيه القديمة، ثم يعيد SetXForwarded بناءها من الاتصال الحالي. لذلك لا يفرض رأس https المزور هوية اتصال TLS.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/http/httputil&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, r.Header.Get(&quot;X-Forwarded-Proto&quot;)) }))
+	defer backend.Close()
+	target, err := url.Parse(backend.URL)
+	if err != nil {
+		panic(err)
+	}
+	proxy := &amp;httputil.ReverseProxy{Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target); p.SetXForwarded() }}
+	request := httptest.NewRequest(&quot;GET&quot;, &quot;http://public.test/api/tasks&quot;, nil)
+	request.Header.Set(&quot;X-Forwarded-Proto&quot;, &quot;https&quot;)
+	result := httptest.NewRecorder()
+	proxy.ServeHTTP(result, request)
+	fmt.Print(result.Body.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">http</samp>.</p><h2 id="example-3">مثال مهني · حد جسم الطلب</h2><p>يمثل الاختبار بوابة حجم HTTP عند التطبيق، وهي طبقة دفاع حتى إن وضع الوكيل حداً أيضاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	r := httptest.NewRequest(&quot;POST&quot;, &quot;http://service.test/tasks&quot;, strings.NewReader(&quot;12345&quot;))
+	w := httptest.NewRecorder()
+	r.Body = http.MaxBytesReader(w, r.Body, 4)
+	_, err := io.ReadAll(r.Body)
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · فشل upstream</h2><p>يحدد ErrorHandler استجابة عامة عند فشل النقل. يستخدم الاختبار سياقاً ملغى قبل الطلب ولا يعتمد على منفذ مجهول.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/http/httputil&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	target, _ := url.Parse(&quot;http://127.0.0.1:1&quot;)
+	p := &amp;httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(target) }, ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+		http.Error(w, &quot;upstream unavailable&quot;, http.StatusBadGateway)
+	}}
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;http://public.test/&quot;, nil).WithContext(ctx)
+	w := httptest.NewRecorder()
+	p.ServeHTTP(w, r)
+	fmt.Println(w.Code)
+}
+</code></pre><p>الناتج <samp dir="ltr">502</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تعاود كتابة غير idempotent عشوائياً عند انقطاع upstream. تحدد proxy_read_timeout مهلة بين عمليتي قراءة وليست سقفاً كلياً لكل الطلب؛ ضع deadline للعمل عند التطبيق. راجع buffering وSSE وWebSocket حسب العقد، ولا تطبق cache على استجابات مستخدم خاصة دون مفاتيح وسياسة صحيحة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل كل مثال Go مستقلاً في بيئة محلية تدعم اتصالات loopback. تستخدم الأمثلة المكتبة القياسية ولا تحتاج Nginx. جرى التحقق من أمثلة Go؛ إعداد Nginx يحتاج فحص nginx -t واختبار طلبات في بيئته.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ارسم مسار الطلب.</li><li>اختبر بقاء URI.</li><li>ارفض رأس هوية مزوراً.</li><li>حدد مهلة وحد حجم.</li><li>ميز فشل النقل عن حالة التطبيق.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن proxy يعيد حالة 404 التي اختارها upstream دون تحويلها تلقائياً إلى نجاح.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;net/http/httputil&quot;
+	&quot;net/url&quot;
+)
+
+func main() {
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNotFound) }))
+	defer backend.Close()
+	target, err := url.Parse(backend.URL)
+	if err != nil {
+		panic(err)
+	}
+	proxy := &amp;httputil.ReverseProxy{Rewrite: func(p *httputil.ProxyRequest) { p.SetURL(target) }}
+	request := httptest.NewRequest(&quot;GET&quot;, &quot;http://public.test/api/tasks&quot;, nil)
+	result := httptest.NewRecorder()
+	proxy.ServeHTTP(result, request)
+	fmt.Println(result.Code)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل يكفي X-Forwarded-For لإثبات عنوان العميل؟</summary><p>يستطيع عميل مباشر تزويره. امنع الوصول المباشر غير الموثوق واضبط الوكيل لتطهير السلسلة، ثم عالجها وفق قائمة وكلاء موثوقين. في سلاسل متعددة يلزم عقد واضح بدلاً من الثقة بأول قيمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">توثيق وكيل Nginx</a></p><ul><li><input type="checkbox" disabled> حدد مهلة وحد حجم.</li><li><input type="checkbox" disabled> ميز فشل النقل عن حالة التطبيق.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · إدارة الطلبات باستخدام Nginx</a><a href="lesson-14.html">التالي · تأمين HTTP باستخدام HTTPS</a></nav></main></div>
+</body></html>

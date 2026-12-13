@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار الحمل وتفسير النتائج · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-28.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>اختبار الحمل وتفسير النتائج</h1><p class="term" lang="en" dir="ltr">Load Testing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · طلبات متسلسلة</a></li><li><a href="#example-2">مثال متوسط · تزامن محدود</a></li><li><a href="#example-3">مثال مهني · معدل إنجاز محسوب</a></li><li><a href="#example-4">مثال إنتاجي · percentile بعينة معلومة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد workload وميزانية زمن وفشل قبل اختبار الحمل، وتنفذ طلبات محلية محدودة وتفهم حدود تفسيرها. ستفرق بين عدد المستخدمين المتزامنين ومعدل الوصول والسعة المثبتة.</p><h2 id="before">قبل البدء</h2><p>راجع HTTP وgoroutines والمراقبة. الأمثلة تنشئ خادم httptest محلياً فقط ولا ترسل حركة إلى خدمة خارجية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>حدد رحلة المستخدم ومزيج القراءة والكتابة وحجم البيانات والتزامن أو معدل الوصول، ثم اختر نموذج الحمل وفترة الإحماء ومدة القياس وشروط الإيقاف. راقب العميل المولد والخدمة والتبعيات معاً؛ قد يكون مولد الحمل نفسه عنق الزجاجة.</p><h3>أنواع التجارب وخطتها</h3><table><thead><tr><th>التجربة</th><th>سؤالها</th></tr></thead><tbody><tr><td>Smoke</td><td>هل السيناريو والبيانات صالحان بحمل صغير؟</td></tr><tr><td>Load</td><td>هل تتحقق الأهداف عند الحمل المتوقع؟</td></tr><tr><td>Stress</td><td>أين يبدأ التدهور وكيف يتعافى النظام؟</td></tr><tr><td>Soak</td><td>هل يتراكم تسرب أو ضغط خلال زمن طويل؟</td></tr></tbody></table><p>ابدأ ببيئة تدريب وبيانات مخصصة وصلاحيات معلومة. امنع الآثار الخارجية مثل المدفوعات والبريد الفعلي، وحدد ميزانية موارد وشروط إيقاف ومسؤولاً قبل رفع الحمل. لا تنفذ اختباراً على نظام طرف آخر دون تفويض.</p><p>يساعد closed model على تمثيل مستخدمين ينتظرون، بينما يفصل open model معدل الوصول عن اكتمال الدورات. إذا عجز المولد عن جدولة الحمل المطلوب فقد تكون النتيجة أقل من الخطة؛ سجل dropped iterations وتأخر البداية. لا تسم الاختبار 1000 طلب/ثانية لمجرد أن هذا الرقم كتب في إعداداته.</p><p>في WorkHub اختبر قائمة المهام وإنشاءها وإكمالها ببيانات واقعية وفهارس ومزيج مستأجرين معلوم. سجل نسخة البرنامج وإعداد pool وحجم البيانات والموارد. قارن query plans وGC ومدة قاعدة البيانات والطابور قبل تعديل عدد النسخ. تأتي خطة التوسع في الدرس التالي.</p><h2 id="example-1">مثال مبتدئ · طلبات متسلسلة</h2><p>يقرأ المثال الجسم ويغلقه لكل طلب، ويثبت اكتمال ثلاث دورات صحيحة. لا يقيس ذلك معدل وصول ثابتاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, &quot;task-7&quot;) }))
+	defer s.Close()
+	client := s.Client()
+	client.Timeout = time.Second
+	completed := 0
+	for i := 0; i &lt; 3; i++ {
+		res, err := client.Get(s.URL)
+		if err != nil {
+			panic(err)
+		}
+		_, err = io.Copy(io.Discard, res.Body)
+		res.Body.Close()
+		if err != nil {
+			panic(err)
+		}
+		if res.StatusCode != 200 {
+			panic(&quot;unexpected status&quot;)
+		}
+		completed++
+	}
+	fmt.Println(completed)
+}
+</code></pre><p>الناتج <samp dir="ltr">3</samp>.</p><h2 id="example-2">مثال متوسط · تزامن محدود</h2><p>ينشئ عاملين فقط، ويعيد كل عامل نتيجة واحدة في قناة محدودة. لا تنشئ goroutine لكل طلب بلا حد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, &quot;task-7&quot;) }))
+	defer s.Close()
+	client := s.Client()
+	client.Timeout = time.Second
+	results := make(chan bool, 2)
+	for i := 0; i &lt; 2; i++ {
+		go func() {
+			res, err := client.Get(s.URL)
+			if err != nil {
+				results &lt;- false
+				return
+			}
+			_, readErr := io.Copy(io.Discard, res.Body)
+			res.Body.Close()
+			results &lt;- readErr == nil &amp;&amp; res.StatusCode == 200
+		}()
+	}
+	ok := 0
+	for i := 0; i &lt; 2; i++ {
+		if &lt;-results {
+			ok++
+		}
+	}
+	fmt.Println(ok)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-3">مثال مهني · معدل إنجاز محسوب</h2><p>هذه بيانات قياس تدريب ثابتة، وليست نتيجة أداء الخادم المحلي. يختلف completed throughput عن معدل المحاولات إذا فشل بعضها أو لم يبدأ.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	completed := 120
+	elapsed := 2 * time.Second
+	fmt.Println(float64(completed) / elapsed.Seconds())
+}
+</code></pre><p>الناتج <samp dir="ltr">60</samp>.</p><h2 id="example-4">مثال إنتاجي · percentile بعينة معلومة</h2><p>يستخدم المثال nearest rank لعشرين قيمة تدريب. نتائج histograms قد تكون تقديرات مختلفة؛ وثق طريقة الحساب ولا تعتمد على عينة صغيرة لسعة إنتاج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;math&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	samples := []int{20, 3, 7, 9, 10, 12, 4, 5, 6, 8, 11, 13, 14, 15, 16, 17, 18, 19, 1, 2}
+	sort.Ints(samples)
+	index := int(math.Ceil(0.95*float64(len(samples)))) - 1
+	fmt.Println(samples[index])
+}
+</code></pre><p>الناتج <samp dir="ltr">19</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد thresholds قبل الاختبار وقارن بيئة وبيانات وإعدادات متماثلة. افصل أخطاء النقل عن HTTP وعن فشل معنى الاستجابة. راقب p95 وp99 وعدد المشاهدات ونسبة الفشل والمهل والتشبّع، ولا تكتف بمتوسط الزمن. أوقف اختبار التدريب عند تجاوز حد معلوم وتحقق من تعافي الموارد بعده.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل الأمثلة مستقلة محلياً. تنشئ أمثلة HTTP خادماً مؤقتاً وتغلقه ولا تقيس سعة إنتاج. جرى التحقق من اكتمال الطلبات والحسابات؛ لم ينفذ اختبار حمل مرتفع أو k6 أو قياس benchmark للخدمة الفعلية.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اكتب workload قابلاً للتكرار.</li><li>حدد نموذج الحمل.</li><li>احصر التزامن ومهلة العميل.</li><li>قارن الزمن والفشل معاً.</li><li>راقب مولد الحمل والتبعيات.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>صمم بوابة قبول تدريبية تتطلب 100 مشاهدة على الأقل ونسبة فشل لا تتجاوز 1% وp95 أقل من 250ms. أثبت رفض عينة قليلة حتى لو كانت سريعة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	accept := func(count int, errorRatio float64, p95 time.Duration) bool {
+		return count &gt;= 100 &amp;&amp; errorRatio &lt;= 0.01 &amp;&amp; p95 &lt; 250*time.Millisecond
+	}
+	fmt.Println(accept(20, 0, 10*time.Millisecond), accept(1000, 0.005, 200*time.Millisecond))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا قد يقل معدل الطلبات في اختبار fixed concurrency حين تبطؤ الخدمة؟</summary><p>ينتظر كل مستخدم افتراضي انتهاء دورته قبل بدء التالية، فيقل معدل الوصول مع زيادة الزمن. إن كان هدفك وصولاً مستقلاً عن زمن الخدمة فاختر open model وقس الطلبات التي لم يبدأها المولد أيضاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/open-vs-closed/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> قارن الزمن والفشل معاً.</li><li><input type="checkbox" disabled> راقب مولد الحمل والتبعيات.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-27.html">السابق · الجاهزية والحيوية ودورة حياة الخدمة</a><a href="lesson-29.html">التالي · التوسع الأفقي وميزانية الموارد</a></nav></main></div>
+</body></html>

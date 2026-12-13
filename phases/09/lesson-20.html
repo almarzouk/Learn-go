@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصميم السجلات المنظمة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-20.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>تصميم السجلات المنظمة</h1><p class="term" lang="en" dir="ltr">Structured Logging</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حدث قابل للتحليل</a></li><li><a href="#example-2">مثال متوسط · ربط الطلب</a></li><li><a href="#example-3">مثال مهني · قائمة حقول مسموحة</a></li><li><a href="#example-4">مثال إنتاجي · نص يحتوي سطراً جديداً</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصمم سجل حدث WorkHub بحقول ثابتة قابلة للبحث، وتربط الحدث بطلبه وتمنع إدخال أسرار إلى السجل. ستفحص JSON الناتج بدلاً من تحليل نص حر.</p><h2 id="before">قبل البدء</h2><p>راجع JSON والأخطاء. يبدأ الدرس بتصميم عقد السجل باستخدام المكتبة القياسية، ويطبق الدرس التالي العقد عبر log/slog.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ينشئ التطبيق حدثاً ذا اسم ومعرف طلب ومستوى وحقول ذات أنواع معلومة، ثم يكتب سجلاً واحداً إلى قناة تجمعها منصة التشغيل. تفهرس المنصة الحقول وتطبق الوصول والاحتفاظ. ضع مخططاً مستقراً للأسماء والوحدات كي لا يتطلب البحث تفسير رسالة مختلفة في كل موضع.</p><h3>عقد سجل WorkHub</h3><table><thead><tr><th>الحقل</th><th>الغرض</th></tr></thead><tbody><tr><td><code>event</code></td><td>اسم ثابت مثل task.completed</td></tr><tr><td><code>request_id</code></td><td>الربط بين خطوات الطلب</td></tr><tr><td><code>service</code> و<code>version</code></td><td>تحديد المصدر المنشور</td></tr><tr><td><code>duration_ms</code></td><td>مدة رقمية بوحدة معلنة</td></tr><tr><td><code>error_code</code></td><td>تصنيف قابل للبحث دون سر</td></tr></tbody></table><p>أضف وقت UTC ومستوى مناسبين في نظام التسجيل الفعلي. حذفت الأمثلة الوقت لتثبيت مخرجات التدريب. لا تجعل tenant_id أو user_id حقولاً متاحة لجميع قارئي السجل بلا حاجة؛ حدد حساسية البيانات وصلاحياتها ومدد الاحتفاظ بها.</p><p>حدد حدود الحجم ومعدل الأحداث وسياسة sampling أو إسقاط الأحداث الأقل أهمية عند الضغط. قد يؤدي التسجيل المتزامن البطيء إلى زيادة زمن الطلب، بينما يحتاج التسجيل غير المتزامن سياسة buffer وإغلاق وفقد واضحة. السجل التشخيصي ليس نظام تدقيق مالي أو أمني كاملاً؛ قد يحتاج التدقيق حفظاً أقوى ومنع تعديل وتتبعاً مستقلاً.</p><h2 id="example-1">مثال مبتدئ · حدث قابل للتحليل</h2><p>يفصل الحقل بين اسم الحدث وهوية المهمة، ويحتفظ العدد بنوعه.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	event := struct {
+		Event  string `json:&quot;event&quot;`
+		TaskID int    `json:&quot;task_id&quot;`
+	}{&quot;task.completed&quot;, 7}
+	if err := json.NewEncoder(&amp;out).Encode(event); err != nil {
+		panic(err)
+	}
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;event&quot;:&quot;task.completed&quot;,&quot;task_id&quot;:7}</samp>.</p><h2 id="example-2">مثال متوسط · ربط الطلب</h2><p>يسمح request_id بتتبع خطوات طلب واحد. لا تعتبر معرفاً يرسله عميل غير موثوق تصريحاً أو هوية مؤكدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	event := struct {
+		Event     string `json:&quot;event&quot;`
+		RequestID string `json:&quot;request_id&quot;`
+	}{&quot;task.read&quot;, &quot;req-7&quot;}
+	if err := json.NewEncoder(&amp;out).Encode(event); err != nil {
+		panic(err)
+	}
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;event&quot;:&quot;task.read&quot;,&quot;request_id&quot;:&quot;req-7&quot;}</samp>.</p><h2 id="example-3">مثال مهني · قائمة حقول مسموحة</h2><p>ابن سجل العمل من حقول مختارة، ولا تسجل كائن الطلب كله ثم تأمل أن تخفي كل سر.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	request := struct {
+		TaskID int
+		Token  string
+	}{7, &quot;training-secret&quot;}
+	event := struct {
+		TaskID int `json:&quot;task_id&quot;`
+	}{request.TaskID}
+	b, err := json.Marshal(event)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;task_id&quot;:7}</samp>.</p><h2 id="example-4">مثال إنتاجي · نص يحتوي سطراً جديداً</h2><p>يهرب JSON السطر داخل القيمة فلا ينشئ الحدث سطر سجل مزوراً. يظل فرض حد لطول القيم ضرورياً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	event := struct {
+		Message string `json:&quot;message&quot;`
+	}{&quot;first\nsecond&quot;}
+	if err := json.NewEncoder(&amp;out).Encode(event); err != nil {
+		panic(err)
+	}
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;message&quot;:&quot;first\nsecond&quot;}</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد event ثابتاً ورسالة مفهومة وseverity حسب ما يحتاج تدخل التشغيل. لا ترفع كل خطأ مستخدم متوقع إلى ERROR. سجل الخطأ عند حد يملك سياقه بدلاً من تكراره في كل طبقة. لا تسجل كلمات مرور أو tokens أو أجسام طلبات حساسة أو connection strings كاملة. راجع أخطاء التبعيات لأنها قد تحوي قيماً حساسة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>صمم أسماء حقول مستقرة.</li><li>احتفظ بالأنواع والوحدات.</li><li>اربط الحدث بالطلب.</li><li>امنع السر قبل serialization.</li><li>اختبر سلامة سجل ذي قيمة متعددة الأسطر.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حلل سجل مدة طلب، وأثبت أن duration_ms بقي رقماً قابلاً للتجميع لا نصاً.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	raw := []byte(`{&quot;event&quot;:&quot;http.request&quot;,&quot;duration_ms&quot;:12}`)
+	var event struct {
+		Event      string `json:&quot;event&quot;`
+		DurationMS int    `json:&quot;duration_ms&quot;`
+	}
+	if err := json.Unmarshal(raw, &amp;event); err != nil {
+		panic(err)
+	}
+	fmt.Println(event.Event, event.DurationMS)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل كتابة سطر إلى stdout تثبت وصوله إلى مخزن السجلات؟</summary><p>يثبت نجاح الكتابة إلى الوجهة المحلية فقط وفق واجهتها. قد تفشل قناة الجمع أو تمتلئ buffers أو يحذف الاحتفاظ السجل. تحتاج مراقبة فقد السجلات وسياسة ضغط وحدوداً وتحققاً من وصول عينة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/blog/slog">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> امنع السر قبل serialization.</li><li><input type="checkbox" disabled> اختبر سلامة سجل ذي قيمة متعددة الأسطر.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-19.html">السابق · استعادة قاعدة البيانات والتحقق منها</a><a href="lesson-21.html">التالي · التسجيل المنظم باستخدام slog</a></nav></main></div>
+</body></html>

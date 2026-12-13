@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دمج واجهات الذكاء الاصطناعي · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>دمج واجهات الذكاء الاصطناعي</h1><p class="term" lang="en" dir="ltr">AI API Integrations</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · بناء مدخل محدود</a></li><li><a href="#example-2">مثال متوسط · عقد محلي</a></li><li><a href="#example-3">مثال مهني · رفض نتيجة كبيرة</a></li><li><a href="#example-4">مثال إنتاجي · تصنيف خطأ مزود</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستضع حدوداً لطلب تلخيص مهمة WorkHub من حيث البيانات والوقت والحجم والأخطاء، وتختبر عقد HTTP محلياً قبل اختيار مزود.</p><h2 id="before">قبل البدء</h2><p>راجع HTTP وJSON وcontext وإدارة الأسرار. يشرح الدرس التالي أساس LLM. يستخدم هذا الدرس خدمة اختبار بعقد تدريب مستقل، ولا يمثل API لمزود فعلي.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يتحقق backend من صلاحية المستخدم والمحتوى ثم يبني طلباً محدوداً ويرسله باعتماد خادم إلى مزود معلوم. يفحص الحالة والحجم والصيغة قبل استعمال النتيجة. تمرر المخرجات بوصفها بيانات غير موثوقة، ولا تمنحها حق تنفيذ أو تعديل مهمة تلقائياً.</p><h3>الانتقال من mock إلى مزود فعلي</h3><p>اختر مزوداً ونموذجاً بناءً على تقييم مهمة التلخيص والمهلة والتكلفة وسياسة البيانات. اقرأ وثيقة endpoint الرسمية في نسخته الحالية وحدد method وheaders وصيغة الطلب وحالات الرد وحدود النموذج. لا تستعمل مسار mock أو حقل summary هنا كأنه عقد مزود حقيقي.</p><p>قد تستخدم API فعلية عناصر خرج متعددة أو حالة incomplete أو رفضاً أو tool calls؛ لا تفترض وجود نص في أول موضع دائماً. استعمل SDK موثوقاً متوافقاً أو عميل HTTP يغطي العقد، واختبر التسجيل الآمن ومعرف الطلب وإعادة المحاولة. افصل adapter المزود عن use case حتى تختبر العمل دون طلبات مدفوعة.</p><p>ابدأ بتجربة صغيرة ببيانات تدريب وتقييم قبول مكتوب. تأتي دروس structured outputs وstreaming والتقييم والمراقبة لاحقاً لتوسيع هذا العقد. أبقِ صلاحية تعديل المهمة في منطق WorkHub حتى إن اقترح النموذج تغييراً.</p><h2 id="example-1">مثال مبتدئ · بناء مدخل محدود</h2><p>لا ترسل كائن المهمة كله. اختر أقل بيانات يحتاجها التلخيص واحذف الأسرار قبل الإرسال.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	payload := struct {
+		Text string `json:&quot;text&quot;`
+	}{&quot;training task&quot;}
+	b, err := json.Marshal(payload)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(string(b))
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;text&quot;:&quot;training task&quot;}</samp>.</p><h2 id="example-2">مثال متوسط · عقد محلي</h2><p>يعيد الخادم التدريبي summary ثابتاً لا نموذجاً لغوياً. يختبر المثال الاتصال وفك JSON فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Content-Type&quot;, &quot;application/json&quot;)
+		fmt.Fprint(w, `{&quot;summary&quot;:&quot;short task&quot;}`)
+	}))
+	defer s.Close()
+	client := s.Client()
+	client.Timeout = time.Second
+	res, err := client.Get(s.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 {
+		panic(&quot;provider failed&quot;)
+	}
+	var output struct {
+		Summary string `json:&quot;summary&quot;`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&amp;output); err != nil {
+		panic(err)
+	}
+	fmt.Println(output.Summary)
+}
+</code></pre><p>الناتج <samp dir="ltr">short task</samp>.</p><h2 id="example-3">مثال مهني · رفض نتيجة كبيرة</h2><p>اقرأ limit+1 لاكتشاف التجاوز بدلاً من تفسير قص الجسم نجاحاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	limit := int64(4)
+	b, err := io.ReadAll(io.LimitReader(strings.NewReader(&quot;12345&quot;), limit+1))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(int64(len(b)) &gt; limit)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · تصنيف خطأ مزود</h2><p>قد تحتاج 429 و5xx إعادة محاولة محدودة مع backoff وفق عقد المزود. لا تعد المحاولة بلا حد ولا تعالج 401 كحالة ضغط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	classify := func(code int) string {
+		switch {
+		case code == 401:
+			return &quot;credentials&quot;
+		case code == 429:
+			return &quot;rate_limit&quot;
+		case code &gt;= 500:
+			return &quot;provider_failure&quot;
+		default:
+			return &quot;review&quot;
+		}
+	}
+	fmt.Println(classify(401), classify(429))
+}
+</code></pre><p>الناتج <samp dir="ltr">credentials rate_limit</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>حدد مهلة طلب وميزانية محاولات وحد تزامن وحد تكلفة. لا تضع API key في JavaScript المتصفح. لا تسجل prompt أو response كاملاً افتراضياً؛ قد يحوي بيانات مستأجر. راجع سياسة حفظ المزود وموقع المعالجة وصلاحية إرسال المحتوى. لا تعتبر JSON صحيحة دليلاً على صحة التلخيص.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل الأمثلة مستقلة محلياً. تستخدم خدمة HTTP مؤقتة وبيانات تدريب دون API key أو مزود خارجي. التحقق يغطي عقد التدريب وحجم النتيجة وتصنيف الأخطاء، ولا يقيس جودة نموذج أو تكاملاً مدفوعاً.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختر أقل مدخل لازم.</li><li>اختبر HTTP محلياً.</li><li>افرض وقتاً وحجماً.</li><li>صنف الأخطاء والمحاولات.</li><li>تحقق من النتيجة قبل استعمالها.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ارفض ملخصاً فارغاً بعد إزالة المسافات، قبل حفظه أو عرضه كنجاح.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	summary := &quot;  &quot;
+	valid := strings.TrimSpace(summary) != &quot;&quot;
+	fmt.Println(valid)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل timeout عند العميل يعني أن المزود لم يعالج الطلب أو يحتسبه؟</summary><p>قد يكون الطلب وصل وبدأت معالجته قبل انقطاع الانتظار. راجع عقد الإلغاء وإعادة المحاولة والفوترة ومعرف الطلب عند المزود، ولا تفترض أن انقطاع العميل يلغي الأثر البعيد.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> صنف الأخطاء والمحاولات.</li><li><input type="checkbox" disabled> تحقق من النتيجة قبل استعمالها.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../09/lesson-33.html">السابق · نشر الإصدارات مع استمرار الخدمة</a><a href="lesson-02.html">التالي · أساسيات النماذج اللغوية الكبيرة</a></nav></main></div>
+</body></html>

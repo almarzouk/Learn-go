@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قياس الخدمة باستخدام Prometheus · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-24.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>قياس الخدمة باستخدام Prometheus</h1><p class="term" lang="en" dir="ltr">Prometheus</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · عداد تراكمي</a></li><li><a href="#example-2">مثال متوسط · قيمة لحظية</a></li><li><a href="#example-3">مثال مهني · توزيع مدد بالثواني</a></li><li><a href="#example-4">مثال إنتاجي · واجهة الجمع</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستختار Counter وGauge وHistogram وفق معنى القياس، وتعرض metrics عبر handler وتتحقق من محتواها. ستضع labels محدودة وتفهم دور scrape والاستعلام.</p><h2 id="before">قبل البدء</h2><p>راجع Observability. تفحص الأمثلة registry محلية وHTTP recorder؛ لا تشغل خادم Prometheus أو تخزن سلسلة زمنية خارج العملية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ينشئ التطبيق collectors ويسجلها في registry، ثم يعرض handler قيمها ليجمعها Prometheus دورياً. يربط الخادم كل عينة بزمن وأبعاد ويتيح PromQL للحساب عبر نافذة. وجود metric في registry لا يثبت نجاح scrape أو التخزين أو التنبيه.</p><h3>الاستعلام ومعنى النافذة</h3><p>بعد جمع المقاييس دورياً، يحسب الاستعلام التالي معدل اكتمال المهام لكل ثانية خلال خمس دقائق. اجمع بعد rate حتى يعالج الحساب إعادة تشغيل كل سلسلة قبل دمجها.</p><pre><code class="language-promql">sum(rate(workhub_tasks_completed_total[5m]))</code></pre><p>في histogram كلاسيكي، يحتاج تقدير p95 إلى buckets المجمعة مع الاحتفاظ بـle. تعتمد دقة النتيجة على حدود buckets وتوزيع المشاهدات؛ لا تأخذ متوسط p95 لنسخ الخدمة.</p><pre><code class="language-promql">histogram_quantile(0.95,
+  sum by (le) (rate(workhub_task_duration_seconds_bucket[5m]))
+)</code></pre><p>حدد scope البيئة والخدمة في selectors عند جمع أكثر من نظام. راقب up وأخطاء scrape ومدة الجمع وحدود التخزين. لا تحول no data تلقائياً إلى صفر أخطاء؛ قد يكون المصدر متوقفاً أو الاسم تغير. ضع حالة عدم وجود مشاهدات ضمن تعريف التنبيه.</p><p>قد تناسب native histograms إعداداً مختلفاً، فراجع دعم العميل والخادم وطريقة الاستعلام قبل الانتقال. الأمثلة هنا histogram كلاسيكي وحدوده صريحة، ولا تختبر PromQL داخل خادم.</p><h2 id="example-1">مثال مبتدئ · عداد تراكمي</h2><p>يمثل Counter أحداثاً تتراكم منذ بدء العملية وقد يعاد للصفر عند إعادة التشغيل. لا تستخدمه لقيمة ترتفع وتنخفض.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/prometheus/client_golang/prometheus&quot;
+)
+
+func main() {
+	reg := prometheus.NewRegistry()
+	counter := prometheus.NewCounter(prometheus.CounterOpts{Name: &quot;workhub_tasks_completed_total&quot;, Help: &quot;Completed tasks.&quot;})
+	if err := reg.Register(counter); err != nil {
+		panic(err)
+	}
+	counter.Inc()
+	families, err := reg.Gather()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(families[0].GetName(), families[0].Metric[0].GetCounter().GetValue())
+}
+</code></pre><p>الناتج <samp dir="ltr">workhub_tasks_completed_total 1</samp>.</p><h2 id="example-2">مثال متوسط · قيمة لحظية</h2><p>يمثل Gauge العمل الجاري؛ يجب أن تعيد decrement في كل مسار انتهاء.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/prometheus/client_golang/prometheus&quot;
+)
+
+func main() {
+	reg := prometheus.NewRegistry()
+	g := prometheus.NewGauge(prometheus.GaugeOpts{Name: &quot;workhub_tasks_in_progress&quot;, Help: &quot;Tasks currently processing.&quot;})
+	reg.MustRegister(g)
+	g.Inc()
+	g.Dec()
+	f, err := reg.Gather()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(f[0].Metric[0].GetGauge().GetValue())
+}
+</code></pre><p>الناتج <samp dir="ltr">0</samp>.</p><h2 id="example-3">مثال مهني · توزيع مدد بالثواني</h2><p>اختر حدود buckets وفق زمن الخدمة وSLO، وأرسل كل مدة بالثواني كما يعلن الاسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/prometheus/client_golang/prometheus&quot;
+)
+
+func main() {
+	reg := prometheus.NewRegistry()
+	h := prometheus.NewHistogram(prometheus.HistogramOpts{Name: &quot;workhub_task_duration_seconds&quot;, Help: &quot;Task processing duration.&quot;, Buckets: []float64{0.1, 0.5, 1}})
+	reg.MustRegister(h)
+	h.Observe(0.2)
+	h.Observe(0.8)
+	f, err := reg.Gather()
+	if err != nil {
+		panic(err)
+	}
+	hist := f[0].Metric[0].GetHistogram()
+	fmt.Println(hist.GetSampleCount(), hist.Bucket[1].GetCumulativeCount())
+}
+</code></pre><p>الناتج <samp dir="ltr">2 1</samp>.</p><h2 id="example-4">مثال إنتاجي · واجهة الجمع</h2><p>يستخدم HandlerFor registry محددة لتجنب تضارب التسجيل العالمي في الاختبارات.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/prometheus/client_golang/prometheus&quot;
+	&quot;github.com/prometheus/client_golang/prometheus/promhttp&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	reg := prometheus.NewRegistry()
+	counter := prometheus.NewCounter(prometheus.CounterOpts{Name: &quot;workhub_tasks_completed_total&quot;, Help: &quot;Completed tasks.&quot;})
+	if err := reg.Register(counter); err != nil {
+		panic(err)
+	}
+	counter.Inc()
+	handler := promhttp.HandlerFor(reg, promhttp.HandlerOpts{})
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;http://service.test/metrics&quot;, nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	fmt.Println(w.Code, strings.Contains(w.Body.String(), &quot;workhub_tasks_completed_total 1&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">200 true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>سجل collectors مرة عند تهيئة التطبيق، ولا تنشئها لكل طلب. افحص أخطاء Register بدلاً من تجاهل التكرار. لا تضف user_id أو task_id أو مساراً خاماً إلى labels؛ يرفع كل مزيج مميز عدد السلاسل. احم endpoint وفق شبكة الجمع والصلاحيات ولا تعرض بيانات تشغيل حساسة للعامة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل الأمثلة مستقلة بعد تثبيت github.com/prometheus/client_golang/prometheus/promhttp@v1.23.2. تتحقق من collectors وhandler محلياً؛ لا تثبت صحة إعداد scrape أو تنفيذ PromQL أو تنبيه في خادم فعلي.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ميز Counter عن Gauge.</li><li>حدد وحدة الاسم.</li><li>اختر buckets وفق هدف الخدمة.</li><li>افحص استجابة metrics.</li><li>راجع عدد قيم labels.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أنشئ CounterVec للنتيجة من قائمة محدودة success وfailure، وسجل فشلين ثم تحقق من عدد العائلات والسلاسل المنشأة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;github.com/prometheus/client_golang/prometheus&quot;
+)
+
+func main() {
+	reg := prometheus.NewRegistry()
+	c := prometheus.NewCounterVec(prometheus.CounterOpts{Name: &quot;workhub_task_results_total&quot;, Help: &quot;Task results.&quot;}, []string{&quot;result&quot;})
+	reg.MustRegister(c)
+	c.WithLabelValues(&quot;failure&quot;).Add(2)
+	f, err := reg.Gather()
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(f), len(f[0].Metric), f[0].Metric[0].GetCounter().GetValue())
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل counter قيمته 100 يعني 100 طلب في آخر دقيقة؟</summary><p>القيمة تراكمية منذ بدء العداد. يحتاج معدل الدقيقة إلى عينات ونافذة وحساب مثل rate مع التعامل مع إعادة التشغيل، ولا تستنتج زمناً من قيمة واحدة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/github.com/prometheus/client_golang/prometheus">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> افحص استجابة metrics.</li><li><input type="checkbox" disabled> راجع عدد قيم labels.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-23.html">السابق · تتبّع عمليات الخدمة باستخدام OpenTelemetry</a><a href="lesson-25.html">التالي · بناء لوحات واضحة باستخدام Grafana</a></nav></main></div>
+</body></html>

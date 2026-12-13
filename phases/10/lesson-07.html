@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تخزين المتجهات والبحث عن الجيران · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>تخزين المتجهات والبحث عن الجيران</h1><p class="term" lang="en" dir="ltr">Vector Databases</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · سجل ذو مصدر</a></li><li><a href="#example-2">مثال متوسط · ترتيب مسافة دقيقة</a></li><li><a href="#example-3">مثال مهني · صلاحية قبل العرض</a></li><li><a href="#example-4">مثال إنتاجي · recall للبحث التقريبي</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصمم سجل متجه مرتبطاً بمصدره وصلاحياته، وتفرق بين أقرب نتيجة حسابياً وأفضل وثيقة للمستخدم. ستقيس فقد نتائج البحث التقريبي مقارنة بمرجع دقيق.</p><h2 id="before">قبل البدء</h2><p>راجع Embeddings والفرز والفهارس والصلاحيات. الأمثلة قوائم صغيرة في الذاكرة لتفسير عقد قاعدة متجهية، وليست محرك ANN أو بديلاً عن قاعدة بيانات.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يخزن النظام vector ومعرف المصدر وmetadata ويبحث عن أقرب مرشحين وفق metric مع قيد وصول. يمسح البحث الدقيق المرشحين المؤهلين ويحسب المسافات، بينما تستخدم فهارس تقريبية بنية تقلل العمل مقابل احتمال فقد جيران. يظل التحديث والحذف والنسخ الاحتياطي وعزل المستأجر جزءاً من التصميم.</p><h3>اختيار بنية الفهرس</h3><table><thead><tr><th>الخيار</th><th>ما تقيسه</th></tr></thead><tbody><tr><td>Exact</td><td>زمن الحساب على مجموعة مؤهلة وحجمها، ودقته كمرجع جيران</td></tr><tr><td>HNSW</td><td>كلفة الرسم والذاكرة والبناء وضبط البحث وrecall</td></tr><tr><td>IVF</td><td>التقسيم وملاءمته للبيانات وعدد الأقسام المفحوصة</td></tr><tr><td>Hybrid</td><td>استرجاع كلمات ومتجهات وكيف تجمع النتائج وتقيمها</td></tr></tbody></table><p>قارن حلول التخزين بمتطلبات المعاملات والmetadata والحذف والنسخ والتشغيل، لا باحتياج كلمة vector وحده. قد يكفي بحث دقيق بعد فلتر قوي لمجموعة صغيرة، وقد تحتاج ANN عند الحجم أو الزمن. يطبق الدرس التالي تخزين المتجهات في PostgreSQL باستخدام pgvector.</p><p>صمم upsert بمعرف ونسخة مصدر، ومنع job قديم من الكتابة فوق نسخة أحدث. اختبر حذف المصدر وتغيير ACL وتبديل النموذج واسترجاع النسخة الاحتياطية. احفظ النص الأصلي أو مرجعاً موثوقاً له لأن vector لا يعوض سجل الحقيقة.</p><p>حدد benchmark باستعلامات ومرشحين وfilters ممثلة، وسجل latency وrecall والنتائج القليلة والكلفة. لا تقارن فهرسين ببيانات أو metric أو قيود وصول مختلفة ثم تنسب الفرق للخوارزمية وحدها.</p><h2 id="example-1">مثال مبتدئ · سجل ذو مصدر</h2><p>احفظ هوية النص ونسخته وموديل التمثيل كي تعيد بناء الفهرس وتمنع خلط بيانات قديمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Record struct {
+		ID, Tenant, Model string
+		Revision          int
+		Vector            []float64
+	}
+	r := Record{&quot;doc-7&quot;, &quot;core&quot;, &quot;training-v1&quot;, 2, []float64{1, 0}}
+	fmt.Println(r.ID, r.Revision, len(r.Vector))
+}
+</code></pre><p>الناتج <samp dir="ltr">doc-7 2 2</samp>.</p><h2 id="example-2">مثال متوسط · ترتيب مسافة دقيقة</h2><p>تستعمل التجربة L2 في بعد واحد لسهولة المراجعة؛ الأصغر أقرب. لا تعمم الاختيار على كل embedding model.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;sort&quot;
+)
+
+func main() {
+	type Hit struct {
+		ID       string
+		Distance float64
+	}
+	hits := []Hit{{&quot;a&quot;, 0.8}, {&quot;b&quot;, 0.1}, {&quot;c&quot;, 0.4}}
+	sort.Slice(hits, func(i, j int) bool { return hits[i].Distance &lt; hits[j].Distance })
+	fmt.Println(hits[0].ID)
+}
+</code></pre><p>الناتج <samp dir="ltr">b</samp>.</p><h2 id="example-3">مثال مهني · صلاحية قبل العرض</h2><p>صفِّ المرشحين وفق مصدر هوية موثوق. يوضح النموذج أن top result قد تكون غير مؤهلة، فلا يكفي إخفاؤها بعد اختيار نتيجة واحدة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Hit struct{ ID, Tenant string }
+	hits := []Hit{{&quot;private&quot;, &quot;other&quot;}, {&quot;allowed&quot;, &quot;core&quot;}}
+	result := []string{}
+	for _, hit := range hits {
+		if hit.Tenant == &quot;core&quot; {
+			result = append(result, hit.ID)
+		}
+	}
+	fmt.Println(result)
+}
+</code></pre><p>الناتج <samp dir="ltr">[allowed]</samp>.</p><h2 id="example-4">مثال إنتاجي · recall للبحث التقريبي</h2><p>يقارن recall@3 جيران ANN بمرجع exact في الاستعلام والفلتر نفسيهما. هذا قياس اتفاق ترتيب الجيران لا حكم الصلة التجارية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	exact := map[string]bool{&quot;a&quot;: true, &quot;b&quot;: true, &quot;c&quot;: true}
+	approx := []string{&quot;a&quot;, &quot;c&quot;, &quot;z&quot;}
+	found := 0
+	for _, id := range approx {
+		if exact[id] {
+			found++
+		}
+	}
+	fmt.Printf(&quot;%.2f\n&quot;, float64(found)/float64(len(exact)))
+}
+</code></pre><p>الناتج <samp dir="ltr">0.67</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تختَر index من سرعة استعلام واحد دون قياس recall والتحديث والذاكرة والبناء وحجم البيانات وفلتر الوصول. قد يترك فلتر انتقائي عدداً أقل من k عند بحث تقريبي حسب المحرك وخطته؛ اختبر ذلك ولا توسع الوصول لاستكمال العدد. لا يعني k وعداً بوجود k وثائق مؤهلة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اربط vector بالمصدر ونسخته.</li><li>حدد metric واتجاه الترتيب.</li><li>طبق قيد الوصول.</li><li>قارن ANN بمرجع exact.</li><li>اختبر تحديثاً وحذفاً وفلترة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>احذف سجل وثيقة من الفهرس التجريبي، وأثبت أن البحث عن معرفها لا يعيد نسخة قديمة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	index := map[string]int{&quot;doc-7&quot;: 2, &quot;doc-8&quot;: 1}
+	delete(index, &quot;doc-7&quot;)
+	_, exists := index[&quot;doc-7&quot;]
+	fmt.Println(exists)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل أعلى تشابه يسمح بعرض مستند خاص؟</summary><p>تحدد الصلاحيات أهلية العرض مستقلاً عن التشابه. يجب منع النص والمعرفات الحساسة من الوصول إلى المستخدم أو النموذج إذا لم يسمح بها عقد الوصول.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://github.com/pgvector/pgvector">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> قارن ANN بمرجع exact.</li><li><input type="checkbox" disabled> اختبر تحديثاً وحذفاً وفلترة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · تمثيل النصوص بمتجهات Embeddings</a><a href="lesson-08.html">التالي · المتجهات داخل PostgreSQL باستخدام pgvector</a></nav></main></div>
+</body></html>

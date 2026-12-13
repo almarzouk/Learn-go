@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استراتيجيات استرجاع المصادر · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-13.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>استراتيجيات استرجاع المصادر</h1><p class="term" lang="en" dir="ltr">Retrieval Strategies</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · اتحاد دون تكرار</a></li><li><a href="#example-2">مثال متوسط · دمج رتب RRF</a></li><li><a href="#example-3">مثال مهني · أهلية كل مسار</a></li><li><a href="#example-4">مثال إنتاجي · تنوع المصادر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستختار مسار استرجاع مناسباً لسؤال WorkHub، وتدمج قوائم مرشحين دون جمع درجات غير متجانسة مباشرة. ستطبق قيود الوصول والتكرار والميزانية قبل بناء السياق.</p><h2 id="before">قبل البدء</h2><p>راجع البحث الدلالي وRAG. القوائم والدرجات fixtures للتدريب، وليست ناتجة عن BM25 أو embedding model فعلي.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>قد يطابق lexical search أسماء وأرقاماً محددة، بينما يلتقط dense search صياغات مختلفة وفق النموذج. يسترجع النظام مرشحين بمهل وقيود موحدة ثم يدمج ويزيل التكرار ويختار مجموعة للسياق أو reranking. لا يوجد retriever أفضل لكل أنواع الأسئلة.</p><h3>اختيار مسار حسب السؤال</h3><table><thead><tr><th>الحالة</th><th>ما تقارنه</th></tr></thead><tbody><tr><td>رقم مهمة أو اسم دقيق</td><td>مطابقة حقول وlexical مع فلاتر</td></tr><tr><td>وصف حاجة بصياغة مختلفة</td><td>dense retrieval مقابل baseline لفظي</td></tr><tr><td>سؤال مركب</td><td>تفكيك مقيد يحفظ المعنى وميزانية الاسترجاع</td></tr><tr><td>نتائج كثيرة متشابهة</td><td>إزالة تكرار وتنوع ومقارنة أثرهما</td></tr></tbody></table><p>افصل k المرشحين عن k السياق النهائي. قد تسترجع مجموعة أوسع ثم تعيد ترتيبها لتقليل ما يصل إلى النموذج، لكن لا توسعها بلا حد للكلفة أو زمن. يأتي reranking في الدرس التالي.</p><p>عند دمج قوائم متعددة تحقق من هوية المصدر والنسخة، ولا تجمع مقطعين من نسختين متعارضتين دون إظهار ذلك. حافظ على ACL موحدة ومحدثة، واجعل cache يراعي المستأجر والصلاحية ونسخة الفهرس. لا تفترض أن إخفاء النص يمنع تسريب عنوان أو معرف حساس.</p><p>أعد تشغيل مجموعة استعلامات ثابتة ذات أحكام صلة مع filters ممثلة. قس precision وrecall والترتيب والنتائج القليلة وlatency، وسجل failures وdegraded state. اختبر غياب خدمة البحث وكثرة تكرار المقاطع وتغير بيانات المستأجر؛ لا تكتف بحالة دمج مثالية.</p><h2 id="example-1">مثال مبتدئ · اتحاد دون تكرار</h2><p>يحافظ الاتحاد البسيط على أول ظهور. لا يدعي أنه ترتيب صلة نهائي.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	lists := [][]string{{&quot;a&quot;, &quot;b&quot;}, {&quot;b&quot;, &quot;c&quot;}}
+	seen := map[string]bool{}
+	merged := []string{}
+	for _, list := range lists {
+		for _, id := range list {
+			if !seen[id] {
+				seen[id] = true
+				merged = append(merged, id)
+			}
+		}
+	}
+	fmt.Println(merged)
+}
+</code></pre><p>الناتج <samp dir="ltr">[a b c]</samp>.</p><h2 id="example-2">مثال متوسط · دمج رتب RRF</h2><p>تضيف كل قائمة مقلوب ثابت موجب مع رتبة تبدأ من واحد. لا تجمع الدرجات الخام لـBM25 وcosine دون سياسة معايرة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	lists := [][]string{{&quot;a&quot;, &quot;b&quot;}, {&quot;b&quot;, &quot;c&quot;}}
+	scores := map[string]float64{}
+	for _, list := range lists {
+		for i, id := range list {
+			scores[id] += 1.0 / float64(60+i+1)
+		}
+	}
+	fmt.Println(scores[&quot;b&quot;] &gt; scores[&quot;a&quot;], scores[&quot;b&quot;] &gt; scores[&quot;c&quot;])
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-3">مثال مهني · أهلية كل مسار</h2><p>يجب ألا يعيد retriever ثان وثائق غير مؤهلة تجاوزت فلتر الأول. يتحقق المثال من الاتحاد قبل استعمال النص.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	merged := []string{&quot;a&quot;, &quot;private&quot;, &quot;b&quot;}
+	allowed := map[string]bool{&quot;a&quot;: true, &quot;b&quot;: true}
+	safe := []string{}
+	for _, id := range merged {
+		if allowed[id] {
+			safe = append(safe, id)
+		}
+	}
+	fmt.Println(safe)
+}
+</code></pre><p>الناتج <samp dir="ltr">[a b]</samp>.</p><h2 id="example-4">مثال إنتاجي · تنوع المصادر</h2><p>يمنع حد بسيط لمصدر واحد ملء السياق بمقاطع متشابهة. هذه سياسة تدريب قد تضر سؤالاً يحتاج عدة مقاطع من المصدر نفسه، فقيمها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	sources := []string{&quot;doc-1&quot;, &quot;doc-1&quot;, &quot;doc-2&quot;}
+	counts := map[string]int{}
+	picked := 0
+	for _, source := range sources {
+		if counts[source] &gt;= 1 {
+			continue
+		}
+		counts[source]++
+		picked++
+	}
+	fmt.Println(picked)
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تنفذ query expansion بافتراضات تغير اسم أو رقم أو قيد المستخدم. احفظ الاستعلام الأصلي وقيم أثر إعادة الصياغة على حالات دقيقة. حدد مهلة لكل retriever وسقفاً للمرشحين وميزانية كلية. إذا فشل أحد المسارات فحدد هل تقبل degraded result أم تظهر فشلاً، ولا تخفِ ذلك في مؤشر نجاح شامل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>قارن lexical وdense baseline.</li><li>ادمج رتباً أو عاير درجات.</li><li>طبق صلاحيات كل مسار.</li><li>أزل تكرار المقاطع.</li><li>قيم الجودة والزمن وحالات الفشل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>حدد حالة فشل مسار vector مع نجاح lexical. أعد وصفاً صريحاً للنتيجة المتدهورة بدلاً من ادعاء اكتمال جميع المسارات.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	lexicalOK, vectorOK := true, false
+	state := &quot;failed&quot;
+	if lexicalOK &amp;&amp; vectorOK {
+		state = &quot;complete&quot;
+	} else if lexicalOK || vectorOK {
+		state = &quot;degraded&quot;
+	}
+	fmt.Println(state)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل RRF يضمن أن الوثيقة الأولى ذات صلة؟</summary><p>يدمج مواقع النتائج وفق قاعدة حسابية، ولا يصحح corpus ناقصاً أو retrievers سيئة أو صلاحيات خاطئة. قيم الترتيب بأحكام صلة وحالات no answer، ولا تستعمل درجة الدمج احتمالاً للصحة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://www.elastic.co/docs/reference/elasticsearch/rest-apis/reciprocal-rank-fusion">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> أزل تكرار المقاطع.</li><li><input type="checkbox" disabled> قيم الجودة والزمن وحالات الفشل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-12.html">السابق · تقسيم الوثائق إلى مقاطع قابلة للاسترجاع</a><a href="lesson-14.html">التالي · إعادة ترتيب المرشحين حسب السؤال</a></nav></main></div>
+</body></html>

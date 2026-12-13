@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تتبّع عمليات الخدمة باستخدام OpenTelemetry · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-23.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>تتبّع عمليات الخدمة باستخدام OpenTelemetry</h1><p class="term" lang="en" dir="ltr">OpenTelemetry</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · span لعملية</a></li><li><a href="#example-2">مثال متوسط · أب وابن</a></li><li><a href="#example-3">مثال مهني · حالة فشل صريحة</a></li><li><a href="#example-4">مثال إنتاجي · نقل السياق</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستنشئ spans وتربطها عبر context وتنقل سياق التتبع بين حدود الطلب. ستختبر الإشارات محلياً وتحدد ما يلزم لتصديرها ومراقبة وصولها.</p><h2 id="before">قبل البدء</h2><p>راجع Observability وسياق الطلب. تستخدم الأمثلة SDK trace وSpanRecorder للاختبار، دون collector أو وجهة خارجية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>تنتج instrumentation إشارات عبر API، ويقرر SDK كيفية معالجتها وأخذ العينات وتصديرها. قد يستقبل collector الإشارات ويعالجها ويوجهها إلى backend للتخزين والاستعلام. OpenTelemetry لا يمثل بحد ذاته قاعدة بيانات مراقبة أو لوحة تحليل.</p><h3>إعداد الإنتاج ودورة الحياة</h3><p>جهز provider مرة على مستوى التطبيق مع resource يصف service.name ونسخة الخدمة والبيئة وفق semantic conventions المعتمدة. اختر exporter مثل OTLP بإعداد عنوان وTLS واعتماد معلوم، واستعمل batch processor بميزانية queue ومهلة تصدير. لا تنشئ provider لكل طلب.</p><p>عند الإيقاف امنع استقبال عمل جديد ثم أنه spans الجارية وأغلق provider بمهلة مستقلة تكفي لتفريغ ما يمكن تصديره. راقب أخطاء التصدير وحجم الطابور وفقد البيانات. لا يثبت نجاح اختبار recorder وصول الإشارة إلى collector أو backend.</p><p>قد تحتاج HTTP instrumentation وdatabase instrumentation أو إنشاء spans يدوية عند حدود use cases. راجع توافق نسخ حزم contrib والـSDK وحالة كل signal قبل اعتمادها. اربط السجلات بالـtrace صراحة عبر instrumentation أو handler مناسب؛ لا تفترض أن كل سجل يكتسب المعرف تلقائياً.</p><h2 id="example-1">مثال مبتدئ · span لعملية</h2><p>اختر اسماً مستقراً للعملية، وأنه span عند اكتمالها حتى تظهر مدته ونتيجته.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace/tracetest&quot;
+)
+
+func main() {
+	recorder := tracetest.NewSpanRecorder()
+	provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+	defer func() {
+		if err := provider.Shutdown(context.Background()); err != nil {
+			panic(err)
+		}
+	}()
+	tracer := provider.Tracer(&quot;workhub/tasks&quot;)
+	_, span := tracer.Start(context.Background(), &quot;task.complete&quot;)
+	span.End()
+	fmt.Println(recorder.Ended()[0].Name())
+}
+</code></pre><p>الناتج <samp dir="ltr">task.complete</samp>.</p><h2 id="example-2">مثال متوسط · أب وابن</h2><p>مرر context العائد من Start إلى الخطوة التابعة حتى يشتركا في trace.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace/tracetest&quot;
+)
+
+func main() {
+	recorder := tracetest.NewSpanRecorder()
+	provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+	defer func() {
+		if err := provider.Shutdown(context.Background()); err != nil {
+			panic(err)
+		}
+	}()
+	tracer := provider.Tracer(&quot;workhub/tasks&quot;)
+	ctx, parent := tracer.Start(context.Background(), &quot;task.complete&quot;)
+	_, child := tracer.Start(ctx, &quot;task.save&quot;)
+	child.End()
+	parent.End()
+	ended := recorder.Ended()
+	fmt.Println(ended[0].Parent().SpanID() == ended[1].SpanContext().SpanID(), ended[0].SpanContext().TraceID() == ended[1].SpanContext().TraceID())
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-3">مثال مهني · حالة فشل صريحة</h2><p>لا يغير RecordError حالة span تلقائياً؛ سجل الخطأ وحالة العملية وفق معناها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;go.opentelemetry.io/otel/codes&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace/tracetest&quot;
+)
+
+func main() {
+	recorder := tracetest.NewSpanRecorder()
+	provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+	defer func() {
+		if err := provider.Shutdown(context.Background()); err != nil {
+			panic(err)
+		}
+	}()
+	tracer := provider.Tracer(&quot;workhub/tasks&quot;)
+	_, span := tracer.Start(context.Background(), &quot;task.save&quot;)
+	span.RecordError(fmt.Errorf(&quot;storage unavailable&quot;))
+	span.SetStatus(codes.Error, &quot;save failed&quot;)
+	span.End()
+	ended := recorder.Ended()[0]
+	fmt.Println(ended.Status().Code, len(ended.Events()))
+}
+</code></pre><p>الناتج <samp dir="ltr">Error 1</samp>.</p><h2 id="example-4">مثال إنتاجي · نقل السياق</h2><p>يحقن TraceContext رأساً معيارياً ثم يستخرجه الطرف المستقبل قبل إنشاء span التابعة. النقل هنا في ذاكرة لا عبر شبكة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;go.opentelemetry.io/otel/propagation&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace/tracetest&quot;
+)
+
+func main() {
+	recorder := tracetest.NewSpanRecorder()
+	provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+	defer func() {
+		if err := provider.Shutdown(context.Background()); err != nil {
+			panic(err)
+		}
+	}()
+	tracer := provider.Tracer(&quot;workhub/tasks&quot;)
+	ctx, parent := tracer.Start(context.Background(), &quot;request&quot;)
+	carrier := propagation.MapCarrier{}
+	prop := propagation.TraceContext{}
+	prop.Inject(ctx, carrier)
+	remote := prop.Extract(context.Background(), carrier)
+	_, child := tracer.Start(remote, &quot;worker&quot;)
+	child.End()
+	parent.End()
+	fmt.Println(recorder.Ended()[0].Parent().IsRemote())
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تستخدم معرف كل مهمة في اسم span أو metric label. ضع attributes مدروسة قليلة الحساسية. لا ترسل أسراراً في baggage أو events أو رسائل الأخطاء. اختيار sampler يحدد ما تحتفظ به من traces؛ غياب trace قد يكون سياسة sampling أو فقد تصدير، وليس دليلاً على عدم وقوع الطلب. لا تجعل فشل الوجهة يوقف كل طلب دون قرار واضح.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل الأمثلة مستقلة بعد تثبيت go.opentelemetry.io/otel/sdk/trace@v1.48.0. تستخدم SpanRecorder محلياً وتغلق provider، ولا تصدر أي بيانات خارجية. تحقق محلياً من العلاقات والحالة والنقل؛ يلزم فحص مستقل لتكامل OTLP الفعلي.</p><h2 id="exercises">تمارين عملية</h2><ol><li>أنشئ span وأنهها.</li><li>مرر context للابن.</li><li>سجل الخطأ والحالة.</li><li>انقل TraceContext عند الحدود.</li><li>حدد sampling والتصدير والإغلاق.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن إنهاء span مرتين لا ينشئ حدثي span مكتملين في recorder.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace&quot;
+	&quot;go.opentelemetry.io/otel/sdk/trace/tracetest&quot;
+)
+
+func main() {
+	recorder := tracetest.NewSpanRecorder()
+	provider := trace.NewTracerProvider(trace.WithSpanProcessor(recorder))
+	defer func() {
+		if err := provider.Shutdown(context.Background()); err != nil {
+			panic(err)
+		}
+	}()
+	tracer := provider.Tracer(&quot;workhub/tasks&quot;)
+	_, span := tracer.Start(context.Background(), &quot;task.read&quot;)
+	span.End()
+	span.End()
+	fmt.Println(len(recorder.Ended()))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل امتلاك trace_id في header يثبت هوية المستخدم أو المستأجر؟</summary><p>هو سياق ربط قابل للورود من مصدر خارجي، وليس اعتماد مصادقة. تحقق من الهوية والصلاحيات مستقلاً وحدد سياسة قبول سياق خارجي وحجم baggage ومحتواه.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://opentelemetry.io/docs/languages/go/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> انقل TraceContext عند الحدود.</li><li><input type="checkbox" disabled> حدد sampling والتصدير والإغلاق.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-22.html">السابق · فهم سلوك الخدمة عبر قابلية المراقبة</a><a href="lesson-24.html">التالي · قياس الخدمة باستخدام Prometheus</a></nav></main></div>
+</body></html>

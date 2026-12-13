@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصميم فحوص صحة الخدمة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-26.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>تصميم فحوص صحة الخدمة</h1><p class="term" lang="en" dir="ltr">Health Checks</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · إجابة خفيفة</a></li><li><a href="#example-2">مثال متوسط · حالة غير متاحة</a></li><li><a href="#example-3">مثال مهني · مهلة للفحص</a></li><li><a href="#example-4">مثال إنتاجي · تجميع شروط مطلوبة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستبني endpoint صغيراً بحالة HTTP واضحة، وتختبر نجاحه وفشله وحدوده الزمنية. ستحدد ما يثبته الفحص وما لا يثبته قبل ربطه بأي قرار تشغيل.</p><h2 id="before">قبل البدء</h2><p>راجع HTTP وcontext والمراقبة. يشرح الدرس التالي التفريق التفصيلي بين Readiness وLiveness. لا تجعل كلمة health اسماً لفحص غير محدد الهدف.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يرسل مشغل أو مراقب طلب فحص، وينفذ التطبيق اختباراً محدود الكلفة والمهلة، ثم يعيد حالة واضحة. يفسر المستهلك الحالة وفق عقده ويطبق threshold مناسباً قبل القرار. نجاح handler بسيط يثبت قدرته على الرد في تلك اللحظة، ولا يثبت صحة جميع مسارات العمل.</p><h3>عقد الفحص في WorkHub</h3><table><thead><tr><th>الفحص</th><th>ما يلاحظه</th><th>حدوده</th></tr></thead><tbody><tr><td>اتصال TCP</td><td>الوصول لمنفذ</td><td>لا يثبت صحة عملية العمل</td></tr><tr><td>handler محلي</td><td>استجابة HTTP من العملية</td><td>لا يفحص كل الاعتمادات</td></tr><tr><td>فحص اعتماد مطلوب</td><td>قدرة محدودة محددة بعقد</td><td>قد تزيد كلفته أو تتغير النتيجة بعده</td></tr><tr><td>synthetic transaction</td><td>مسار عمل أشمل</td><td>يحتاج بيانات تدريب وتنظيفاً وحماية من الآثار</td></tr></tbody></table><p>وثق الحالات المقبولة عند المستهلك؛ بعض الأنظمة تقبل redirects ضمن probe بينما قد يخفي ذلك تحويل /healthz إلى صفحة دخول. اختبر المسار والمضيف والبروتوكول المقصودين ولا تعتمد على نجاح المتصفح التفاعلي.</p><p>حدد فترة وعتبات فشل ونجاح تمنع التذبذب مع سرعة كشف مناسبة. اجعل مهلة check الداخلية أقصر من مهلة HTTP الخارجية بميزانية واضحة. راقب مدة الفحوص وفشلها وسببها الآمن، وافصل معلومات التشخيص التفصيلية عن الاستجابة العامة.</p><h2 id="example-1">مثال مبتدئ · إجابة خفيفة</h2><p>لا يتصل هذا الفحص بقاعدة البيانات. يمثل قدرة handler المحلية على الرد.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(&quot;Cache-Control&quot;, &quot;no-store&quot;)
+		w.WriteHeader(http.StatusOK)
+	})
+	r := httptest.NewRequest(&quot;GET&quot;, &quot;http://service.test/healthz&quot;, nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	fmt.Println(w.Code, w.Header().Get(&quot;Cache-Control&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">200 no-store</samp>.</p><h2 id="example-2">مثال متوسط · حالة غير متاحة</h2><p>يرجع فشل شرط مطلوب 503 دون كلمة مرور أو اسم خادم داخلي في الجسم.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	available := false
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !available {
+			http.Error(w, &quot;unavailable&quot;, http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, httptest.NewRequest(&quot;GET&quot;, &quot;http://service.test/healthz&quot;, nil))
+	fmt.Println(w.Code, strings.TrimSpace(w.Body.String()))
+}
+</code></pre><p>الناتج <samp dir="ltr">503 unavailable</samp>.</p><h2 id="example-3">مثال مهني · مهلة للفحص</h2><p>ينبغي أن يحترم check السياق، وإلا لا توقف WithTimeout عملاً متجاهلاً للإلغاء. يختبر المثال سياقاً انتهى مسبقاً دون انتظار.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	check := func(ctx context.Context) error { return ctx.Err() }
+	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(0, 0))
+	defer cancel()
+	err := check(ctx)
+	fmt.Println(errors.Is(err, context.DeadlineExceeded))
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · تجميع شروط مطلوبة</h2><p>اختبر الاعتماد المطلوب حسب هدف الفحص. لا تجعل توقف خدمة اختيارية يسقط كل قدرة التطبيق على العمل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+)
+
+func main() {
+	checks := map[string]bool{&quot;config&quot;: true, &quot;required_store&quot;: false}
+	healthy := true
+	for _, ok := range checks {
+		healthy = healthy &amp;&amp; ok
+	}
+	status := http.StatusOK
+	if !healthy {
+		status = http.StatusServiceUnavailable
+	}
+	fmt.Println(status)
+}
+</code></pre><p>الناتج <samp dir="ltr">503</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تنفذ استعلاماً مكلفاً أو تكتب صفاً جديداً عند كل probe. احصر الكلفة والتوازي وtimeout، وراجع أثر تزامن probes لكل نسخ الخدمة. لا تخلط endpoint بسيطاً محلياً مع synthetic test للعملية الكاملة. لا تسمح cache للوكيل بإعادة نتيجة قديمة عند قرار فوري، ولا تسرب تفاصيل اعتماد إلى endpoint عام.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد سؤال الفحص.</li><li>أعد حالة HTTP مناسبة.</li><li>احصر زمن الفحص وكلفته.</li><li>ميز الاعتماد المطلوب من الاختياري.</li><li>اختبر الفشل دون كشف تفاصيل حساسة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن عميل الفحص لا يعتبر كل استجابة HTTP نجاحاً. اقبل 2xx فقط في هذا العقد المحدد.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	acceptable := func(status int) bool { return status &gt;= 200 &amp;&amp; status &lt; 300 }
+	fmt.Println(acceptable(200), acceptable(503), acceptable(302))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل وصول TCP ناجح يكفي لإثبات صحة معالجة الطلب؟</summary><p>قد يثبت قبول الاتصال فقط. قد يفشل HTTP أو المصادقة أو قاعدة البيانات أو منطق العمل لاحقاً. اختر مستوى الفحص الذي يطابق القرار المطلوب.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://kubernetes.io/docs/concepts/workloads/pods/probes/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> ميز الاعتماد المطلوب من الاختياري.</li><li><input type="checkbox" disabled> اختبر الفشل دون كشف تفاصيل حساسة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-25.html">السابق · بناء لوحات واضحة باستخدام Grafana</a><a href="lesson-27.html">التالي · الجاهزية والحيوية ودورة حياة الخدمة</a></nav></main></div>
+</body></html>

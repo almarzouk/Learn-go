@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصميم وكيل ذكاء اصطناعي محدود الصلاحيات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>تصميم وكيل ذكاء اصطناعي محدود الصلاحيات</h1><p class="term" lang="en" dir="ltr">AI Agents</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حلقة ذات حد</a></li><li><a href="#example-2">مثال متوسط · اسم أداة مسموح</a></li><li><a href="#example-3">مثال مهني · توقف عند تكرار بلا تقدم</a></li><li><a href="#example-4">مثال إنتاجي · اعتماد النتيجة من الأداة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستصمم حلقة مقيدة لوكيل WorkHub يقترح خطوة ويستقبل نتيجة أداة، مع سقف خطوات ووقت وصلاحيات. ستفرق بين انتهاء النص ونجاح العمل الفعلي.</p><h2 id="before">قبل البدء</h2><p>راجع دمج API والمخرجات المنظمة. يشرح الدرس التالي Tool Calling بالتفصيل. الأمثلة قرارات fixture حتمية لا مخرجات نموذج حقيقي، ولا تنفذ أثراً خارجياً.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يتلقى الوكيل هدفاً وسياقاً وأدوات محددة، ويقترح النموذج جواباً نهائياً أو استدعاء. يتحقق executor من الاسم والوسائط والهوية والحدود ثم ينفذ الأداة ويعيد observation مرتبطة بالطلب. تستمر الحلقة حتى نتيجة مثبتة أو حد أو فشل واضح. لا تحتاج كشف سلسلة تفكير داخلية كي تسجل الخطوات والأفعال القابلة للمراجعة.</p><h3>حالات التشغيل في WorkHub</h3><table><thead><tr><th>الحالة</th><th>معناها</th></tr></thead><tbody><tr><td>running</td><td>توجد خطوة مأذونة ضمن الميزانية</td></tr><tr><td>awaiting_review</td><td>اقتراح أثر يحتاج موافقة وفق سياسة المنتج</td></tr><tr><td>completed</td><td>تحقق شرط العمل ونتيجته</td></tr><tr><td>failed</td><td>فشل معلوم يحتاج إجراءً</td></tr><tr><td>unknown</td><td>قد يكون أثر خارجي حدث ولا يثبت تأكيده</td></tr><tr><td>limit أو cancelled</td><td>توقف دون ادعاء اكتمال الهدف</td></tr></tbody></table><p>صمم موافقة كتابة مرتبطة بالعملية والوسائط ونسخة المورد إذا تطلبتها سياسة WorkHub، ولا تعتبر موافقة عامة تصريحاً لأي فعل لاحق. افحص التفويض مرة أخرى وقت التنفيذ وحالة المورد، واحتفظ بسجل إجراء آمن يربط الطلب والأداة والنتيجة.</p><p>عند حفظ حالة الحلقة للاستئناف، افصل مخرجات النموذج والمستندات غير الموثوقة عن سياسة التنفيذ. لا تجعل observation نصية تغير allowlist أو ترفع الصلاحيات. استخدم idempotency وسجل نتيجة لآثار الكتابة، وتحقق من حالة عملية مجهولة قبل تكرارها.</p><p>قيم النجاح الصحيح وفشل الأدوات وإلغاء المستخدم ونفاد الميزانية ونصاً خبيثاً في observation. قس عدد الخطوات والتكلفة والأفعال غير المسموحة والآثار المكررة. لا تستخدم عدد مرات final وحده لقياس نجاح المهمة.</p><h2 id="example-1">مثال مبتدئ · حلقة ذات حد</h2><p>تعيد سياسة التدريب read_task ثم final. الحلقة قابلة للتشغيل لكنها لا تمثل ذكاء نموذج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	decide := func(step int) string {
+		if step == 0 {
+			return &quot;read_task&quot;
+		}
+		return &quot;final&quot;
+	}
+	state := &quot;limit&quot;
+	for step := 0; step &lt; 3; step++ {
+		action := decide(step)
+		if action == &quot;final&quot; {
+			state = &quot;completed&quot;
+			break
+		}
+		if action != &quot;read_task&quot; {
+			state = &quot;rejected&quot;
+			break
+		}
+	}
+	fmt.Println(state)
+}
+</code></pre><p>الناتج <samp dir="ltr">completed</samp>.</p><h2 id="example-2">مثال متوسط · اسم أداة مسموح</h2><p>لا تحول نصاً اقترحه النموذج إلى تنفيذ shell أو استدعاء method ديناميكي غير محصور.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	allowed := map[string]bool{&quot;read_task&quot;: true}
+	proposal := &quot;delete_all_tasks&quot;
+	fmt.Println(allowed[proposal])
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · توقف عند تكرار بلا تقدم</h2><p>قد تدور الحلقة على الطلب نفسه. هذا مفتاح تدريب بسيط، بينما يحتاج الإنتاج هوية عملية ووسائط canonical مناسبة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	seen := map[string]bool{}
+	actions := []string{&quot;read:7&quot;, &quot;read:7&quot;}
+	state := &quot;running&quot;
+	for _, action := range actions {
+		if seen[action] {
+			state = &quot;no_progress&quot;
+			break
+		}
+		seen[action] = true
+	}
+	fmt.Println(state)
+}
+</code></pre><p>الناتج <samp dir="ltr">no_progress</samp>.</p><h2 id="example-4">مثال إنتاجي · اعتماد النتيجة من الأداة</h2><p>ادعاء النموذج أن المهمة اكتملت لا يغني عن نتيجة أداة موثوقة والتحقق من حالة العمل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	modelClaimsSuccess := true
+	toolConfirmed := false
+	fmt.Println(modelClaimsSuccess &amp;&amp; toolConfirmed)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>ابدأ بأداة قراءة ضيقة عندما تكفي المهمة. لا تمنح اعتماداً شاملاً أو وصولاً لشبكة وملفات لا تحتاجها. اربط الأدوات بهوية المستأجر من جلسة موثوقة، ولا تستمدها من نص النموذج. حدد step limit وdeadline وميزانية tokens ومحاولات، وعالج partial failure ونتيجة مجهولة بدلاً من إعادة أثر كتابة قد تكرر.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد هدفاً قابلاً للتحقق.</li><li>احصر الأدوات والوسائط.</li><li>افرض سقف خطوات ووقت.</li><li>اكتشف التكرار بلا تقدم.</li><li>اربط النجاح بنتيجة العمل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن الوكيل يخرج بحالة limit عندما تستمر سياسة التدريب بطلب أداة دون جواب نهائي.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	steps := 0
+	maxSteps := 3
+	state := &quot;running&quot;
+	for steps &lt; maxSteps {
+		steps++
+	}
+	if state == &quot;running&quot; {
+		state = &quot;limit&quot;
+	}
+	fmt.Println(steps, state)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>متى يكفي workflow ثابت بدلاً من وكيل يختار خطوته؟</summary><p>إذا كان المسار معروفاً وخطواته وقراراته حتمية فقد يكون workflow أبسط وأسهل اختباراً. استخدم اختيار النموذج حين تضيف مرونته فائدة مقيمة مع حدود وصلاحيات واضحة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://huggingface.co/learn/agents-course/unit1/agent-steps-and-structure">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اكتشف التكرار بلا تقدم.</li><li><input type="checkbox" disabled> اربط النجاح بنتيجة العمل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · إعادة ترتيب المرشحين حسب السؤال</a><a href="lesson-16.html">التالي · استدعاء أدوات التطبيق والتحقق منها</a></nav></main></div>
+</body></html>

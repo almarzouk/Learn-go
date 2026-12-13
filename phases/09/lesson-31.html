@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تشخيص مشاكل الخدمة في الإنتاج · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-31.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>تشخيص مشاكل الخدمة في الإنتاج</h1><p class="term" lang="en" dir="ltr">Production Debugging</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · هوية أداة البناء</a></li><li><a href="#example-2">مثال متوسط · لقطة runtime</a></li><li><a href="#example-3">مثال مهني · profile محدود محلي</a></li><li><a href="#example-4">مثال إنتاجي · تصنيف سبب الخطأ</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستبدأ من أثر المستخدم ثم تجمع دليلاً محدوداً يختبر فرضية واضحة. ستقرأ هوية البناء ولقطة runtime وprofile وخطأ ملغى، وتحمي بيانات التشخيص وتراجع أثر جمعها.</p><h2 id="before">قبل البدء</h2><p>راجع Observability وprofiling والأخطاء وcontext. الأمثلة تجمع بيانات من عملية التدريب فقط، دون الاتصال بعملية إنتاج أو إيقافها.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>ثبت نافذة الحادث والإصدار والبيئة والمسارات المتأثرة، ثم افحص معدل الأخطاء والزمن وتغيرات النشر والتبعيات. اكتب فرضية وتجربة تفرق بينها وبين بدائلها. سجل ما تغير وما بقي مجهولاً، ووازن سرعة استعادة الخدمة مع الاحتفاظ بدليل مفيد.</p><h3>اختيار الدليل</h3><table><thead><tr><th>العَرَض</th><th>دليل أولي مناسب</th><th>ما يجب تجنب استنتاجه</th></tr></thead><tbody><tr><td>CPU مرتفع</td><td>CPU profile وحركة الطلبات</td><td>أن كل البطء حسابي</td></tr><tr><td>زمن مرتفع وCPU منخفض</td><td>traces وانتظار pool وI/O</td><td>أن إضافة CPU ستحل الانتظار</td></tr><tr><td>ذاكرة تنمو</td><td>heap وallocations وGC عبر الزمن</td><td>أن لقطة واحدة تثبت leak</td></tr><tr><td>goroutines تتراكم</td><td>stacks وملاك القنوات والمهل</td><td>أن العدد وحده يحدد الخطأ</td></tr></tbody></table><p>يمكن تحليل ملف profile مجهز باستخدام go tool pprof، وتتبع التنفيذ باستخدام go tool trace وفق نوع الأثر. راجع دروس profiling السابقة لجمعها. لا تعرض net/http/pprof عبر mux عام دون مصادقة وعزل؛ قد يكشف معلومات ويتيح عمليات تشخيص مكلفة.</p><p>ابدأ بتخفيف أثر الحادث مثل إيقاف rollout أو تخفيف ضغط وفق إجراء معروف، وسجل وقت التغيير حتى لا تفسر تحسن القياس خطأ. لا تشغل debugger يوقف عملية حية دون فهم أثره وخطة عمل. اجمع الحد الأدنى من البيانات واحم traces وcore dumps وstacks باعتبارها مواد قد تحتوي معلومات حساسة.</p><p>بعد الحادث اكتب تسلسلاً زمنياً ودليل السبب وأثره وما كشفه متأخراً وإجراء منع قابل للتحقق. أضف اختباراً يستعيد الفشل حين يمكن، وراقب المؤشر نفسه بعد الإصلاح. لا تجعل إغلاق التنبيه وحده معيار اكتمال التحقيق.</p><h2 id="example-1">مثال مبتدئ · هوية أداة البناء</h2><p>يساعد debug.ReadBuildInfo على ربط الدليل بالأداة والمصدر المضمن عندما يتوفر. لا تتوقع تضمين VCS في كل بناء.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime/debug&quot;
+)
+
+func main() {
+	info, ok := debug.ReadBuildInfo()
+	fmt.Println(ok, info.GoVersion != &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-2">مثال متوسط · لقطة runtime</h2><p>تقدم اللقطة مؤشرات لا إثبات تسرب. قد تختلف القيم كل تشغيل، لذلك يفحص المثال وجود بيانات فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;runtime&quot;
+)
+
+func main() {
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&amp;stats)
+	fmt.Println(runtime.NumGoroutine() &gt; 0, stats.Sys &gt; 0)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-3">مثال مهني · profile محدود محلي</h2><p>يكتب snapshot للـgoroutines في buffer العملية. لا يعرض stack الحقيقي في الدرس حتى لا تعتمد النتيجة على بيئة التشغيل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;fmt&quot;
+	&quot;runtime/pprof&quot;
+)
+
+func main() {
+	profile := pprof.Lookup(&quot;goroutine&quot;)
+	if profile == nil {
+		panic(&quot;profile unavailable&quot;)
+	}
+	var out bytes.Buffer
+	if err := profile.WriteTo(&amp;out, 1); err != nil {
+		panic(err)
+	}
+	fmt.Println(out.Len() &gt; 0)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · تصنيف سبب الخطأ</h2><p>ميز deadline أو cancellation من خطأ مجال أو شبكة قبل اتخاذ إجراء. لا تحلل نص رسالة error لتحديد نوع معروف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	err := fmt.Errorf(&quot;load task: %w&quot;, context.DeadlineExceeded)
+	fmt.Println(errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled))
+}
+</code></pre><p>الناتج <samp dir="ltr">true false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تجمع كل profiles الثقيلة في وقت واحد بلا تقييم أثرها. CPU profile يصف أين تستهلك دورات CPU، ولا يفسر وحده وقت انتظار I/O. heap profile وأرقام RSS ليست قياساً واحداً. قارن snapshots في نافذة وحمل مناسبين قبل إعلان leak. احتفظ بنسخة binary والرموز الموافقة للدليل عند التحليل.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد أثر الحادث ونافذته.</li><li>اربط الدليل بالإصدار.</li><li>اختر أداة وفق فرضية.</li><li>احصر مدة وكلفة الجمع.</li><li>احم ملفات التشخيص وصلاحياتها.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>عرّف تصنيفاً واضحاً لخطأ deadline وآخر غير معروف، دون طباعة نص داخلي حساس.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	classify := func(err error) string {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return &quot;deadline&quot;
+		}
+		return &quot;internal&quot;
+	}
+	fmt.Println(classify(fmt.Errorf(&quot;db: %w&quot;, context.DeadlineExceeded)), classify(fmt.Errorf(&quot;training failure&quot;)))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل إعادة التشغيل التي خفضت الذاكرة تثبت حل التسرب؟</summary><p>قد تزيل الأثر مؤقتاً دون تفسير السبب. احتفظ بقياسات وفترة متابعة وأعد إنتاج النمو تحت حمل معلوم، ثم تحقق من الإصلاح. قد تكون إعادة التشغيل إجراء استعادة مفيداً لكن دليل السبب يحتاج عملاً مستقلاً.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://go.dev/doc/diagnostics">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> احصر مدة وكلفة الجمع.</li><li><input type="checkbox" disabled> احم ملفات التشخيص وصلاحياتها.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-30.html">السابق · إيقاف الخدمة تدريجياً</a><a href="lesson-32.html">التالي · استراتيجيات التراجع عن الإصدار</a></nav></main></div>
+</body></html>

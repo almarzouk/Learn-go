@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التوسع الأفقي وميزانية الموارد · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-29.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>التوسع الأفقي وميزانية الموارد</h1><p class="term" lang="en" dir="ltr">Horizontal Scaling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · تقدير أولي للنسخ</a></li><li><a href="#example-2">مثال متوسط · ميزانية قاعدة البيانات</a></li><li><a href="#example-3">مثال مهني · احتياط فقد نسخة</a></li><li><a href="#example-4">مثال إنتاجي · اختيار نسخ جاهزة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد شروط تشغيل نسخ WorkHub متعددة، وتحسب ميزانية اتصالات واعتمادات مشتركة. ستتعامل مع نتائج الحساب كتقديرات تحتاج اختبار حمل وفشل، لا ضماناً لسعة خطية.</p><h2 id="before">قبل البدء</h2><p>راجع اختبار الحمل والجاهزية والمعمارية الموزعة. لا تنشئ الأمثلة cluster أو موازن حمل، بل تختبر حسابات وسياسات محلية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يضيف التوسع الأفقي نسخاً للعمل ويحتاج توزيع الطلبات وحالة متسقة وموارد مشتركة تتحمل الزيادة. يرفع التوسع الرأسي موارد النسخة نفسها. اختر وفق عنق الزجاجة المقاس؛ زيادة نسخ التطبيق لا تصلح تلقائياً قفلاً في قاعدة البيانات أو حداً لدى خدمة خارجية.</p><h3>خطة توسع WorkHub</h3><table><thead><tr><th>المجال</th><th>سؤال التحقق</th></tr></thead><tbody><tr><td>حالة الجلسة والملفات</td><td>هل تعمل نسخة جديدة دون فقد بيانات المستخدم؟</td></tr><tr><td>قاعدة البيانات</td><td>هل تكفي ميزانية الاتصالات وزمن الاستعلام والأقفال؟</td></tr><tr><td>الأعمال الدورية</td><td>هل ستنفذ المهمة مرة لكل نسخة دون قصد؟</td></tr><tr><td>توجيه الحمل</td><td>هل ترى النسخ الجاهزة فقط وكيف تتصرف الاتصالات الطويلة؟</td></tr><tr><td>خفض النسخ</td><td>هل يكتمل العمل الجاري قبل إنهاء العملية؟</td></tr></tbody></table><p>حدد حداً أدنى وأقصى وتدرجاً ونافذة استقرار للتوسع الآلي، واختر metric مرتبطة بالاختناق. CPU قد لا يصف انتظار قاعدة البيانات أو الطابور. قس تأخر القياس والجدولة والبدء حتى لا تعتمد على زيادة فورية في لحظة القفزة.</p><p>في Kubernetes يحتاج HPA مصادر metrics مناسبة وموارد مضبوطة. لا تدع أداة أخرى تعيد عدد replicas يدوياً باستمرار بينما يديره autoscaler. احسب زيادة النسخ المؤقتة أثناء rollout ضمن أقصى الاتصالات، وليس العدد المستقر فقط.</p><p>اختبر توسعاً ثم فقد نسخة ثم خفضاً تحت حمل معروف. سجل أثره على p95 والفشل والطابور ووقت التعافي، واثبت أن مولد الحمل لم يعجز عن تقديم الخطة. احتفظ بسياسة إيقاف أو تراجع إذا أضر التوسع بالاعتماد المشترك.</p><h2 id="example-1">مثال مبتدئ · تقدير أولي للنسخ</h2><p>افترض سعة آمنة مقاسة للنسخة، ثم قرّب العدد للأعلى. القيم هنا تدريبية ولا تثبت سعة WorkHub الفعلية.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	demand, safePerReplica := 250, 100
+	replicas := (demand + safePerReplica - 1) / safePerReplica
+	fmt.Println(replicas)
+}
+</code></pre><p>الناتج <samp dir="ltr">3</samp>.</p><h2 id="example-2">مثال متوسط · ميزانية قاعدة البيانات</h2><p>يشمل الحساب كل نسخ التطبيق وقد تحتاج إضافة عمال ومهاجرات ومراقبة واحتياط إداري.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	replicas, poolSize := 6, 20
+	budget := 100
+	fmt.Println(replicas*poolSize, replicas*poolSize &lt;= budget)
+}
+</code></pre><p>الناتج <samp dir="ltr">120 false</samp>.</p><h2 id="example-3">مثال مهني · احتياط فقد نسخة</h2><p>يختبر الحساب سعة متبقية عند فقد نسخة وفق فرضية توزيع متوازن. لا يثبت توافر قاعدة البيانات أو الشبكة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	replicas, safePerReplica, demand := 4, 100, 250
+	remaining := (replicas - 1) * safePerReplica
+	fmt.Println(remaining, remaining &gt;= demand)
+}
+</code></pre><p>الناتج <samp dir="ltr">300 true</samp>.</p><h2 id="example-4">مثال إنتاجي · اختيار نسخ جاهزة</h2><p>لا يرسل الموزع في هذا النموذج عملاً لنسخة غير جاهزة. الموازن الفعلي يحتاج تحديثاً ومهلاً واتصالات مدروسة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Replica struct {
+		Name  string
+		Ready bool
+	}
+	replicas := []Replica{{&quot;api-1&quot;, true}, {&quot;api-2&quot;, false}, {&quot;api-3&quot;, true}}
+	eligible := []string{}
+	for _, r := range replicas {
+		if r.Ready {
+			eligible = append(eligible, r.Name)
+		}
+	}
+	fmt.Println(eligible)
+}
+</code></pre><p>الناتج <samp dir="ltr">[api-1 api-3]</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تحفظ جلسة لازمة لاستمرار المستخدم في ذاكرة نسخة واحدة دون سياسة واضحة. راجع تخزين الملفات والـcache والأقفال والمهام المجدولة والتكرار عند التوسع. sticky sessions قد تقلل تبديل النسخة لكنها لا تحمي الحالة عند فقدها. احم الكتابات المتزامنة بقيود ومعاملات وidempotency وفق عقد المجال.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد عنق الزجاجة المقاس.</li><li>احسب عدد النسخ كتقدير.</li><li>اجمع اتصالات جميع العمال.</li><li>اختبر فقد نسخة.</li><li>راجع الحالة والعمليات الدورية.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>لديك ميزانية 100 اتصال واحتياط 20، وتحتاج ست نسخ. احسب الحد الأعلى الصحيح لـpool لكل نسخة دون تجاوز الميزانية.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	budget, reserve, replicas := 100, 20, 6
+	perReplica := (budget - reserve) / replicas
+	fmt.Println(perReplica, perReplica*replicas+reserve &lt;= budget)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل مضاعفة النسخ تضاعف throughput دائماً؟</summary><p>قد تحد قاعدة البيانات أو التسلسل أو خدمة خارجية أو توزيع غير متوازن الزيادة، وقد يرفع التوسع المنافسة والاتصالات. اختبر المنظومة على حمل مماثل وراقب الزمن والفشل والكلفة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://kubernetes.io/docs/concepts/workloads/autoscaling/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر فقد نسخة.</li><li><input type="checkbox" disabled> راجع الحالة والعمليات الدورية.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-28.html">السابق · اختبار الحمل وتفسير النتائج</a><a href="lesson-30.html">التالي · إيقاف الخدمة تدريجياً</a></nav></main></div>
+</body></html>

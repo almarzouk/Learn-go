@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحقق من مخرجات منظمة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>التحقق من مخرجات منظمة</h1><p class="term" lang="en" dir="ltr">Structured Outputs</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة عقد معروف</a></li><li><a href="#example-2">مثال متوسط · رفض حقل زائد</a></li><li><a href="#example-3">مثال مهني · رفض غياب حقل مطلوب</a></li><li><a href="#example-4">مثال إنتاجي · مستند واحد فقط</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد عقد ملخص WorkHub وتختبر parsing والحضور والقيم ونهاية المستند. ستفصل التزام الصيغة عن صحة الحقائق وعن صلاحية تنفيذ فعل.</p><h2 id="before">قبل البدء</h2><p>راجع JSON وPrompt Engineering. لا تستدعي الأمثلة مزوداً؛ تتحقق من مخرجات تدريب ثابتة. تختلف ميزة توليد مخرجات مقيدة بالمخطط ونطاق JSON Schema المدعوم بين المزودين.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>حدد مخططاً وإصداراً ثم اختر آلية التوليد التي يدعمها المزود. افحص حالة اكتمال الاستجابة أو رفضها قبل قراءة النص، ثم احصر الحجم وفك مستنداً واحداً وتحقق من المخطط وقواعد العمل. لا تحول نتيجة ناقصة أو خطأ parsing إلى ملخص فارغ ناجح.</p><h3>مخطط ملخص مستقل عن مزود</h3><pre><code class="language-json">{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "summary": {"type": "string", "minLength": 1, "maxLength": 100},
+    "status": {"type": "string", "enum": ["ok", "insufficient_information"]}
+  },
+  "required": ["summary", "status"],
+  "additionalProperties": false
+}</code></pre><p>هذا مخطط للعقد الكامل. الأمثلة الخمسة تعزل فحوصاً جزئية للتعلم ولا تنفذ هذا المخطط كله. تحتاج مكتبة تحقق مناسبة أو محققاً يغطي العقد، وفحص أن minLength لا يقبل مسافات فقط وأن status تتوافق مع المعلومات المتاحة. راجع ما يدعمه مزود التوليد قبل تمرير المخطط إليه؛ لا تفترض دعم كل draft أو keyword.</p><p>اكتب اختبارات لقبول الحالة الصحيحة ورفض النوع الخطأ والحقل الناقص والزائد والخرج المبتور والمستند الثاني والقيمة الطويلة والحقائق غير المدعومة. لا تصلح خرجاً رديئاً بحذف نص عشوائي حتى يصير JSON مقبولاً، ولا تعاود المحاولة بلا حد. سجل رمز فشل آمن وحدود المحاولات دون تخزين محتوى حساس.</p><h2 id="example-1">مثال مبتدئ · قراءة عقد معروف</h2><p>يسمح pointer بتمييز حقل غير موجود أو null عن string موجودة. يلزم تحقق مستقل لقيمة فارغة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	var out struct {
+		Summary *string `json:&quot;summary&quot;`
+	}
+	err := json.Unmarshal([]byte(`{&quot;summary&quot;:&quot;short task&quot;}`), &amp;out)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(out.Summary != nil, *out.Summary)
+}
+</code></pre><p>الناتج <samp dir="ltr">true short task</samp>.</p><h2 id="example-2">مثال متوسط · رفض حقل زائد</h2><p>لا يسمح DisallowUnknownFields بحقول لا تقابل struct، لكنه ليس محقق JSON Schema كاملاً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var out struct {
+		Summary string `json:&quot;summary&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;summary&quot;:&quot;task&quot;,&quot;execute&quot;:true}`))
+	d.DisallowUnknownFields()
+	fmt.Println(d.Decode(&amp;out) != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · رفض غياب حقل مطلوب</h2><p>لا تعتبر zero value دليلاً على وجود الحقل. يرفض المثال غياب summary أو null.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	for _, raw := range []string{`{}`, `{&quot;summary&quot;:null}`} {
+		var out struct {
+			Summary *string `json:&quot;summary&quot;`
+		}
+		if err := json.Unmarshal([]byte(raw), &amp;out); err != nil {
+			panic(err)
+		}
+		fmt.Println(out.Summary == nil)
+	}
+}
+</code></pre><p>الناتج <samp dir="ltr">true
+true</samp>.</p><h2 id="example-4">مثال إنتاجي · مستند واحد فقط</h2><p>قد ينجح Decode الأول مع بيانات إضافية بعده؛ افحص أن القراءة التالية تعيد EOF.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var out struct {
+		Summary string `json:&quot;summary&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;summary&quot;:&quot;task&quot;} {&quot;summary&quot;:&quot;extra&quot;}`))
+	if err := d.Decode(&amp;out); err != nil {
+		panic(err)
+	}
+	var trailing any
+	err := d.Decode(&amp;trailing)
+	fmt.Println(err == io.EOF)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تثق في وضع JSON بأنه يثبت كل required أو enum أو صحة المصدر. راجع schema المدعومة ورفض النموذج وانتهاء حد الخرج وحالات tool calls. ارفض القيم غير المسموحة في التطبيق، ولا تقبل tenant_id أو صلاحية من مخرج النموذج بوصفها حقيقة مخولة. اختبر duplicate keys واختلاف حالة أسماء الحقول وفق parser الذي تستخدمه؛ encoding/json التقليدي لا يفرض منعها بمجرد DisallowUnknownFields.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد مخططاً ذا نسخة.</li><li>ميز الغياب عن قيمة موجودة.</li><li>ارفض الحقول الزائدة.</li><li>افحص مستنداً واحداً.</li><li>تحقق من المعنى والصلاحيات.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>ارفض ملخصاً موجوداً لكنه فارغ أو أطول من حد تدريب 100 rune. هذا حد منتج افتراضي وليس عدد tokens.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	validate := func(summary *string) bool {
+		return summary != nil &amp;&amp; strings.TrimSpace(*summary) != &quot;&quot; &amp;&amp; utf8.RuneCountInString(*summary) &lt;= 100
+	}
+	empty := &quot; &quot;
+	valid := &quot;ملخص المهمة&quot;
+	fmt.Println(validate(&amp;empty), validate(&amp;valid), validate(nil))
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تطابق JSON Schema يضمن أن الملخص لم يخترع حقيقة؟</summary><p>يثبت بنية وقيم قيودها فقط. تحتاج مقارنة بالمصدر وقواعد مجال وتقييماً لحالات النقص، وتبقى صلاحية العرض أو الكتابة والتحقق من المستأجر مستقلة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://json-schema.org/understanding-json-schema/reference/object">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> افحص مستنداً واحداً.</li><li><input type="checkbox" disabled> تحقق من المعنى والصلاحيات.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-03.html">السابق · صياغة تعليمات واضحة للنموذج</a><a href="lesson-05.html">التالي · بث استجابات الذكاء الاصطناعي</a></nav></main></div>
+</body></html>

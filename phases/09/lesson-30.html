@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إيقاف الخدمة تدريجياً · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-30.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>إيقاف الخدمة تدريجياً</h1><p class="term" lang="en" dir="ltr">Graceful Shutdown</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · ميزانية مستقلة للتنظيف</a></li><li><a href="#example-2">مثال متوسط · اكتمال طلب جارٍ</a></li><li><a href="#example-3">مثال مهني · مهلة لا تقتل handler تلقائياً</a></li><li><a href="#example-4">مثال إنتاجي · انتظار العامل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستوقف قبول العمل وتنتظر ما بدأ قبل إغلاق موارده. ستختبر Shutdown لطلب جارٍ وحالة انتهاء مهلة الإيقاف، وتفصل سياق الإشارة الملغى عن ميزانية التنظيف.</p><h2 id="before">قبل البدء</h2><p>راجع الجاهزية وcontext والإشارات وsystemd. تعمل الأمثلة على خادم HTTP محلي مؤقت ولا ترسل إشارات إلى عمليات المستخدم.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>عند طلب الإيقاف اسحب الجاهزية وحدد زمن انتشار التوجيه، ثم أوقف الاستقبال وانتظر العمل الجاري ضمن ميزانية. أوقف مستهلكي المهام وفق عقد إعادة التسليم، وأغلق اتصالات قاعدة البيانات بعد انتهاء مستخدميها ثم أفرغ telemetry. يجب أن تبقى main منتظرة نتيجة التنظيف قبل الخروج.</p><h3>الإشارة والتنسيق مع المشغل</h3><p>يمكن لـsignal.NotifyContext ربط SIGINT وSIGTERM بسياق حياة main على أنظمة تدعمهما. أعد stop لإلغاء الاشتراك بعد استقبال الإشارة وفق السياسة، وراقب قناة أخطاء Serve أيضاً حتى لا تنتظر إشارة بعد فشل الربط. لا تستخدم os.Exit قبل إكمال التنظيف المتوقع لأنه لا ينفذ defer.</p><p>حدد مهلة التطبيق أصغر من مهلة systemd أو المشغل مع احتياط. إن فشل Shutdown قرر هل تنفذ Close لإنهاء اتصالات HTTP الباقية، ثم انتظر العاملين بحدودهم. Close ليس ضمان انتظار كل كود handler؛ يجب أن يحترم العمل الإلغاء ويحد زمنه. لا تعد بنجاح كتابة لم تحفظ بعد، ولا تعتمد تسليم رسالة قبل حفظ أثرها.</p><p>اختبر طلباً بطيئاً وطلباً جديداً وقت التفريغ واتصالاً طويلاً وعاملاً لا يستجيب ومورداً يفشل إغلاقه. قس الفقد وإعادة التسليم والزمن، واحتفظ بسجل سبب الإيقاف وما لم يكتمل دون كشف بيانات الطلب.</p><p><a href="https://pkg.go.dev/os/signal#NotifyContext">توثيق NotifyContext</a></p><h2 id="example-1">مثال مبتدئ · ميزانية مستقلة للتنظيف</h2><p>لا تشتق shutdown context من سياق إشارة ألغي بالفعل، وإلا تبدأ التنظيف بمهلة منتهية عملياً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	signalCtx, stop := context.WithCancel(context.Background())
+	stop()
+	cleanup, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	fmt.Println(signalCtx.Err() != nil, cleanup.Err() == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="example-2">مثال متوسط · اكتمال طلب جارٍ</h2><p>ينسق الاختبار بدء handler وإطلاقه بقنوات، ثم ينتظر العميل وShutdown. لا يعتمد على sleep لتخمين بدء الطلب.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { close(started); &lt;-release; fmt.Fprint(w, &quot;completed&quot;) }))
+	defer s.Close()
+	result := make(chan string, 1)
+	go func() {
+		res, err := s.Client().Get(s.URL)
+		if err != nil {
+			result &lt;- &quot;request failed&quot;
+			return
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			result &lt;- &quot;read failed&quot;
+			return
+		}
+		result &lt;- string(b)
+	}()
+	&lt;-started
+	done := make(chan error, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	go func() { done &lt;- s.Config.Shutdown(ctx) }()
+	close(release)
+	fmt.Println(&lt;-result)
+	fmt.Println(&lt;-done == nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">completed
+true</samp>.</p><h2 id="example-3">مثال مهني · مهلة لا تقتل handler تلقائياً</h2><p>يترك الاختبار الطلب الجاري معلقاً حتى يرجع Shutdown بخطأ، ثم يطلقه للتنظيف. لا يعني رجوع الخطأ أن handler توقف.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;errors&quot;
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { close(started); &lt;-release; fmt.Fprint(w, &quot;completed&quot;) }))
+	defer s.Close()
+	result := make(chan string, 1)
+	go func() {
+		res, err := s.Client().Get(s.URL)
+		if err != nil {
+			result &lt;- &quot;request failed&quot;
+			return
+		}
+		defer res.Body.Close()
+		b, err := io.ReadAll(res.Body)
+		if err != nil {
+			result &lt;- &quot;read failed&quot;
+			return
+		}
+		result &lt;- string(b)
+	}()
+	&lt;-started
+	ctx, cancel := context.WithDeadline(context.Background(), time.Unix(0, 0))
+	defer cancel()
+	err := s.Config.Shutdown(ctx)
+	fmt.Println(errors.Is(err, context.DeadlineExceeded))
+	close(release)
+	fmt.Println(&lt;-result)
+}
+</code></pre><p>الناتج <samp dir="ltr">true
+completed</samp>.</p><h2 id="example-4">مثال إنتاجي · انتظار العامل</h2><p>ألغ سياق العامل ثم انتظر إشارة انتهاء واضحة قبل إغلاق الموارد التي يستعملها.</p><pre><code class="language-go">package main
+
+import (
+	&quot;context&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); &lt;-ctx.Done() }()
+	cancel()
+	&lt;-done
+	fmt.Println(&quot;worker stopped&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">worker stopped</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>تعيد Serve أو ListenAndServe عادة ErrServerClosed عند Shutdown؛ لا تعتبره فشلاً غير متوقع، لكن لا تتجاهل أخطاء الربط الأخرى. لا تخرج main فور رجوع Serve إذا كان shutdown ما زال ينتظر. لا يغلق Shutdown اتصالات hijacked مثل WebSocket ولا ينتظرها؛ صمم بروتوكولها وانتظارها مستقلاً.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل كل مثال مستقلاً محلياً. تنشئ أمثلة HTTP خادماً مؤقتاً وتغلقه، وتنسق القنوات دون إرسال SIGTERM حقيقي. جرى التحقق من طلب جارٍ ومهلة وعامل؛ لا تشمل التجربة WebSocket أو وسيط رسائل أو مشغل إنتاج.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اسحب الجاهزية قبل إغلاق الموارد.</li><li>أنشئ مهلة تنظيف مستقلة.</li><li>انتظر Shutdown والعاملين.</li><li>عالج انتهاء المهلة.</li><li>اختبر الاتصالات الطويلة والرسائل.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>تملك مهلة مدير خدمة 30 ثانية. احجز 5 ثوانٍ لانتشار التوجيه و20 للعمل الجاري و3 لتصدير telemetry؛ أثبت بقاء هامش قبل القتل القسري وفق هذا التقسيم التدريبي.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	budget := 30 * time.Second
+	used := 5*time.Second + 20*time.Second + 3*time.Second
+	fmt.Println(budget-used, used &lt; budget)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل انتهاء Shutdown بنجاح يثبت إكمال جميع أعمال التطبيق؟</summary><p>يشمل ما تديره HTTP Server وفق عقدها، ولا يضمن انتظار goroutines مستقلة أو اتصالات hijacked أو تصدير telemetry. سجل كل مورد وعمله وانتظاره ضمن بروتوكول الإيقاف.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/net/http#Server.Shutdown">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> عالج انتهاء المهلة.</li><li><input type="checkbox" disabled> اختبر الاتصالات الطويلة والرسائل.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-29.html">السابق · التوسع الأفقي وميزانية الموارد</a><a href="lesson-31.html">التالي · تشخيص مشاكل الخدمة في الإنتاج</a></nav></main></div>
+</body></html>

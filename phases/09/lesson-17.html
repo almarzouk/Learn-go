@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة إعدادات البيئات · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-17.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>إدارة إعدادات البيئات</h1><p class="term" lang="en" dir="ltr">Environment Management</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قيمة غائبة وقيمة فارغة</a></li><li><a href="#example-2">مثال متوسط · مهلة ذات وحدة</a></li><li><a href="#example-3">مثال مهني · حجم تجمّع مضبوط</a></li><li><a href="#example-4">مثال إنتاجي · خطأ دون كشف السر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ إعدادات WorkHub وتتحقق من وجودها ونوعها وحدودها قبل بدء الخدمة. ستفصل القيم الافتراضية المناسبة عن الإعدادات التي يجب رفض غيابها، وتحمي الأسرار من السجلات.</p><h2 id="before">قبل البدء</h2><p>راجع متغيرات البيئة وsystemd. الأمثلة تضبط أسماء تدريب محددة داخل عملية مؤقتة لتبقى النتائج حتمية، ولا تعدل إعدادات الطرفية الأم.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يمر الإعداد من مصدر معلوم إلى قراءة ثم تحويل نوع ثم تحقق من المجال، وبعدها يبنى Config يمرر صراحة للمكونات. حدد أولوية المصادر، مثل flags ثم environment ثم ملف ثم defaults، ووثقها واختبرها. لا تدع كل package يقرأ البيئة ويقرر أولوية مختلفة.</p><h3>خريطة إعداد WorkHub</h3><table><thead><tr><th>المفتاح</th><th>العقد</th><th>التحقق</th></tr></thead><tbody><tr><td><code>APP_ENV</code></td><td>بيئة معروفة مطلوبة</td><td>قائمة قيم محددة</td></tr><tr><td><code>REQUEST_TIMEOUT</code></td><td>مدة بوحدة صريحة</td><td>قيمة موجبة ضمن ميزانية الطلب</td></tr><tr><td><code>DB_MAX_CONNS</code></td><td>عدد صحيح</td><td>يتناسب مع عدد نسخ الخدمة وحد قاعدة البيانات</td></tr><tr><td><code>SESSION_KEY</code></td><td>سر من مخزن موثوق</td><td>حضور وصيغة وطول وفق خوارزمية الجلسة، دون تسجيل القيمة</td></tr></tbody></table><p>افصل بيانات staging عن production بصلاحيات واعتمادات مستقلة. لا تجعل اختيار APP_ENV وحده يمنح وصولاً للإنتاج. سجل نسخة الإعداد ومصدره والقيم غير الحساسة اللازمة للتشخيص، واحتفظ بإجراء تراجع متوافق مع إصدار البرنامج.</p><p>إذا دعمت reload فاقرأ نسخة جديدة كاملة وتحقق منها قبل استبدال القديمة. لا تنشر Config نصف محملة بين goroutines؛ استخدم snapshot ثابتاً مع مزامنة مناسبة. راجع هل يتطلب تغيير مورد مثل pool إنشاء مورد جديد وإغلاق القديم بعد انتهاء مستخدميه.</p><h2 id="example-1">مثال مبتدئ · قيمة غائبة وقيمة فارغة</h2><p>يميز LookupEnv وجود المتغير عن محتواه. يزيل المثال مفتاح تدريب من عملية المثال فقط.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;os&quot;
+)
+
+func main() {
+	if err := os.Unsetenv(&quot;WORKHUB_TRAINING_MODE&quot;); err != nil {
+		panic(err)
+	}
+	_, before := os.LookupEnv(&quot;WORKHUB_TRAINING_MODE&quot;)
+	if err := os.Setenv(&quot;WORKHUB_TRAINING_MODE&quot;, &quot;&quot;); err != nil {
+		panic(err)
+	}
+	value, after := os.LookupEnv(&quot;WORKHUB_TRAINING_MODE&quot;)
+	fmt.Println(before, after, value == &quot;&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">false true true</samp>.</p><h2 id="example-2">مثال متوسط · مهلة ذات وحدة</h2><p>لا تقبل رقماً مبهماً لوحدة المهلة. افحص التحويل والحدود حتى لا تسمح قيمة سالبة أو كبيرة جداً بسلوك غير مقصود.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	raw := &quot;3s&quot;
+	timeout, err := time.ParseDuration(raw)
+	if err != nil || timeout &lt;= 0 || timeout &gt; 30*time.Second {
+		panic(&quot;invalid REQUEST_TIMEOUT&quot;)
+	}
+	fmt.Println(timeout)
+}
+</code></pre><p>الناتج <samp dir="ltr">3s</samp>.</p><h2 id="example-3">مثال مهني · حجم تجمّع مضبوط</h2><p>تتحول القيمة إلى integer ثم تفحص وفق ميزانية اتصالات قاعدة البيانات. 50 هنا حد تدريب لا توصية عامة لكل خدمة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strconv&quot;
+)
+
+func main() {
+	raw := &quot;500&quot;
+	size, err := strconv.Atoi(raw)
+	valid := err == nil &amp;&amp; size &gt;= 1 &amp;&amp; size &lt;= 50
+	fmt.Println(valid)
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-4">مثال إنتاجي · خطأ دون كشف السر</h2><p>لا تطبع الإعداد كله أو القيمة الفاشلة عندما قد تحتوي سراً. اذكر اسم المفتاح وسبب الفشل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	read := func(key string) (string, bool) { return &quot;&quot;, false }
+	secret, ok := read(&quot;SESSION_KEY&quot;)
+	if !ok || strings.TrimSpace(secret) == &quot;&quot; {
+		fmt.Println(&quot;SESSION_KEY is required&quot;)
+		return
+	}
+	fmt.Println(&quot;configured&quot;)
+}
+</code></pre><p>الناتج <samp dir="ltr">SESSION_KEY is required</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تستعمل default لعنوان قاعدة بيانات إنتاج أو مفتاح توقيع مفقود. اجعل الخدمة تفشل قبل قبول الطلبات عند إعداد غير صالح. لا تحول كل خطأ إلى fallback صامت. لا يقرأ Go ملف .env تلقائياً، وتختلف صياغة ملفات shell وCompose وsystemd؛ لا تنفذ ملف إعداد غير موثوق عبر source. يشرح درس إدارة الأسرار السابق دورة حياة الاعتماد وحفظه.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل كل مثال مستقلاً باستخدام Go في مجلد مؤقت. تعتمد الأمثلة على المكتبة القياسية ولا تتصل بمخزن أسرار أو قاعدة بيانات. جرى التحقق من القيم الصحيحة ورفض الغياب والحدود المعروضة.</p><h2 id="exercises">تمارين عملية</h2><ol><li>ميز الغياب عن الفراغ.</li><li>تحقق من وحدة المهلة وحدودها.</li><li>ارفض حجم تجمّع خارج الميزانية.</li><li>اكتب رسالة خطأ لا تكشف سراً.</li><li>وثق أولوية مصادر الإعداد.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أنشئ محمل Config يستقبل دالة قراءة قابلة للاستبدال، وارفض البيئة غير المعروفة قبل تشغيل الخدمة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Config struct{ Environment string }
+	load := func(read func(string) (string, bool)) (Config, error) {
+		value, ok := read(&quot;APP_ENV&quot;)
+		if !ok {
+			return Config{}, fmt.Errorf(&quot;APP_ENV is required&quot;)
+		}
+		switch value {
+		case &quot;development&quot;, &quot;staging&quot;, &quot;production&quot;:
+			return Config{Environment: value}, nil
+		default:
+			return Config{}, fmt.Errorf(&quot;APP_ENV is invalid&quot;)
+		}
+	}
+	cfg, err := load(func(string) (string, bool) { return &quot;staging&quot;, true })
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(cfg.Environment)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل تغيير environment في طرفية جديدة يغير عملية الخدمة القائمة؟</summary><p>ترث العملية بيئة عند إنشائها. لا يغير تعديل الطرفية بيئتها تلقائياً. يلزم إجراء تحديث مدروس مثل إعادة تشغيل أو إعادة تحميل يدعمها التطبيق، مع تحقق من سلامة الإعداد الجديد.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/os#LookupEnv">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اكتب رسالة خطأ لا تكشف سراً.</li><li><input type="checkbox" disabled> وثق أولوية مصادر الإعداد.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-16.html">السابق · إدارة عملية الخدمة باستخدام systemd</a><a href="lesson-18.html">التالي · النسخ الاحتياطي لقواعد البيانات</a></nav></main></div>
+</body></html>

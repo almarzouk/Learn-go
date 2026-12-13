@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معالجة الوثائق قبل الفهرسة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>معالجة الوثائق قبل الفهرسة</h1><p class="term" lang="en" dir="ltr">Document Processing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · قراءة محدودة</a></li><li><a href="#example-2">مثال متوسط · ترميز غير صالح</a></li><li><a href="#example-3">مثال مهني · توحيد نهايات الأسطر</a></li><li><a href="#example-4">مثال إنتاجي · بصمة إصدار المصدر</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستجهز وثيقة WorkHub بنص ومصدر ونسخة وصلاحيات معلومة، وتتحقق من الحجم والترميز واكتمال الاستخراج. ستفصل نجاح قراءة الملف عن جودة المحتوى الذي سيصل إلى البحث.</p><h2 id="before">قبل البدء</h2><p>راجع الملفات وUTF-8 وRAG. تعالج الأمثلة نصاً تدريبياً فقط، ولا تنفذ parser PDF أو OCR. استخدم أداة مدروسة للصيغ الأخرى ولا تعتبر تحويل bytes إلى string استخراجاً صحيحاً لها.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>استقبل الملف مع هوية مالكه ومصدره، وافحص النوع والحجم ثم استخرج النص والبنية في عامل محدود الموارد. افحص جودة الناتج واربط كل جزء بمكانه ونسخة المصدر قبل التقسيم والتمثيل. لا تنشر فهرساً جزئياً كأنه إصدار مكتمل.</p><h3>سجل الاستخراج</h3><table><thead><tr><th>الحقل</th><th>لماذا تحفظه؟</th></tr></thead><tbody><tr><td>source_id وrevision</td><td>منع نشر عمل قديم فوق جديد</td></tr><tr><td>tenant وACL reference</td><td>التحقق من أهلية الوصول</td></tr><tr><td>extractor_version</td><td>إعادة إنتاج التحويل ومقارنة تحديثه</td></tr><tr><td>page وsection وoffset</td><td>إرجاع الاستشهاد إلى موضع المصدر</td></tr><tr><td>status وwarnings</td><td>تمييز نجاح كامل عن نتيجة تحتاج مراجعة</td></tr></tbody></table><p>يمكن لأدوات تحويل مثل Docling تمثيل النص والجداول والتخطيط وprovenance في نموذج مستند، لكن عليك التحقق من إعداداتها ونسختها وصيغك الفعلية. لا تنقل رقم صفحة أو موقعاً اخترعه النموذج كأنه provenance مستخرج من الملف.</p><p>اختر سياسة normalization محافظة. حذف التشكيل أو توحيد حروف عربية قد يؤثر البحث أو الأسماء، وإزالة headers قد تسقط عنوان قسم لازم. احفظ النص الأصلي ونسخة التحويل وفروقاً قابلة للمراجعة عند الحاجة. لا تجمع كلمات جدول بلا علاقة صف وعمود.</p><p>صمم jobs قابلة لإعادة المحاولة بمعرف مصدر ونسخة، ونشر snapshot متسقة بعد انتهاء مراحلها. عند حذف المستند أو سحب صلاحيته امنع استرجاعه ولو ظلت نسخة استخراج مؤقتة. احم الملفات الوسيطة وحدد retention وتنظيف الفشل دون حذف آخر نسخة مقبولة قبل قرار النشر.</p><h2 id="example-1">مثال مبتدئ · قراءة محدودة</h2><p>يفحص limit+1 تجاوز الحجم قبل تمرير الملف إلى extractor. حدود الحجم المضغوط وغير المضغوط قد تختلف للصيغ المركبة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;io&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	limit := int64(4)
+	b, err := io.ReadAll(io.LimitReader(strings.NewReader(&quot;12345&quot;), limit+1))
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(int64(len(b)) &gt; limit)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · ترميز غير صالح</h2><p>ارفض نص UTF-8 غير صالح وفق العقد أو حوّله من ترميز معروف بأداة مناسبة. لا تستبدل bytes عشوائياً وتدعي حفظ المعنى.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;unicode/utf8&quot;
+)
+
+func main() {
+	raw := []byte{0xff, 0xfe}
+	fmt.Println(utf8.Valid(raw))
+}
+</code></pre><p>الناتج <samp dir="ltr">false</samp>.</p><h2 id="example-3">مثال مهني · توحيد نهايات الأسطر</h2><p>يوحد المثال CRLF إلى LF فقط. لا يحذف المسافات داخل جدول أو كود ولا يدعي إعادة بناء تخطيط PDF.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	text := &quot;first\r\nsecond\r\n&quot;
+	normalized := strings.ReplaceAll(text, &quot;\r\n&quot;, &quot;\n&quot;)
+	fmt.Println(strings.Count(normalized, &quot;\n&quot;))
+}
+</code></pre><p>الناتج <samp dir="ltr">2</samp>.</p><h2 id="example-4">مثال إنتاجي · بصمة إصدار المصدر</h2><p>تساعد البصمة في معرفة تغير المحتوى وإعادة المعالجة. لا تثبت هوية الرافع أو صلاحية الوثيقة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/sha256&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	a := sha256.Sum256([]byte(&quot;revision one&quot;))
+	b := sha256.Sum256([]byte(&quot;revision two&quot;))
+	fmt.Println(a != b)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تثق في امتداد الملف وحده، ولا تسمح للمحول بتنفيذ macros أو جلب روابط خارجية بلا سياسة. احصر CPU والذاكرة والوقت وحجم الاستخراج وعزل العامل، وراجع الأرشيفات والملفات التالفة. قد تكون PDF صورة تتطلب OCR، وقد يخلط استخراج النص ترتيب الأعمدة أو الأرقام؛ اختبر عينات عربية وجداول قبل الفهرسة.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>افحص الحجم والنوع.</li><li>تحقق من الترميز.</li><li>احفظ بنية ذات معنى.</li><li>اربط الناتج بالمصدر والنسخة.</li><li>ميز الفشل والاكتمال الجزئي.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>احفظ نتيجة استخراج فيها عدد صفحات متوقع ومكتمل، ولا تسمح بالنشر إذا سقطت صفحة دون معالجة واضحة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	expected, processed := 5, 4
+	publish := expected &gt; 0 &amp;&amp; processed == expected
+	fmt.Println(publish)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل وجود نص غير فارغ يثبت نجاح استخراج المستند؟</summary><p>قد يغيب جدول أو عنوان أو صفحة أو يختلط ترتيب القراءة. تحتاج معايير اكتمال وجودة مرتبطة بنوع المستند ومقارنة بعينات المصدر، لا طول النص وحده.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://docling-project.github.io/docling/concepts/docling_document/">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اربط الناتج بالمصدر والنسخة.</li><li><input type="checkbox" disabled> ميز الفشل والاكتمال الجزئي.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-10.html">السابق · معمارية الإجابة المعززة بالاسترجاع</a><a href="lesson-12.html">التالي · تقسيم الوثائق إلى مقاطع قابلة للاسترجاع</a></nav></main></div>
+</body></html>

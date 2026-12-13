@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فهم TLS والتحقق من الثقة · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>فهم TLS والتحقق من الثقة</h1><p class="term" lang="en" dir="ltr">TLS</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · نسخة البروتوكول</a></li><li><a href="#example-2">مثال متوسط · جذر ثقة خاص بالتدريب</a></li><li><a href="#example-3">مثال مهني · صلاحية زمنية</a></li><li><a href="#example-4">مثال إنتاجي · غياب جهة موثوقة</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستحدد دور المصافحة والشهادة والمفتاح والاسم، وتفحص نسخة الاتصال وسلسلة الثقة والصلاحية. ستختبر رفض تحقق غير مكتمل دون تعطيل التحقق الأمني.</p><h2 id="before">قبل البدء</h2><p>راجع HTTPS ومخازن الثقة. تستخدم الأمثلة شهادات خادم اختبار مؤقتة؛ لا تغير جذور النظام أو مفاتيح أي خدمة.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يرسل العميل قدراته واسم الخادم عند استعمال SNI، ثم يتفاوض الطرفان على معلمات الاتصال. يقدم الخادم شهادة ويثبت حيازة المفتاح الخاص، ويتحقق العميل من الاسم والسلسلة والوقت والاستخدام المطلوب. ينتج تبادل المفاتيح أسرار حركة مرور تحمي الرسائل بمفاتيح متماثلة. لا تستخدم الشهادة وحدها لتشفير كل بيانات التطبيق مباشرة.</p><h3>حدود التشغيل في WorkHub</h3><p>عندما ينهي الوكيل TLS ينشأ حد اتصال جديد بينه وبين التطبيق. قد تحتاج تلك الوصلة TLS آخر أو mTLS حسب الشبكة ونموذج الثقة. لا تضبط ServerName على اسم غير مطابق لتجاوز مشكلة DNS؛ اضبط عنوان الاتصال والاسم المقصود بصورة صحيحة.</p><p>احفظ المفتاح الخاص بصلاحيات محدودة، وحمل سلسلة الشهادة المناسبة مع intermediates. خطط تدوير المفاتيح والشهادات والتراجع عن إعداد خاطئ. انتهاء الشهادة وتغير الجذر وعدم تطابق الاسم أخطاء مختلفة تحتاج تشخيصاً مستقلاً. لا تثبت نجاح طلب واحد استمرار صلاحية الشهادة أو سياسة الإبطال؛ راقب الحالة واختبر متطلبات مؤسستك.</p><p>يمكن لـALPN التفاوض على بروتوكول التطبيق مثل HTTP/2. لا تعني نسخة TLS أن HTTP/2 اختير تلقائياً في كل إعداد. اختبر القيم المتفاوض عليها بدلاً من استنتاجها من اسم المكتبة.</p><p><a href="https://pkg.go.dev/crypto/x509">تفاصيل التحقق من الشهادات في x509</a></p><h2 id="example-1">مثال مبتدئ · نسخة البروتوكول</h2><p>تفرض بيئة التدريب TLS 1.3 كحد أدنى وتفحص ما تفاوض عليه الاتصال فعلياً.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/tls&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	s := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }))
+	s.TLS = &amp;tls.Config{MinVersion: tls.VersionTLS13}
+	s.StartTLS()
+	defer s.Close()
+	res, err := s.Client().Get(s.URL)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+	fmt.Println(res.TLS.Version == tls.VersionTLS13)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · جذر ثقة خاص بالتدريب</h2><p>يضيف الاختبار شهادة الخادم إلى pool مستقلة ويستعملها صراحة في التحقق. لا تجعل شهادات عشوائية جذوراً في الإنتاج.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/x509&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer s.Close()
+	cert := s.Certificate()
+	roots := x509.NewCertPool()
+	roots.AddCert(cert)
+	chains, err := cert.Verify(x509.VerifyOptions{Roots: roots, DNSName: &quot;127.0.0.1&quot;})
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(len(chains) &gt; 0)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · صلاحية زمنية</h2><p>اجعل وقت التحقق بعد انتهاء الشهادة لإثبات الرفض بصورة حتمية دون تغيير ساعة الجهاز.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/x509&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+	&quot;time&quot;
+)
+
+func main() {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer s.Close()
+	cert := s.Certificate()
+	roots := x509.NewCertPool()
+	roots.AddCert(cert)
+	_, err := cert.Verify(x509.VerifyOptions{Roots: roots, DNSName: &quot;127.0.0.1&quot;, CurrentTime: cert.NotAfter.Add(time.Hour)})
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · غياب جهة موثوقة</h2><p>ترفض pool الفارغة شهادة لم تربطها بجذر موثوق. يختلف هذا عن ترك Roots فارغة القيمة nil الذي قد يستخدم مخزن النظام.</p><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/x509&quot;
+	&quot;fmt&quot;
+	&quot;net/http&quot;
+	&quot;net/http/httptest&quot;
+)
+
+func main() {
+	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	defer s.Close()
+	cert := s.Certificate()
+	_, err := cert.Verify(x509.VerifyOptions{Roots: x509.NewCertPool(), DNSName: &quot;127.0.0.1&quot;})
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>اترك اختيار cipher suites الآمنة للمكتبة المحدثة ما لم توجد سياسة مدروسة؛ لا تتحكم قائمة CipherSuites في أجنحة TLS 1.3 كما في TLS 1.2. لا تعدل tls.Config بعد استعمالها من الاتصال؛ استعمل Clone عند تخصيص نسخة. لا تسجل مفاتيح الجلسات أو تفعّل KeyLogWriter في التشغيل العادي. حافظ على تحديث المكتبة وقيّم توافق العملاء قبل رفع الحد الأدنى.</p><h2 id="cli">تشغيل الأمثلة</h2><p>شغل كل مثال مستقلاً محلياً. تنشئ الأمثلة خوادم اختبار على loopback وشهادات مؤقتة ثم تغلقها. جرى التحقق من التفاوض وفحوص السلسلة والوقت والثقة؛ لا تشمل التجربة بنية PKI إنتاجية أو mTLS بين خدمات فعلية.</p><h2 id="exercises">تمارين عملية</h2><ol><li>فسر فرق الشهادة والمفتاح الخاص.</li><li>افحص النسخة المتفاوض عليها.</li><li>تحقق من الاسم والسلسلة.</li><li>اختبر رفض شهادة منتهية.</li><li>حدد جذر الثقة لكل وصلة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>انسخ إعداد TLS وعدل الحد الأدنى في النسخة، وأثبت أن الأصل لم يتغير.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;crypto/tls&quot;
+	&quot;fmt&quot;
+)
+
+func main() {
+	original := &amp;tls.Config{MinVersion: tls.VersionTLS12}
+	candidate := original.Clone()
+	candidate.MinVersion = tls.VersionTLS13
+	fmt.Println(original.MinVersion == tls.VersionTLS12, candidate.MinVersion == tls.VersionTLS13)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل mTLS يغني عن صلاحيات المستخدم أو الخدمة؟</summary><p>يثبت mTLS هوية الطرفين عبر شهادات موثوقة وفق السياسة. تظل مطابقة الهوية بصلاحية العملية والمستأجر والمورد مسؤولية مستقلة. تحتاج إدارة إصدار شهادات العملاء وتدويرها وإبطال الوصول.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/crypto/tls">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اختبر رفض شهادة منتهية.</li><li><input type="checkbox" disabled> حدد جذر الثقة لكل وصلة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-14.html">السابق · تأمين HTTP باستخدام HTTPS</a><a href="lesson-16.html">التالي · إدارة عملية الخدمة باستخدام systemd</a></nav></main></div>
+</body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التسجيل المنظم باستخدام slog · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-21.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>التسجيل المنظم باستخدام slog</h1><p class="term" lang="en" dir="ltr">slog</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · حدث JSON</a></li><li><a href="#example-2">مثال متوسط · سياق ثابت للطلب</a></li><li><a href="#example-3">مثال مهني · مجموعة خصائص</a></li><li><a href="#example-4">مثال إنتاجي · تصفية المستوى</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستطبق عقد السجل باستخدام log/slog من المكتبة القياسية، وتختار handler ومستوى وتضيف حقول الطلب وتراجع تنقيح الحقول.</p><h2 id="before">قبل البدء</h2><p>راجع السجلات المنظمة. تحذف الأمثلة الوقت لتثبيت المخرجات فقط؛ احتفظ بوقت الحدث الصحيح في سجلات التشغيل الفعلية.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يجمع Logger الرسالة والمستوى والخصائص، ويقرر Handler قبول المستوى ثم تنسيق السجل وكتابته. ينتج JSONHandler سجلاً JSON، بينما يفيد TextHandler القراءة المباشرة. مرر logger للمكونات صراحة عندما تحتاج ضبطاً واختباراً مستقلين.</p><h3>إعداد التشغيل والاختبار</h3><p>يمكن توجيه handler إلى stdout ليلتقطه مشغل الخدمة، أو إلى writer تديره دورة حياة واضحة. لا تغلق stdout عشوائياً ولا تفترض أن logger يدير تدوير ملف أو flush لأي writer مخصص. تجاهل أخطاء التسجيل قد يفقد أحداثاً؛ صمم مراقبة مناسبة للوجهة وسياسة فقد معلومة.</p><p>تجنب تكرار المفتاح نفسه في السجل لأن أدوات JSON قد تختار قيماً مختلفة عند التكرار. راجع LogValuer عندما تحتاج تمثيلاً آمناً لنوع معقد، لكن لا تعتبره حماية إن سجلت حقوله السرية منفصلة. لا تنفذ عمليات مكلفة داخل arguments لمستوى مرفوض دون فحص Enabled، لأن تقييم arguments يحدث قبل الاستدعاء.</p><p>افحص السجلات في الاختبارات عبر فك JSON والتحقق من الحقول والأنواع والغياب، بدلاً من ربط صحة التطبيق بترتيب مفاتيح شكلي. ترتيب المخرجات هنا لتسهيل مقارنة أمثلة handler المدمج فقط.</p><h2 id="example-1">مثال مبتدئ · حدث JSON</h2><p>تستعمل الحقول typed Attr أسماء وأنواعاً معلومة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	opts := &amp;slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		if len(groups) == 0 &amp;&amp; a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}}
+	logger := slog.New(slog.NewJSONHandler(&amp;out, opts))
+	logger.Info(&quot;task.completed&quot;, slog.Int(&quot;task_id&quot;, 7))
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;level&quot;:&quot;INFO&quot;,&quot;msg&quot;:&quot;task.completed&quot;,&quot;task_id&quot;:7}</samp>.</p><h2 id="example-2">مثال متوسط · سياق ثابت للطلب</h2><p>ينشئ With logger مشتقاً يضيف request_id دون تعديل الأصل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	opts := &amp;slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		if len(groups) == 0 &amp;&amp; a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}}
+	logger := slog.New(slog.NewJSONHandler(&amp;out, opts))
+	requestLogger := logger.With(slog.String(&quot;request_id&quot;, &quot;req-7&quot;))
+	requestLogger.Info(&quot;task.read&quot;)
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;level&quot;:&quot;INFO&quot;,&quot;msg&quot;:&quot;task.read&quot;,&quot;request_id&quot;:&quot;req-7&quot;}</samp>.</p><h2 id="example-3">مثال مهني · مجموعة خصائص</h2><p>تؤهل WithGroup الحقول التالية داخل كائن request في JSON.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	opts := &amp;slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		if len(groups) == 0 &amp;&amp; a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		return a
+	}}
+	logger := slog.New(slog.NewJSONHandler(&amp;out, opts))
+	logger.WithGroup(&quot;request&quot;).Info(&quot;http.finished&quot;, slog.Int(&quot;status&quot;, 200))
+	fmt.Print(out.String())
+}
+</code></pre><p>الناتج <samp dir="ltr">{&quot;level&quot;:&quot;INFO&quot;,&quot;msg&quot;:&quot;http.finished&quot;,&quot;request&quot;:{&quot;status&quot;:200}}</samp>.</p><h2 id="example-4">مثال إنتاجي · تصفية المستوى</h2><p>تسمح LevelVar بتغيير الحد الأدنى دون استبدال logger. يفحص المثال Enabled ولا يبني سجلاً جديداً لمستوى مرفوض.</p><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;context&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	var level slog.LevelVar
+	level.Set(slog.LevelWarn)
+	logger := slog.New(slog.NewJSONHandler(&amp;out, &amp;slog.HandlerOptions{Level: &amp;level}))
+	fmt.Println(logger.Enabled(context.Background(), slog.LevelInfo))
+	level.Set(slog.LevelDebug)
+	fmt.Println(logger.Enabled(context.Background(), slog.LevelInfo))
+}
+</code></pre><p>الناتج <samp dir="ltr">false
+true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>لا تستنتج أن InfoContext ينسخ request_id أو trace_id من context تلقائياً؛ يحتاج handler أو كوداً صريحاً لإضافة الحقول. يظل context متاحاً للـhandler ولا يعني إلغاؤه حذف السجل تلقائياً. لا تنشئ handler مخصصاً قبل تقييم المدمج، وإذا احتجت واحداً فراجع عقد التزامن وWithAttrs وWithGroup.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>اختر JSONHandler أو TextHandler.</li><li>أضف حقولاً typed.</li><li>اشتق logger للطلب.</li><li>اضبط مستوى مناسباً.</li><li>اختبر تنقيح الحقول الحساسة.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أضف ReplaceAttr يحذف الوقت ويستبدل قيمة token بعلامة redacted، ثم افحص أن السر لم يصل إلى الخرج.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;bytes&quot;
+	&quot;fmt&quot;
+	&quot;log/slog&quot;
+)
+
+func main() {
+	var out bytes.Buffer
+	opts := &amp;slog.HandlerOptions{ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+		if len(groups) == 0 &amp;&amp; a.Key == slog.TimeKey {
+			return slog.Attr{}
+		}
+		if a.Key == &quot;token&quot; {
+			return slog.String(&quot;token&quot;, &quot;[redacted]&quot;)
+		}
+		return a
+	}}
+	logger := slog.New(slog.NewJSONHandler(&amp;out, opts))
+	logger.Info(&quot;auth.check&quot;, slog.String(&quot;token&quot;, &quot;training-secret&quot;))
+	fmt.Print(out.String())
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل ReplaceAttr باسم token يحمي كل الأسرار في أي بنية؟</summary><p>يحمي الخصائص التي تعالجها هذه السياسة بهذا الاسم، ولا يضمن تنقيح حقول متداخلة داخل struct أو نص رسالة أو error. الأفضل منع إدخال الأسرار واختيار حقول مسموحة ثم استعمال التنقيح دفاعاً إضافياً واختباره.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://pkg.go.dev/log/slog">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اضبط مستوى مناسباً.</li><li><input type="checkbox" disabled> اختبر تنقيح الحقول الحساسة.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-20.html">السابق · تصميم السجلات المنظمة</a><a href="lesson-22.html">التالي · فهم سلوك الخدمة عبر قابلية المراقبة</a></nav></main></div>
+</body></html>

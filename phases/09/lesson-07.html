@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بناء صور Docker على مراحل · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>بناء صور Docker على مراحل</h1><p class="term" lang="en" dir="ltr">Multi-stage Docker Builds</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل الملفات بين المراحل؟</a></li><li><a href="#example-1">مثال مبتدئ · صورتان في ملف واحد</a></li><li><a href="#example-2">مثال متوسط · بناء مرحلة محددة</a></li><li><a href="#example-3">مثال مهني · ذاكرة بناء قابلة لإعادة الاستخدام</a></li><li><a href="#example-4">مثال إنتاجي · سياق البناء وصلاحيات التشغيل</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة ونطاق التحقق</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستفصل مرحلة بناء WorkHub عن صورة التشغيل، وتنسخ الناتج المطلوب فقط، وتفهم حدود scratch وتأثير cache على البناء.</p><h2 id="before">قبل البدء</h2><p>راجع Docker وGo Build. استخدم مجلداً مؤقتاً يحوي go.mod ينشأ بواسطة <code>go mod init example.com/workhub-image</code> وملف main.go بالمحتوى التالي. لا يحتاج هذا المثال أي مكتبة خارجية.</p><pre><code class="language-go">package main
+import &quot;fmt&quot;
+func main(){fmt.Println(&quot;WorkHub image&quot;)}
+</code></pre><h2 id="flow">كيف تنتقل الملفات بين المراحل؟</h2><p>تبدأ كل FROM مرحلة. تحتوي build أداة Go والمصدر ونتيجة الترجمة، بينما تبدأ runtime من نظام ملفات فارغ. تنقل COPY --from ملفاً محدداً من جذر المرحلة السابقة. لا تدخل طبقات المترجم إلى صورة التشغيل لمجرد استعمالها في البناء، لكن قد تبقى ضمن cache على جهاز البناء.</p><p>scratch ليست توزيعة Linux ولا تحتوي shell أو شهادات CA أو أدوات تشخيص. يصلح المثال لها لأنه يطبع سطراً فقط وبني دون cgo. تحتاج خدمة حقيقية إلى مراجعة الموارد والشهادات والتوقيت واعتمادات النظام قبل اختيار قاعدة التشغيل.</p><h2 id="example-1">مثال مبتدئ · صورتان في ملف واحد</h2><p>احفظ هذا المحتوى باسم Dockerfile. يمرر GO_VERSION صراحة من أمر البناء؛ اختر إصدار Go المعتمد وتحقق من توفر tag أو digest الرسمي له قبل السحب.</p><pre><code class="language-dockerfile">ARG GO_VERSION
+FROM golang:${GO_VERSION} AS build
+WORKDIR /src
+COPY go.mod ./
+COPY main.go ./
+RUN CGO_ENABLED=0 go build -trimpath -o /out/workhub .
+
+FROM scratch AS runtime
+COPY --from=build /out/workhub /workhub
+USER 10001:10001
+ENTRYPOINT [&quot;/workhub&quot;]
+</code></pre><pre><code class="language-bash">docker build --build-arg GO_VERSION=1.27.5 -t workhub:training .
+docker run --rm workhub:training</code></pre><p>الناتج المتوقع <samp dir="ltr">WorkHub image</samp>.</p><h2 id="example-2">مثال متوسط · بناء مرحلة محددة</h2><p>يتيح target فحص مرحلة البناء دون نشرها كصورة تشغيل. لا توزع صورة build بوصفها artifact النهائي لأنها تضم أدوات ومصدراً إضافياً.</p><pre><code class="language-bash">docker build --build-arg GO_VERSION=1.27.5 --target build -t workhub-builder:training .
+docker run --rm --entrypoint /out/workhub workhub-builder:training</code></pre><p>الناتج المتوقع <samp dir="ltr">WorkHub image</samp>.</p><h2 id="example-3">مثال مهني · ذاكرة بناء قابلة لإعادة الاستخدام</h2><p>احفظ النسخة التالية باسم Dockerfile.cache. يدير BuildKit cache mount منفصلاً عن الطبقة النهائية. يبقى البناء صحيحاً إذا كان cache فارغاً. مع تبعيات خارجية انسخ go.mod وgo.sum أولاً ونفذ تنزيلها قبل نسخ المصدر المتغير، واستعمل cache للـmodules عند الحاجة.</p><pre><code class="language-dockerfile"># syntax=docker/dockerfile:1
+ARG GO_VERSION
+FROM golang:${GO_VERSION} AS build
+WORKDIR /src
+COPY go.mod ./
+COPY main.go ./
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -o /out/workhub .
+
+FROM scratch AS runtime
+COPY --from=build /out/workhub /workhub
+USER 10001:10001
+ENTRYPOINT [&quot;/workhub&quot;]
+</code></pre><pre><code class="language-bash">docker build -f Dockerfile.cache --build-arg GO_VERSION=1.27.5 -t workhub:cached .</code></pre><p>يبني صورة التشغيل نفسها منطقياً. لا نفترض تطابق digest بين عمليتي بناء مختلفتين.</p><h2 id="example-4">مثال إنتاجي · سياق البناء وصلاحيات التشغيل</h2><p>احفظ الأنماط التالية في .dockerignore لمنع إدخال ملفات محلية غير لازمة إلى السياق. لا يصلح ignore بديلاً عن إدارة الأسرار، ولا ترسل سراً باستخدام ARG أو COPY.</p><pre><code class="language-text">.git
+.env
+.env.*
+dist
+</code></pre><pre><code class="language-bash">docker run --rm --read-only --cap-drop ALL --security-opt no-new-privileges=true --memory 64m --cpus 0.5 workhub:training</code></pre><p>الناتج المتوقع <samp dir="ltr">WorkHub image</samp>. يحدد USER في الصورة هوية العملية الافتراضية.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>ثبت قواعد البناء والتشغيل إلى digest موثوق في خط الإصدار، وسجل تحديثاتها وفحوصها. قد تبقى الأسرار التي تنسخ ثم تحذف في طبقات سابقة؛ استخدم secret mounts عند حاجتها أثناء البناء. لا تستخدم go.sum غير موجود في COPY لهذا المثال الذي لا يملك تبعيات خارجية.</p><p>البناء متعدد المراحل لا ينفذ الاختبارات تلقائياً. أضف بوابة اختبارات صريحة واجعل الإصدار يعتمد على نجاحها؛ مرحلة test غير المرتبطة بالهدف قد لا تبنى. لا تفترض توفر curl داخل scratch لتنفيذ health check؛ صمم فحصاً يناسب صورة التشغيل. بناء منصات متعددة يتطلب ضبط هدف الترجمة والمنصة، ولا يحل --platform كل اعتماد cgo وحده.</p><h2 id="cli">تشغيل الأمثلة ونطاق التحقق</h2><p>تحتاج Docker ومحركاً وBuildKit للمثال الثالث، وشبكة لسحب قاعدة Go. لم يتوفر محرك Docker هنا، فلم يجر بناء الصور أو سحب tag المذكور. تم التحقق من ترجمة البرنامج وتشغيله محلياً وفحص صياغة أوامر shell، ومراجعة Dockerfile مقابل المرجع الرسمي. تحقق من صورة القاعدة المتاحة في سجل الصور قبل تنفيذ التدريب.</p><h2 id="exercises">تمارين عملية</h2><ol><li>حدد الملفات التي تصل إلى runtime.</li><li>اشرح لماذا لا يوجد shell في scratch.</li><li>ابن target منفصلاً للفحص.</li><li>قارن بناءً بذاكرة مؤقتة وآخر دونها.</li><li>راجع احتياجات خدمة HTTPS من شهادات CA.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>افحص المستخدم الافتراضي وentrypoint دون محاولة تشغيل shell داخل الصورة.</p><details><summary>عرض الحل</summary><pre><code class="language-bash">docker image inspect workhub:training --format &#x27;{{.Config.User}} {{json .Config.Entrypoint}}&#x27;</code></pre><p>الناتج المتوقع <samp dir="ltr">10001:10001 ["/workhub"]</samp>.</p></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل صغر الصورة يثبت أمنها أو جاهزيتها؟</summary><p>تحتاج فحص محتواها واعتمادها وصلاحياتها ومواردها وتحديثاتها وسلوك التطبيق. تقليل المحتوى يساعد على تقليل ما تديره، لكنه لا يثبت صحة منطق الخدمة.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://docs.docker.com/build/building/multi-stage/">البناء متعدد المراحل</a> · <a href="https://docs.docker.com/build/cache/optimize/">تحسين cache</a> · <a href="https://docs.docker.com/reference/dockerfile/">مرجع Dockerfile</a></p><ul><li><input type="checkbox" disabled> أفصل أدوات البناء عن التشغيل.</li><li><input type="checkbox" disabled> أراجع موارد صورة runtime.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-06.html">السابق · تشغيل الخدمات باستخدام Docker</a><a href="lesson-08.html">التالي · تنظيم الخدمات باستخدام Docker Compose</a></nav></main></div>
+</body></html>

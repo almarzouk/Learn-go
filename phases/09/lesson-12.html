@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الطلبات باستخدام Nginx · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/09/lesson-12.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التشغيل والنشر</a></nav>
+<h1>إدارة الطلبات باستخدام Nginx</h1><p class="term" lang="en" dir="ltr">Nginx</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف يمر الطلب؟</a></li><li><a href="#example-1">مثال مبتدئ · فحص الإعداد</a></li><li><a href="#example-2">مثال متوسط · التشغيل والطلب</a></li><li><a href="#example-3">مثال مهني · حالة المسار المفقود</a></li><li><a href="#example-4">مثال إنتاجي · إعادة تحميل متدرجة</a></li><li><a href="#practice">السجلات والموارد والملفات الثابتة</a></li><li><a href="#cli">الإيقاف ونطاق التحقق</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستقرأ بنية إعداد Nginx وتحدد server وlocation، وتختبر مساراً محلياً وتقرأ السجلات قبل إعادة تحميل الإعداد. سيأتي ربطه بخدمة WorkHub في درس Reverse Proxy.</p><h2 id="before">قبل البدء</h2><p>تحتاج نسخة Nginx مثبتة في بيئة تدريب. احفظ الإعداد التالي باسم nginx.conf في مجلد مؤقت. لا تستخدم ملف إعداد خدمة قائمة. يستمع المثال إلى loopback والمنفذ 18080 فلا يتطلب منفذاً منخفضاً أو فتح خدمة للعالم.</p><pre><code class="language-nginx">worker_processes 1;
+pid logs/nginx.pid;
+error_log logs/error.log warn;
+
+events {
+    worker_connections 128;
+}
+
+http {
+    access_log logs/access.log;
+    default_type text/plain;
+    server {
+        listen 127.0.0.1:18080;
+        server_name localhost;
+        location = /healthz {
+            return 200 &quot;nginx ready\n&quot;;
+        }
+        location / {
+            return 404 &quot;not found\n&quot;;
+        }
+    }
+}
+</code></pre><h2 id="flow">كيف يمر الطلب؟</h2><p>تقرأ العملية الرئيسية الإعداد وتدير العمال الذين يعالجون الاتصالات. يحدد listen العنوان والمنفذ، ويساعد server_name في اختيار الخادم حسب الطلب بين الخوادم المناسبة للعنوان. يحدد location إعداد مسار URI. تنتهي التعليمات البسيطة بفاصلة منقوطة، وتحتوي الأقواس سياقات مثل events وhttp وserver.</p><p>يطابق location = /healthz المسار تحديداً، بينما يلتقط location / بقية المسارات في هذا المثال الذي لا يحوي regex. مع إعدادات أكثر تعقيداً راجع أولوية المطابقة بدل افتراض أن أول location مكتوب هو الذي ينفذ. يتعامل Nginx مع URI مطبع وقد تؤثر إعادة الكتابة والتوجيه الداخلي في اختيار الموقع.</p><h2 id="example-1">مثال مبتدئ · فحص الإعداد</h2><p>أنشئ مجلد السجلات وحدد prefix مطلقاً لهذا التدريب. يقرأ -c الملف المحدد بالنسبة للـprefix إذا كان نسبياً. يفحص -t الصياغة ويحاول فتح الموارد المشار إليها، لكنه لا يثبت نجاح الطلبات أو توفر منفذ التشغيل.</p><pre><code class="language-bash">mkdir -p logs
+nginx -p &quot;$PWD/&quot; -c nginx.conf -t</code></pre><p>يتوقع تقرير syntax is ok وtest is successful عند صحة الإعداد والمسارات.</p><h2 id="example-2">مثال متوسط · التشغيل والطلب</h2><p>شغل النسخة المحلية ثم اختبر endpoint. يتوقع أن يكون المنفذ متاحاً. إن فشل الربط اقرأ error.log، ولا توقف خدمة مجهولة لتحرير المنفذ.</p><pre><code class="language-bash">nginx -p &quot;$PWD/&quot; -c nginx.conf
+curl --fail --silent --show-error http://127.0.0.1:18080/healthz</code></pre><p>الناتج المتوقع <samp dir="ltr">nginx ready</samp>.</p><h2 id="example-3">مثال مهني · حالة المسار المفقود</h2><p>قارن حالة HTTP بالنص. يخفي -o الجسم ويعرض -w رمز الحالة. لا تعني استجابة Nginx المحلية أن قاعدة البيانات أو تطبيق WorkHub جاهزان.</p><pre><code class="language-bash">curl --silent --show-error -o /dev/null -w &quot;%{http_code}\n&quot; http://127.0.0.1:18080/missing
+tail -n 5 logs/access.log</code></pre><p>يعرض أول أمر <samp dir="ltr">404</samp>، ثم يعرض السجل الطلبات السابقة بتفاصيل تتغير حسب الوقت.</p><h2 id="example-4">مثال إنتاجي · إعادة تحميل متدرجة</h2><p>افحص الإعداد قبل reload. يحاول master تطبيقه ويبدأ عمالاً جدداً، ويترك العمال السابقين يكملون الطلبات الجارية. راقب السجل والطلبات بعده؛ لا يكفي نجاح إرسال الإشارة لإثبات السلوك المطلوب.</p><pre><code class="language-bash">nginx -p &quot;$PWD/&quot; -c nginx.conf -t &amp;&amp; nginx -p &quot;$PWD/&quot; -c nginx.conf -s reload
+curl --fail --silent --show-error http://127.0.0.1:18080/healthz</code></pre><p>يجب أن يبقى endpoint قابلاً للوصول. أوامر التحكم تستخدم prefix وpid نفسيهما وبالمستخدم الذي بدأ النسخة.</p><h2 id="practice">السجلات والموارد والملفات الثابتة</h2><p>يسجل access_log الطلبات بينما يكشف error_log فشل الربط والصلاحيات وأخطاء upstream لاحقاً. لا تضع أسراراً أو رموز دخول في query string كي لا تظهر في السجلات. خطط تدوير السجلات والاحتفاظ بها وصلاحيات قراءتها.</p><p>تجمع root مسار URI مع جذر الملفات؛ تختلف alias في استبدال جزء المسار. لا تجرب إعداد ملفات ثابتة بمجلد يحوي أسراراً، وعطل listing غير المطلوب وحدد صلاحيات المستخدم. لا تجعل توجيه كل مسار إلى index.html يخفي أخطاء API. يختلف توفر modules وخيارات TLS حسب حزمة Nginx، فاعرض nginx -V وراجع النسخة المستخدمة.</p><p>لا تستخدم stop القسري للتغيير المعتاد إن كانت reload مناسبة. ينهي quit العمل تدريجياً، وقد تبقى اتصالات طويلة تحتاج سياسة مهل. إذا تدير الخدمة عبر systemd فاتبع واجهة مديرها وإعداد الحزمة بدلاً من تشغيل master إضافي ينازعها المسارات والمنافذ.</p><h2 id="cli">الإيقاف ونطاق التحقق</h2><p>بعد التدريب أوقف النسخة المحلية تدريجياً بالأمر التالي. لم تتوفر أداة Nginx في بيئة إعداد الدرس، لذا لم ينفذ nginx -t أو اختبار HTTP. جرت مراجعة التوجيهات في الوثائق الرسمية وفحص صياغة Bash فقط؛ يلزم تشغيل التجربة في بيئة Nginx لإثباتها.</p><pre><code class="language-bash">nginx -p &quot;$PWD/&quot; -c nginx.conf -s quit</code></pre><h2 id="exercises">تمارين عملية</h2><ol><li>حدد الفرق بين server وlocation.</li><li>أدخل فاصلة منقوطة مفقودة وافحص رفض الإعداد.</li><li>قارن healthz بالمسار المفقود.</li><li>اقرأ سجل الوصول والخطأ.</li><li>اشرح لماذا لا يثبت healthz جاهزية WorkHub.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أضف مساراً محدداً /version يعيد معرف تدريب ثم افحص الإعداد وأعد تحميله واختبره.</p><details><summary>عرض الحل</summary><pre><code class="language-nginx">location = /version {
+    return 200 "training-v1\n";
+}
+</code></pre><p>يوضع داخل server نفسه بجانب healthz، ثم تنفذ بوابة الفحص وإعادة التحميل السابقة وتطلب /version. النص هنا ثابت ولا يكتشف إصدار تطبيق خلفي.</p></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>لماذا لا يطبق تعديل الملف بمجرد حفظه؟</summary><p>تعمل العمليات بالإعداد المحمل سابقاً. تحتاج فحصاً ثم إشارة reload أو إجراء مدير الخدمة، وبعدها تحققاً من الطلبات والسجلات.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://nginx.org/en/docs/beginners_guide.html">دليل Nginx للمبتدئ</a> · <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html">توجيهات HTTP الأساسية</a> · <a href="https://nginx.org/en/docs/ngx_core_module.html">العملية والسجلات</a></p><ul><li><input type="checkbox" disabled> أفحص الإعداد قبل إعادة التحميل.</li><li><input type="checkbox" disabled> أتحقق من السلوك بعد التغيير.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-11.html">السابق · نشر الخدمة على VPS</a><a href="lesson-13.html">التالي · تمرير الطلبات عبر Reverse Proxy</a></nav></main></div>
+</body></html>

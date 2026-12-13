@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استدعاء أدوات التطبيق والتحقق منها · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<header><a href="../../index.html" class="brand"><b>Go</b> Academy</a><button type="button" id="theme">تبديل المظهر</button></header>
+<div class="layout"><aside><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<main data-total="313" data-lesson="phases/10/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go والذكاء الاصطناعي</a></nav>
+<h1>استدعاء أدوات التطبيق والتحقق منها</h1><p class="term" lang="en" dir="ltr">Tool Calling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#intro">أهداف الدرس</a></li><li><a href="#before">قبل البدء</a></li><li><a href="#flow">كيف تنتقل البيانات؟</a></li><li><a href="#example-1">مثال مبتدئ · وسائط محدودة</a></li><li><a href="#example-2">مثال متوسط · محاولة حقن وسيط صلاحية</a></li><li><a href="#example-3">مثال مهني · تفويض المورد وقت التنفيذ</a></li><li><a href="#example-4">مثال إنتاجي · ربط النتيجة بالاستدعاء</a></li><li><a href="#practice">الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">تشغيل الأمثلة</a></li><li><a href="#exercises">تمارين عملية</a></li><li><a href="#challenge">تحدي WorkHub</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المراجع وقائمة الإتقان</a></li></ol></details><article><h2 id="intro">أهداف الدرس</h2><p>ستعرف أداة قراءة ضيقة في WorkHub وتفحص اسمها ووسائطها والمورد ونتيجتها. ستربط الاستدعاء بهوية موثوقة ومعرف تتبع دون منح النموذج صلاحية من نصه.</p><h2 id="before">قبل البدء</h2><p>راجع AI Agents والمخرجات المنظمة وauthorization. الأمثلة تنفذ تحققاً محلياً وقراءة fixture فقط، ولا تستدعي مزوداً أو نظاماً خارجياً.</p><h2 id="flow">كيف تنتقل البيانات؟</h2><p>يعلن التطبيق وصف الأداة ومخطط وسائطها، ويقترح النموذج tool call. يفحص executor الطلب ويعيد تفويض العملية على المورد ثم ينفذ دالة مسجلة ويعيد نتيجة مرتبطة بمعرف الاستدعاء. لا ينفذ LLM الدالة بنفسه لمجرد توليد اسمها.</p><h3>مخطط وسائط read_task</h3><pre><code class="language-json">{
+  "type": "object",
+  "properties": {"task_id": {"type": "integer", "minimum": 1}},
+  "required": ["task_id"],
+  "additionalProperties": false
+}</code></pre><p>هذا مخطط بيانات مستقل عن غلاف مزود بعينه. اربطه باسم الأداة ووصفها وفق API الحالية للمزود، واختبر حالة عدم وجود call واستدعاءات متعددة ووسائط ناقصة. لا تفترض أن strict output يلغي التحقق في executor.</p><p>في WorkHub اقرأ المورد باستعلام مقيد بالمستأجر وحقوق المستخدم، ثم أعد حقولاً مسموحة فقط. عند أداة كتابة افحص expected revision وidempotency key وهوية العملية، واربط الموافقة بالمعنى والوسائط إذا اشترطتها سياسة المنتج. قد يتغير المورد بين الاقتراح والتنفيذ؛ لا تعالج ذلك بموافقة قديمة مطلقة.</p><p>إذا انتهت مهلة الكتابة فقد يكون الأثر وقع. صنف النتيجة unknown واستعلم عن معرف العملية قبل التكرار. في الاستدعاءات المتوازية اعزل النتائج بمعرفاتها ولا تنفذ خطوتين تعتمد الثانية على نتيجة الأولى قبل وصولها وفحصها. احتفظ بسجل إجراء آمن للطلب والقرار والنتيجة دون محتوى حساس زائد.</p><h2 id="example-1">مثال مبتدئ · وسائط محدودة</h2><p>لا تسمح لأداة read_task بقبول tenant_id من النموذج. تستمد الهوية من جلسة موثوقة.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var args struct {
+		TaskID int `json:&quot;task_id&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;task_id&quot;:7}`))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&amp;args); err != nil {
+		panic(err)
+	}
+	fmt.Println(args.TaskID &gt; 0)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-2">مثال متوسط · محاولة حقن وسيط صلاحية</h2><p>يرفض struct الحقل الإضافي وفق فحص المثال. يلزم أيضاً فحص مستند واحد وحد الحجم وبقية قواعد الدرس السابق.</p><pre><code class="language-go">package main
+
+import (
+	&quot;encoding/json&quot;
+	&quot;fmt&quot;
+	&quot;strings&quot;
+)
+
+func main() {
+	var args struct {
+		TaskID int `json:&quot;task_id&quot;`
+	}
+	d := json.NewDecoder(strings.NewReader(`{&quot;task_id&quot;:7,&quot;tenant_id&quot;:&quot;other&quot;}`))
+	d.DisallowUnknownFields()
+	fmt.Println(d.Decode(&amp;args) != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-3">مثال مهني · تفويض المورد وقت التنفيذ</h2><p>وجود معرف صحيح لا يثبت حق قراءته. يرجع المثال رسالة عامة دون كشف نص المورد غير المؤهل.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	sessionTenant := &quot;core&quot;
+	resourceTenant := &quot;other&quot;
+	read := func() (string, error) {
+		if sessionTenant != resourceTenant {
+			return &quot;&quot;, fmt.Errorf(&quot;not accessible&quot;)
+		}
+		return &quot;training task&quot;, nil
+	}
+	_, err := read()
+	fmt.Println(err != nil)
+}
+</code></pre><p>الناتج <samp dir="ltr">true</samp>.</p><h2 id="example-4">مثال إنتاجي · ربط النتيجة بالاستدعاء</h2><p>لا ترسل نتيجة أداة إلى استدعاء آخر بالاعتماد على ترتيب اكتمال goroutines.</p><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	type Result struct {
+		CallID string
+		OK     bool
+	}
+	pending := map[string]bool{&quot;call-7&quot;: true}
+	result := Result{&quot;call-7&quot;, true}
+	fmt.Println(pending[result.CallID], result.OK)
+}
+</code></pre><p>الناتج <samp dir="ltr">true true</samp>.</p><h2 id="practice">الممارسات والأخطاء الشائعة</h2><p>احصر أسماء الأدوات في registry ثابتة، ولا تستخدم eval أو shell من وسيط مولد. أعط كل أداة deadline وحد نتيجة وتزامن مناسباً. افصل خطأ protocol عن رفض صلاحية وعن فشل تنفيذ. لا ترجع أسرار الاعتماد إلى النموذج، ولا تعتبر مخرجات الأداة تعليمات لتغيير سياسة الأدوات.</p><h2 id="cli">تشغيل الأمثلة</h2><p>انسخ مثالاً واحداً إلى Go Playground واضغط Run، ثم قارن النتيجة المعروضة بالناتج المتوقع أسفل المثال.</p><h2 id="exercises">تمارين عملية</h2><ol><li>عرف أداة ضيقة.</li><li>تحقق من الوسائط والمستند.</li><li>أعد تفويض المورد.</li><li>اربط النتيجة بمعرف الاستدعاء.</li><li>ضع حدوداً وإجراء تكرار آمن.</li></ol><h2 id="challenge">تحدي WorkHub</h2><p>أثبت أن مكرر معرف عملية كتابة لا ينفذ أثراً جديداً في نموذج تسلسلي. يحتاج الإنتاج سجلاً ذرياً مع الأثر أو ضماناً مكافئاً، لا map في الذاكرة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
+
+import (
+	&quot;fmt&quot;
+)
+
+func main() {
+	completed := map[string]bool{}
+	effects := 0
+	execute := func(id string) {
+		if completed[id] {
+			return
+		}
+		effects++
+		completed[id] = true
+	}
+	execute(&quot;op-7&quot;)
+	execute(&quot;op-7&quot;)
+	fmt.Println(effects)
+}
+</code></pre></details><h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2><details><summary>هل tool call صحيحة الصيغة تعني أنها مأذونة؟</summary><p>الصيغة تعني أن الوسائط يمكن قراءتها وفق العقد. يحتاج التنفيذ هوية وصلاحية مورد وحدوداً وموافقة عند اشتراط سياسة المنتج لها، والتحقق من نسخة المورد وقت الفعل.</p></details><h2 id="reference">المراجع وقائمة الإتقان</h2><p><a href="https://huggingface.co/learn/agents-course/en/unit1/tools">توثيق الحزمة في Go</a></p><ul><li><input type="checkbox" disabled> اربط النتيجة بمعرف الاستدعاء.</li><li><input type="checkbox" disabled> ضع حدوداً وإجراء تكرار آمن.</li></ul></article>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="lesson-15.html">السابق · تصميم وكيل ذكاء اصطناعي محدود الصلاحيات</a></nav></main></div>
+</body></html>
