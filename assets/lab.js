@@ -300,9 +300,12 @@
       for (const [i, color] of ['#e06c5a', '#e8b04f', '#6db37a'].entries()) svg('circle', {cx: 14 + i * 12, cy: 14, r: 3.6, fill: color}, g);
       if (p.title) text(g, 52, 18, p.title, 'code-title', 'start');
       if (p.hl) svg('rect', {x: 2, y: 34 + (p.hl - 1) * lh - 2, width: w - 4, height: lh, class: 'code-hl'}, g);
+      const longest = Math.max(...lines.map(line => line.replace(/\t/g, '  ').length), 1);
+      const fontSize = Math.min(13.5, (w - 34) / (longest * .61));
       lines.forEach((line, i) => {
         text(g, 18, 34 + i * lh + 12, String(i + 1), 'code-num', 'end');
         const node = text(g, 26, 34 + i * lh + 12, line.replace(/\t/g, '  '), 'code-text', 'start');
+        node.style.fontSize = fontSize + 'px';
         node.setAttribute('direction', 'ltr');
         node.setAttribute('xml:space', 'preserve');
       });
@@ -316,8 +319,11 @@
       text(g, 12, 19, p.title || 'terminal', 'code-title', 'start');
       const typedBefore = previous?.length || 0;
       g.dataset.lines = JSON.stringify(lines);
+      const longest = Math.max(...lines.map(line => line.length), 1);
+      const fontSize = Math.min(13.5, (w - 24) / (longest * .61));
       lines.forEach((line, i) => {
         const node = text(g, 12, 30 + (i + 1) * lh - 4, '', 'code-text', 'start');
+        node.style.fontSize = fontSize + 'px';
         node.setAttribute('direction', 'ltr');
         node.setAttribute('xml:space', 'preserve');
         if (line.startsWith('$')) node.style.fill = '#8fd19e';
@@ -633,10 +639,15 @@
     setCaption(caption) {
       this.caption.replaceChildren();
       if (!caption) return;
+      const part = (tag, value, html) => {
+        const node = el(tag, html ? {innerHTML: value} : {textContent: value});
+        node.dir = arabic.test(node.textContent) ? 'rtl' : 'ltr';
+        return node;
+      };
       if (Array.isArray(caption)) {
-        if (caption[0]) this.caption.append(el('b', {textContent: caption[0]}));
-        if (caption[1]) this.caption.append(el('span', {innerHTML: caption[1]}));
-      } else this.caption.append(el('span', {innerHTML: caption}));
+        if (caption[0]) this.caption.append(part('b', caption[0]));
+        if (caption[1]) this.caption.append(part('span', caption[1], true));
+      } else this.caption.append(part('span', caption, true));
     }
     go(i, scroll) {
       if (i < 0 || i >= this.steps.length) return;
