@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قائمة المهام في الطرفية · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-06"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>قائمة المهام في الطرفية</h1><p class="term" lang="en" dir="ltr">Beginner Project 06 · Todo List with JSON</p>
+<p class="lesson-lead">أداة سطر أوامر تحفظ مهامك في ملف JSON: إضافة، وعرض، وإنهاء، وحذف. البيانات تبقى بين التشغيلات، والحفظ آمن حتى لو انقطع البرنامج في منتصف الكتابة.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 6 من 8 · 60 دقيقة", "next": "bank-account.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>أداة سطر أوامر تحفظ مهامك في ملف JSON: إضافة، وعرض، وإنهاء، وحذف. البيانات تبقى بين التشغيلات، والحفظ آمن حتى لو انقطع البرنامج في منتصف الكتابة.<\/p>", "terms": ["json", "os.ReadFile", "os.Rename", "errors.Is", "t.TempDir"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "المهمة ووسوم JSON", "tag": "المرحلة 1", "learn": "struct tags", "body": "<p>Task تصف مهمة واحدة، وList تحفظ المهام والرقم التالي. الوسوم تحدد أسماء الحقول في الملف.<\/p>", "insight": "الوسم <code>json:\"next_id\"<\/code> يغيّر اسم الحقل في الملف. والحقول التي تبدأ بحرف صغير لا يراها encoding/json أصلاً.", "code": "// Task is one item. The struct tags choose the JSON field names.\ntype Task struct {\n\tID      int       `json:\"id\"`\n\tTitle   string    `json:\"title\"`\n\tDone    bool      `json:\"done\"`\n\tCreated time.Time `json:\"created\"`\n}\n\n// List is everything saved in the file.\ntype List struct {\n\tNextID int    `json:\"next_id\"`\n\tTasks  []Task `json:\"tasks\"`\n}", "file": "main.go", "command": "go run . add Buy milk && cat todo.json", "output": "added 1: Buy milk\n{\n  \"next_id\": 2,\n  \"tasks\": [\n    {\n      \"id\": 1,\n      \"title\": \"Buy milk\",\n      \"done\": false,\n      \"created\": \"2026-12-21T19:06:43.134947897Z\"\n    }\n  ]\n}"}, {"title": "العمليات على القائمة", "tag": "المرحلة 2", "learn": "IndexFunc وDelete", "body": "<p>كل عملية طريقة بمستقبل مؤشر لأنها تغيّر القائمة. البحث عن المهمة في دالة واحدة تعيد خطأ مغلّفاً.<\/p>", "insight": "الأرقام تأتي من <code>NextID<\/code> وليس من <code>len(Tasks)<\/code>، وإلا أخذت مهمة جديدة رقم مهمة محذوفة.", "code": "var (\n\tErrEmptyTitle = errors.New(\"task title is empty\")\n\tErrNotFound   = errors.New(\"no task with that id\")\n)\n\n// Add appends a task. IDs keep growing, so a removed ID is never reused.\nfunc (l *List) Add(title string, now time.Time) (Task, error) {\n\ttitle = strings.TrimSpace(title)\n\tif title == \"\" {\n\t\treturn Task{}, ErrEmptyTitle\n\t}\n\tif l.NextID == 0 {\n\t\tl.NextID = 1\n\t}\n\tt := Task{ID: l.NextID, Title: title, Created: now}\n\tl.NextID++\n\tl.Tasks = append(l.Tasks, t)\n\treturn t, nil\n}\n\nfunc (l *List) index(id int) (int, error) {\n\ti := slices.IndexFunc(l.Tasks, func(t Task) bool { return t.ID == id })\n\tif i < 0 {\n\t\treturn 0, fmt.Errorf(\"task %d: %w\", id, ErrNotFound)\n\t}\n\treturn i, nil\n}\n\n// Complete marks a task as done.\nfunc (l *List) Complete(id int) error {\n\ti, err := l.index(id)\n\tif err != nil {\n\t\treturn err\n\t}\n\tl.Tasks[i].Done = true\n\treturn nil\n}\n\n// Remove deletes a task.\nfunc (l *List) Remove(id int) error {\n\ti, err := l.index(id)\n\tif err != nil {\n\t\treturn err\n\t}\n\tl.Tasks = slices.Delete(l.Tasks, i, i+1)\n\treturn nil\n}", "file": "main.go", "command": "go run . add Call Sami && go run . done 1 && go run . list", "output": "added 2: Call Sami\ndone 1\n  1 [x] Buy milk  (2026-12-21)\n  2 [ ] Call Sami  (2026-12-21)"}, {"title": "التحميل والحفظ الآمن", "tag": "المرحلة 3", "learn": "ملف مؤقت ثم Rename", "body": "<p>Load تعامل غياب الملف كقائمة فارغة. Save تكتب ملفاً مؤقتاً في المجلد نفسه، ثم تستبدل به الملف الحقيقي.<\/p>", "insight": "<code>os.Rename<\/code> داخل المجلد نفسه يستبدل الملف دفعة واحدة. لذلك ننشئ الملف المؤقت بجانبه، وليس في /tmp الذي قد يكون على قرص آخر.", "code": "// Load reads the list. A missing file is not an error: it means an empty list.\nfunc Load(path string) (*List, error) {\n\tdata, err := os.ReadFile(path)\n\tif errors.Is(err, fs.ErrNotExist) {\n\t\treturn &List{NextID: 1}, nil\n\t}\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tvar l List\n\tif err := json.Unmarshal(data, &l); err != nil {\n\t\treturn nil, fmt.Errorf(\"%s is not a valid task file: %w\", path, err)\n\t}\n\treturn &l, nil\n}\n\n// Save writes to a temporary file first, then renames it over the real one,\n// so a crash in the middle never leaves a half-written list.\nfunc Save(path string, l *List) error {\n\tdata, err := json.MarshalIndent(l, \"\", \"  \")\n\tif err != nil {\n\t\treturn err\n\t}\n\ttmp, err := os.CreateTemp(filepath.Dir(path), \".todo-*.json\")\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer os.Remove(tmp.Name()) // no effect after a successful rename\n\tif _, err := tmp.Write(append(data, '\\n')); err != nil {\n\t\ttmp.Close()\n\t\treturn err\n\t}\n\tif err := tmp.Close(); err != nil {\n\t\treturn err\n\t}\n\treturn os.Rename(tmp.Name(), path)\n}", "file": "main.go", "command": "go run . remove 2 && ls -a", "output": "remove 2\n.\n..\ngo.mod\nmain.go\nmain_test.go\ntodo.json"}, {"title": "توجيه الأوامر", "tag": "المرحلة 4", "learn": "run قابلة للاختبار", "body": "<p>run تحمّل القائمة، وتنفذ الأمر، وتحفظ عند التغيير. main تختار مسار الملف من البيئة.<\/p>", "insight": "run تأخذ المسار والوقت ومكان الكتابة كوسائط. هكذا يختبرها الاختبار بملف مؤقت ووقت ثابت.", "code": "// run executes one command against the file at path.\nfunc run(args []string, path string, out io.Writer, now time.Time) error {\n\tif len(args) == 0 {\n\t\treturn errors.New(\"usage: todo add <title> | list | done <id> | remove <id>\")\n\t}\n\tl, err := Load(path)\n\tif err != nil {\n\t\treturn err\n\t}\n\tswitch cmd := args[0]; cmd {\n\tcase \"list\":\n\t\tif len(l.Tasks) == 0 {\n\t\t\tfmt.Fprintln(out, \"nothing to do\")\n\t\t}\n\t\tfor _, t := range l.Tasks {\n\t\t\tmark := \" \"\n\t\t\tif t.Done {\n\t\t\t\tmark = \"x\"\n\t\t\t}\n\t\t\tfmt.Fprintf(out, \"%3d [%s] %s  (%s)\\n\", t.ID, mark, t.Title, t.Created.Format(\"2006-01-02\"))\n\t\t}\n\t\treturn nil\n\tcase \"add\":\n\t\tt, err := l.Add(strings.Join(args[1:], \" \"), now)\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tfmt.Fprintf(out, \"added %d: %s\\n\", t.ID, t.Title)\n\tcase \"done\", \"remove\":\n\t\tif len(args) != 2 {\n\t\t\treturn fmt.Errorf(\"usage: todo %s <id>\", cmd)\n\t\t}\n\t\tid, err := strconv.Atoi(args[1])\n\t\tif err != nil {\n\t\t\treturn fmt.Errorf(\"%q is not a task id\", args[1])\n\t\t}\n\t\tif cmd == \"done\" {\n\t\t\terr = l.Complete(id)\n\t\t} else {\n\t\t\terr = l.Remove(id)\n\t\t}\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\t\tfmt.Fprintf(out, \"%s %d\\n\", cmd, id)\n\tdefault:\n\t\treturn fmt.Errorf(\"unknown command %q\", cmd)\n\t}\n\treturn Save(path, l)\n}\n\nfunc main() {\n\tpath := os.Getenv(\"TODO_FILE\")\n\tif path == \"\" {\n\t\tpath = \"todo.json\"\n\t}\n\tif err := run(os.Args[1:], path, os.Stdout, time.Now()); err != nil {\n\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\tos.Exit(1)\n\t}\n}", "file": "main.go", "command": "TODO_FILE=work.json go run . list && go run . done 9", "output": "nothing to do\nerror: task 9: no task with that id\nexit status 1"}, {"title": "اختبار بملفات حقيقية", "tag": "المرحلة 5", "learn": "t.TempDir", "body": "<p>الاختبار يحفظ ويحمّل في مجلد مؤقت، ويتأكد أن البيانات العربية والوقت عادت كما هي، وأنه لم يبق ملف مؤقت.<\/p>", "insight": "<code>t.TempDir<\/code> ينشئ مجلداً يُحذف تلقائياً بعد الاختبار، فلا تلمس الاختبارات ملف مهامك الحقيقي.", "code": "func TestSaveAndLoad(t *testing.T) {\n\tpath := filepath.Join(t.TempDir(), \"todo.json\")\n\tl, err := Load(path)\n\tif err != nil || len(l.Tasks) != 0 {\n\t\tt.Fatalf(\"Load(missing) = %v, %v\", l, err)\n\t}\n\tl.Add(\"شراء الخبز\", day)\n\tif err := Save(path, l); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tback, err := Load(path)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tif back.Tasks[0].Title != \"شراء الخبز\" || !back.Tasks[0].Created.Equal(day) || back.NextID != 2 {\n\t\tt.Errorf(\"round trip changed the list: %+v\", back)\n\t}\n\tentries, _ := os.ReadDir(filepath.Dir(path))\n\tif len(entries) != 1 {\n\t\tt.Errorf(\"temporary files left behind: %d entries\", len(entries))\n\t}\n}", "file": "main_test.go", "command": "go test ./...", "output": "ok  \texample.com/todo\t0.003s"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>أداة سطر أوامر تحفظ مهامك في ملف JSON: إضافة، وعرض، وإنهاء، وحذف. البيانات تبقى بين التشغيلات، والحفظ آمن حتى لو انقطع البرنامج في منتصف الكتابة.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ go run . add Buy milk
+added 1: Buy milk</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>وسوم struct لـ JSON</li><li><code>json.MarshalIndent</code> و<code>json.Unmarshal</code></li><li>قراءة الملفات وكتابتها</li><li><code>errors.Is</code> مع <code>fs.ErrNotExist</code></li><li>الكتابة الذرية: ملف مؤقت ثم <code>os.Rename</code></li><li>متغيرات البيئة و<code>t.TempDir</code> في الاختبارات</li></ul>
+<p>الوقت المتوقع: نحو 60 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-36.html">وسوم حقول البُنى</a> <small dir="ltr">01/36</small></li><li><a href="../../phases/01/lesson-39.html">الطرائق ذات المستقبِل بالمؤشر</a> <small dir="ltr">01/39</small></li><li><a href="../../phases/01/lesson-43.html">معالجة الأخطاء</a> <small dir="ltr">01/43</small></li><li><a href="../../phases/01/lesson-49.html">التعامل مع الملفات</a> <small dir="ltr">01/49</small></li><li><a href="../../phases/01/lesson-50.html">قراءة بيانات JSON وكتابتها</a> <small dir="ltr">01/50</small></li><li><a href="../../phases/01/lesson-52.html">الوقت والتاريخ</a> <small dir="ltr">01/52</small></li><li><a href="../../phases/01/lesson-53.html">متغيرات البيئة</a> <small dir="ltr">01/53</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>الأوامر: <code>add &lt;title&gt;</code> و<code>list</code> و<code>done &lt;id&gt;</code> و<code>remove &lt;id&gt;</code>.</li><li>لكل مهمة رقم لا يتكرر حتى بعد الحذف.</li><li>الملف <code>todo.json</code> في المجلد الحالي، ويمكن تغييره بـ <code>TODO_FILE</code>.</li><li>غياب الملف يعني قائمة فارغة، أما الملف التالف فخطأ صريح.</li><li>الحفظ ذري: لا يبقى ملف نصف مكتوب.</li><li>الأخطاء على stderr مع رمز خروج 1.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li>بعد <code>add</code> مرتين و<code>done 1</code> يعرض <code>list</code> المهمة الأولى منتهية.</li><li>بعد حذف المهمة 2 تأخذ المهمة الجديدة الرقم 4 وليس 2 أو 3.</li><li>لا تبقى ملفات مؤقتة في المجلد بعد الحفظ (اختبار <code>TestSaveAndLoad</code>).</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir todo &amp;&amp; cd todo</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/todo
+go: creating new go.mod: module example.com/todo</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/todo
+
+go 1.23</code></pre>
+
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · المهمة ووسوم JSON</h3>
+<p>Task تصف مهمة واحدة، وList تحفظ المهام والرقم التالي. الوسوم تحدد أسماء الحقول في الملف.</p>
+<pre data-file="main.go"><code class="language-go">// Task is one item. The struct tags choose the JSON field names.
+type Task struct {
+	ID      int       `json:"id"`
+	Title   string    `json:"title"`
+	Done    bool      `json:"done"`
+	Created time.Time `json:"created"`
+}
+
+// List is everything saved in the file.
+type List struct {
+	NextID int    `json:"next_id"`
+	Tasks  []Task `json:"tasks"`
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . add Buy milk &amp;&amp; cat todo.json
+added 1: Buy milk
+{
+  "next_id": 2,
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Buy milk",
+      "done": false,
+      "created": "2026-12-21T19:06:43.134947897Z"
+    }
+  ]
+}</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الوسم <code>json:"next_id"</code> يغيّر اسم الحقل في الملف. والحقول التي تبدأ بحرف صغير لا يراها encoding/json أصلاً.</p></div>
+<h3 id="stage-2">المرحلة 2 · العمليات على القائمة</h3>
+<p>كل عملية طريقة بمستقبل مؤشر لأنها تغيّر القائمة. البحث عن المهمة في دالة واحدة تعيد خطأ مغلّفاً.</p>
+<pre data-file="main.go"><code class="language-go">var (
+	ErrEmptyTitle = errors.New("task title is empty")
+	ErrNotFound   = errors.New("no task with that id")
+)
+
+// Add appends a task. IDs keep growing, so a removed ID is never reused.
+func (l *List) Add(title string, now time.Time) (Task, error) {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return Task{}, ErrEmptyTitle
+	}
+	if l.NextID == 0 {
+		l.NextID = 1
+	}
+	t := Task{ID: l.NextID, Title: title, Created: now}
+	l.NextID++
+	l.Tasks = append(l.Tasks, t)
+	return t, nil
+}
+
+func (l *List) index(id int) (int, error) {
+	i := slices.IndexFunc(l.Tasks, func(t Task) bool { return t.ID == id })
+	if i &lt; 0 {
+		return 0, fmt.Errorf("task %d: %w", id, ErrNotFound)
+	}
+	return i, nil
+}
+
+// Complete marks a task as done.
+func (l *List) Complete(id int) error {
+	i, err := l.index(id)
+	if err != nil {
+		return err
+	}
+	l.Tasks[i].Done = true
+	return nil
+}
+
+// Remove deletes a task.
+func (l *List) Remove(id int) error {
+	i, err := l.index(id)
+	if err != nil {
+		return err
+	}
+	l.Tasks = slices.Delete(l.Tasks, i, i+1)
+	return nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . add Call Sami &amp;&amp; go run . done 1 &amp;&amp; go run . list
+added 2: Call Sami
+done 1
+  1 [x] Buy milk  (2026-12-21)
+  2 [ ] Call Sami  (2026-12-21)</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الأرقام تأتي من <code>NextID</code> وليس من <code>len(Tasks)</code>، وإلا أخذت مهمة جديدة رقم مهمة محذوفة.</p></div>
+<h3 id="stage-3">المرحلة 3 · التحميل والحفظ الآمن</h3>
+<p>Load تعامل غياب الملف كقائمة فارغة. Save تكتب ملفاً مؤقتاً في المجلد نفسه، ثم تستبدل به الملف الحقيقي.</p>
+<pre data-file="main.go"><code class="language-go">// Load reads the list. A missing file is not an error: it means an empty list.
+func Load(path string) (*List, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return &amp;List{NextID: 1}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var l List
+	if err := json.Unmarshal(data, &amp;l); err != nil {
+		return nil, fmt.Errorf("%s is not a valid task file: %w", path, err)
+	}
+	return &amp;l, nil
+}
+
+// Save writes to a temporary file first, then renames it over the real one,
+// so a crash in the middle never leaves a half-written list.
+func Save(path string, l *List) error {
+	data, err := json.MarshalIndent(l, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".todo-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no effect after a successful rename
+	if _, err := tmp.Write(append(data, '\n')); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . remove 2 &amp;&amp; ls -a
+remove 2
+.
+..
+go.mod
+main.go
+main_test.go
+todo.json</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>os.Rename</code> داخل المجلد نفسه يستبدل الملف دفعة واحدة. لذلك ننشئ الملف المؤقت بجانبه، وليس في /tmp الذي قد يكون على قرص آخر.</p></div>
+<h3 id="stage-4">المرحلة 4 · توجيه الأوامر</h3>
+<p>run تحمّل القائمة، وتنفذ الأمر، وتحفظ عند التغيير. main تختار مسار الملف من البيئة.</p>
+<pre data-file="main.go"><code class="language-go">// run executes one command against the file at path.
+func run(args []string, path string, out io.Writer, now time.Time) error {
+	if len(args) == 0 {
+		return errors.New("usage: todo add &lt;title&gt; | list | done &lt;id&gt; | remove &lt;id&gt;")
+	}
+	l, err := Load(path)
+	if err != nil {
+		return err
+	}
+	switch cmd := args[0]; cmd {
+	case "list":
+		if len(l.Tasks) == 0 {
+			fmt.Fprintln(out, "nothing to do")
+		}
+		for _, t := range l.Tasks {
+			mark := " "
+			if t.Done {
+				mark = "x"
+			}
+			fmt.Fprintf(out, "%3d [%s] %s  (%s)\n", t.ID, mark, t.Title, t.Created.Format("2006-01-02"))
+		}
+		return nil
+	case "add":
+		t, err := l.Add(strings.Join(args[1:], " "), now)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "added %d: %s\n", t.ID, t.Title)
+	case "done", "remove":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: todo %s &lt;id&gt;", cmd)
+		}
+		id, err := strconv.Atoi(args[1])
+		if err != nil {
+			return fmt.Errorf("%q is not a task id", args[1])
+		}
+		if cmd == "done" {
+			err = l.Complete(id)
+		} else {
+			err = l.Remove(id)
+		}
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s %d\n", cmd, id)
+	default:
+		return fmt.Errorf("unknown command %q", cmd)
+	}
+	return Save(path, l)
+}
+
+func main() {
+	path := os.Getenv("TODO_FILE")
+	if path == "" {
+		path = "todo.json"
+	}
+	if err := run(os.Args[1:], path, os.Stdout, time.Now()); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ TODO_FILE=work.json go run . list &amp;&amp; go run . done 9
+nothing to do
+error: task 9: no task with that id
+exit status 1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>run تأخذ المسار والوقت ومكان الكتابة كوسائط. هكذا يختبرها الاختبار بملف مؤقت ووقت ثابت.</p></div>
+<h3 id="stage-5">المرحلة 5 · اختبار بملفات حقيقية</h3>
+<p>الاختبار يحفظ ويحمّل في مجلد مؤقت، ويتأكد أن البيانات العربية والوقت عادت كما هي، وأنه لم يبق ملف مؤقت.</p>
+<pre data-file="main_test.go"><code class="language-go">func TestSaveAndLoad(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.json")
+	l, err := Load(path)
+	if err != nil || len(l.Tasks) != 0 {
+		t.Fatalf("Load(missing) = %v, %v", l, err)
+	}
+	l.Add("شراء الخبز", day)
+	if err := Save(path, l); err != nil {
+		t.Fatal(err)
+	}
+	back, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Tasks[0].Title != "شراء الخبز" || !back.Tasks[0].Created.Equal(day) || back.NextID != 2 {
+		t.Errorf("round trip changed the list: %+v", back)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Errorf("temporary files left behind: %d entries", len(entries))
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test ./...
+ok  	example.com/todo	0.003s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>t.TempDir</code> ينشئ مجلداً يُحذف تلقائياً بعد الاختبار، فلا تلمس الاختبارات ملف مهامك الحقيقي.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command todo keeps a small task list in a JSON file.
+//
+//	go run . add "Buy milk"
+//	go run . list
+//	go run . done 1
+//	go run . remove 1
+//
+// The file is todo.json in the current folder, or the path in $TODO_FILE.
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Task is one item. The struct tags choose the JSON field names.
+type Task struct {
+	ID      int       `json:"id"`
+	Title   string    `json:"title"`
+	Done    bool      `json:"done"`
+	Created time.Time `json:"created"`
+}
+
+// List is everything saved in the file.
+type List struct {
+	NextID int    `json:"next_id"`
+	Tasks  []Task `json:"tasks"`
+}
+
+var (
+	ErrEmptyTitle = errors.New("task title is empty")
+	ErrNotFound   = errors.New("no task with that id")
+)
+
+// Add appends a task. IDs keep growing, so a removed ID is never reused.
+func (l *List) Add(title string, now time.Time) (Task, error) {
+	title = strings.TrimSpace(title)
+	if title == "" {
+		return Task{}, ErrEmptyTitle
+	}
+	if l.NextID == 0 {
+		l.NextID = 1
+	}
+	t := Task{ID: l.NextID, Title: title, Created: now}
+	l.NextID++
+	l.Tasks = append(l.Tasks, t)
+	return t, nil
+}
+
+func (l *List) index(id int) (int, error) {
+	i := slices.IndexFunc(l.Tasks, func(t Task) bool { return t.ID == id })
+	if i &lt; 0 {
+		return 0, fmt.Errorf("task %d: %w", id, ErrNotFound)
+	}
+	return i, nil
+}
+
+// Complete marks a task as done.
+func (l *List) Complete(id int) error {
+	i, err := l.index(id)
+	if err != nil {
+		return err
+	}
+	l.Tasks[i].Done = true
+	return nil
+}
+
+// Remove deletes a task.
+func (l *List) Remove(id int) error {
+	i, err := l.index(id)
+	if err != nil {
+		return err
+	}
+	l.Tasks = slices.Delete(l.Tasks, i, i+1)
+	return nil
+}
+
+// Load reads the list. A missing file is not an error: it means an empty list.
+func Load(path string) (*List, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return &amp;List{NextID: 1}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var l List
+	if err := json.Unmarshal(data, &amp;l); err != nil {
+		return nil, fmt.Errorf("%s is not a valid task file: %w", path, err)
+	}
+	return &amp;l, nil
+}
+
+// Save writes to a temporary file first, then renames it over the real one,
+// so a crash in the middle never leaves a half-written list.
+func Save(path string, l *List) error {
+	data, err := json.MarshalIndent(l, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".todo-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name()) // no effect after a successful rename
+	if _, err := tmp.Write(append(data, '\n')); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+
+// run executes one command against the file at path.
+func run(args []string, path string, out io.Writer, now time.Time) error {
+	if len(args) == 0 {
+		return errors.New("usage: todo add &lt;title&gt; | list | done &lt;id&gt; | remove &lt;id&gt;")
+	}
+	l, err := Load(path)
+	if err != nil {
+		return err
+	}
+	switch cmd := args[0]; cmd {
+	case "list":
+		if len(l.Tasks) == 0 {
+			fmt.Fprintln(out, "nothing to do")
+		}
+		for _, t := range l.Tasks {
+			mark := " "
+			if t.Done {
+				mark = "x"
+			}
+			fmt.Fprintf(out, "%3d [%s] %s  (%s)\n", t.ID, mark, t.Title, t.Created.Format("2006-01-02"))
+		}
+		return nil
+	case "add":
+		t, err := l.Add(strings.Join(args[1:], " "), now)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "added %d: %s\n", t.ID, t.Title)
+	case "done", "remove":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: todo %s &lt;id&gt;", cmd)
+		}
+		id, err := strconv.Atoi(args[1])
+		if err != nil {
+			return fmt.Errorf("%q is not a task id", args[1])
+		}
+		if cmd == "done" {
+			err = l.Complete(id)
+		} else {
+			err = l.Remove(id)
+		}
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s %d\n", cmd, id)
+	default:
+		return fmt.Errorf("unknown command %q", cmd)
+	}
+	return Save(path, l)
+}
+
+func main() {
+	path := os.Getenv("TODO_FILE")
+	if path == "" {
+		path = "todo.json"
+	}
+	if err := run(os.Args[1:], path, os.Stdout, time.Now()); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+var day = time.Date(2026, 12, 21, 9, 0, 0, 0, time.UTC)
+
+func TestAddCompleteRemove(t *testing.T) {
+	var l List
+	a, _ := l.Add("write tests", day)
+	b, _ := l.Add("  read docs  ", day)
+	if a.ID != 1 || b.ID != 2 || b.Title != "read docs" {
+		t.Fatalf("unexpected tasks: %+v %+v", a, b)
+	}
+	if err := l.Complete(2); err != nil || !l.Tasks[1].Done {
+		t.Fatalf("Complete(2) = %v, tasks %+v", err, l.Tasks)
+	}
+	if err := l.Remove(1); err != nil || len(l.Tasks) != 1 {
+		t.Fatalf("Remove(1) = %v, tasks %+v", err, l.Tasks)
+	}
+	c, _ := l.Add("new", day)
+	if c.ID != 3 {
+		t.Errorf("IDs must not be reused, got %d", c.ID)
+	}
+}
+
+func TestErrors(t *testing.T) {
+	var l List
+	if _, err := l.Add("   ", day); !errors.Is(err, ErrEmptyTitle) {
+		t.Errorf("Add(blank) = %v, want ErrEmptyTitle", err)
+	}
+	if err := l.Complete(9); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Complete(9) = %v, want ErrNotFound", err)
+	}
+}
+
+func TestSaveAndLoad(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.json")
+	l, err := Load(path)
+	if err != nil || len(l.Tasks) != 0 {
+		t.Fatalf("Load(missing) = %v, %v", l, err)
+	}
+	l.Add("شراء الخبز", day)
+	if err := Save(path, l); err != nil {
+		t.Fatal(err)
+	}
+	back, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Tasks[0].Title != "شراء الخبز" || !back.Tasks[0].Created.Equal(day) || back.NextID != 2 {
+		t.Errorf("round trip changed the list: %+v", back)
+	}
+	entries, _ := os.ReadDir(filepath.Dir(path))
+	if len(entries) != 1 {
+		t.Errorf("temporary files left behind: %d entries", len(entries))
+	}
+}
+
+func TestLoadRejectsBrokenFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.json")
+	os.WriteFile(path, []byte("{not json"), 0o644)
+	if _, err := Load(path); err == nil {
+		t.Fatal("expected an error for broken JSON")
+	}
+}
+
+func TestRun(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "todo.json")
+	var out strings.Builder
+	for _, args := range [][]string{{"add", "Buy", "milk"}, {"add", "Call", "Sami"}, {"done", "1"}, {"list"}} {
+		if err := run(args, path, &amp;out, day); err != nil {
+			t.Fatalf("run(%q): %v", args, err)
+		}
+	}
+	want := "  1 [x] Buy milk  (2026-12-21)\n  2 [ ] Call Sami  (2026-12-21)\n"
+	if !strings.HasSuffix(out.String(), want) {
+		t.Errorf("list output:\n%s\nwant suffix:\n%s", out.String(), want)
+	}
+	if err := run([]string{"done", "x"}, path, &amp;out, day); err == nil {
+		t.Error("expected an error for a bad id")
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ go run . add Buy milk
+added 1: Buy milk</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . add "Call Sami"
+added 2: Call Sami</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . add Read lesson 50
+added 3: Read lesson 50</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . done 1
+done 1</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . remove 2
+remove 2</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . list
+  1 [x] Buy milk  (2026-12-21)
+  3 [ ] Read lesson 50  (2026-12-21)</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . done 9
+error: task 9: no task with that id
+exit status 1</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestAddCompleteRemove
+--- PASS: TestAddCompleteRemove (0.00s)
+=== RUN   TestErrors
+--- PASS: TestErrors (0.00s)
+=== RUN   TestSaveAndLoad
+--- PASS: TestSaveAndLoad (0.00s)
+=== RUN   TestLoadRejectsBrokenFile
+--- PASS: TestLoadRejectsBrokenFile (0.00s)
+=== RUN   TestRun
+--- PASS: TestRun (0.00s)
+PASS
+ok  	example.com/todo	0.003s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حقول بحرف صغير.</strong> لو كتبت <code>title string</code> لن يُحفظ العنوان ولن يظهر أي خطأ: encoding/json يتجاهل الحقول غير المصدّرة.</li><li><strong><code>os.WriteFile</code> مباشرة فوق الملف.</strong> إذا انقطع البرنامج أثناء الكتابة يبقى ملف ناقص وتضيع كل المهام.</li><li><strong>اعتبار غياب الملف خطأ قاتلاً.</strong> في أول تشغيل لا يوجد ملف بعد. افحص <code>errors.Is(err, fs.ErrNotExist)</code> وابدأ بقائمة فارغة.</li><li><strong>الحذف أثناء المرور بـ range.</strong> حذف عنصر من الشريحة أثناء المرور عليها يُزيح العناصر ويقفز فوق بعضها. ابحث عن الفهرس أولاً ثم احذف.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>أولوية للمهمة (low وnormal وhigh) بـ iota، وترتيب العرض بها.</li><li>تاريخ استحقاق اختياري مثل <code>add -due 2027-01-05 ...</code> وعرض المتأخر.</li><li>أمر <code>edit &lt;id&gt; &lt;title&gt;</code>.</li><li>أمر <code>clear</code> يحذف المهام المنتهية.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 5 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="gradebook.html">السابق · دفتر الدرجات</a><a href="bank-account.html">التالي · الحساب البنكي</a></nav></main></div></div>
+</body></html>

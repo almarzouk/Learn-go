@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحساب البنكي · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-07"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>الحساب البنكي</h1><p class="term" lang="en" dir="ltr">Beginner Project 07 · Bank Account Simulator</p>
+<p class="lesson-lead">محاكاة لحسابين، جاري وتوفير، تُدار بأوامر نصية: إيداع وسحب وتحويل وكشف حساب. المال يُخزن بالسنتات كأعداد صحيحة، والتحويل الفاشل لا يغيّر أي رصيد.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 7 من 8 · 60 دقيقة", "next": "library.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>محاكاة لحسابين، جاري وتوفير، تُدار بأوامر نصية: إيداع وسحب وتحويل وكشف حساب. المال يُخزن بالسنتات كأعداد صحيحة، والتحويل الفاشل لا يغيّر أي رصيد.<\/p>", "terms": ["type Cents", "fmt.Stringer", "*Account", "errors.Is", "map"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "المال بالسنتات", "tag": "المرحلة 1", "learn": "نوع مخصص وStringer", "body": "<p><code>Cents<\/code> عدد صحيح بأصغر وحدة. ParseCents تقرأ «12.50» بقص النص عند النقطة، دون المرور بـ float64.<\/p>", "insight": "0.1 + 0.2 في float64 لا تساوي 0.3 بالضبط. لذلك تخزن الأنظمة المالية المبالغ أعداداً صحيحة بأصغر وحدة.", "code": "// Cents stores money as a whole number of cents. Floats cannot hold 0.10\n// exactly, so they are never used for money.\ntype Cents int64\n\n// String makes Cents satisfy fmt.Stringer, so %v prints 1250 as 12.50.\nfunc (c Cents) String() string {\n\tsign := \"\"\n\tif c < 0 {\n\t\tsign, c = \"-\", -c\n\t}\n\treturn fmt.Sprintf(\"%s%d.%02d\", sign, c/100, c%100)\n}\n\n// ParseCents reads \"12\", \"12.5\" or \"12.50\" without going through float64.\nfunc ParseCents(s string) (Cents, error) {\n\twhole, frac, hasDot := strings.Cut(s, \".\")\n\tif whole == \"\" || len(frac) > 2 || (hasDot && frac == \"\") {\n\t\treturn 0, fmt.Errorf(\"%q is not an amount like 12.50\", s)\n\t}\n\tw, err := strconv.ParseInt(whole, 10, 64)\n\tif err != nil || w < 0 {\n\t\treturn 0, fmt.Errorf(\"%q is not an amount like 12.50\", s)\n\t}\n\tf := int64(0)\n\tif frac != \"\" {\n\t\tf, err = strconv.ParseInt(frac, 10, 64)\n\t\tif err != nil || f < 0 {\n\t\t\treturn 0, fmt.Errorf(\"%q is not an amount like 12.50\", s)\n\t\t}\n\t\tif len(frac) == 1 {\n\t\t\tf *= 10\n\t\t}\n\t}\n\treturn Cents(w*100 + f), nil\n}", "file": "main.go", "command": "go test -run 'TestCents|TestParse' -v ./...", "output": "=== RUN   TestCentsString\n--- PASS: TestCentsString (0.00s)\n=== RUN   TestParseCents\n--- PASS: TestParseCents (0.00s)\nPASS\nok  \texample.com/bank\t0.002s"}, {"title": "الحساب وحماية رصيده", "tag": "المرحلة 2", "learn": "حقول غير مصدّرة", "body": "<p>الرصيد والسجل حقلان بحرف صغير. كل تغيير يمر عبر <code>change<\/code> التي تسجّل الحركة أيضاً، فلا يختلف الرصيد عن السجل أبداً.<\/p>", "insight": "الحرف الصغير يعني أن الكود خارج الحزمة لا يستطيع كتابة <code>acc.balance = 1000000<\/code>.", "code": "// Entry is one line of an account statement.\ntype Entry struct {\n\tKind    string\n\tAmount  Cents\n\tBalance Cents\n}\n\n// Account is changed only through its methods, which keep balance and history in step.\ntype Account struct {\n\tName    string\n\tbalance Cents\n\thistory []Entry\n}\n\n// change is the only place that touches balance, so history always matches it.\nfunc (a *Account) change(kind string, delta Cents) {\n\ta.balance += delta\n\ta.history = append(a.history, Entry{kind, delta, a.balance})\n}\n\n// canWithdraw checks a withdrawal without changing anything.\nfunc (a *Account) canWithdraw(amount Cents) error {\n\tif amount <= 0 {\n\t\treturn ErrInvalidAmount\n\t}\n\tif amount > a.balance {\n\t\treturn fmt.Errorf(\"%s: withdraw %v, balance %v: %w\", a.Name, amount, a.balance, ErrInsufficientFunds)\n\t}\n\treturn nil\n}", "file": "main.go", "command": null, "output": ""}, {"title": "الإيداع والسحب", "tag": "المرحلة 3", "learn": "مستقبل بمؤشر وأخطاء مغلّفة", "body": "<p>الطريقتان تتحققان من المبلغ أولاً، ثم تعدّلان عبر change. رسالة الخطأ تحمل اسم الحساب والمبلغ والرصيد.<\/p>", "insight": "<code>errors.Is(err, ErrInsufficientFunds)<\/code> يعمل رغم التفاصيل في الرسالة، لأننا غلّفنا الخطأ بـ <code>%w<\/code>.", "code": "var (\n\tErrInvalidAmount     = errors.New(\"amount must be greater than zero\")\n\tErrInsufficientFunds = errors.New(\"insufficient funds\")\n)\n\n// Deposit adds money. The pointer receiver lets it change the caller's account.\nfunc (a *Account) Deposit(amount Cents) error {\n\tif amount <= 0 {\n\t\treturn ErrInvalidAmount\n\t}\n\ta.change(\"deposit\", amount)\n\treturn nil\n}\n\n// Withdraw removes money if the balance allows it.\nfunc (a *Account) Withdraw(amount Cents) error {\n\tif err := a.canWithdraw(amount); err != nil {\n\t\treturn err\n\t}\n\ta.change(\"withdraw\", -amount)\n\treturn nil\n}", "file": "main.go", "command": "printf 'deposit checking 100\\nwithdraw checking 30.25\\nwithdraw checking 500\\n' | go run .", "output": "ok, checking balance 100.00\nok, checking balance 69.75\nerror: checking: withdraw 500.00, balance 69.75: insufficient funds"}, {"title": "التحويل الآمن", "tag": "المرحلة 4", "learn": "تحقق ثم عدّل", "body": "<p>Transfer تفحص كل الشروط قبل أن تلمس أي رصيد، ثم تعدّل الحسابين.<\/p>", "insight": "لو سحبنا أولاً ثم فشل الإيداع لضاع المال بين الحسابين. قاعدة عامة: تحقق من كل شيء، ثم عدّل.", "code": "// Transfer moves money between accounts. It checks everything before\n// changing anything, so a failed transfer leaves both balances untouched.\nfunc Transfer(from, to *Account, amount Cents) error {\n\tif from == to {\n\t\treturn errors.New(\"cannot transfer to the same account\")\n\t}\n\tif err := from.canWithdraw(amount); err != nil {\n\t\treturn err\n\t}\n\tfrom.change(\"to \"+to.Name, -amount)\n\tto.change(\"from \"+from.Name, amount)\n\treturn nil\n}", "file": "main.go", "command": "printf 'deposit checking 100\\ntransfer checking savings 150\\ntransfer checking savings 40\\nbalance\\n' | go run .", "output": "ok, checking balance 100.00\nerror: checking: withdraw 150.00, balance 100.00: insufficient funds\nok, checking balance 60.00\nchecking 60.00 · savings 40.00"}, {"title": "حلقة الأوامر", "tag": "المرحلة 5", "learn": "map من المؤشرات", "body": "<p>Bank خريطة من اسم الحساب إلى <code>*Account<\/code>. repl تقرأ سطراً، وتنفذه عبر <code>exec<\/code>، وتطبع النتيجة أو الخطأ.<\/p>", "insight": "الخريطة تحمل <code>*Account<\/code> لا <code>Account<\/code>: عناصر الخريطة ليس لها عنوان، فلا يمكن استدعاء طريقة بمستقبل مؤشر عليها مباشرة.", "code": "// Bank looks accounts up by name.\ntype Bank map[string]*Account\n\nfunc repl(b Bank, in io.Reader, out io.Writer) {\n\tsc := bufio.NewScanner(in)\n\tfor sc.Scan() {\n\t\tmsg, err := b.exec(sc.Text())\n\t\tswitch {\n\t\tcase err != nil:\n\t\t\tfmt.Fprintln(out, \"error:\", err)\n\t\tcase msg != \"\":\n\t\t\tfmt.Fprintln(out, msg)\n\t\t}\n\t}\n}\n\nfunc main() {\n\tb := Bank{\"checking\": {Name: \"checking\"}, \"savings\": {Name: \"savings\"}}\n\trepl(b, os.Stdin, os.Stdout)\n}", "file": "main.go", "command": "printf 'deposit checking 100\\nwithdraw checking 30.25\\ntransfer checking savings 50\\nhistory checking\\n' | go run .", "output": "ok, checking balance 100.00\nok, checking balance 69.75\nok, checking balance 19.75\ndeposit         100.00    100.00\nwithdraw        -30.25     69.75\nto savings      -50.00     19.75"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>محاكاة لحسابين، جاري وتوفير، تُدار بأوامر نصية: إيداع وسحب وتحويل وكشف حساب. المال يُخزن بالسنتات كأعداد صحيحة، والتحويل الفاشل لا يغيّر أي رصيد.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ printf 'deposit checking 100\nwithdraw checking 30.25\ntransfer checking savings 50\nwithdraw savings 80\nbalance\nhistory checking\n' | go run .
+ok, checking balance 100.00
+ok, checking balance 69.75
+ok, checking balance 19.75
+error: savings: withdraw 80.00, balance 50.00: insufficient funds
+checking 19.75 · savings 50.00
+deposit         100.00    100.00
+withdraw        -30.25     69.75
+to savings      -50.00     19.75</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>نوع مخصص <code>Cents</code> وطريقة <code>String</code></li><li>الحقول غير المصدّرة لحماية الحالة</li><li>المستقبل بمؤشر</li><li>الأخطاء الحارسة وتغليفها</li><li>التحقق قبل التعديل</li><li>تحليل المبلغ دون float</li></ul>
+<p>الوقت المتوقع: نحو 60 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-17.html">السلاسل النصية</a> <small dir="ltr">01/17</small></li><li><a href="../../phases/01/lesson-27.html">الخرائط</a> <small dir="ltr">01/27</small></li><li><a href="../../phases/01/lesson-34.html">المؤشرات</a> <small dir="ltr">01/34</small></li><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-39.html">الطرائق ذات المستقبِل بالمؤشر</a> <small dir="ltr">01/39</small></li><li><a href="../../phases/01/lesson-40.html">الواجهات</a> <small dir="ltr">01/40</small></li><li><a href="../../phases/01/lesson-43.html">معالجة الأخطاء</a> <small dir="ltr">01/43</small></li><li><a href="../../phases/01/lesson-44.html">تعريف أخطاء مخصصة</a> <small dir="ltr">01/44</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>الأوامر: <code>deposit</code> و<code>withdraw</code> و<code>transfer</code> و<code>balance</code> و<code>history</code>.</li><li>المبلغ بصيغة 12 أو 12.5 أو 12.50؛ أكثر من منزلتين أو سالب أو فارغ مرفوض.</li><li>المبلغ أكبر من صفر.</li><li>لا سحب فوق الرصيد.</li><li>التحويل يتم كاملاً أو لا يحدث منه شيء.</li><li>كشف الحساب يعرض كل حركة والرصيد بعدها.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li>إيداع 100 ثم سحب 30.25 يترك 69.75 بالضبط.</li><li>سحب 80 من حساب فيه 50 يفشل ويبقى الرصيد 50.</li><li>تحويل فاشل لا يضيف سطراً في كشف أي حساب.</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir bank &amp;&amp; cd bank</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/bank
+go: creating new go.mod: module example.com/bank</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/bank
+
+go 1.23</code></pre>
+
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · المال بالسنتات</h3>
+<p><code>Cents</code> عدد صحيح بأصغر وحدة. ParseCents تقرأ «12.50» بقص النص عند النقطة، دون المرور بـ float64.</p>
+<pre data-file="main.go"><code class="language-go">// Cents stores money as a whole number of cents. Floats cannot hold 0.10
+// exactly, so they are never used for money.
+type Cents int64
+
+// String makes Cents satisfy fmt.Stringer, so %v prints 1250 as 12.50.
+func (c Cents) String() string {
+	sign := ""
+	if c &lt; 0 {
+		sign, c = "-", -c
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, c/100, c%100)
+}
+
+// ParseCents reads "12", "12.5" or "12.50" without going through float64.
+func ParseCents(s string) (Cents, error) {
+	whole, frac, hasDot := strings.Cut(s, ".")
+	if whole == "" || len(frac) &gt; 2 || (hasDot &amp;&amp; frac == "") {
+		return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+	}
+	w, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil || w &lt; 0 {
+		return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+	}
+	f := int64(0)
+	if frac != "" {
+		f, err = strconv.ParseInt(frac, 10, 64)
+		if err != nil || f &lt; 0 {
+			return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+		}
+		if len(frac) == 1 {
+			f *= 10
+		}
+	}
+	return Cents(w*100 + f), nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run 'TestCents|TestParse' -v ./...
+=== RUN   TestCentsString
+--- PASS: TestCentsString (0.00s)
+=== RUN   TestParseCents
+--- PASS: TestParseCents (0.00s)
+PASS
+ok  	example.com/bank	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>0.1 + 0.2 في float64 لا تساوي 0.3 بالضبط. لذلك تخزن الأنظمة المالية المبالغ أعداداً صحيحة بأصغر وحدة.</p></div>
+<h3 id="stage-2">المرحلة 2 · الحساب وحماية رصيده</h3>
+<p>الرصيد والسجل حقلان بحرف صغير. كل تغيير يمر عبر <code>change</code> التي تسجّل الحركة أيضاً، فلا يختلف الرصيد عن السجل أبداً.</p>
+<pre data-file="main.go"><code class="language-go">// Entry is one line of an account statement.
+type Entry struct {
+	Kind    string
+	Amount  Cents
+	Balance Cents
+}
+
+// Account is changed only through its methods, which keep balance and history in step.
+type Account struct {
+	Name    string
+	balance Cents
+	history []Entry
+}
+
+// change is the only place that touches balance, so history always matches it.
+func (a *Account) change(kind string, delta Cents) {
+	a.balance += delta
+	a.history = append(a.history, Entry{kind, delta, a.balance})
+}
+
+// canWithdraw checks a withdrawal without changing anything.
+func (a *Account) canWithdraw(amount Cents) error {
+	if amount &lt;= 0 {
+		return ErrInvalidAmount
+	}
+	if amount &gt; a.balance {
+		return fmt.Errorf("%s: withdraw %v, balance %v: %w", a.Name, amount, a.balance, ErrInsufficientFunds)
+	}
+	return nil
+}</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الحرف الصغير يعني أن الكود خارج الحزمة لا يستطيع كتابة <code>acc.balance = 1000000</code>.</p></div>
+<h3 id="stage-3">المرحلة 3 · الإيداع والسحب</h3>
+<p>الطريقتان تتحققان من المبلغ أولاً، ثم تعدّلان عبر change. رسالة الخطأ تحمل اسم الحساب والمبلغ والرصيد.</p>
+<pre data-file="main.go"><code class="language-go">var (
+	ErrInvalidAmount     = errors.New("amount must be greater than zero")
+	ErrInsufficientFunds = errors.New("insufficient funds")
+)
+
+// Deposit adds money. The pointer receiver lets it change the caller's account.
+func (a *Account) Deposit(amount Cents) error {
+	if amount &lt;= 0 {
+		return ErrInvalidAmount
+	}
+	a.change("deposit", amount)
+	return nil
+}
+
+// Withdraw removes money if the balance allows it.
+func (a *Account) Withdraw(amount Cents) error {
+	if err := a.canWithdraw(amount); err != nil {
+		return err
+	}
+	a.change("withdraw", -amount)
+	return nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'deposit checking 100\nwithdraw checking 30.25\nwithdraw checking 500\n' | go run .
+ok, checking balance 100.00
+ok, checking balance 69.75
+error: checking: withdraw 500.00, balance 69.75: insufficient funds</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>errors.Is(err, ErrInsufficientFunds)</code> يعمل رغم التفاصيل في الرسالة، لأننا غلّفنا الخطأ بـ <code>%w</code>.</p></div>
+<h3 id="stage-4">المرحلة 4 · التحويل الآمن</h3>
+<p>Transfer تفحص كل الشروط قبل أن تلمس أي رصيد، ثم تعدّل الحسابين.</p>
+<pre data-file="main.go"><code class="language-go">// Transfer moves money between accounts. It checks everything before
+// changing anything, so a failed transfer leaves both balances untouched.
+func Transfer(from, to *Account, amount Cents) error {
+	if from == to {
+		return errors.New("cannot transfer to the same account")
+	}
+	if err := from.canWithdraw(amount); err != nil {
+		return err
+	}
+	from.change("to "+to.Name, -amount)
+	to.change("from "+from.Name, amount)
+	return nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'deposit checking 100\ntransfer checking savings 150\ntransfer checking savings 40\nbalance\n' | go run .
+ok, checking balance 100.00
+error: checking: withdraw 150.00, balance 100.00: insufficient funds
+ok, checking balance 60.00
+checking 60.00 · savings 40.00</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>لو سحبنا أولاً ثم فشل الإيداع لضاع المال بين الحسابين. قاعدة عامة: تحقق من كل شيء، ثم عدّل.</p></div>
+<h3 id="stage-5">المرحلة 5 · حلقة الأوامر</h3>
+<p>Bank خريطة من اسم الحساب إلى <code>*Account</code>. repl تقرأ سطراً، وتنفذه عبر <code>exec</code>، وتطبع النتيجة أو الخطأ.</p>
+<pre data-file="main.go"><code class="language-go">// Bank looks accounts up by name.
+type Bank map[string]*Account
+
+func repl(b Bank, in io.Reader, out io.Writer) {
+	sc := bufio.NewScanner(in)
+	for sc.Scan() {
+		msg, err := b.exec(sc.Text())
+		switch {
+		case err != nil:
+			fmt.Fprintln(out, "error:", err)
+		case msg != "":
+			fmt.Fprintln(out, msg)
+		}
+	}
+}
+
+func main() {
+	b := Bank{"checking": {Name: "checking"}, "savings": {Name: "savings"}}
+	repl(b, os.Stdin, os.Stdout)
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'deposit checking 100\nwithdraw checking 30.25\ntransfer checking savings 50\nhistory checking\n' | go run .
+ok, checking balance 100.00
+ok, checking balance 69.75
+ok, checking balance 19.75
+deposit         100.00    100.00
+withdraw        -30.25     69.75
+to savings      -50.00     19.75</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الخريطة تحمل <code>*Account</code> لا <code>Account</code>: عناصر الخريطة ليس لها عنوان، فلا يمكن استدعاء طريقة بمستقبل مؤشر عليها مباشرة.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command bank simulates two bank accounts driven by text commands:
+//
+//	deposit checking 100
+//	withdraw checking 30.25
+//	transfer checking savings 50
+//	balance
+//	history checking
+package main
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strconv"
+	"strings"
+)
+
+// Cents stores money as a whole number of cents. Floats cannot hold 0.10
+// exactly, so they are never used for money.
+type Cents int64
+
+// String makes Cents satisfy fmt.Stringer, so %v prints 1250 as 12.50.
+func (c Cents) String() string {
+	sign := ""
+	if c &lt; 0 {
+		sign, c = "-", -c
+	}
+	return fmt.Sprintf("%s%d.%02d", sign, c/100, c%100)
+}
+
+// ParseCents reads "12", "12.5" or "12.50" without going through float64.
+func ParseCents(s string) (Cents, error) {
+	whole, frac, hasDot := strings.Cut(s, ".")
+	if whole == "" || len(frac) &gt; 2 || (hasDot &amp;&amp; frac == "") {
+		return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+	}
+	w, err := strconv.ParseInt(whole, 10, 64)
+	if err != nil || w &lt; 0 {
+		return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+	}
+	f := int64(0)
+	if frac != "" {
+		f, err = strconv.ParseInt(frac, 10, 64)
+		if err != nil || f &lt; 0 {
+			return 0, fmt.Errorf("%q is not an amount like 12.50", s)
+		}
+		if len(frac) == 1 {
+			f *= 10
+		}
+	}
+	return Cents(w*100 + f), nil
+}
+
+var (
+	ErrInvalidAmount     = errors.New("amount must be greater than zero")
+	ErrInsufficientFunds = errors.New("insufficient funds")
+)
+
+// Entry is one line of an account statement.
+type Entry struct {
+	Kind    string
+	Amount  Cents
+	Balance Cents
+}
+
+// Account is changed only through its methods, which keep balance and history in step.
+type Account struct {
+	Name    string
+	balance Cents
+	history []Entry
+}
+
+// change is the only place that touches balance, so history always matches it.
+func (a *Account) change(kind string, delta Cents) {
+	a.balance += delta
+	a.history = append(a.history, Entry{kind, delta, a.balance})
+}
+
+// canWithdraw checks a withdrawal without changing anything.
+func (a *Account) canWithdraw(amount Cents) error {
+	if amount &lt;= 0 {
+		return ErrInvalidAmount
+	}
+	if amount &gt; a.balance {
+		return fmt.Errorf("%s: withdraw %v, balance %v: %w", a.Name, amount, a.balance, ErrInsufficientFunds)
+	}
+	return nil
+}
+
+// Deposit adds money. The pointer receiver lets it change the caller's account.
+func (a *Account) Deposit(amount Cents) error {
+	if amount &lt;= 0 {
+		return ErrInvalidAmount
+	}
+	a.change("deposit", amount)
+	return nil
+}
+
+// Withdraw removes money if the balance allows it.
+func (a *Account) Withdraw(amount Cents) error {
+	if err := a.canWithdraw(amount); err != nil {
+		return err
+	}
+	a.change("withdraw", -amount)
+	return nil
+}
+
+// Balance returns the current balance.
+func (a *Account) Balance() Cents { return a.balance }
+
+// History returns a copy, so callers cannot edit the account's records.
+func (a *Account) History() []Entry {
+	return append([]Entry(nil), a.history...)
+}
+
+// Transfer moves money between accounts. It checks everything before
+// changing anything, so a failed transfer leaves both balances untouched.
+func Transfer(from, to *Account, amount Cents) error {
+	if from == to {
+		return errors.New("cannot transfer to the same account")
+	}
+	if err := from.canWithdraw(amount); err != nil {
+		return err
+	}
+	from.change("to "+to.Name, -amount)
+	to.change("from "+from.Name, amount)
+	return nil
+}
+
+// Bank looks accounts up by name.
+type Bank map[string]*Account
+
+func (b Bank) get(name string) (*Account, error) {
+	a, ok := b[name]
+	if !ok {
+		return nil, fmt.Errorf("no account named %q", name)
+	}
+	return a, nil
+}
+
+// exec runs one command line and returns what to print.
+func (b Bank) exec(line string) (string, error) {
+	f := strings.Fields(line)
+	if len(f) == 0 {
+		return "", nil
+	}
+	need := map[string]int{"deposit": 3, "withdraw": 3, "transfer": 4, "balance": 1, "history": 2}
+	n, ok := need[f[0]]
+	if !ok {
+		return "", fmt.Errorf("unknown command %q", f[0])
+	}
+	if len(f) != n {
+		return "", fmt.Errorf("%s needs %d words, got %d", f[0], n, len(f))
+	}
+	switch f[0] {
+	case "balance":
+		return fmt.Sprintf("checking %v · savings %v", b["checking"].Balance(), b["savings"].Balance()), nil
+	case "history":
+		a, err := b.get(f[1])
+		if err != nil {
+			return "", err
+		}
+		var s strings.Builder
+		for _, e := range a.History() {
+			fmt.Fprintf(&amp;s, "%-13s %8v %9v\n", e.Kind, e.Amount, e.Balance)
+		}
+		return strings.TrimSuffix(s.String(), "\n"), nil
+	}
+	amount, err := ParseCents(f[len(f)-1])
+	if err != nil {
+		return "", err
+	}
+	a, err := b.get(f[1])
+	if err != nil {
+		return "", err
+	}
+	switch f[0] {
+	case "deposit":
+		err = a.Deposit(amount)
+	case "withdraw":
+		err = a.Withdraw(amount)
+	case "transfer":
+		var to *Account
+		if to, err = b.get(f[2]); err == nil {
+			err = Transfer(a, to, amount)
+		}
+	}
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("ok, %s balance %v", a.Name, a.Balance()), nil
+}
+
+func repl(b Bank, in io.Reader, out io.Writer) {
+	sc := bufio.NewScanner(in)
+	for sc.Scan() {
+		msg, err := b.exec(sc.Text())
+		switch {
+		case err != nil:
+			fmt.Fprintln(out, "error:", err)
+		case msg != "":
+			fmt.Fprintln(out, msg)
+		}
+	}
+}
+
+func main() {
+	b := Bank{"checking": {Name: "checking"}, "savings": {Name: "savings"}}
+	repl(b, os.Stdin, os.Stdout)
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestCentsString(t *testing.T) {
+	tests := map[Cents]string{0: "0.00", 5: "0.05", 1250: "12.50", -3025: "-30.25"}
+	for c, want := range tests {
+		if got := c.String(); got != want {
+			t.Errorf("Cents(%d).String() = %s, want %s", int64(c), got, want)
+		}
+	}
+}
+
+func TestParseCents(t *testing.T) {
+	good := map[string]Cents{"12": 1200, "12.5": 1250, "12.50": 1250, "0.07": 7, "30.25": 3025}
+	for in, want := range good {
+		if got, err := ParseCents(in); err != nil || got != want {
+			t.Errorf("ParseCents(%q) = %v, %v; want %v", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"", "abc", "1.234", "-5", "1.", ".5", "1.-5", "1,5"} {
+		if _, err := ParseCents(in); err == nil {
+			t.Errorf("ParseCents(%q) should fail", in)
+		}
+	}
+}
+
+func TestDepositWithdraw(t *testing.T) {
+	a := &amp;Account{Name: "test"}
+	if err := a.Deposit(10000); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Withdraw(3025); err != nil {
+		t.Fatal(err)
+	}
+	if a.Balance() != 6975 {
+		t.Errorf("balance = %v, want 69.75", a.Balance())
+	}
+	err := a.Withdraw(7000)
+	if !errors.Is(err, ErrInsufficientFunds) {
+		t.Errorf("Withdraw too much = %v, want ErrInsufficientFunds", err)
+	}
+	if a.Balance() != 6975 || len(a.History()) != 2 {
+		t.Errorf("a failed withdraw must change nothing: %v, %d entries", a.Balance(), len(a.History()))
+	}
+	if err := a.Deposit(-5); !errors.Is(err, ErrInvalidAmount) {
+		t.Errorf("Deposit(-5) = %v, want ErrInvalidAmount", err)
+	}
+}
+
+func TestValueReceiverWouldLoseChanges(t *testing.T) {
+	a := Account{Name: "copy"}
+	b := a // copies the struct
+	b.Deposit(500)
+	if a.Balance() != 0 || b.Balance() != 500 {
+		t.Errorf("a and b are separate values: a=%v b=%v", a.Balance(), b.Balance())
+	}
+}
+
+func TestTransfer(t *testing.T) {
+	from := &amp;Account{Name: "from"}
+	to := &amp;Account{Name: "to"}
+	from.Deposit(5000)
+	if err := Transfer(from, to, 2000); err != nil {
+		t.Fatal(err)
+	}
+	if err := Transfer(from, to, 9999); err == nil {
+		t.Fatal("expected insufficient funds")
+	}
+	if from.Balance() != 3000 || to.Balance() != 2000 {
+		t.Errorf("balances = %v, %v; want 30.00, 20.00", from.Balance(), to.Balance())
+	}
+	if err := Transfer(from, from, 1); err == nil {
+		t.Error("transfer to self should fail")
+	}
+	if h := to.History(); len(h) != 1 || h[0].Kind != "from from" {
+		t.Errorf("receiver history = %+v", h)
+	}
+}
+
+func TestHistoryIsACopy(t *testing.T) {
+	a := &amp;Account{Name: "a"}
+	a.Deposit(100)
+	h := a.History()
+	h[0].Amount = 999999
+	if a.History()[0].Amount != 100 {
+		t.Error("changing the returned slice must not change the account")
+	}
+}
+
+func TestRepl(t *testing.T) {
+	b := Bank{"checking": {Name: "checking"}, "savings": {Name: "savings"}}
+	in := "deposit checking 100\ntransfer checking savings 40.5\nwithdraw savings 99\nbalance\nfly away\n"
+	var out strings.Builder
+	repl(b, strings.NewReader(in), &amp;out)
+	for _, want := range []string{"checking 59.50 · savings 40.50", "error: savings: withdraw 99.00", "unknown command"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output missing %q:\n%s", want, out.String())
+		}
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ printf 'deposit checking 100\nwithdraw checking 30.25\ntransfer checking savings 50\nwithdraw savings 80\nbalance\nhistory checking\n' | go run .
+ok, checking balance 100.00
+ok, checking balance 69.75
+ok, checking balance 19.75
+error: savings: withdraw 80.00, balance 50.00: insufficient funds
+checking 19.75 · savings 50.00
+deposit         100.00    100.00
+withdraw        -30.25     69.75
+to savings      -50.00     19.75</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestCentsString
+--- PASS: TestCentsString (0.00s)
+=== RUN   TestParseCents
+--- PASS: TestParseCents (0.00s)
+=== RUN   TestDepositWithdraw
+--- PASS: TestDepositWithdraw (0.00s)
+=== RUN   TestValueReceiverWouldLoseChanges
+--- PASS: TestValueReceiverWouldLoseChanges (0.00s)
+=== RUN   TestTransfer
+--- PASS: TestTransfer (0.00s)
+=== RUN   TestHistoryIsACopy
+--- PASS: TestHistoryIsACopy (0.00s)
+=== RUN   TestRepl
+--- PASS: TestRepl (0.00s)
+PASS
+ok  	example.com/bank	0.002s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>float64 للمال.</strong> تتراكم أخطاء التقريب مع كل عملية. استخدم عدداً صحيحاً بالسنتات.</li><li><strong>مستقبل بالقيمة في Deposit.</strong> يُودَع المال في نسخة من الحساب ويختفي. الاختبار <code>TestValueReceiverWouldLoseChanges</code> يوضح أن نسخ struct ينسخ الرصيد.</li><li><strong><code>map[string]Account</code> مع طرائق المؤشر.</strong> استدعاء <code>b["checking"].Deposit(5)</code> لا يُترجم، والمترجم يقول: <code>cannot call pointer method Deposit on Account</code>. خزّن مؤشرات.</li><li><strong>إرجاع السجل الداخلي مباشرة.</strong> إن أعدت <code>a.history</code> نفسها يستطيع المستدعي تعديل الماضي. History تعيد نسخة.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>حد سحب يومي لكل حساب.</li><li>فائدة شهرية لحساب التوفير مع تقريب صحيح بالسنتات.</li><li>حفظ الحسابات في JSON بين التشغيلات.</li><li>أمر <code>undo</code> يلغي آخر حركة.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 7 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="todo-cli.html">السابق · قائمة المهام في الطرفية</a><a href="library.html">التالي · مكتبة الإعارة</a></nav></main></div></div>
+</body></html>

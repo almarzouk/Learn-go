@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتبة الإعارة · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-08"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>مكتبة الإعارة</h1><p class="term" lang="en" dir="ltr">Beginner Project 08 · Lending Library (capstone)</p>
+<p class="lesson-lead">المشروع الختامي للمرحلة الأولى: مكتبة إعارة تقرأ فهرس الكتب من JSON، وتعير وتسترجع، وتحسب أيام التأخير والغرامة، وتبحث بالعنوان والمؤلف. ساعة البرنامج قابلة للتقديم، فتجرب التأخير دون انتظار أسبوعين.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 8 من 8 · 75 دقيقة", "next": null, "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>المشروع الختامي للمرحلة الأولى: مكتبة إعارة تقرأ فهرس الكتب من JSON، وتعير وتسترجع، وتحسب أيام التأخير والغرامة، وتبحث بالعنوان والمؤلف. ساعة البرنامج قابلة للتقديم، فتجرب التأخير دون انتظار أسبوعين.<\/p>", "terms": ["iota", "time", "Filter[T]", "json:\"-\"", "map"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "الكتاب وحالته", "tag": "المرحلة 1", "learn": "iota ووسم json:\"-\"", "body": "<p>الحالة نوع بقيمتين. Book يحمل بيانات الفهرس، وحقول الإعارة التي لا تُقرأ من الملف.<\/p>", "insight": "الوسم <code>json:\"-\"<\/code> يستبعد الحقل من JSON: الحالة والمستعير يعيشان في الذاكرة فقط، وليسا جزءاً من الفهرس.", "code": "// Status says whether a book is on the shelf.\ntype Status int\n\nconst (\n\tAvailable Status = iota\n\tBorrowed\n)\n\nfunc (s Status) String() string {\n\tif s == Borrowed {\n\t\treturn \"borrowed\"\n\t}\n\treturn \"available\"\n}\n\n// Book is one copy in the catalog.\ntype Book struct {\n\tID       string    `json:\"id\"`\n\tTitle    string    `json:\"title\"`\n\tAuthor   string    `json:\"author\"`\n\tYear     int       `json:\"year\"`\n\tStatus   Status    `json:\"-\"`\n\tBorrower string    `json:\"-\"`\n\tDue      time.Time `json:\"-\"`\n}\n\nfunc (b Book) String() string {\n\ts := fmt.Sprintf(\"%-3s %s · %s (%d) [%v]\", b.ID, b.Title, b.Author, b.Year, b.Status)\n\tif b.Status == Borrowed {\n\t\ts += fmt.Sprintf(\" by %s, due %s\", b.Borrower, b.Due.Format(\"2006-01-02\"))\n\t}\n\treturn s\n}", "file": "main.go", "command": null, "output": ""}, {"title": "بناء المكتبة", "tag": "المرحلة 2", "learn": "خريطة من المؤشرات", "body": "<p>New تبني خريطة من المعرّف إلى <code>*Book<\/code> وترفض التكرار. All تعيد نسخاً مرتبة بالمعرّف.<\/p>", "insight": "<code>&amp;b<\/code> داخل الحلقة صحيح منذ Go 1.22: لكل دورة متغير b جديد. في الإصدارات الأقدم كانت كل المؤشرات تشير إلى آخر كتاب.", "code": "// Library keeps books by ID. LoanDays and FinePerDay set the lending rules.\ntype Library struct {\n\tbooks      map[string]*Book\n\tLoanDays   int\n\tFinePerDay int // in cents\n}\n\n// New builds a library from a catalog and refuses duplicate IDs.\nfunc New(catalog []Book, loanDays, finePerDay int) (*Library, error) {\n\tl := &Library{books: map[string]*Book{}, LoanDays: loanDays, FinePerDay: finePerDay}\n\tfor _, b := range catalog {\n\t\tif _, dup := l.books[b.ID]; dup {\n\t\t\treturn nil, fmt.Errorf(\"duplicate book id %q\", b.ID)\n\t\t}\n\t\tl.books[b.ID] = &b // b is a new variable in every iteration since Go 1.22\n\t}\n\treturn l, nil\n}\n\n// All returns every book sorted by ID.\nfunc (l *Library) All() []Book {\n\tlist := make([]Book, 0, len(l.books))\n\tfor _, b := range l.books {\n\t\tlist = append(list, *b)\n\t}\n\tslices.SortFunc(list, func(a, b Book) int { return cmp.Compare(a.ID, b.ID) })\n\treturn list\n}", "file": "main.go", "command": "printf 'list\\n' | go run . -today 2026-12-21", "output": "B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]\nB2  Learning Go · Jon Bodner (2024) [available]\nB3  Concurrency in Go · Katherine Cox-Buday (2017) [available]\nB4  مقدمة ابن خلدون · ابن خلدون (1377) [available]\nB5  كليلة ودمنة · ابن المقفع (750) [available]"}, {"title": "البحث بدالة عامة", "tag": "المرحلة 3", "learn": "Filter[T any]", "body": "<p>Filter تأخذ شريحة من أي نوع ودالة تقرر ما يبقى. البحث والمتأخرات كلاهما استخدام لها.<\/p>", "insight": "Filter تعمل مع <code>[]Book<\/code> و<code>[]int<\/code> و<code>[]string<\/code>. المترجم يتحقق من الأنواع، فلا تحتاج إلى <code>any<\/code> وتحويلات.", "code": "// Filter is generic: it works for a slice of any type.\nfunc Filter[T any](items []T, keep func(T) bool) []T {\n\tvar out []T\n\tfor _, it := range items {\n\t\tif keep(it) {\n\t\t\tout = append(out, it)\n\t\t}\n\t}\n\treturn out\n}\n\n// Search matches the query against titles and authors, ignoring case.\nfunc (l *Library) Search(query string) []Book {\n\tq := strings.ToLower(query)\n\treturn Filter(l.All(), func(b Book) bool {\n\t\treturn strings.Contains(strings.ToLower(b.Title), q) || strings.Contains(strings.ToLower(b.Author), q)\n\t})\n}\n\n// Overdue lists borrowed books whose due date has passed.\nfunc (l *Library) Overdue(now time.Time) []Book {\n\treturn Filter(l.All(), func(b Book) bool { return b.Status == Borrowed && now.After(b.Due) })\n}", "file": "main.go", "command": "printf 'search go\\nsearch خلدون\\n' | go run . -today 2026-12-21", "output": "B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]\nB2  Learning Go · Jon Bodner (2024) [available]\nB3  Concurrency in Go · Katherine Cox-Buday (2017) [available]\nB4  مقدمة ابن خلدون · ابن خلدون (1377) [available]"}, {"title": "الإعارة والغرامة", "tag": "المرحلة 4", "learn": "الوقت وسيط وليس استدعاء", "body": "<p>Borrow تحسب تاريخ الاستحقاق بـ <code>AddDate<\/code>. Return تحسب الأيام المتأخرة والغرامة وتعيد الكتاب إلى الرف.<\/p>", "insight": "Borrow وReturn تأخذان <code>now<\/code> وسيطاً بدل استدعاء <code>time.Now<\/code> بداخلهما. هكذا يختبر الاختبار تأخر ستة أيام في جزء من الثانية.", "code": "// Borrow lends a book and returns its due date.\nfunc (l *Library) Borrow(id, member string, now time.Time) (time.Time, error) {\n\tb, err := l.get(id)\n\tif err != nil {\n\t\treturn time.Time{}, err\n\t}\n\tif b.Status == Borrowed {\n\t\treturn time.Time{}, fmt.Errorf(\"%s: %w\", b.Title, ErrUnavailable)\n\t}\n\tb.Status, b.Borrower = Borrowed, member\n\tb.Due = now.AddDate(0, 0, l.LoanDays)\n\treturn b.Due, nil\n}\n\n// Return puts a book back and returns the late fee in cents.\nfunc (l *Library) Return(id string, now time.Time) (int, error) {\n\tb, err := l.get(id)\n\tif err != nil {\n\t\treturn 0, err\n\t}\n\tif b.Status != Borrowed {\n\t\treturn 0, fmt.Errorf(\"%s: %w\", b.Title, ErrNotBorrowed)\n\t}\n\tfee := LateDays(b.Due, now) * l.FinePerDay\n\tb.Status, b.Borrower, b.Due = Available, \"\", time.Time{}\n\treturn fee, nil\n}\n\n// LateDays counts whole calendar days after the due date.\nfunc LateDays(due, now time.Time) int {\n\td := now.Sub(due)\n\tif d <= 0 {\n\t\treturn 0\n\t}\n\treturn int((d + 24*time.Hour - 1) / (24 * time.Hour)) // any part of a day counts\n}", "file": "main.go", "command": "printf 'borrow B2 sara\\nborrow B2 lina\\nadvance 20\\noverdue\\nreturn B2\\n' | go run . -today 2026-12-21", "output": "sara borrowed B2, due 2027-01-04\nerror: Learning Go: book is already borrowed\ntoday is 2027-01-10\nB2  Learning Go · Jon Bodner (2024) [borrowed] by sara, due 2027-01-04\nreturned B2, late fee 1.50"}, {"title": "اختبار الزمن", "tag": "المرحلة 5", "learn": "حالات الحدود", "body": "<p>دقيقة واحدة بعد الاستحقاق يوم تأخير، و49 ساعة ثلاثة أيام. الحدود هي أكثر ما يخطئ فيه الحساب الزمني.<\/p>", "insight": "قسمة الساعات على 24 مع التقريب للأسفل تجعل تأخير 23 ساعة صفراً. نضيف يوماً إلا نانوثانية قبل القسمة ليُحسب أي جزء يوماً كاملاً.", "code": "func TestLateDays(t *testing.T) {\n\tdue := start\n\ttests := []struct {\n\t\tnow  time.Time\n\t\twant int\n\t}{\n\t\t{due.Add(-time.Hour), 0},\n\t\t{due, 0},\n\t\t{due.Add(time.Minute), 1},\n\t\t{due.Add(24 * time.Hour), 1},\n\t\t{due.Add(49 * time.Hour), 3},\n\t}\n\tfor _, tt := range tests {\n\t\tif got := LateDays(due, tt.now); got != tt.want {\n\t\t\tt.Errorf(\"LateDays(+%v) = %d, want %d\", tt.now.Sub(due), got, tt.want)\n\t\t}\n\t}\n}", "file": "main_test.go", "command": "go test -run 'TestLate' -v ./...", "output": "=== RUN   TestLateFee\n--- PASS: TestLateFee (0.00s)\n=== RUN   TestLateDays\n--- PASS: TestLateDays (0.00s)\nPASS\nok  \texample.com/library\t0.003s"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>المشروع الختامي للمرحلة الأولى: مكتبة إعارة تقرأ فهرس الكتب من JSON، وتعير وتسترجع، وتحسب أيام التأخير والغرامة، وتبحث بالعنوان والمؤلف. ساعة البرنامج قابلة للتقديم، فتجرب التأخير دون انتظار أسبوعين.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ printf 'search go\nborrow B2 sara\nborrow b4 omar\nborrow B2 lina\nadvance 20\noverdue\nreturn B2\nreturn b4\nlist\n' | go run . -today 2026-12-21
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+sara borrowed B2, due 2027-01-04
+omar borrowed B4, due 2027-01-04
+error: Learning Go: book is already borrowed
+today is 2027-01-10
+B2  Learning Go · Jon Bodner (2024) [borrowed] by sara, due 2027-01-04
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [borrowed] by omar, due 2027-01-04
+returned B2, late fee 1.50
+returned B4, late fee 1.50
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [available]
+B5  كليلة ودمنة · ابن المقفع (750) [available]</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>iota وStringer لحالة الكتاب</li><li>وسم <code>json:"-"</code></li><li>خريطة من المؤشرات وإرجاع نسخ</li><li><code>time.AddDate</code> و<code>Sub</code> و<code>Duration</code></li><li>حقن الوقت لاختبار المنطق الزمني</li><li>دالة عامة <code>Filter[T any]</code></li></ul>
+<p>الوقت المتوقع: نحو 75 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-27.html">الخرائط</a> <small dir="ltr">01/27</small></li><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-36.html">وسوم حقول البُنى</a> <small dir="ltr">01/36</small></li><li><a href="../../phases/01/lesson-40.html">الواجهات</a> <small dir="ltr">01/40</small></li><li><a href="../../phases/01/lesson-43.html">معالجة الأخطاء</a> <small dir="ltr">01/43</small></li><li><a href="../../phases/01/lesson-47.html">الأنواع والدوال العامة</a> <small dir="ltr">01/47</small></li><li><a href="../../phases/01/lesson-48.html">تعريف التعدادات باستخدام iota</a> <small dir="ltr">01/48</small></li><li><a href="../../phases/01/lesson-50.html">قراءة بيانات JSON وكتابتها</a> <small dir="ltr">01/50</small></li><li><a href="../../phases/01/lesson-52.html">الوقت والتاريخ</a> <small dir="ltr">01/52</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>الفهرس من <code>books.json</code> (id وtitle وauthor وyear)، والمعرّفات المكررة مرفوضة.</li><li>الأوامر: list وsearch وborrow وreturn وoverdue وadvance.</li><li>مدة الإعارة 14 يوماً، والغرامة 0.25 عن كل يوم تأخير أو جزء منه.</li><li>لا يُعار كتاب معار، ولا يُسترجع كتاب غير معار.</li><li>البحث لا يتأثر بحالة الأحرف ويشمل العنوان والمؤلف.</li><li>الناتج مرتب بالمعرّف دائماً، و<code>-today</code> يثبّت تاريخ البداية.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li>إعارة B2 ثم التقديم 20 يوماً يجعل الكتاب متأخراً 6 أيام بغرامة 1.50.</li><li>إعارة كتاب معار تعطي <code>book is already borrowed</code>.</li><li>البحث عن <code>go</code> يجد الكتب الثلاثة بالإنجليزية.</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir library &amp;&amp; cd library</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/library
+go: creating new go.mod: module example.com/library</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/library
+
+go 1.23</code></pre>
+<p>أنشئ الملف <code>books.json</code> بجانب main.go:</p><pre data-file="books.json"><code class="language-text">[
+  {"id": "B1", "title": "The Go Programming Language", "author": "Alan Donovan, Brian Kernighan", "year": 2015},
+  {"id": "B2", "title": "Learning Go", "author": "Jon Bodner", "year": 2024},
+  {"id": "B3", "title": "Concurrency in Go", "author": "Katherine Cox-Buday", "year": 2017},
+  {"id": "B4", "title": "مقدمة ابن خلدون", "author": "ابن خلدون", "year": 1377},
+  {"id": "B5", "title": "كليلة ودمنة", "author": "ابن المقفع", "year": 750}
+]</code></pre>
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · الكتاب وحالته</h3>
+<p>الحالة نوع بقيمتين. Book يحمل بيانات الفهرس، وحقول الإعارة التي لا تُقرأ من الملف.</p>
+<pre data-file="main.go"><code class="language-go">// Status says whether a book is on the shelf.
+type Status int
+
+const (
+	Available Status = iota
+	Borrowed
+)
+
+func (s Status) String() string {
+	if s == Borrowed {
+		return "borrowed"
+	}
+	return "available"
+}
+
+// Book is one copy in the catalog.
+type Book struct {
+	ID       string    `json:"id"`
+	Title    string    `json:"title"`
+	Author   string    `json:"author"`
+	Year     int       `json:"year"`
+	Status   Status    `json:"-"`
+	Borrower string    `json:"-"`
+	Due      time.Time `json:"-"`
+}
+
+func (b Book) String() string {
+	s := fmt.Sprintf("%-3s %s · %s (%d) [%v]", b.ID, b.Title, b.Author, b.Year, b.Status)
+	if b.Status == Borrowed {
+		s += fmt.Sprintf(" by %s, due %s", b.Borrower, b.Due.Format("2006-01-02"))
+	}
+	return s
+}</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الوسم <code>json:"-"</code> يستبعد الحقل من JSON: الحالة والمستعير يعيشان في الذاكرة فقط، وليسا جزءاً من الفهرس.</p></div>
+<h3 id="stage-2">المرحلة 2 · بناء المكتبة</h3>
+<p>New تبني خريطة من المعرّف إلى <code>*Book</code> وترفض التكرار. All تعيد نسخاً مرتبة بالمعرّف.</p>
+<pre data-file="main.go"><code class="language-go">// Library keeps books by ID. LoanDays and FinePerDay set the lending rules.
+type Library struct {
+	books      map[string]*Book
+	LoanDays   int
+	FinePerDay int // in cents
+}
+
+// New builds a library from a catalog and refuses duplicate IDs.
+func New(catalog []Book, loanDays, finePerDay int) (*Library, error) {
+	l := &amp;Library{books: map[string]*Book{}, LoanDays: loanDays, FinePerDay: finePerDay}
+	for _, b := range catalog {
+		if _, dup := l.books[b.ID]; dup {
+			return nil, fmt.Errorf("duplicate book id %q", b.ID)
+		}
+		l.books[b.ID] = &amp;b // b is a new variable in every iteration since Go 1.22
+	}
+	return l, nil
+}
+
+// All returns every book sorted by ID.
+func (l *Library) All() []Book {
+	list := make([]Book, 0, len(l.books))
+	for _, b := range l.books {
+		list = append(list, *b)
+	}
+	slices.SortFunc(list, func(a, b Book) int { return cmp.Compare(a.ID, b.ID) })
+	return list
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'list\n' | go run . -today 2026-12-21
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [available]
+B5  كليلة ودمنة · ابن المقفع (750) [available]</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>&amp;b</code> داخل الحلقة صحيح منذ Go 1.22: لكل دورة متغير b جديد. في الإصدارات الأقدم كانت كل المؤشرات تشير إلى آخر كتاب.</p></div>
+<h3 id="stage-3">المرحلة 3 · البحث بدالة عامة</h3>
+<p>Filter تأخذ شريحة من أي نوع ودالة تقرر ما يبقى. البحث والمتأخرات كلاهما استخدام لها.</p>
+<pre data-file="main.go"><code class="language-go">// Filter is generic: it works for a slice of any type.
+func Filter[T any](items []T, keep func(T) bool) []T {
+	var out []T
+	for _, it := range items {
+		if keep(it) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// Search matches the query against titles and authors, ignoring case.
+func (l *Library) Search(query string) []Book {
+	q := strings.ToLower(query)
+	return Filter(l.All(), func(b Book) bool {
+		return strings.Contains(strings.ToLower(b.Title), q) || strings.Contains(strings.ToLower(b.Author), q)
+	})
+}
+
+// Overdue lists borrowed books whose due date has passed.
+func (l *Library) Overdue(now time.Time) []Book {
+	return Filter(l.All(), func(b Book) bool { return b.Status == Borrowed &amp;&amp; now.After(b.Due) })
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'search go\nsearch خلدون\n' | go run . -today 2026-12-21
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [available]</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>Filter تعمل مع <code>[]Book</code> و<code>[]int</code> و<code>[]string</code>. المترجم يتحقق من الأنواع، فلا تحتاج إلى <code>any</code> وتحويلات.</p></div>
+<h3 id="stage-4">المرحلة 4 · الإعارة والغرامة</h3>
+<p>Borrow تحسب تاريخ الاستحقاق بـ <code>AddDate</code>. Return تحسب الأيام المتأخرة والغرامة وتعيد الكتاب إلى الرف.</p>
+<pre data-file="main.go"><code class="language-go">// Borrow lends a book and returns its due date.
+func (l *Library) Borrow(id, member string, now time.Time) (time.Time, error) {
+	b, err := l.get(id)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if b.Status == Borrowed {
+		return time.Time{}, fmt.Errorf("%s: %w", b.Title, ErrUnavailable)
+	}
+	b.Status, b.Borrower = Borrowed, member
+	b.Due = now.AddDate(0, 0, l.LoanDays)
+	return b.Due, nil
+}
+
+// Return puts a book back and returns the late fee in cents.
+func (l *Library) Return(id string, now time.Time) (int, error) {
+	b, err := l.get(id)
+	if err != nil {
+		return 0, err
+	}
+	if b.Status != Borrowed {
+		return 0, fmt.Errorf("%s: %w", b.Title, ErrNotBorrowed)
+	}
+	fee := LateDays(b.Due, now) * l.FinePerDay
+	b.Status, b.Borrower, b.Due = Available, "", time.Time{}
+	return fee, nil
+}
+
+// LateDays counts whole calendar days after the due date.
+func LateDays(due, now time.Time) int {
+	d := now.Sub(due)
+	if d &lt;= 0 {
+		return 0
+	}
+	return int((d + 24*time.Hour - 1) / (24 * time.Hour)) // any part of a day counts
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'borrow B2 sara\nborrow B2 lina\nadvance 20\noverdue\nreturn B2\n' | go run . -today 2026-12-21
+sara borrowed B2, due 2027-01-04
+error: Learning Go: book is already borrowed
+today is 2027-01-10
+B2  Learning Go · Jon Bodner (2024) [borrowed] by sara, due 2027-01-04
+returned B2, late fee 1.50</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>Borrow وReturn تأخذان <code>now</code> وسيطاً بدل استدعاء <code>time.Now</code> بداخلهما. هكذا يختبر الاختبار تأخر ستة أيام في جزء من الثانية.</p></div>
+<h3 id="stage-5">المرحلة 5 · اختبار الزمن</h3>
+<p>دقيقة واحدة بعد الاستحقاق يوم تأخير، و49 ساعة ثلاثة أيام. الحدود هي أكثر ما يخطئ فيه الحساب الزمني.</p>
+<pre data-file="main_test.go"><code class="language-go">func TestLateDays(t *testing.T) {
+	due := start
+	tests := []struct {
+		now  time.Time
+		want int
+	}{
+		{due.Add(-time.Hour), 0},
+		{due, 0},
+		{due.Add(time.Minute), 1},
+		{due.Add(24 * time.Hour), 1},
+		{due.Add(49 * time.Hour), 3},
+	}
+	for _, tt := range tests {
+		if got := LateDays(due, tt.now); got != tt.want {
+			t.Errorf("LateDays(+%v) = %d, want %d", tt.now.Sub(due), got, tt.want)
+		}
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run 'TestLate' -v ./...
+=== RUN   TestLateFee
+--- PASS: TestLateFee (0.00s)
+=== RUN   TestLateDays
+--- PASS: TestLateDays (0.00s)
+PASS
+ok  	example.com/library	0.003s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>قسمة الساعات على 24 مع التقريب للأسفل تجعل تأخير 23 ساعة صفراً. نضيف يوماً إلا نانوثانية قبل القسمة ليُحسب أي جزء يوماً كاملاً.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command library runs a small lending library from text commands.
+// The catalog is read from books.json; the clock can be moved forward
+// to see due dates and late fees.
+//
+//	search go
+//	borrow B2 sara
+//	advance 20
+//	overdue
+//	return B2
+package main
+
+import (
+	"bufio"
+	"cmp"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Status says whether a book is on the shelf.
+type Status int
+
+const (
+	Available Status = iota
+	Borrowed
+)
+
+func (s Status) String() string {
+	if s == Borrowed {
+		return "borrowed"
+	}
+	return "available"
+}
+
+// Book is one copy in the catalog.
+type Book struct {
+	ID       string    `json:"id"`
+	Title    string    `json:"title"`
+	Author   string    `json:"author"`
+	Year     int       `json:"year"`
+	Status   Status    `json:"-"`
+	Borrower string    `json:"-"`
+	Due      time.Time `json:"-"`
+}
+
+func (b Book) String() string {
+	s := fmt.Sprintf("%-3s %s · %s (%d) [%v]", b.ID, b.Title, b.Author, b.Year, b.Status)
+	if b.Status == Borrowed {
+		s += fmt.Sprintf(" by %s, due %s", b.Borrower, b.Due.Format("2006-01-02"))
+	}
+	return s
+}
+
+var (
+	ErrNotFound    = errors.New("no book with that id")
+	ErrUnavailable = errors.New("book is already borrowed")
+	ErrNotBorrowed = errors.New("book is not borrowed")
+)
+
+// Library keeps books by ID. LoanDays and FinePerDay set the lending rules.
+type Library struct {
+	books      map[string]*Book
+	LoanDays   int
+	FinePerDay int // in cents
+}
+
+// New builds a library from a catalog and refuses duplicate IDs.
+func New(catalog []Book, loanDays, finePerDay int) (*Library, error) {
+	l := &amp;Library{books: map[string]*Book{}, LoanDays: loanDays, FinePerDay: finePerDay}
+	for _, b := range catalog {
+		if _, dup := l.books[b.ID]; dup {
+			return nil, fmt.Errorf("duplicate book id %q", b.ID)
+		}
+		l.books[b.ID] = &amp;b // b is a new variable in every iteration since Go 1.22
+	}
+	return l, nil
+}
+
+func (l *Library) get(id string) (*Book, error) {
+	b, ok := l.books[strings.ToUpper(id)]
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", id, ErrNotFound)
+	}
+	return b, nil
+}
+
+// Borrow lends a book and returns its due date.
+func (l *Library) Borrow(id, member string, now time.Time) (time.Time, error) {
+	b, err := l.get(id)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if b.Status == Borrowed {
+		return time.Time{}, fmt.Errorf("%s: %w", b.Title, ErrUnavailable)
+	}
+	b.Status, b.Borrower = Borrowed, member
+	b.Due = now.AddDate(0, 0, l.LoanDays)
+	return b.Due, nil
+}
+
+// Return puts a book back and returns the late fee in cents.
+func (l *Library) Return(id string, now time.Time) (int, error) {
+	b, err := l.get(id)
+	if err != nil {
+		return 0, err
+	}
+	if b.Status != Borrowed {
+		return 0, fmt.Errorf("%s: %w", b.Title, ErrNotBorrowed)
+	}
+	fee := LateDays(b.Due, now) * l.FinePerDay
+	b.Status, b.Borrower, b.Due = Available, "", time.Time{}
+	return fee, nil
+}
+
+// LateDays counts whole calendar days after the due date.
+func LateDays(due, now time.Time) int {
+	d := now.Sub(due)
+	if d &lt;= 0 {
+		return 0
+	}
+	return int((d + 24*time.Hour - 1) / (24 * time.Hour)) // any part of a day counts
+}
+
+// Filter is generic: it works for a slice of any type.
+func Filter[T any](items []T, keep func(T) bool) []T {
+	var out []T
+	for _, it := range items {
+		if keep(it) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// All returns every book sorted by ID.
+func (l *Library) All() []Book {
+	list := make([]Book, 0, len(l.books))
+	for _, b := range l.books {
+		list = append(list, *b)
+	}
+	slices.SortFunc(list, func(a, b Book) int { return cmp.Compare(a.ID, b.ID) })
+	return list
+}
+
+// Search matches the query against titles and authors, ignoring case.
+func (l *Library) Search(query string) []Book {
+	q := strings.ToLower(query)
+	return Filter(l.All(), func(b Book) bool {
+		return strings.Contains(strings.ToLower(b.Title), q) || strings.Contains(strings.ToLower(b.Author), q)
+	})
+}
+
+// Overdue lists borrowed books whose due date has passed.
+func (l *Library) Overdue(now time.Time) []Book {
+	return Filter(l.All(), func(b Book) bool { return b.Status == Borrowed &amp;&amp; now.After(b.Due) })
+}
+
+// session holds the library and a clock that the "advance" command moves.
+type session struct {
+	lib *Library
+	now time.Time
+	out io.Writer
+}
+
+func (s *session) printBooks(books []Book) {
+	if len(books) == 0 {
+		fmt.Fprintln(s.out, "no books")
+	}
+	for _, b := range books {
+		fmt.Fprintln(s.out, b)
+	}
+}
+
+func (s *session) exec(line string) error {
+	f := strings.Fields(line)
+	if len(f) == 0 {
+		return nil
+	}
+	arg := func(i int) string {
+		if i &lt; len(f) {
+			return f[i]
+		}
+		return ""
+	}
+	switch f[0] {
+	case "list":
+		s.printBooks(s.lib.All())
+	case "search":
+		s.printBooks(s.lib.Search(strings.Join(f[1:], " ")))
+	case "overdue":
+		s.printBooks(s.lib.Overdue(s.now))
+	case "borrow":
+		if arg(2) == "" {
+			return errors.New("usage: borrow &lt;id&gt; &lt;member&gt;")
+		}
+		due, err := s.lib.Borrow(arg(1), arg(2), s.now)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(s.out, "%s borrowed %s, due %s\n", arg(2), strings.ToUpper(arg(1)), due.Format("2006-01-02"))
+	case "return":
+		fee, err := s.lib.Return(arg(1), s.now)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(s.out, "returned %s, late fee %d.%02d\n", strings.ToUpper(arg(1)), fee/100, fee%100)
+	case "advance":
+		days, err := strconv.Atoi(arg(1))
+		if err != nil || days &lt; 1 {
+			return errors.New("usage: advance &lt;days&gt;")
+		}
+		s.now = s.now.AddDate(0, 0, days)
+		fmt.Fprintln(s.out, "today is", s.now.Format("2006-01-02"))
+	default:
+		return fmt.Errorf("unknown command %q", f[0])
+	}
+	return nil
+}
+
+func loadCatalog(path string) ([]Book, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var books []Book
+	if err := json.Unmarshal(data, &amp;books); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return books, nil
+}
+
+func main() {
+	catalog := flag.String("catalog", "books.json", "JSON file with the books")
+	today := flag.String("today", "", "start date YYYY-MM-DD (default: real today)")
+	flag.Parse()
+
+	now := time.Now()
+	if *today != "" {
+		t, err := time.Parse("2006-01-02", *today)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error: -today must look like 2026-12-21")
+			os.Exit(2)
+		}
+		now = t
+	}
+	books, err := loadCatalog(*catalog)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	lib, err := New(books, 14, 25)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	s := &amp;session{lib: lib, now: now, out: os.Stdout}
+	sc := bufio.NewScanner(os.Stdin)
+	for sc.Scan() {
+		if err := s.exec(sc.Text()); err != nil {
+			fmt.Println("error:", err)
+		}
+	}
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+)
+
+var start = time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC)
+
+func testLibrary(t *testing.T) *Library {
+	t.Helper()
+	l, err := New([]Book{
+		{ID: "B1", Title: "The Go Programming Language", Author: "Donovan", Year: 2015},
+		{ID: "B2", Title: "Learning Go", Author: "Bodner", Year: 2024},
+		{ID: "B3", Title: "كليلة ودمنة", Author: "ابن المقفع", Year: 750},
+	}, 14, 25)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
+}
+
+func TestNewRejectsDuplicates(t *testing.T) {
+	if _, err := New([]Book{{ID: "X"}, {ID: "X"}}, 14, 25); err == nil {
+		t.Fatal("expected duplicate id error")
+	}
+}
+
+func TestNewKeepsEveryBook(t *testing.T) {
+	l := testLibrary(t)
+	ids := []string{}
+	for _, b := range l.All() {
+		ids = append(ids, b.ID)
+	}
+	if !slices.Equal(ids, []string{"B1", "B2", "B3"}) {
+		t.Errorf("All() ids = %v", ids)
+	}
+}
+
+func TestBorrowAndReturnOnTime(t *testing.T) {
+	l := testLibrary(t)
+	due, err := l.Borrow("b2", "sara", start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := start.AddDate(0, 0, 14); !due.Equal(want) {
+		t.Errorf("due = %v, want %v", due, want)
+	}
+	if _, err := l.Borrow("B2", "omar", start); !errors.Is(err, ErrUnavailable) {
+		t.Errorf("second borrow = %v, want ErrUnavailable", err)
+	}
+	fee, err := l.Return("B2", due)
+	if err != nil || fee != 0 {
+		t.Errorf("Return on due date = %d, %v; want 0, nil", fee, err)
+	}
+	if _, err := l.Return("B2", due); !errors.Is(err, ErrNotBorrowed) {
+		t.Errorf("double return = %v, want ErrNotBorrowed", err)
+	}
+}
+
+func TestLateFee(t *testing.T) {
+	l := testLibrary(t)
+	due, _ := l.Borrow("B1", "sara", start)
+	fee, _ := l.Return("B1", due.AddDate(0, 0, 6))
+	if fee != 150 {
+		t.Errorf("6 days late = %d cents, want 150", fee)
+	}
+}
+
+func TestLateDays(t *testing.T) {
+	due := start
+	tests := []struct {
+		now  time.Time
+		want int
+	}{
+		{due.Add(-time.Hour), 0},
+		{due, 0},
+		{due.Add(time.Minute), 1},
+		{due.Add(24 * time.Hour), 1},
+		{due.Add(49 * time.Hour), 3},
+	}
+	for _, tt := range tests {
+		if got := LateDays(due, tt.now); got != tt.want {
+			t.Errorf("LateDays(+%v) = %d, want %d", tt.now.Sub(due), got, tt.want)
+		}
+	}
+}
+
+func TestSearchIgnoresCase(t *testing.T) {
+	l := testLibrary(t)
+	if got := l.Search("GO"); len(got) != 2 {
+		t.Errorf("Search(GO) found %d books, want 2", len(got))
+	}
+	if got := l.Search("المقفع"); len(got) != 1 || got[0].ID != "B3" {
+		t.Errorf("Search(المقفع) = %v", got)
+	}
+}
+
+func TestOverdue(t *testing.T) {
+	l := testLibrary(t)
+	l.Borrow("B1", "sara", start)
+	l.Borrow("B2", "omar", start.AddDate(0, 0, 10))
+	got := l.Overdue(start.AddDate(0, 0, 20))
+	if len(got) != 1 || got[0].ID != "B1" {
+		t.Errorf("Overdue = %v, want only B1", got)
+	}
+}
+
+func TestFilterIsGeneric(t *testing.T) {
+	even := Filter([]int{1, 2, 3, 4}, func(n int) bool { return n%2 == 0 })
+	if !slices.Equal(even, []int{2, 4}) {
+		t.Errorf("Filter ints = %v", even)
+	}
+	short := Filter([]string{"go", "rust", "c"}, func(s string) bool { return len(s) &lt;= 2 })
+	if !slices.Equal(short, []string{"go", "c"}) {
+		t.Errorf("Filter strings = %v", short)
+	}
+}
+
+func TestSession(t *testing.T) {
+	var out strings.Builder
+	s := &amp;session{lib: testLibrary(t), now: start, out: &amp;out}
+	for _, line := range []string{"borrow B1 sara", "advance 16", "overdue", "return B1"} {
+		if err := s.exec(line); err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+	}
+	if !strings.Contains(out.String(), "late fee 0.50") {
+		t.Errorf("expected a 2-day late fee:\n%s", out.String())
+	}
+	if err := s.exec("borrow B9 x"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("borrow B9 = %v, want ErrNotFound", err)
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ printf 'search go\nborrow B2 sara\nborrow b4 omar\nborrow B2 lina\nadvance 20\noverdue\nreturn B2\nreturn b4\nlist\n' | go run . -today 2026-12-21
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+sara borrowed B2, due 2027-01-04
+omar borrowed B4, due 2027-01-04
+error: Learning Go: book is already borrowed
+today is 2027-01-10
+B2  Learning Go · Jon Bodner (2024) [borrowed] by sara, due 2027-01-04
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [borrowed] by omar, due 2027-01-04
+returned B2, late fee 1.50
+returned B4, late fee 1.50
+B1  The Go Programming Language · Alan Donovan, Brian Kernighan (2015) [available]
+B2  Learning Go · Jon Bodner (2024) [available]
+B3  Concurrency in Go · Katherine Cox-Buday (2017) [available]
+B4  مقدمة ابن خلدون · ابن خلدون (1377) [available]
+B5  كليلة ودمنة · ابن المقفع (750) [available]</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestNewRejectsDuplicates
+--- PASS: TestNewRejectsDuplicates (0.00s)
+=== RUN   TestNewKeepsEveryBook
+--- PASS: TestNewKeepsEveryBook (0.00s)
+=== RUN   TestBorrowAndReturnOnTime
+--- PASS: TestBorrowAndReturnOnTime (0.00s)
+=== RUN   TestLateFee
+--- PASS: TestLateFee (0.00s)
+=== RUN   TestLateDays
+--- PASS: TestLateDays (0.00s)
+=== RUN   TestSearchIgnoresCase
+--- PASS: TestSearchIgnoresCase (0.00s)
+=== RUN   TestOverdue
+--- PASS: TestOverdue (0.00s)
+=== RUN   TestFilterIsGeneric
+--- PASS: TestFilterIsGeneric (0.00s)
+=== RUN   TestSession
+--- PASS: TestSession (0.00s)
+PASS
+ok  	example.com/library	0.002s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong><code>time.Now</code> داخل المنطق.</strong> يصبح الاختبار معتمداً على تاريخ اليوم وساعة التشغيل. مرّر الوقت وسيطاً.</li><li><strong>إرجاع <code>*Book</code> من All.</strong> يستطيع المستدعي تغيير حالة الكتاب دون المرور بـ Borrow. All تعيد نسخاً.</li><li><strong>الاعتماد على ترتيب الخريطة.</strong> المرور على map يعطي ترتيباً مختلفاً في كل تشغيل. رتّب قبل العرض.</li><li><strong><code>go.mod</code> بإصدار أقدم من 1.22.</strong> سطر <code>go</code> في go.mod يحدد دلالات اللغة. بإصدار أقدم تعود الحلقة لمشاركة متغير واحد، فتشير كل الكتب إلى آخر كتاب.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>حد أقصى ثلاثة كتب لكل عضو.</li><li>حجز كتاب معار، وتنبيه أول من حجزه عند الإرجاع.</li><li>حفظ الإعارات في ملف حتى تبقى بعد إغلاق البرنامج.</li><li>تمديد الإعارة مرة واحدة إن لم يكن الكتاب محجوزاً.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 9 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="bank-account.html">السابق · الحساب البنكي</a><a href="../../phases/02/index.html">التالي · المرحلة 02</a></nav></main></div></div>
+</body></html>

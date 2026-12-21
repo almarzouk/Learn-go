@@ -418,10 +418,13 @@ for (const code of document.querySelectorAll('main pre code')) {
   const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'code';
   pre.setAttribute('aria-label', 'مثال ' + language);
   const tools = el('div', {className: 'code-tools'});
-  const languageLabel = el('span', {lang: 'en', dir: 'ltr', textContent: language === 'go' ? 'Go' : language.toUpperCase()});
+  const terminal = pre.classList.contains('terminal');
+  const languageLabel = el('span', {lang: 'en', dir: 'ltr', textContent: pre.dataset.file || (terminal ? 'Terminal' : language === 'go' ? 'Go' : language.toUpperCase())});
+  if (terminal) copy.textContent = 'نسخ الأمر';
+  const copyText = terminal ? raw.split('\n').filter(line => line.startsWith('$ ')).map(line => line.slice(2)).join('\n') : raw;
   tools.append(languageLabel, copy);
   copy.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(raw); copy.textContent = 'تم النسخ'; }
+    try { await navigator.clipboard.writeText(copyText); copy.textContent = 'تم النسخ'; }
     catch { copy.textContent = 'تعذّر النسخ'; }
   });
   pre.before(tools);
@@ -450,6 +453,14 @@ if (current) {
       persist();
     });
   }
+}
+
+/* ---------- Beginner project pages: a lab built from the build stages ---------- */
+const projectLab = !current && document.querySelector('#lab[data-project-lab]');
+if (projectLab) {
+  const script = el('script', {src: base + 'assets/lab.js'});
+  script.addEventListener('load', () => window.GoLab?.project({main, lab: projectLab, base}));
+  document.head.append(script);
 }
 
 /* ---------- Pages outside lessons that host a lab (home, projects) ---------- */

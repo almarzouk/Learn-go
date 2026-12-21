@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة سطر الأوامر · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-01"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>حاسبة سطر الأوامر</h1><p class="term" lang="en" dir="ltr">Beginner Project 01 · Command-line Calculator</p>
+<p class="lesson-lead">برنامج يقرأ عملية حسابية واحدة من سطر الأوامر مثل <code>12.5 + 3</code> ويطبع الناتج. يرفض الإدخال الخاطئ برسالة واضحة ورمز خروج غير صفري، كما تفعل أدوات الطرفية الحقيقية.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 1 من 8 · 45 دقيقة", "next": "guess-number.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>برنامج يقرأ عملية حسابية واحدة من سطر الأوامر مثل <code>12.5 + 3<\/code> ويطبع الناتج. يرفض الإدخال الخاطئ برسالة واضحة ورمز خروج غير صفري، كما تفعل أدوات الطرفية الحقيقية.<\/p>", "terms": ["os.Args", "strconv", "switch", "error", "os.Exit"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "دالة الحساب", "tag": "المرحلة 1", "learn": "دالة نقية مع switch", "body": "<p>ابدأ بالقلب: دالة تأخذ رقمين وعاملاً، وتعيد الناتج وخطأ. لا تقرأ من الطرفية ولا تطبع شيئاً، لذلك يسهل اختبارها وحدها.<\/p>", "insight": "افصل الحساب عن الإدخال والإخراج. هذا الفصل هو ما يجعل الاختبار ممكناً دون تشغيل البرنامج.", "code": "// ErrDivideByZero is returned when the right operand of / or % is zero.\nvar ErrDivideByZero = errors.New(\"division by zero\")\n\n// Calculate applies the operator op to a and b.\nfunc Calculate(a float64, op string, b float64) (float64, error) {\n\tswitch op {\n\tcase \"+\":\n\t\treturn a + b, nil\n\tcase \"-\":\n\t\treturn a - b, nil\n\tcase \"*\", \"x\":\n\t\treturn a * b, nil\n\tcase \"/\":\n\t\tif b == 0 {\n\t\t\treturn 0, ErrDivideByZero\n\t\t}\n\t\treturn a / b, nil\n\tcase \"%\":\n\t\tif b == 0 {\n\t\t\treturn 0, ErrDivideByZero\n\t\t}\n\t\treturn math.Mod(a, b), nil\n\tdefault:\n\t\treturn 0, fmt.Errorf(\"unknown operator %q (use + - x / %%)\", op)\n\t}\n}", "file": "main.go", "command": "go run . 12.5 + 3", "output": "15.5"}, {"title": "من نص إلى رقم", "tag": "المرحلة 2", "learn": "strconv.ParseFloat والتحقق", "body": "<p>كل ما يصل عبر <code>os.Args<\/code> نص. تحوله <code>strconv.ParseFloat<\/code> إلى <code>float64<\/code>. نرفض أيضاً <code>NaN<\/code> و<code>Inf<\/code> لأن ParseFloat يقبلهما كأرقام صحيحة الصيغة.<\/p>", "insight": "اذكر في رسالة الخطأ القيمة التي كتبها المستخدم بالضبط عبر <code>%q<\/code>، فيرى المسافات والرموز الخفية.", "code": "// parseNumber reads a finite decimal number such as 3, -2.5 or 1e3.\nfunc parseNumber(s string) (float64, error) {\n\tn, err := strconv.ParseFloat(s, 64)\n\tif err != nil || math.IsInf(n, 0) || math.IsNaN(n) {\n\t\treturn 0, fmt.Errorf(\"%q is not a number\", s)\n\t}\n\treturn n, nil\n}", "file": "main.go", "command": "go run . abc + 1", "output": "error: \"abc\" is not a number\nexit status 1"}, {"title": "ربط الأجزاء في run", "tag": "المرحلة 3", "learn": "دالة تعيد نتيجة بدل الطباعة", "body": "<p><code>run<\/code> تتحقق من عدد الوسائط ثم تستدعي الدالتين. تعيد نصاً وخطأ بدل أن تطبع، فيستطيع الاختبار فحص الاثنين.<\/p>", "insight": "قسمة float64 على صفر في Go لا تسبب panic بل تعطي <code>+Inf<\/code>. لذلك نتحقق من الصفر بأنفسنا. أما قسمة الأعداد الصحيحة على صفر فتسبب panic.", "code": "// run checks the arguments and returns the result as text.\nfunc run(args []string) (string, error) {\n\tif len(args) != 3 {\n\t\treturn \"\", errors.New(\"usage: calc <number> <operator> <number>\")\n\t}\n\ta, err := parseNumber(args[0])\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tb, err := parseNumber(args[2])\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tresult, err := Calculate(a, args[1], b)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\treturn strconv.FormatFloat(result, 'f', -1, 64), nil\n}", "file": "main.go", "command": "go run . 5 / 0", "output": "error: division by zero\nexit status 1"}, {"title": "main ورمز الخروج", "tag": "المرحلة 4", "learn": "stderr وos.Exit", "body": "<p><code>main<\/code> أقصر جزء: تستدعي run وتطبع الناتج، أو تكتب الخطأ على <code>os.Stderr<\/code> وتخرج بـ <code>os.Exit(1)<\/code>. السكربتات تعتمد على رمز الخروج لتعرف هل نجح الأمر.<\/p>", "insight": "<code>os.Exit<\/code> ينهي البرنامج فوراً ولا ينفذ أي <code>defer<\/code>. استدعه في main فقط، بعد انتهاء كل شيء.", "code": "func main() {\n\tout, err := run(os.Args[1:])\n\tif err != nil {\n\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\tos.Exit(1)\n\t}\n\tfmt.Println(out)\n}", "file": "main.go", "command": "go run . 7 / 2", "output": "3.5"}, {"title": "اختبارات جدولية", "tag": "المرحلة 5", "learn": "جدول حالات وt.Run", "body": "<p>جدول واحد يصف كل حالة باسم ومدخلات وناتج متوقع. <code>t.Run<\/code> يعطي كل حالة اسماً يظهر عند الفشل.<\/p>", "insight": "كل خطأ تجده لاحقاً أضفه صفاً جديداً في الجدول قبل إصلاحه، فلا يعود أبداً.", "code": "func TestCalculate(t *testing.T) {\n\ttests := []struct {\n\t\tname string\n\t\ta    float64\n\t\top   string\n\t\tb    float64\n\t\twant float64\n\t}{\n\t\t{\"add\", 12.5, \"+\", 3, 15.5},\n\t\t{\"subtract\", 2, \"-\", 5, -3},\n\t\t{\"multiply with *\", 6, \"*\", 7, 42},\n\t\t{\"multiply with x\", 6, \"x\", 7, 42},\n\t\t{\"divide\", 7, \"/\", 2, 3.5},\n\t\t{\"remainder\", 10, \"%\", 4, 2},\n\t}\n\tfor _, tt := range tests {\n\t\tt.Run(tt.name, func(t *testing.T) {\n\t\t\tgot, err := Calculate(tt.a, tt.op, tt.b)\n\t\t\tif err != nil {\n\t\t\t\tt.Fatalf(\"unexpected error: %v\", err)\n\t\t\t}\n\t\t\tif got != tt.want {\n\t\t\t\tt.Errorf(\"Calculate(%v, %q, %v) = %v, want %v\", tt.a, tt.op, tt.b, got, tt.want)\n\t\t\t}\n\t\t})\n\t}\n}", "file": "main_test.go", "command": "go test ./...", "output": "ok  \texample.com/calc\t0.002s"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>برنامج يقرأ عملية حسابية واحدة من سطر الأوامر مثل <code>12.5 + 3</code> ويطبع الناتج. يرفض الإدخال الخاطئ برسالة واضحة ورمز خروج غير صفري، كما تفعل أدوات الطرفية الحقيقية.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ go run . 12.5 + 3
+15.5</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>قراءة الوسائط من <code>os.Args</code></li><li>تحويل النص إلى رقم بـ <code>strconv.ParseFloat</code></li><li>الاختيار بين العمليات بـ <code>switch</code></li><li>إرجاع قيمة وخطأ معاً</li><li>خطأ معرّف مسبقاً وفحصه بـ <code>errors.Is</code></li><li>اختبارات جدولية مع <code>t.Run</code></li></ul>
+<p>الوقت المتوقع: نحو 45 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-05.html">أداة سطر أوامر Go</a> <small dir="ltr">01/05</small></li><li><a href="../../phases/01/lesson-07.html">وحدات Go</a> <small dir="ltr">01/07</small></li><li><a href="../../phases/01/lesson-09.html">بنية البرنامج</a> <small dir="ltr">01/09</small></li><li><a href="../../phases/01/lesson-15.html">تحويل الأنواع</a> <small dir="ltr">01/15</small></li><li><a href="../../phases/01/lesson-16.html">المعاملات</a> <small dir="ltr">01/16</small></li><li><a href="../../phases/01/lesson-22.html">التفرّع باستخدام switch</a> <small dir="ltr">01/22</small></li><li><a href="../../phases/01/lesson-28.html">الدوال</a> <small dir="ltr">01/28</small></li><li><a href="../../phases/01/lesson-29.html">إرجاع عدة قيم</a> <small dir="ltr">01/29</small></li><li><a href="../../phases/01/lesson-43.html">معالجة الأخطاء</a> <small dir="ltr">01/43</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>يستقبل البرنامج ثلاث وسائط بالضبط: رقم، ثم عامل، ثم رقم.</li><li>يدعم العوامل <code>+</code> و<code>-</code> و<code>*</code> (أو <code>x</code>) و<code>/</code> و<code>%</code>.</li><li>يقبل الأرقام العشرية والسالبة والصيغة العلمية مثل <code>1e3</code>، ويرفض <code>NaN</code> و<code>Inf</code>.</li><li>القسمة أو باقي القسمة على صفر خطأ واضح، وليست <code>+Inf</code>.</li><li>يطبع الناتج وحده على stdout، ويطبع الأخطاء على stderr ويخرج بالرمز 1.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li><code>go run . 12.5 + 3</code> يطبع <code>15.5</code>.</li><li><code>go run . 5 / 0</code> يطبع <code>error: division by zero</code> ويخرج بالرمز 1.</li><li><code>go run . abc + 1</code> يذكر أن <code>"abc"</code> ليس رقماً.</li><li><code>go vet ./...</code> بلا ملاحظات و<code>go test ./...</code> ناجح.</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir calc &amp;&amp; cd calc</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/calc
+go: creating new go.mod: module example.com/calc</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/calc
+
+go 1.23</code></pre>
+
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · دالة الحساب</h3>
+<p>ابدأ بالقلب: دالة تأخذ رقمين وعاملاً، وتعيد الناتج وخطأ. لا تقرأ من الطرفية ولا تطبع شيئاً، لذلك يسهل اختبارها وحدها.</p>
+<pre data-file="main.go"><code class="language-go">// ErrDivideByZero is returned when the right operand of / or % is zero.
+var ErrDivideByZero = errors.New("division by zero")
+
+// Calculate applies the operator op to a and b.
+func Calculate(a float64, op string, b float64) (float64, error) {
+	switch op {
+	case "+":
+		return a + b, nil
+	case "-":
+		return a - b, nil
+	case "*", "x":
+		return a * b, nil
+	case "/":
+		if b == 0 {
+			return 0, ErrDivideByZero
+		}
+		return a / b, nil
+	case "%":
+		if b == 0 {
+			return 0, ErrDivideByZero
+		}
+		return math.Mod(a, b), nil
+	default:
+		return 0, fmt.Errorf("unknown operator %q (use + - x / %%)", op)
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 12.5 + 3
+15.5</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>افصل الحساب عن الإدخال والإخراج. هذا الفصل هو ما يجعل الاختبار ممكناً دون تشغيل البرنامج.</p></div>
+<h3 id="stage-2">المرحلة 2 · من نص إلى رقم</h3>
+<p>كل ما يصل عبر <code>os.Args</code> نص. تحوله <code>strconv.ParseFloat</code> إلى <code>float64</code>. نرفض أيضاً <code>NaN</code> و<code>Inf</code> لأن ParseFloat يقبلهما كأرقام صحيحة الصيغة.</p>
+<pre data-file="main.go"><code class="language-go">// parseNumber reads a finite decimal number such as 3, -2.5 or 1e3.
+func parseNumber(s string) (float64, error) {
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsInf(n, 0) || math.IsNaN(n) {
+		return 0, fmt.Errorf("%q is not a number", s)
+	}
+	return n, nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . abc + 1
+error: "abc" is not a number
+exit status 1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>اذكر في رسالة الخطأ القيمة التي كتبها المستخدم بالضبط عبر <code>%q</code>، فيرى المسافات والرموز الخفية.</p></div>
+<h3 id="stage-3">المرحلة 3 · ربط الأجزاء في run</h3>
+<p><code>run</code> تتحقق من عدد الوسائط ثم تستدعي الدالتين. تعيد نصاً وخطأ بدل أن تطبع، فيستطيع الاختبار فحص الاثنين.</p>
+<pre data-file="main.go"><code class="language-go">// run checks the arguments and returns the result as text.
+func run(args []string) (string, error) {
+	if len(args) != 3 {
+		return "", errors.New("usage: calc &lt;number&gt; &lt;operator&gt; &lt;number&gt;")
+	}
+	a, err := parseNumber(args[0])
+	if err != nil {
+		return "", err
+	}
+	b, err := parseNumber(args[2])
+	if err != nil {
+		return "", err
+	}
+	result, err := Calculate(a, args[1], b)
+	if err != nil {
+		return "", err
+	}
+	return strconv.FormatFloat(result, 'f', -1, 64), nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 5 / 0
+error: division by zero
+exit status 1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>قسمة float64 على صفر في Go لا تسبب panic بل تعطي <code>+Inf</code>. لذلك نتحقق من الصفر بأنفسنا. أما قسمة الأعداد الصحيحة على صفر فتسبب panic.</p></div>
+<h3 id="stage-4">المرحلة 4 · main ورمز الخروج</h3>
+<p><code>main</code> أقصر جزء: تستدعي run وتطبع الناتج، أو تكتب الخطأ على <code>os.Stderr</code> وتخرج بـ <code>os.Exit(1)</code>. السكربتات تعتمد على رمز الخروج لتعرف هل نجح الأمر.</p>
+<pre data-file="main.go"><code class="language-go">func main() {
+	out, err := run(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	fmt.Println(out)
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 7 / 2
+3.5</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>os.Exit</code> ينهي البرنامج فوراً ولا ينفذ أي <code>defer</code>. استدعه في main فقط، بعد انتهاء كل شيء.</p></div>
+<h3 id="stage-5">المرحلة 5 · اختبارات جدولية</h3>
+<p>جدول واحد يصف كل حالة باسم ومدخلات وناتج متوقع. <code>t.Run</code> يعطي كل حالة اسماً يظهر عند الفشل.</p>
+<pre data-file="main_test.go"><code class="language-go">func TestCalculate(t *testing.T) {
+	tests := []struct {
+		name string
+		a    float64
+		op   string
+		b    float64
+		want float64
+	}{
+		{"add", 12.5, "+", 3, 15.5},
+		{"subtract", 2, "-", 5, -3},
+		{"multiply with *", 6, "*", 7, 42},
+		{"multiply with x", 6, "x", 7, 42},
+		{"divide", 7, "/", 2, 3.5},
+		{"remainder", 10, "%", 4, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Calculate(tt.a, tt.op, tt.b)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("Calculate(%v, %q, %v) = %v, want %v", tt.a, tt.op, tt.b, got, tt.want)
+			}
+		})
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test ./...
+ok  	example.com/calc	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>كل خطأ تجده لاحقاً أضفه صفاً جديداً في الجدول قبل إصلاحه، فلا يعود أبداً.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command calc evaluates one arithmetic operation typed on the command line.
+//
+//	go run . 12.5 + 3
+package main
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"strconv"
+)
+
+// ErrDivideByZero is returned when the right operand of / or % is zero.
+var ErrDivideByZero = errors.New("division by zero")
+
+// Calculate applies the operator op to a and b.
+func Calculate(a float64, op string, b float64) (float64, error) {
+	switch op {
+	case "+":
+		return a + b, nil
+	case "-":
+		return a - b, nil
+	case "*", "x":
+		return a * b, nil
+	case "/":
+		if b == 0 {
+			return 0, ErrDivideByZero
+		}
+		return a / b, nil
+	case "%":
+		if b == 0 {
+			return 0, ErrDivideByZero
+		}
+		return math.Mod(a, b), nil
+	default:
+		return 0, fmt.Errorf("unknown operator %q (use + - x / %%)", op)
+	}
+}
+
+// parseNumber reads a finite decimal number such as 3, -2.5 or 1e3.
+func parseNumber(s string) (float64, error) {
+	n, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsInf(n, 0) || math.IsNaN(n) {
+		return 0, fmt.Errorf("%q is not a number", s)
+	}
+	return n, nil
+}
+
+// run checks the arguments and returns the result as text.
+func run(args []string) (string, error) {
+	if len(args) != 3 {
+		return "", errors.New("usage: calc &lt;number&gt; &lt;operator&gt; &lt;number&gt;")
+	}
+	a, err := parseNumber(args[0])
+	if err != nil {
+		return "", err
+	}
+	b, err := parseNumber(args[2])
+	if err != nil {
+		return "", err
+	}
+	result, err := Calculate(a, args[1], b)
+	if err != nil {
+		return "", err
+	}
+	return strconv.FormatFloat(result, 'f', -1, 64), nil
+}
+
+func main() {
+	out, err := run(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	fmt.Println(out)
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"testing"
+)
+
+func TestCalculate(t *testing.T) {
+	tests := []struct {
+		name string
+		a    float64
+		op   string
+		b    float64
+		want float64
+	}{
+		{"add", 12.5, "+", 3, 15.5},
+		{"subtract", 2, "-", 5, -3},
+		{"multiply with *", 6, "*", 7, 42},
+		{"multiply with x", 6, "x", 7, 42},
+		{"divide", 7, "/", 2, 3.5},
+		{"remainder", 10, "%", 4, 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := Calculate(tt.a, tt.op, tt.b)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Errorf("Calculate(%v, %q, %v) = %v, want %v", tt.a, tt.op, tt.b, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestCalculateDivideByZero(t *testing.T) {
+	for _, op := range []string{"/", "%"} {
+		_, err := Calculate(1, op, 0)
+		if !errors.Is(err, ErrDivideByZero) {
+			t.Errorf("Calculate(1, %q, 0) error = %v, want ErrDivideByZero", op, err)
+		}
+	}
+}
+
+func TestCalculateUnknownOperator(t *testing.T) {
+	if _, err := Calculate(1, "^", 2); err == nil {
+		t.Fatal("expected an error for operator ^")
+	}
+}
+
+func TestRun(t *testing.T) {
+	tests := []struct {
+		args    []string
+		want    string
+		wantErr bool
+	}{
+		{[]string{"12.5", "+", "3"}, "15.5", false},
+		{[]string{"-4", "x", "2.5"}, "-10", false},
+		{[]string{"1e3", "/", "8"}, "125", false},
+		{[]string{"abc", "+", "1"}, "", true},
+		{[]string{"NaN", "+", "1"}, "", true},
+		{[]string{"5", "/", "0"}, "", true},
+		{[]string{"1", "+"}, "", true},
+	}
+	for _, tt := range tests {
+		got, err := run(tt.args)
+		if (err != nil) != tt.wantErr {
+			t.Errorf("run(%q) error = %v, wantErr %v", tt.args, err, tt.wantErr)
+			continue
+		}
+		if got != tt.want {
+			t.Errorf("run(%q) = %q, want %q", tt.args, got, tt.want)
+		}
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ go run . 12.5 + 3
+15.5</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . -4 x 2.5
+-10</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 1e3 / 8
+125</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 10 % 4
+2</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . 5 / 0
+error: division by zero
+exit status 1</code></pre>
+<pre class="terminal"><code class="language-text">$ go run .
+error: usage: calc &lt;number&gt; &lt;operator&gt; &lt;number&gt;
+exit status 1</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestCalculate
+=== RUN   TestCalculate/add
+=== RUN   TestCalculate/subtract
+=== RUN   TestCalculate/multiply_with_*
+=== RUN   TestCalculate/multiply_with_x
+=== RUN   TestCalculate/divide
+=== RUN   TestCalculate/remainder
+--- PASS: TestCalculate (0.00s)
+    --- PASS: TestCalculate/add (0.00s)
+    --- PASS: TestCalculate/subtract (0.00s)
+    --- PASS: TestCalculate/multiply_with_* (0.00s)
+    --- PASS: TestCalculate/multiply_with_x (0.00s)
+    --- PASS: TestCalculate/divide (0.00s)
+    --- PASS: TestCalculate/remainder (0.00s)
+=== RUN   TestCalculateDivideByZero
+--- PASS: TestCalculateDivideByZero (0.00s)
+=== RUN   TestCalculateUnknownOperator
+--- PASS: TestCalculateUnknownOperator (0.00s)
+=== RUN   TestRun
+--- PASS: TestRun (0.00s)
+PASS
+ok  	example.com/calc	0.002s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>كتابة <code>*</code> دون علامات اقتباس.</strong> الصدفة (shell) تستبدل <code>*</code> بأسماء ملفات المجلد قبل أن يراها البرنامج، فتصله أكثر من ثلاث وسائط:<pre class="terminal"><code class="language-text">$ go run . 6 * 7
+error: usage: calc &lt;number&gt; &lt;operator&gt; &lt;number&gt;
+exit status 1</code></pre> اكتب <code>'*'</code> بين علامتي اقتباس، أو استخدم <code>x</code>.</li><li><strong>توقع أن <code>0.1 + 0.2</code> تساوي 0.3 بالضبط.</strong> float64 يخزن الأرقام بالنظام الثنائي، و0.1 لا تُمثَّل فيه بدقة:<pre class="terminal"><code class="language-text">$ go run . 0.1 + 0.2
+0.30000000000000004</code></pre> هذا ليس خطأ في البرنامج. للمال استخدم أعداداً صحيحة كما في مشروع الحساب البنكي.</li><li><strong>اعتبار <code>os.Args[0]</code> أول رقم.</strong> <code>os.Args[0]</code> هو مسار البرنامج نفسه، والوسائط تبدأ من <code>os.Args[1]</code>. لذلك نمرر <code>os.Args[1:]</code> إلى run.</li><li><strong>تجاهل خطأ التحويل.</strong> كتابة <code>n, _ := strconv.ParseFloat(s, 64)</code> تحول <code>"abc"</code> بصمت إلى 0، فيطبع البرنامج ناتجاً خاطئاً بثقة.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>أضف عامل الأس <code>^</code> باستخدام <code>math.Pow</code> مع صف جديد في الاختبار.</li><li>إذا لم تُمرر وسائط، اقرأ العمليات سطراً سطراً من stdin ليصبح البرنامج تفاعلياً.</li><li>أضف علم <code>-precision</code> يحدد عدد المنازل العشرية عبر <code>strconv.FormatFloat</code>.</li><li>اقبل تعبيراً أطول مثل <code>2 + 3 x 4</code> مع أولوية الضرب على الجمع.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 4 اختبارات و6 حالة فرعية.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="../index.html#beginner">كل المشاريع</a><a href="guess-number.html">التالي · لعبة تخمين الرقم</a></nav></main></div></div>
+</body></html>

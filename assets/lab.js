@@ -680,7 +680,7 @@
       this.learnCount.textContent = nf.format(this.visited.size) + '/' + nf.format(total);
       this.prevButton.disabled = this.index === 0;
       const last = this.index === total - 1;
-      this.nextButton.replaceChildren(el('span', {textContent: last ? (this.nextHref ? 'الدرس التالي' : 'انتهى المختبر') : 'التالي'}), icon(ui.next));
+      this.nextButton.replaceChildren(el('span', {textContent: last ? (this.nextHref ? this.nextLabel || 'الدرس التالي' : 'انتهى المختبر') : 'التالي'}), icon(ui.next));
       this.nextButton.disabled = last && !this.nextHref;
     }
     async play() {
@@ -770,6 +770,16 @@
     if (!steps.length) { lab.remove(); return; }
     const info = {small: 'الدرس ' + nf.format(index + 1) + ' من ' + nf.format(lessons.length) + ' · ' + nf.format(minutes) + ' دقائق', title: main.querySelector('h1').textContent};
     new Lab({host: lab, steps, scene, info, nextHref: neighbours.next ? base + neighbours.next.url : null, minutes});
+  };
+  /* Beginner projects: the page embeds its build stages as JSON. */
+  GoLab.project = ({main, lab}) => {
+    const data = document.getElementById('project-steps');
+    let spec = null;
+    try { spec = JSON.parse(data?.textContent || 'null'); } catch { spec = null; }
+    if (!spec?.steps?.length) { lab.remove(); return; }
+    const steps = spec.steps.map(step => ({kind: 'code', tagClass: 'code', language: 'go', file: 'main.go', ...step}));
+    const info = {small: spec.small || '', title: main.querySelector('h1').textContent};
+    new Lab({host: lab, steps, scene: null, info, nextHref: spec.next || null, nextLabel: 'المشروع التالي'});
   };
   GoLab.mountAll = async base => {
     await loadLabs(base);

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر الدرجات · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-05"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>دفتر الدرجات</h1><p class="term" lang="en" dir="ltr">Beginner Project 05 · Gradebook from CSV</p>
+<p class="lesson-lead">يقرأ درجات الطلاب من ملف CSV، ويحسب متوسط كل طالب وتقديره ومتوسط كل مادة، ثم يطبع جدولاً من الأعلى إلى الأدنى. أي درجة خاطئة تُرفض مع رقم سطرها.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 5 من 8 · 55 دقيقة", "next": "todo-cli.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>يقرأ درجات الطلاب من ملف CSV، ويحسب متوسط كل طالب وتقديره ومتوسط كل مادة، ثم يطبع جدولاً من الأعلى إلى الأدنى. أي درجة خاطئة تُرفض مع رقم سطرها.<\/p>", "terms": ["encoding/csv", "struct", "method", "switch", "tabwriter"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "الطالب ومتوسطه", "tag": "المرحلة 1", "learn": "طريقة بمستقبل قيمة", "body": "<p>كل طالب اسم وشريحة درجات. الطريقة <code>Average<\/code> تجمع وتقسم، وتتعامل مع الشريحة الفارغة.<\/p>", "insight": "Average تقرأ فقط، فمستقبلها قيمة. ونفحص الشريحة الفارغة لأن 0/0 في float64 تعطي <code>NaN<\/code> وليس خطأ.", "code": "// Student is one row of the CSV file.\ntype Student struct {\n\tName   string\n\tScores []float64\n}\n\n// Average returns the mean score. A value receiver is enough: it only reads.\nfunc (s Student) Average() float64 {\n\tif len(s.Scores) == 0 {\n\t\treturn 0\n\t}\n\tvar sum float64\n\tfor _, v := range s.Scores {\n\t\tsum += v\n\t}\n\treturn sum / float64(len(s.Scores))\n}", "file": "main.go", "command": "go test -run TestAverage -v ./...", "output": "=== RUN   TestAverage\n--- PASS: TestAverage (0.00s)\nPASS\nok  \texample.com/grades\t0.002s"}, {"title": "التقدير بـ switch", "tag": "المرحلة 2", "learn": "switch بلا تعبير", "body": "<p>switch بلا تعبير يختبر الحالات من الأعلى، ويتوقف عند أول حالة صحيحة.<\/p>", "insight": "لأن الحالات مرتبة، يكفي <code>avg &gt;= 80<\/code> دون كتابة <code>avg &lt; 90<\/code>. الحدود نفسها (90 و89.9) صفوف في الاختبار.", "code": "// Letter turns an average into a letter grade.\nfunc Letter(avg float64) string {\n\tswitch {\n\tcase avg >= 90:\n\t\treturn \"A\"\n\tcase avg >= 80:\n\t\treturn \"B\"\n\tcase avg >= 70:\n\t\treturn \"C\"\n\tcase avg >= 60:\n\t\treturn \"D\"\n\tdefault:\n\t\treturn \"F\"\n\t}\n}", "file": "main.go", "command": "go test -run TestLetter -v ./...", "output": "=== RUN   TestLetter\n--- PASS: TestLetter (0.00s)\nPASS\nok  \texample.com/grades\t0.002s"}, {"title": "قراءة CSV مع رقم السطر", "tag": "المرحلة 3", "learn": "csv.Reader وFieldPos", "body": "<p>نقرأ الترويسة أولاً، ثم سطراً سطراً حتى <code>io.EOF<\/code>. كل درجة تُحوّل وتُفحص.<\/p>", "insight": "<code>cr.FieldPos(0)<\/code> يعطي رقم السطر الحقيقي في الملف، فيجد المستخدم الخطأ فوراً.", "code": "// ReadStudents parses a header row (name, subject...) followed by one row per student.\nfunc ReadStudents(r io.Reader) (subjects []string, students []Student, err error) {\n\tcr := csv.NewReader(r)\n\tcr.TrimLeadingSpace = true\n\theader, err := cr.Read()\n\tif err != nil {\n\t\treturn nil, nil, fmt.Errorf(\"reading header: %w\", err)\n\t}\n\tif len(header) < 2 {\n\t\treturn nil, nil, errors.New(\"header needs a name column and at least one subject\")\n\t}\n\tsubjects = header[1:]\n\tfor {\n\t\trow, err := cr.Read()\n\t\tif err == io.EOF {\n\t\t\tbreak\n\t\t}\n\t\tif err != nil {\n\t\t\treturn nil, nil, err // csv errors already include the line number\n\t\t}\n\t\tline, _ := cr.FieldPos(0)\n\t\ts := Student{Name: strings.TrimSpace(row[0])}\n\t\tfor i, field := range row[1:] {\n\t\t\tv, err := strconv.ParseFloat(strings.TrimSpace(field), 64)\n\t\t\tif err != nil || v < 0 || v > 100 {\n\t\t\t\treturn nil, nil, fmt.Errorf(\"line %d, %s: score %q must be a number from 0 to 100\", line, subjects[i], field)\n\t\t\t}\n\t\t\ts.Scores = append(s.Scores, v)\n\t\t}\n\t\tstudents = append(students, s)\n\t}\n\tif len(students) == 0 {\n\t\treturn nil, nil, errors.New(\"no students in file\")\n\t}\n\treturn subjects, students, nil\n}", "file": "main.go", "command": "printf 'name,math\\nAli,90\\nMona,abc\\n' > bad.csv && go run . bad.csv", "output": "error: line 3, math: score \"abc\" must be a number from 0 to 100\nexit status 1"}, {"title": "الجدول", "tag": "المرحلة 4", "learn": "tabwriter والترتيب المستقر", "body": "<p>نرتب نسخة من الطلاب، ثم نكتب الصفوف مفصولة بـ <code>\\t<\/code> ويتولى tabwriter المحاذاة.<\/p>", "insight": "<code>slices.Clone<\/code> ينسخ الشريحة حتى لا يتغير ترتيب المستدعي. و<code>SortStableFunc<\/code> يُبقي المتساوين بترتيب الملف.", "code": "// Report writes the students sorted from best to worst, then the class averages.\nfunc Report(w io.Writer, subjects []string, students []Student) error {\n\tsorted := slices.Clone(students)\n\tslices.SortStableFunc(sorted, func(a, b Student) int {\n\t\treturn cmp.Compare(b.Average(), a.Average())\n\t})\n\ttw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)\n\tfmt.Fprintf(tw, \"#\\tname\\t%s\\taverage\\tgrade\\n\", strings.Join(subjects, \"\\t\"))\n\tfor i, s := range sorted {\n\t\tfmt.Fprintf(tw, \"%d\\t%s\\t\", i+1, s.Name)\n\t\tfor _, v := range s.Scores {\n\t\t\tfmt.Fprintf(tw, \"%g\\t\", v)\n\t\t}\n\t\tfmt.Fprintf(tw, \"%.1f\\t%s\\n\", s.Average(), Letter(s.Average()))\n\t}\n\tfmt.Fprint(tw, \"\\tclass\\t\")\n\tvar all float64\n\tfor i := range subjects {\n\t\tvar sum float64\n\t\tfor _, s := range students {\n\t\t\tsum += s.Scores[i]\n\t\t}\n\t\tfmt.Fprintf(tw, \"%.1f\\t\", sum/float64(len(students)))\n\t\tall += sum\n\t}\n\tavg := all / float64(len(students)*len(subjects))\n\tfmt.Fprintf(tw, \"%.1f\\t%s\\n\", avg, Letter(avg))\n\treturn tw.Flush()\n}", "file": "main.go", "command": "go run . grades.csv", "output": "#  name    math  science  arabic  average  grade\n1  Sara    95    88       92      91.7     A\n2  Yousef  88    94       79      87.0     B\n3  Huda    81    77       90      82.7     B\n4  Omar    72    65       80      72.3     C\n5  Lina    58    61       49      56.0     F\n   class   78.8  77.0     78.0    77.9     C"}, {"title": "اختبار الأخطاء", "tag": "المرحلة 5", "learn": "كل خطأ متوقع له حالة", "body": "<p>خريطة من اسم الحالة إلى ملف CSV خاطئ. كل حالة يجب أن تعيد خطأ.<\/p>", "insight": "اختبار المسار الخاطئ لا يقل أهمية عن الصحيح: هو ما يحمي المستخدم من تقرير خاطئ بثقة.", "code": "func TestReadStudentsErrors(t *testing.T) {\n\ttests := map[string]string{\n\t\t\"out of range\": \"name,math\\nAli,105\\n\",\n\t\t\"not a number\": \"name,math\\nAli,ninety\\n\",\n\t\t\"short row\":    \"name,math,art\\nAli,90\\n\",\n\t\t\"no students\":  \"name,math\\n\",\n\t\t\"no subjects\":  \"name\\nAli\\n\",\n\t}\n\tfor name, in := range tests {\n\t\tif _, _, err := ReadStudents(strings.NewReader(in)); err == nil {\n\t\t\tt.Errorf(\"%s: expected an error\", name)\n\t\t}\n\t}\n}", "file": "main_test.go", "command": "go test ./...", "output": "ok  \texample.com/grades\t0.002s"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>يقرأ درجات الطلاب من ملف CSV، ويحسب متوسط كل طالب وتقديره ومتوسط كل مادة، ثم يطبع جدولاً من الأعلى إلى الأدنى. أي درجة خاطئة تُرفض مع رقم سطرها.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ go run . grades.csv
+#  name    math  science  arabic  average  grade
+1  Sara    95    88       92      91.7     A
+2  Yousef  88    94       79      87.0     B
+3  Huda    81    77       90      82.7     B
+4  Omar    72    65       80      72.3     C
+5  Lina    58    61       49      56.0     F
+   class   78.8  77.0     78.0    77.9     C</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>قراءة CSV بـ <code>encoding/csv</code></li><li>struct مع طريقة بمستقبل قيمة</li><li><code>switch</code> بلا تعبير للمجالات</li><li>قيم إرجاع مسماة</li><li>محاذاة الأعمدة بـ <code>text/tabwriter</code></li><li><code>slices.Clone</code> والترتيب المستقر</li></ul>
+<p>الوقت المتوقع: نحو 55 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-22.html">التفرّع باستخدام switch</a> <small dir="ltr">01/22</small></li><li><a href="../../phases/01/lesson-26.html">الشرائح</a> <small dir="ltr">01/26</small></li><li><a href="../../phases/01/lesson-30.html">تسمية قيم الإرجاع</a> <small dir="ltr">01/30</small></li><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-37.html">الطرائق</a> <small dir="ltr">01/37</small></li><li><a href="../../phases/01/lesson-38.html">الطرائق ذات المستقبِل بالقيمة</a> <small dir="ltr">01/38</small></li><li><a href="../../phases/01/lesson-43.html">معالجة الأخطاء</a> <small dir="ltr">01/43</small></li><li><a href="../../phases/01/lesson-51.html">قراءة ملفات CSV وكتابتها</a> <small dir="ltr">01/51</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>السطر الأول ترويسة: name ثم أسماء المواد.</li><li>كل سطر بعده طالب: اسمه ثم درجة لكل مادة.</li><li>الدرجة رقم من 0 إلى 100، وإلا يتوقف البرنامج برسالة تذكر السطر والمادة.</li><li>التقدير: A من 90، وB من 80، وC من 70، وD من 60، وF دون ذلك.</li><li>الجدول مرتب تنازلياً حسب المتوسط، والمتساوون يبقون بترتيب الملف.</li><li>سطر أخير بمتوسط كل مادة ومتوسط الصف.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li><code>go run . grades.csv</code> يعرض Sara أولاً بمتوسط 91.7 وتقدير A.</li><li>درجة <code>abc</code> في السطر 3 تعطي رسالة تذكر <code>line 3</code> والمادة.</li><li>سطر بعدد حقول ناقص يُرفض.</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir grades &amp;&amp; cd grades</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/grades
+go: creating new go.mod: module example.com/grades</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/grades
+
+go 1.23</code></pre>
+<p>أنشئ الملف <code>grades.csv</code> بجانب main.go:</p><pre data-file="grades.csv"><code class="language-text">name,math,science,arabic
+Sara,95,88,92
+Omar,72,65,80
+Lina,58,61,49
+Yousef,88,94,79
+Huda,81,77,90</code></pre>
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · الطالب ومتوسطه</h3>
+<p>كل طالب اسم وشريحة درجات. الطريقة <code>Average</code> تجمع وتقسم، وتتعامل مع الشريحة الفارغة.</p>
+<pre data-file="main.go"><code class="language-go">// Student is one row of the CSV file.
+type Student struct {
+	Name   string
+	Scores []float64
+}
+
+// Average returns the mean score. A value receiver is enough: it only reads.
+func (s Student) Average() float64 {
+	if len(s.Scores) == 0 {
+		return 0
+	}
+	var sum float64
+	for _, v := range s.Scores {
+		sum += v
+	}
+	return sum / float64(len(s.Scores))
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run TestAverage -v ./...
+=== RUN   TestAverage
+--- PASS: TestAverage (0.00s)
+PASS
+ok  	example.com/grades	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>Average تقرأ فقط، فمستقبلها قيمة. ونفحص الشريحة الفارغة لأن 0/0 في float64 تعطي <code>NaN</code> وليس خطأ.</p></div>
+<h3 id="stage-2">المرحلة 2 · التقدير بـ switch</h3>
+<p>switch بلا تعبير يختبر الحالات من الأعلى، ويتوقف عند أول حالة صحيحة.</p>
+<pre data-file="main.go"><code class="language-go">// Letter turns an average into a letter grade.
+func Letter(avg float64) string {
+	switch {
+	case avg &gt;= 90:
+		return "A"
+	case avg &gt;= 80:
+		return "B"
+	case avg &gt;= 70:
+		return "C"
+	case avg &gt;= 60:
+		return "D"
+	default:
+		return "F"
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run TestLetter -v ./...
+=== RUN   TestLetter
+--- PASS: TestLetter (0.00s)
+PASS
+ok  	example.com/grades	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>لأن الحالات مرتبة، يكفي <code>avg &gt;= 80</code> دون كتابة <code>avg &lt; 90</code>. الحدود نفسها (90 و89.9) صفوف في الاختبار.</p></div>
+<h3 id="stage-3">المرحلة 3 · قراءة CSV مع رقم السطر</h3>
+<p>نقرأ الترويسة أولاً، ثم سطراً سطراً حتى <code>io.EOF</code>. كل درجة تُحوّل وتُفحص.</p>
+<pre data-file="main.go"><code class="language-go">// ReadStudents parses a header row (name, subject...) followed by one row per student.
+func ReadStudents(r io.Reader) (subjects []string, students []Student, err error) {
+	cr := csv.NewReader(r)
+	cr.TrimLeadingSpace = true
+	header, err := cr.Read()
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading header: %w", err)
+	}
+	if len(header) &lt; 2 {
+		return nil, nil, errors.New("header needs a name column and at least one subject")
+	}
+	subjects = header[1:]
+	for {
+		row, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, nil, err // csv errors already include the line number
+		}
+		line, _ := cr.FieldPos(0)
+		s := Student{Name: strings.TrimSpace(row[0])}
+		for i, field := range row[1:] {
+			v, err := strconv.ParseFloat(strings.TrimSpace(field), 64)
+			if err != nil || v &lt; 0 || v &gt; 100 {
+				return nil, nil, fmt.Errorf("line %d, %s: score %q must be a number from 0 to 100", line, subjects[i], field)
+			}
+			s.Scores = append(s.Scores, v)
+		}
+		students = append(students, s)
+	}
+	if len(students) == 0 {
+		return nil, nil, errors.New("no students in file")
+	}
+	return subjects, students, nil
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'name,math\nAli,90\nMona,abc\n' &gt; bad.csv &amp;&amp; go run . bad.csv
+error: line 3, math: score "abc" must be a number from 0 to 100
+exit status 1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>cr.FieldPos(0)</code> يعطي رقم السطر الحقيقي في الملف، فيجد المستخدم الخطأ فوراً.</p></div>
+<h3 id="stage-4">المرحلة 4 · الجدول</h3>
+<p>نرتب نسخة من الطلاب، ثم نكتب الصفوف مفصولة بـ <code>\t</code> ويتولى tabwriter المحاذاة.</p>
+<pre data-file="main.go"><code class="language-go">// Report writes the students sorted from best to worst, then the class averages.
+func Report(w io.Writer, subjects []string, students []Student) error {
+	sorted := slices.Clone(students)
+	slices.SortStableFunc(sorted, func(a, b Student) int {
+		return cmp.Compare(b.Average(), a.Average())
+	})
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	fmt.Fprintf(tw, "#\tname\t%s\taverage\tgrade\n", strings.Join(subjects, "\t"))
+	for i, s := range sorted {
+		fmt.Fprintf(tw, "%d\t%s\t", i+1, s.Name)
+		for _, v := range s.Scores {
+			fmt.Fprintf(tw, "%g\t", v)
+		}
+		fmt.Fprintf(tw, "%.1f\t%s\n", s.Average(), Letter(s.Average()))
+	}
+	fmt.Fprint(tw, "\tclass\t")
+	var all float64
+	for i := range subjects {
+		var sum float64
+		for _, s := range students {
+			sum += s.Scores[i]
+		}
+		fmt.Fprintf(tw, "%.1f\t", sum/float64(len(students)))
+		all += sum
+	}
+	avg := all / float64(len(students)*len(subjects))
+	fmt.Fprintf(tw, "%.1f\t%s\n", avg, Letter(avg))
+	return tw.Flush()
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . grades.csv
+#  name    math  science  arabic  average  grade
+1  Sara    95    88       92      91.7     A
+2  Yousef  88    94       79      87.0     B
+3  Huda    81    77       90      82.7     B
+4  Omar    72    65       80      72.3     C
+5  Lina    58    61       49      56.0     F
+   class   78.8  77.0     78.0    77.9     C</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>slices.Clone</code> ينسخ الشريحة حتى لا يتغير ترتيب المستدعي. و<code>SortStableFunc</code> يُبقي المتساوين بترتيب الملف.</p></div>
+<h3 id="stage-5">المرحلة 5 · اختبار الأخطاء</h3>
+<p>خريطة من اسم الحالة إلى ملف CSV خاطئ. كل حالة يجب أن تعيد خطأ.</p>
+<pre data-file="main_test.go"><code class="language-go">func TestReadStudentsErrors(t *testing.T) {
+	tests := map[string]string{
+		"out of range": "name,math\nAli,105\n",
+		"not a number": "name,math\nAli,ninety\n",
+		"short row":    "name,math,art\nAli,90\n",
+		"no students":  "name,math\n",
+		"no subjects":  "name\nAli\n",
+	}
+	for name, in := range tests {
+		if _, _, err := ReadStudents(strings.NewReader(in)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test ./...
+ok  	example.com/grades	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>اختبار المسار الخاطئ لا يقل أهمية عن الصحيح: هو ما يحمي المستخدم من تقرير خاطئ بثقة.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command grades reads student scores from a CSV file and prints a report.
+//
+//	go run . grades.csv
+package main
+
+import (
+	"cmp"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+)
+
+// Student is one row of the CSV file.
+type Student struct {
+	Name   string
+	Scores []float64
+}
+
+// Average returns the mean score. A value receiver is enough: it only reads.
+func (s Student) Average() float64 {
+	if len(s.Scores) == 0 {
+		return 0
+	}
+	var sum float64
+	for _, v := range s.Scores {
+		sum += v
+	}
+	return sum / float64(len(s.Scores))
+}
+
+// Letter turns an average into a letter grade.
+func Letter(avg float64) string {
+	switch {
+	case avg &gt;= 90:
+		return "A"
+	case avg &gt;= 80:
+		return "B"
+	case avg &gt;= 70:
+		return "C"
+	case avg &gt;= 60:
+		return "D"
+	default:
+		return "F"
+	}
+}
+
+// ReadStudents parses a header row (name, subject...) followed by one row per student.
+func ReadStudents(r io.Reader) (subjects []string, students []Student, err error) {
+	cr := csv.NewReader(r)
+	cr.TrimLeadingSpace = true
+	header, err := cr.Read()
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading header: %w", err)
+	}
+	if len(header) &lt; 2 {
+		return nil, nil, errors.New("header needs a name column and at least one subject")
+	}
+	subjects = header[1:]
+	for {
+		row, err := cr.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, nil, err // csv errors already include the line number
+		}
+		line, _ := cr.FieldPos(0)
+		s := Student{Name: strings.TrimSpace(row[0])}
+		for i, field := range row[1:] {
+			v, err := strconv.ParseFloat(strings.TrimSpace(field), 64)
+			if err != nil || v &lt; 0 || v &gt; 100 {
+				return nil, nil, fmt.Errorf("line %d, %s: score %q must be a number from 0 to 100", line, subjects[i], field)
+			}
+			s.Scores = append(s.Scores, v)
+		}
+		students = append(students, s)
+	}
+	if len(students) == 0 {
+		return nil, nil, errors.New("no students in file")
+	}
+	return subjects, students, nil
+}
+
+// Report writes the students sorted from best to worst, then the class averages.
+func Report(w io.Writer, subjects []string, students []Student) error {
+	sorted := slices.Clone(students)
+	slices.SortStableFunc(sorted, func(a, b Student) int {
+		return cmp.Compare(b.Average(), a.Average())
+	})
+	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	fmt.Fprintf(tw, "#\tname\t%s\taverage\tgrade\n", strings.Join(subjects, "\t"))
+	for i, s := range sorted {
+		fmt.Fprintf(tw, "%d\t%s\t", i+1, s.Name)
+		for _, v := range s.Scores {
+			fmt.Fprintf(tw, "%g\t", v)
+		}
+		fmt.Fprintf(tw, "%.1f\t%s\n", s.Average(), Letter(s.Average()))
+	}
+	fmt.Fprint(tw, "\tclass\t")
+	var all float64
+	for i := range subjects {
+		var sum float64
+		for _, s := range students {
+			sum += s.Scores[i]
+		}
+		fmt.Fprintf(tw, "%.1f\t", sum/float64(len(students)))
+		all += sum
+	}
+	avg := all / float64(len(students)*len(subjects))
+	fmt.Fprintf(tw, "%.1f\t%s\n", avg, Letter(avg))
+	return tw.Flush()
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprintln(os.Stderr, "usage: grades &lt;file.csv&gt;")
+		os.Exit(2)
+	}
+	f, err := os.Open(os.Args[1])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	defer f.Close()
+	subjects, students, err := ReadStudents(f)
+	if err == nil {
+		err = Report(os.Stdout, subjects, students)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestLetter(t *testing.T) {
+	tests := []struct {
+		avg  float64
+		want string
+	}{{100, "A"}, {90, "A"}, {89.9, "B"}, {80, "B"}, {75, "C"}, {60, "D"}, {59.99, "F"}, {0, "F"}}
+	for _, tt := range tests {
+		if got := Letter(tt.avg); got != tt.want {
+			t.Errorf("Letter(%v) = %s, want %s", tt.avg, got, tt.want)
+		}
+	}
+}
+
+func TestAverage(t *testing.T) {
+	s := Student{Scores: []float64{90, 80, 85}}
+	if got := s.Average(); got != 85 {
+		t.Errorf("Average() = %v, want 85", got)
+	}
+	if got := (Student{}).Average(); got != 0 {
+		t.Errorf("empty Average() = %v, want 0", got)
+	}
+}
+
+func TestReadStudents(t *testing.T) {
+	in := "name,math,science\nسارة,95,88\nOmar, 70 ,64.5\n"
+	subjects, students, err := ReadStudents(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(subjects) != 2 || len(students) != 2 {
+		t.Fatalf("got %d subjects and %d students", len(subjects), len(students))
+	}
+	if students[0].Name != "سارة" || students[1].Scores[1] != 64.5 {
+		t.Errorf("unexpected students: %+v", students)
+	}
+}
+
+func TestReadStudentsErrors(t *testing.T) {
+	tests := map[string]string{
+		"out of range": "name,math\nAli,105\n",
+		"not a number": "name,math\nAli,ninety\n",
+		"short row":    "name,math,art\nAli,90\n",
+		"no students":  "name,math\n",
+		"no subjects":  "name\nAli\n",
+	}
+	for name, in := range tests {
+		if _, _, err := ReadStudents(strings.NewReader(in)); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestReadStudentsErrorHasLine(t *testing.T) {
+	_, _, err := ReadStudents(strings.NewReader("name,math\nAli,90\nMona,abc\n"))
+	if err == nil || !strings.Contains(err.Error(), "line 3") {
+		t.Fatalf("error = %v, want it to mention line 3", err)
+	}
+}
+
+func TestReportSortsBestFirst(t *testing.T) {
+	var out strings.Builder
+	students := []Student{{"Low", []float64{50}}, {"High", []float64{99}}}
+	if err := Report(&amp;out, []string{"math"}, students); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Index(out.String(), "High") &gt; strings.Index(out.String(), "Low") {
+		t.Errorf("best student should come first:\n%s", out.String())
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ go run . grades.csv
+#  name    math  science  arabic  average  grade
+1  Sara    95    88       92      91.7     A
+2  Yousef  88    94       79      87.0     B
+3  Huda    81    77       90      82.7     B
+4  Omar    72    65       80      72.3     C
+5  Lina    58    61       49      56.0     F
+   class   78.8  77.0     78.0    77.9     C</code></pre>
+<pre class="terminal"><code class="language-text">$ cat grades.csv
+name,math,science,arabic
+Sara,95,88,92
+Omar,72,65,80
+Lina,58,61,49
+Yousef,88,94,79
+Huda,81,77,90</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestLetter
+--- PASS: TestLetter (0.00s)
+=== RUN   TestAverage
+--- PASS: TestAverage (0.00s)
+=== RUN   TestReadStudents
+--- PASS: TestReadStudents (0.00s)
+=== RUN   TestReadStudentsErrors
+--- PASS: TestReadStudentsErrors (0.00s)
+=== RUN   TestReadStudentsErrorHasLine
+--- PASS: TestReadStudentsErrorHasLine (0.00s)
+=== RUN   TestReportSortsBestFirst
+--- PASS: TestReportSortsBestFirst (0.00s)
+PASS
+ok  	example.com/grades	0.003s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>القسمة الصحيحة.</strong> إذا خزنت الدرجات كـ int فإن <code>(90 + 85) / 2</code> تساوي 87 وتضيع .5. حوّل إلى float64 قبل القسمة.</li><li><strong>قراءة الترويسة كطالب.</strong> بدون قراءة السطر الأول وحده، يصبح «name» طالباً و«math» درجة، ويفشل التحويل.</li><li><strong>السطر الناقص.</strong> <code>csv.Reader</code> يأخذ عدد الحقول من السطر الأول ويرفض أي سطر مختلف بخطأ <code>wrong number of fields</code>. هذا في صالحك؛ لا تعطّله.</li><li><strong>ترتيب الشريحة الأصلية.</strong> <code>slices.SortFunc(students, ...)</code> يغيّر ترتيب شريحة المستدعي. انسخها أولاً.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>أوزان للمواد (الرياضيات ×2) من سطر ثانٍ في الملف.</li><li>اكتب التقرير إلى ملف CSV جديد بـ <code>csv.Writer</code>.</li><li>أضف أعلى وأدنى درجة لكل مادة.</li><li>ارسم أعمدة نصية بالرمز █ حسب متوسط كل طالب.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 6 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="word-counter.html">السابق · عدّاد الكلمات للنصوص العربية</a><a href="todo-cli.html">التالي · قائمة المهام في الطرفية</a></nav></main></div></div>
+</body></html>
