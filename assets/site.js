@@ -5,22 +5,249 @@ study.lessons ??= {};
 function persist() {
   try { localStorage.setItem(key, JSON.stringify(study)); } catch {}
 }
+const base = document.body.dataset.base || '';
+const main = document.querySelector('main');
+const current = main.dataset.lesson;
+const lessons = typeof academyLessons === 'undefined' ? [] : academyLessons;
+const numberFormat = Intl.NumberFormat('ar');
+const svgNS = 'http://www.w3.org/2000/svg';
+
+const icons = {
+  book: 'M4 5.5C4 4.7 4.7 4 5.5 4H10c1.1 0 2 .9 2 2v14c0-.8-.7-1.5-1.5-1.5h-5C4.7 18.5 4 17.8 4 17z M20 5.5c0-.8-.7-1.5-1.5-1.5H14c-1.1 0-2 .9-2 2v14c0-.8.7-1.5 1.5-1.5h5c.8 0 1.5-.7 1.5-1.5z',
+  chevron: 'M15 6l-6 6 6 6',
+  sun: 'M12 4V2 M12 22v-2 M4.9 4.9 3.5 3.5 M20.5 20.5l-1.4-1.4 M4 12H2 M22 12h-2 M4.9 19.1l-1.4 1.4 M20.5 3.5l-1.4 1.4 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
+  menu: 'M4 6h16 M4 12h16 M4 18h16',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
+  panel: 'M4 4h16v16H4z M15 4v16',
+  type: 'M4 7V5h11v2 M9.5 5v14 M7 19h5 M14 12v-1.5h6V12 M17 10.5V19 M15.5 19h3',
+  project: 'M4 7h16v12H4z M9 7V5h6v2 M4 12h16',
+  ref: 'M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7',
+  status: 'M4 12l5 5L20 6',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 11.5a.5.5 0 1 0 0 1 .5.5 0 0 0 0-1z',
+  notes: 'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4',
+  phases: [
+    'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
+    'M4 7h13 M14 4l3 3-3 3 M4 17h13 M14 14l3 3-3 3',
+    'M4 4h16v16H4z M8 12l3 3 5-6',
+    'M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01',
+    'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+    'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M9 12l2 2 4-4',
+    'M4 8h13l-3-3 M20 16H7l3 3',
+    'M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4',
+    'M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4',
+    'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z'
+  ]
+};
+function icon(path, className = 'icon') {
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.7');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const shape = document.createElementNS(svgNS, 'path');
+  shape.setAttribute('d', path);
+  svg.append(shape);
+  return svg;
+}
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(child => child != null && child !== false));
+  return node;
+}
+
+const phaseNames = ['أساسيات Go', 'Go المتقدمة', 'الاختبار وجودة الكود', 'تطوير الخدمات الخلفية', 'قواعد البيانات وPostgreSQL', 'المصادقة والأمان', 'من Laravel إلى Go', 'معمارية البرمجيات', 'التشغيل والنشر', 'Go والذكاء الاصطناعي'];
+const phaseText = [
+  'من أول برنامج إلى الشرائح والخرائط والمؤشرات والواجهات والأخطاء. كل ما تحتاجه لكتابة أدوات سطر أوامر صحيحة.',
+  'كيف تدير Go الذاكرة، وكيف تعمل goroutines والقنوات وselect والسياق، وكيف تمنع السباقات والجمود.',
+  'اختبارات الوحدة والجداول والتكامل والتشويش والأداء، وأدوات الفحص التي تبقي الكود نظيفاً.',
+  'تتبع طلب HTTP من الشبكة إلى المعالج والوسيط والرد، وابنِ واجهات REST قابلة للاختبار.',
+  'صمم الجداول والقيود والفهارس، وتعامل مع المعاملات والعزل وpgx وsqlc والترحيلات.',
+  'كلمات المرور والجلسات وJWT وOAuth والأدوار والصلاحيات، وحماية الخدمة من الهجمات الشائعة.',
+  'انقل مفاهيم Laravel التي تعرفها إلى ما يقابلها في Go: المسارات والطوابير والسياسات والترحيلات.',
+  'المبادئ والطبقات والمجال والأحداث والملكية، وكيف تحافظ على نظام قابل للتغيير.',
+  'Docker والبناء والنشر والمراقبة والسجلات والتتبع والإيقاف المنظم في بيئة الإنتاج.',
+  'استدعاء النماذج والتضمين والبحث الدلالي وRAG والمخرجات المنظمة وتقييم الجودة والتكلفة.'
+];
+
+/* ---------- Theme ---------- */
 document.documentElement.dataset.theme = study.theme || 'light';
 const themeButton = document.querySelector('#theme');
 function describeTheme() {
-  themeButton.textContent = document.documentElement.dataset.theme === 'dark' ? 'المظهر الفاتح' : 'المظهر الداكن';
-  themeButton.setAttribute('aria-label', 'تفعيل ' + themeButton.textContent);
+  const dark = document.documentElement.dataset.theme === 'dark';
+  themeButton.replaceChildren(icon(dark ? icons.sun : icons.moon), el('span', {textContent: dark ? 'فاتح' : 'داكن'}));
+  themeButton.setAttribute('aria-label', dark ? 'تفعيل المظهر الفاتح' : 'تفعيل المظهر الداكن');
 }
 describeTheme();
-document.querySelector('#theme').onclick = () => {
+themeButton.addEventListener('click', () => {
   study.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = study.theme;
   describeTheme();
   persist();
-};
-const main = document.querySelector('main');
-const current = main.dataset.lesson;
+});
+
+/* ---------- Shell: sidebar course tree, drawer and collapse ---------- */
+const shell = document.querySelector('.shell');
+const course = document.querySelector('.course');
+const menuButton = document.querySelector('#menu');
+const toolbar = document.querySelector('.toolbar');
+const byPhase = Array.from({length: 10}, () => []);
+for (const lesson of lessons) byPhase[Number(lesson.url.slice(7, 9)) - 1]?.push(lesson);
+const currentPhase = current ? Number(current.slice(7, 9)) : (location.pathname.match(/phases\/(\d\d)\//)?.[1] ? Number(location.pathname.match(/phases\/(\d\d)\//)[1]) : 0);
+const isDone = url => study.lessons[url]?.complete === true;
+
+function buildCourse() {
+  const nav = course?.querySelector('nav');
+  if (!nav || !lessons.length) return;
+  const head = course.querySelector('.course-head');
+  const collapse = el('button', {type: 'button', id: 'course-collapse', title: 'طي الفهرس'}, icon(icons.panel));
+  collapse.setAttribute('aria-label', 'طي فهرس المنهج');
+  collapse.addEventListener('click', () => setCollapsed(true));
+  head.append(collapse);
+  const title = el('div', {className: 'course-title'}, icon(icons.book), el('span', {textContent: 'المنهج'}), el('span', {className: 'pill', textContent: numberFormat.format(lessons.length) + ' درساً'}));
+  const tree = el('ul', {className: 'tree'});
+  byPhase.forEach((items, index) => {
+    const number = String(index + 1).padStart(2, '0');
+    const details = el('details');
+    if (index + 1 === currentPhase) { details.open = true; details.className = 'current'; }
+    const done = items.filter(item => isDone(item.url)).length;
+    const summary = el('summary', {}, icon(icons.chevron, 'chev'), icon(icons.phases[index]), el('span', {textContent: number + '. ' + phaseNames[index]}), el('span', {className: 'count', textContent: numberFormat.format(done) + '/' + numberFormat.format(items.length)}));
+    const list = el('ol');
+    const fill = () => {
+      if (list.childElementCount) return;
+      for (const item of items) {
+        const link = el('a', {href: base + item.url}, el('span', {className: 'dot' + (isDone(item.url) ? ' done' : '') + (item.url === current ? ' here' : '')}), el('span', {textContent: item.arabicTitle || item.title}));
+        if (item.url === current) link.setAttribute('aria-current', 'page');
+        list.append(el('li', {}, link));
+      }
+    };
+    if (details.open) fill();
+    details.addEventListener('toggle', fill);
+    const phaseLink = el('a', {href: base + 'phases/' + number + '/index.html', className: 'visually-hidden', textContent: 'فهرس المرحلة ' + number});
+    details.append(summary, phaseLink, list);
+    tree.append(el('li', {}, details));
+  });
+  const extra = el('ul', {className: 'tree extra'});
+  for (const [href, label, path] of [['projects/index.html', 'المشاريع التطبيقية', icons.project], ['reference/index.html', 'المراجع والمصطلحات', icons.ref], ['status.html', 'حالة المنهج', icons.status]]) {
+    const link = el('a', {href: base + href}, icon(path, 'icon'), el('span', {textContent: label}));
+    link.className = 'extra-link';
+    if (location.pathname.endsWith('/' + href) || location.pathname.endsWith(href)) link.setAttribute('aria-current', 'page');
+    extra.append(el('li', {}, link));
+  }
+  const finished = lessons.filter(item => isDone(item.url)).length;
+  const bar = el('progress', {value: finished, max: lessons.length});
+  bar.setAttribute('aria-label', 'تقدّمك في المنهج');
+  const foot = el('div', {className: 'course-foot'}, el('div', {}, el('span', {textContent: 'تقدّمك'}), el('strong', {textContent: numberFormat.format(finished) + ' / ' + numberFormat.format(lessons.length)})), bar);
+  const home = el('a', {href: base + 'index.html', className: 'extra-link'}, icon('M4 11l8-7 8 7v9H4z M9 20v-6h6v6', 'icon'), el('span', {textContent: 'لوحة الدراسة'}));
+  if (location.pathname.endsWith('/index.html') && base === '' || /\/$/.test(location.pathname) && base === '') home.setAttribute('aria-current', 'page');
+  nav.replaceChildren(title, tree, el('div', {className: 'tree-sep'}), el('ul', {className: 'tree extra'}, el('li', {}, home)), extra);
+  course.append(foot);
+  const here = nav.querySelector('.tree ol [aria-current=page]');
+  if (here) requestAnimationFrame(() => here.scrollIntoView({block: 'center'}));
+}
+buildCourse();
+
+function setCollapsed(value) {
+  study.collapsed = value;
+  persist();
+  shell.classList.toggle('collapsed', value);
+}
+if (study.collapsed && matchMedia('(min-width:921px)').matches) shell.classList.add('collapsed');
+const scrim = el('button', {type: 'button', className: 'scrim', hidden: true});
+scrim.setAttribute('aria-label', 'إغلاق الفهرس');
+shell.append(scrim);
+function setDrawer(open) {
+  shell.classList.toggle('drawer-open', open);
+  scrim.hidden = !open;
+  menuButton?.setAttribute('aria-expanded', String(open));
+  if (open) course.querySelector('a,button')?.focus();
+}
+if (menuButton) {
+  menuButton.replaceChildren(icon(icons.menu), el('span', {textContent: 'الفهرس'}));
+  menuButton.addEventListener('click', () => {
+    if (matchMedia('(min-width:921px)').matches) setCollapsed(false);
+    else setDrawer(!shell.classList.contains('drawer-open'));
+  });
+}
+scrim.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && shell.classList.contains('drawer-open')) { setDrawer(false); menuButton?.focus(); }
+});
+addEventListener('scroll', () => toolbar?.classList.toggle('scrolled', scrollY > 8), {passive: true});
+
+/* ---------- Toolbar ---------- */
+const crumb = main.querySelector('.crumb');
+if (crumb && toolbar) {
+  const copy = crumb.cloneNode(true);
+  copy.className = 'toolbar-crumb';
+  copy.setAttribute('aria-label', 'المسار');
+  toolbar.querySelector('.toolbar-space').before(copy);
+}
+if (!document.querySelector('#search')) {
+  const searchLink = el('a', {className: 'button ghost header-search', href: base + 'index.html#search'}, icon(icons.search), el('span', {textContent: 'بحث'}));
+  searchLink.setAttribute('aria-label', 'ابحث في الدروس');
+  themeButton.before(searchLink);
+}
+if (document.querySelector('article')) {
+  const sizeButton = el('button', {type: 'button'}, icon(icons.type), el('span', {textContent: 'خط كبير'}));
+  const applyReadingSize = () => {
+    document.documentElement.classList.toggle('large-type', study.largeType === true);
+    sizeButton.setAttribute('aria-pressed', String(study.largeType === true));
+  };
+  sizeButton.addEventListener('click', () => { study.largeType = !study.largeType; applyReadingSize(); persist(); });
+  themeButton.before(sizeButton);
+  applyReadingSize();
+}
+
+/* ---------- Lesson page ---------- */
+function readingMinutes(node) {
+  const words = (node?.textContent || '').trim().split(/\s+/).length;
+  return Math.max(4, Math.round(words / 170));
+}
 if (current) {
+  const h1 = main.querySelector('h1');
+  const term = main.querySelector('.term');
+  const article = main.querySelector('article');
+  const minutes = readingMinutes(article);
+  const head = el('div', {className: 'lesson-head'});
+  h1.before(head);
+  const tools = el('div', {className: 'tools'});
+  const notesLink = el('a', {className: 'button', href: '#notes-title'}, icon(icons.notes), el('span', {textContent: 'ملاحظات الدرس'}));
+  tools.append(notesLink);
+  head.append(el('div', {}, h1, term), tools);
+  const firstParagraph = article?.querySelector('h2 + p, h2 + ul');
+  const sentence = (firstParagraph?.textContent || '').split(/(?<=[.؟!])\s/)[0];
+  if (sentence) head.after(el('p', {className: 'lesson-lead', textContent: sentence}));
+  const notesHead = el('div', {className: 'notes-head'}, el('h2', {id: 'notes-title', textContent: 'ملاحظات الدرس'}), el('a', {href: '#lab', textContent: 'العودة إلى المختبر'}));
+  const toc = main.querySelector('.toc');
+  (toc || article).before(notesHead);
+  const progressPanel = [...main.querySelectorAll(':scope > .panel')].find(panel => panel.querySelector('#complete'));
+  progressPanel?.classList.add('progress-panel');
+
+  const index = lessons.findIndex(lesson => lesson.url === current);
+  main.dataset.minutes = minutes;
+  main.dataset.position = index + 1;
+  const record = study.lessons[current] ??= {};
+  record.title = h1.textContent;
+  study.last = current;
+  persist();
+  for (const field of ['complete', 'bookmark', 'notes']) {
+    const input = document.getElementById(field);
+    if (!input) continue;
+    const property = field === 'notes' ? 'value' : 'checked';
+    input[property] = record[field] ?? (property === 'value' ? '' : false);
+    input.addEventListener('input', () => {
+      record[field] = input[property];
+      persist();
+      if (field === 'complete') {
+        course?.querySelector('[aria-current=page] .dot')?.classList.toggle('done', input.checked);
+      }
+    });
+  }
   const contents = document.querySelector('.toc');
   let section;
   let subsection = 0;
@@ -43,44 +270,37 @@ if (current) {
     item.append(anchor);
     list.append(item);
   }
+  const lab = el('section', {className: 'lab', id: 'lab'});
+  lab.setAttribute('aria-label', 'المختبر التفاعلي');
+  (main.querySelector('.lesson-lead') || head).after(lab);
+  const neighbours = {prev: lessons[index - 1], next: lessons[index + 1]};
+  const script = el('script', {src: base + 'assets/lab.js'});
+  script.addEventListener('load', () => window.GoLab?.lesson({main, lab, article, base, lessons, index, minutes, neighbours}));
+  document.head.append(script);
 }
-if (!document.querySelector('#search')) {
-  const searchLink = document.createElement('a');
-  searchLink.className = 'header-search';
-  searchLink.href = document.body.dataset.base + 'index.html#search';
-  searchLink.textContent = 'ابحث في الدروس';
-  themeButton.before(searchLink);
-}
-if (current) {
-  const record = study.lessons[current] ??= {};
-  record.title = document.querySelector('h1').textContent;
-  study.last = current;
-  persist();
-  for (const field of ['complete', 'bookmark', 'notes']) {
-    const input = document.getElementById(field);
-    const property = field === 'notes' ? 'value' : 'checked';
-    input[property] = record[field] ?? (property === 'value' ? '' : false);
-    input.addEventListener('input', () => { record[field] = input[property]; persist(); });
-  }
-}
+
+/* ---------- Links and dashboard ---------- */
 function link(path, record) {
   const anchor = document.createElement('a');
-  anchor.href = document.body.dataset.base + path;
+  anchor.href = base + path;
   anchor.textContent = record.arabicTitle || record.title;
   return anchor;
 }
 if (document.querySelector('#done')) {
-  const records = academyLessons.map(lesson => [lesson.url, { ...study.lessons[lesson.url], title: lesson.title, arabicTitle: lesson.arabicTitle }]);
+  const records = lessons.map(lesson => [lesson.url, { ...study.lessons[lesson.url], title: lesson.title, arabicTitle: lesson.arabicTitle }]);
   const finished = records.filter(([, record]) => record.complete);
-  const total = Number(main.dataset.total);
-  document.querySelector('#done').textContent = finished.length;
+  const total = Number(main.dataset.total) || records.length;
+  document.querySelector('#done').textContent = numberFormat.format(finished.length);
   document.querySelector('#percent').textContent = Intl.NumberFormat('ar', { style: 'percent', maximumFractionDigits: 1 }).format(finished.length / total);
   const next = records.find(([, record]) => !record.complete);
   const nextLesson = document.querySelector('#next');
   if (next) nextLesson.append('الدرس التالي: ', link(...next));
   else nextLesson.textContent = 'أكملت الدروس المتاحة.';
+  const resume = document.querySelector('#resume');
+  if (resume && study.last) { resume.href = base + study.last; resume.querySelector('span').textContent = 'تابع من حيث توقفت'; }
   for (const [id, field] of [['saved', 'bookmark'], ['note-list', 'notes']]) {
     const list = document.getElementById(id);
+    if (!list) continue;
     for (const [path, record] of records.filter(([, entry]) => entry[field])) {
       const row = document.createElement('li');
       row.append(link(path, record));
@@ -90,10 +310,13 @@ if (document.querySelector('#done')) {
     if (!list.children.length) list.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد عناصر بعد.'}));
   }
   for (const phase of document.querySelectorAll('[data-phase]')) {
-    const available = records.filter(([path]) => path.startsWith('phases/' + phase.dataset.phase + '/')).length;
-    const planned = Number(phase.querySelector('progress').max);
-    phase.querySelector('p').textContent = available + ' متاح من ' + planned;
-    phase.querySelector('progress').value = finished.filter(([path]) => path.startsWith('phases/' + phase.dataset.phase + '/')).length;
+    const prefix = 'phases/' + phase.dataset.phase + '/';
+    const available = records.filter(([path]) => path.startsWith(prefix)).length;
+    const done = finished.filter(([path]) => path.startsWith(prefix)).length;
+    const counter = phase.querySelector('.count');
+    if (counter) counter.textContent = numberFormat.format(done) + ' / ' + numberFormat.format(available) + ' درس';
+    const bar = phase.querySelector('progress');
+    if (bar) { bar.max = available; bar.value = done; }
   }
   const search = document.querySelector('#search');
   const results = document.querySelector('#results');
@@ -113,7 +336,7 @@ if (document.querySelector('#done')) {
       searchStatus.textContent = 'اكتب عنواناً أو كلمة للبحث في جميع الدروس.';
       return;
     }
-    entries ??= academyLessons.map(lesson => ({
+    entries ??= lessons.map(lesson => ({
       lesson,
       title: normalize([lesson.arabicTitle, lesson.title].join(' ')),
       body: normalize(lesson.text)
@@ -125,15 +348,37 @@ if (document.querySelector('#done')) {
       }
     }
     matches.sort((a, b) => b.score - a.score);
-    searchStatus.textContent = 'عدد النتائج: ' + Intl.NumberFormat('ar').format(matches.length);
-    for (const {lesson} of matches) {
+    searchStatus.textContent = 'عدد النتائج: ' + numberFormat.format(matches.length);
+    for (const {lesson} of matches.slice(0, 80)) {
       const item = document.createElement('li');
       item.append(link(lesson.url, lesson));
       results.append(item);
     }
     if (!matches.length) results.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد نتائج.'}));
   });
+  if (location.hash === '#search') search.focus();
 }
+
+/* ---------- Phase index pages ---------- */
+const phaseHeading = document.querySelector('.phase-heading');
+if (phaseHeading && currentPhase) {
+  const items = byPhase[currentPhase - 1];
+  const done = items.filter(item => isDone(item.url)).length;
+  const description = el('p', {className: 'desc', textContent: phaseText[currentPhase - 1]});
+  phaseHeading.querySelector('h1').after(description);
+  const firstOpen = items.find(item => !isDone(item.url)) || items[0];
+  const bar = el('progress', {value: done, max: items.length});
+  bar.setAttribute('aria-label', 'تقدّم المرحلة');
+  const start = el('a', {className: 'button primary', href: base + firstOpen.url}, el('span', {textContent: done ? 'تابع المرحلة' : 'ابدأ المرحلة'}), icon(icons.chevron));
+  phaseHeading.append(el('div', {className: 'ctas'}, start, el('span', {className: 'pill', textContent: numberFormat.format(done) + ' من ' + numberFormat.format(items.length) + ' مكتمل'})), bar);
+  for (const row of document.querySelectorAll('.phase-lessons li')) {
+    const href = row.querySelector('a')?.getAttribute('href');
+    const url = 'phases/' + String(currentPhase).padStart(2, '0') + '/' + href;
+    row.append(el('span', {className: 'dot' + (isDone(url) ? ' done' : ''), title: isDone(url) ? 'مكتمل' : 'لم يكتمل'}));
+  }
+}
+
+/* ---------- Tables, code blocks and checklists ---------- */
 for (const table of document.querySelectorAll('main table')) {
   const region = document.createElement('div');
   region.className = 'table-scroll';
@@ -143,7 +388,7 @@ for (const table of document.querySelectorAll('main table')) {
   table.before(region);
   region.append(table);
 }
-for (const pre of document.querySelectorAll('pre')) {
+for (const pre of document.querySelectorAll('main pre')) {
   if (!pre.querySelector('code')) {
     const code = document.createElement('code');
     code.textContent = pre.textContent;
@@ -152,42 +397,11 @@ for (const pre of document.querySelectorAll('pre')) {
   pre.tabIndex = 0;
   pre.setAttribute('aria-label', 'كود أو أوامر قابلة للتمرير');
 }
-for (const code of document.querySelectorAll('pre code')) {
-  const raw = code.textContent;
-  const copy = document.createElement('button');
-  copy.type = 'button';
-  copy.textContent = 'نسخ الكود';
-  copy.setAttribute('aria-live', 'polite');
-  const pre = code.parentElement;
-  const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'code';
-  pre.tabIndex = 0;
-  pre.setAttribute('aria-label', 'مثال ' + language);
-  const tools = document.createElement('div');
-  tools.className = 'code-tools';
-  const languageLabel = document.createElement('span');
-  languageLabel.lang = 'en';
-  languageLabel.dir = 'ltr';
-  languageLabel.textContent = language === 'go' ? 'Go' : language.toUpperCase();
-  tools.append(languageLabel, copy);
-  copy.onclick = async () => {
-    try { await navigator.clipboard.writeText(raw); copy.textContent = 'تم النسخ'; }
-    catch { copy.textContent = 'تعذّر النسخ'; }
-  };
-  pre.before(tools);
-  const lineCount = raw.trimEnd().split('\n').length;
-  if (lineCount > 40) {
-    const example = document.createElement('details');
-    example.className = 'code-example';
-    const summary = document.createElement('summary');
-    summary.textContent = 'عرض الكود الكامل · ' + Intl.NumberFormat('ar').format(lineCount) + ' سطر';
-    pre.before(example);
-    example.append(summary, tools, pre);
-  }
-  if (!code.classList.contains('language-go')) continue;
-  const token = /("(?:[^"\\]|\\.)*"|`[^`]*`|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer|switch|case|default|break|continue|go|select|chan|interface|map|fallthrough)\b)/g;
+const goToken = /("(?:[^"\\]|\\.)*"|`[^`]*`|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer|switch|case|default|break|continue|go|select|chan|interface|map|fallthrough)\b)/g;
+function highlightGo(code, raw) {
   code.replaceChildren();
   let end = 0;
-  for (const match of raw.matchAll(token)) {
+  for (const match of raw.matchAll(goToken)) {
     const span = document.createElement('span');
     span.className = match[0].startsWith('//') ? 'code-comment' : /^["`]/.test(match[0]) ? 'code-string' : 'code-keyword';
     span.textContent = match[0];
@@ -196,6 +410,31 @@ for (const code of document.querySelectorAll('pre code')) {
   }
   code.append(raw.slice(end));
 }
+for (const code of document.querySelectorAll('main pre code')) {
+  const raw = code.textContent;
+  const copy = el('button', {type: 'button', textContent: 'نسخ الكود'});
+  copy.setAttribute('aria-live', 'polite');
+  const pre = code.parentElement;
+  const language = [...code.classList].find(name => name.startsWith('language-'))?.slice(9) || 'code';
+  pre.setAttribute('aria-label', 'مثال ' + language);
+  const tools = el('div', {className: 'code-tools'});
+  const languageLabel = el('span', {lang: 'en', dir: 'ltr', textContent: language === 'go' ? 'Go' : language.toUpperCase()});
+  tools.append(languageLabel, copy);
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(raw); copy.textContent = 'تم النسخ'; }
+    catch { copy.textContent = 'تعذّر النسخ'; }
+  });
+  pre.before(tools);
+  const lineCount = raw.trimEnd().split('\n').length;
+  if (lineCount > 40) {
+    const example = el('details', {className: 'code-example'});
+    const summary = el('summary', {textContent: 'عرض الكود الكامل · ' + numberFormat.format(lineCount) + ' سطر'});
+    pre.before(example);
+    example.append(summary, tools, pre);
+  }
+  if (code.classList.contains('language-go')) highlightGo(code, raw);
+}
+window.highlightGo = highlightGo;
 if (current) {
   const record = study.lessons[current];
   record.checklist ??= {};
@@ -213,51 +452,16 @@ if (current) {
   }
 }
 
-const skip = document.createElement('a');
-skip.className = 'skip';
-skip.href = '#reading';
-skip.textContent = 'انتقل إلى المحتوى';
+/* ---------- Pages outside lessons that host a lab (home, projects) ---------- */
+if (!current && document.querySelector('[data-lab]')) {
+  const script = el('script', {src: base + 'assets/lab.js'});
+  script.addEventListener('load', () => window.GoLab?.mountAll(base));
+  document.head.append(script);
+}
+
+const skip = el('a', {className: 'skip', href: '#reading', textContent: 'انتقل إلى المحتوى'});
 main.id ||= 'reading';
 skip.hash = main.id;
 main.tabIndex = -1;
 document.body.prepend(skip);
-
-const phaseNames = ['أساسيات Go', 'Go المتقدمة', 'الاختبار وجودة الكود', 'تطوير الخدمات الخلفية', 'قواعد البيانات وPostgreSQL', 'المصادقة والأمان', 'من Laravel إلى Go', 'معمارية البرمجيات', 'التشغيل والنشر', 'Go والذكاء الاصطناعي'];
-const curriculum = document.querySelector('aside nav');
-if (curriculum) {
-  for (const anchor of curriculum.querySelectorAll('a')) {
-    const number = anchor.querySelector('small');
-    if (number) anchor.querySelector('bdi').textContent = phaseNames[Number(number.textContent) - 1];
-    if (anchor.pathname === location.pathname) anchor.setAttribute('aria-current', 'page');
-    else if (number && current?.startsWith('phases/' + number.textContent.trim() + '/')) anchor.setAttribute('aria-current', 'location');
-  }
-  const menu = document.createElement('details');
-  const label = document.createElement('summary');
-  label.textContent = 'فهرس المنهج';
-  curriculum.before(menu);
-  menu.append(label, curriculum);
-  const wide = matchMedia('(min-width:721px)');
-  menu.open = wide.matches;
-  wide.addEventListener('change', event => { menu.open = event.matches; });
-}
-for (const card of document.querySelectorAll('.roadmap [data-phase]')) {
-  const title = card.querySelector('a bdi');
-  if (title) title.textContent = phaseNames[Number(card.dataset.phase) - 1];
-}
-
-if (document.querySelector('article')) {
-  const sizeButton = document.createElement('button');
-  sizeButton.type = 'button';
-  sizeButton.textContent = 'خط كبير';
-  const applyReadingSize = () => {
-    document.documentElement.classList.toggle('large-type', study.largeType === true);
-    sizeButton.setAttribute('aria-pressed', String(study.largeType === true));
-  };
-  sizeButton.addEventListener('click', () => {
-    study.largeType = !study.largeType;
-    applyReadingSize();
-    persist();
-  });
-  document.querySelector('#theme').before(sizeButton);
-  applyReadingSize();
-}
+window.goAcademy = {study, persist, icon, icons, el, phaseNames, phaseText, base};
