@@ -455,6 +455,32 @@ if (current) {
   }
 }
 
+/* ---------- Instant filter on reference pages ---------- */
+const filterInput = document.querySelector('[data-filter-input]');
+if (filterInput) {
+  const fold = value => value.toLowerCase().normalize('NFKC').replace(/[\u064b-\u065f\u0670ـ]/g, '').replace(/[أإآ]/g, 'ا');
+  const items = [...document.querySelectorAll('[data-filter-item]')].map(node => ({node, text: fold(node.textContent)}));
+  const groups = [...document.querySelectorAll('[data-filter-group]')];
+  const count = document.querySelector('[data-filter-count]');
+  const empty = document.querySelector('[data-filter-empty]');
+  const apply = () => {
+    const words = fold(filterInput.value.trim()).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const item of items) {
+      const hit = words.every(word => item.text.includes(word));
+      item.node.hidden = !hit;
+      if (hit) shown++;
+    }
+    for (const group of groups) group.hidden = !group.querySelector('[data-filter-item]:not([hidden])');
+    if (count) count.textContent = numberFormat.format(shown);
+    if (empty) empty.hidden = shown > 0;
+  };
+  if (count) count.textContent = numberFormat.format(items.length);
+  filterInput.addEventListener('input', apply);
+  const query = new URLSearchParams(location.search).get('q');
+  if (query) { filterInput.value = query; apply(); }
+}
+
 /* ---------- Beginner project pages: a lab built from the build stages ---------- */
 const projectLab = !current && document.querySelector('#lab[data-project-lab]');
 if (projectLab) {
