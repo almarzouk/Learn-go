@@ -82,7 +82,7 @@ const tracks = [
   {id: 'git', name: 'Git'},
   {id: 'networking', name: 'Networking'},
   {id: 'algorithms', name: 'Algorithms'},
-  {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 6},
+  {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 47},
   {id: 'databases', name: 'Databases'},
   {id: 'devops', name: 'DevOps'},
   {id: 'system-design', name: 'System Design'},
