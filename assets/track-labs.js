@@ -56,11 +56,20 @@
       hub[id] = {kind: 'tile', x, y: y - 14, w: 104, d: 14, top, topSize: top.length > 4 ? 17 : 21, cls: id === 'go' ? 'on' : '', name, info, href: id + '/index.html'};
     });
   }
+  /* The three craft tracks stand on a platform beside the staircase: they go with every step. */
+  const craft = [['core-concepts', 'Core', 'مفاهيم كل مبرمج', 'ما يبقى حين تتغير اللغات: الذاكرة والنص والتزامن والأمان.'], ['clean-code', 'Clean', 'الكود النظيف', 'أسماء ودوال وأخطاء واختبارات تجعل الكود سهل التغيير.'], ['design-patterns', 'Patterns', 'أنماط التصميم', 'الأنماط الـ23 بلغة Go، ثم التزامن والمعمارية والصمود.']];
+  const craftSpot = column => ({x: 676 - column * A, y: 362 + column * A / 2});
+  hub.craftStep = {kind: 'slab', ...craftSpot(1), a: A / 2, b: A * 1.5, d: 20};
+  hub.craftLevel = {kind: 'text', x: hub.level0.x, y: hub.level0.y + 32, text: '+ · حِرفة البرمجة', anchor: 'end', tcls: 't-big t-muted'};
+  craft.forEach(([id, top, name, info], column) => {
+    const {x, y} = craftSpot(column);
+    hub[id] = {kind: 'tile', x, y: y - 14, w: 104, d: 14, top, topSize: 17, name, info, href: id + '/index.html'};
+  });
   const at = (id, lift = 34) => ({x: hub[id].x, y: hub[id].y - lift});
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
-    view: [44, 4, 700, 446],
-    label: 'اثنا عشر مساراً على أربع درجات: الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي',
+    view: [44, 4, 700, 488],
+    label: 'خمسة عشر مساراً: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -226,6 +235,43 @@
     await scene.set({ok: {cls: 'on', pulse: true}}, 0); await wait(350);
     await scene.set({t: {x: 312, y: 62}, e3: {cls: 'flow'}}, 600);
     await scene.set({done: {cls: 'ok', pulse: true}, t: {hide: true}}, 0);
+  });
+
+  /* ---------- Craft tracks: core concepts, clean code, design patterns ---------- */
+  const letters = [['A', '01000001'], ['B', '01000010'], ['C', '01000011']];
+  S['core-concepts'] = mini({
+    ch: {kind: 'box', x: 180, y: 52, w: 60, h: 44, text: 'A', cls: 'on'},
+    ...Object.fromEntries([...letters[0][1]].map((bit, i) => ['b' + i, {kind: 'box', x: 47 + i * 38, y: 128, w: 32, h: 40, text: bit, size: 'small', cls: bit === '1' ? 'teal' : ''}]))
+  }, async scene => {
+    for (const [letter, bits] of letters) {
+      await scene.set({ch: {text: letter, pulse: true}, ...Object.fromEntries([...bits].map((bit, i) => ['b' + i, {text: bit, cls: bit === '1' ? 'teal' : ''}]))}, 0);
+      await wait(900);
+    }
+  });
+  S['clean-code'] = mini({
+    a: {kind: 'box', x: 92, y: 60, w: 150, h: 34, text: 'd', size: 'small', cls: 'warn'},
+    b: {kind: 'box', x: 258, y: 104, w: 150, h: 34, text: 'tmp2', size: 'small', cls: 'warn'},
+    c: {kind: 'box', x: 130, y: 150, w: 150, h: 34, text: 'flag', size: 'small', cls: 'warn'}
+  }, async scene => {
+    await wait(500);
+    await scene.set({a: {x: 180, y: 50, text: 'elapsedDays', cls: 'ok', pulse: true}}, 600);
+    await scene.set({b: {x: 180, y: 100, text: 'orderTotal', cls: 'ok', pulse: true}}, 600);
+    await scene.set({c: {x: 180, y: 150, text: 'isPaid', cls: 'ok', pulse: true}}, 600);
+  });
+  S['design-patterns'] = mini({
+    e0: edge('ctx', 'port'), e1: edge('port', 's1'), e2: edge('port', 's2'), e3: edge('port', 's3'),
+    ctx: tile(62, 90, 'ctx', {w: 84, cls: 'on'}), port: {kind: 'box', x: 178, y: 98, w: 70, h: 30, text: 'Cost()', size: 'small', shadow: false},
+    s1: tile(298, 34, 'A', {w: 70}), s2: tile(298, 92, 'B', {w: 70}), s3: tile(298, 150, 'C', {w: 70}),
+    t: dot(62, 82, {hide: true})
+  }, async scene => {
+    for (const [i, y] of [34, 92, 150].entries()) {
+      await scene.set({t: {hide: false, x: 62, y: 82}, e0: {cls: 'flow'}}, 0);
+      await scene.set({t: {x: 178, y: 98}}, 450);
+      await scene.set({t: {x: 298, y: y - 8}, ['e' + (i + 1)]: {cls: 'flow'}}, 450);
+      await scene.set({['s' + (i + 1)]: {cls: 'teal', pulse: true}}, 0);
+      await wait(450);
+      await scene.set({t: {hide: true}, ['s' + (i + 1)]: {cls: ''}, ['e' + (i + 1)]: {cls: 'muted'}}, 0);
+    }
   });
 
   /* ---------- Capstone: the parts of the bookshop ---------- */
@@ -487,6 +533,90 @@
       {title: 'موافقة بشرية', tag: 'أمان', learn: 'متى يتوقف التدفق', body: '<p>الفاتورة inv-2 بمبلغ 900. يتوقف التدفق ويرسل لك بطاقة فيها المورّد والمبلغ والمرفق، ولا يُدفع شيء قبل ضغطة منك.</p>', insight: 'اطلب الموافقة حيث يصعب التراجع: دفع، أو حذف، أو رسالة إلى عميل.', caption: ['900 > 500', 'بانتظار موافقتك.'], frames: [{set: {pay: {cls: ''}, rule: {cls: ''}, e1: mute, e2: mute, e3: mute, p: {hide: false, x: 74, y: 46, text: 'inv-2'}}, ms: 0}, {set: {p: {x: 220}}, ms: 500}, {set: {p: {x: 366}}, ms: 500}, {set: {src: {hl: 4}, rule: {cls: 'on', pulse: true}, e4: flow}, wait: 200}, {set: {p: {x: 220, y: 254}}, ms: 800}, {set: {human: {cls: 'on', pulse: true}, seen: {text: 'inv-1\ninv-2'}}}]},
       {title: 'الحدث المكرر', tag: 'تحذير', tagClass: 'warn', learn: 'منع الدفع مرتين', body: '<p>أعاد مزود البريد إرسال حدث inv-1. يجد التدفق المعرّف في السجل فيتجاوزه، ولا يُدفع المبلغ مرة ثانية.</p>', insight: 'افترض أن كل حدث قد يصل مرتين. في الإنتاج احفظ المعرّفات في قاعدة بيانات بقيد UNIQUE.', caption: ['skipped', 'inv-1 عولجت من قبل.'], frames: [{set: {human: {cls: ''}, rule: {cls: ''}, e4: mute, p: {x: 74, y: 46, text: 'inv-1'}, mail: {cls: 'on', pulse: true}, src: {hl: 3}}, ms: 0, wait: 300}, {set: {p: {y: 236}}, ms: 800}, {set: {seen: {cls: 'warn', pulse: true}, p: {cls: 'muted', dim: true}, mail: {cls: ''}}}]},
       {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'منطق التدفق وناتجه', body: '<p>هذا قلب التدفق دون البريد والنموذج: القاعدة ومنع التكرار. اختبره أولاً ثم صل به الخدمات.</p>', language: 'python', file: 'flow.py', command: 'python3 flow.py', output: 'inv-1 paid automatically\ninv-2 waiting for approval\ninv-1 skipped: already processed', code: 'LIMIT = 500\nprocessed = set()\n\ndef handle(event):\n    if event["id"] in processed:\n        return "skipped: already processed"\n    processed.add(event["id"])\n    if event["amount"] > LIMIT:\n        return "waiting for approval"\n    return "paid automatically"\n\nevents = [\n    {"id": "inv-1", "amount": 120},\n    {"id": "inv-2", "amount": 900},\n    {"id": "inv-1", "amount": 120},\n]\nfor event in events:\n    print(event["id"], handle(event))'}
+    ]
+  });
+
+  /* ---------- First labs of the craft tracks ---------- */
+  const bitX = i => 150 + i * 32;
+  const bitRow = (row, bits, more = {}) => Object.fromEntries([...bits].map((bit, i) => [row + i, {kind: 'box', x: bitX(i), y: row === 'p' ? 58 : 106, w: 28, h: 36, text: bit, size: 'small', shadow: false, ...more}]));
+  const bitSet = (row, bits, lead) => Object.fromEntries([...bits].map((bit, i) => [row + i, {text: bit, hide: false, dim: false, cls: i < lead ? 'teal' : bit === '1' ? 'on' : ''}]));
+  const word = [['س', 'd8 b3'], ['ل', 'd9 84'], ['ا', 'd8 a7'], ['م', 'd9 85']];
+  L['core-concepts'] = std({
+    title: 'حرف واحد، كم بايتاً؟',
+    items: {
+      ch: {kind: 'box', x: 70, y: 76, w: 84, h: 64, text: 'A', cls: 'on'},
+      cp: {kind: 'text', x: 70, y: 140, text: 'U+0041 · 65', tcls: 't-muted'},
+      ...bitRow('p', '01000001'), ...bitRow('q', '10110011', {hide: true}),
+      h1: {kind: 'text', x: 414, y: 63, text: '41', tcls: 't-mono'}, h2: {kind: 'text', x: 414, y: 111, text: 'b3', tcls: 't-mono', hide: true},
+      ...Object.fromEntries(word.map(([letter, bytes], i) => ['w' + i, {kind: 'box', x: 70 + i * 98, y: 244, w: 84, h: 54, title: `[${i * 2}:${i * 2 + 2}]`, text: letter, sub: bytes, hide: true}])),
+      total: {kind: 'text', x: 217, y: 334, text: 'len(word) = 8 · runes = 4', tcls: 't-big', hide: true},
+      cut: {kind: 'token', x: 217, y: 378, w: 230, r: 15, text: 'word[:1] = "\\xd8"', cls: 'bad', hide: true},
+      src: src(['fmt.Printf("%08b\\n", \'A\')', 'word := "سلام"', 'fmt.Println(len(word))', 'utf8.RuneCountInString(word)', 'fmt.Printf("% x\\n", word)', 'fmt.Printf("%q\\n", word[:1])'], 'main.go', 60)
+    },
+    steps: [
+      {title: 'حرف في بايت واحد', learn: 'جدول ASCII', body: '<p>الحاسوب يخزّن أرقاماً فقط. رقم الحرف <code>A</code> هو 65، ويُكتب في ثمانية بتات: <code>01000001</code>. حروف الإنجليزية وأرقامها ورموزها كلها أقل من 128، فيكفي كل واحد منها بايت يبدأ بالبت 0.</p>', insight: 'عمر جدول ASCII أكثر من ستين سنة، وما زالت أول 128 خانة في يونيكود مطابقة له.', caption: ['A = 65', '01000001: بايت واحد.'], frames: [{set: {src: {hl: 1}, ch: {pulse: true}, ...bitSet('p', '01000001', 1)}}]},
+      {title: 'حرف لا يسعه بايت', tag: 'تحذير', tagClass: 'warn', learn: 'نقطة الرمز code point', body: '<p>يعطي يونيكود كل حرف في كل لغة رقماً يسمى <b>نقطة الرمز</b>. رقم الحرف <code>س</code> هو U+0633، أي 1587 بالعشري. أكبر رقم يحمله بايت واحد هو 255، فلا يكفي.</p>', caption: ['س = U+0633', '1587 أكبر من 255.'], frames: [{set: {src: {hl: 2}, ch: {text: 'س', cls: 'warn', pulse: true}, cp: {text: 'U+0633 · 1587'}, h1: {text: '??'}, ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['p' + i, {text: '?', cls: '', dim: true}]))}}]},
+      {title: 'UTF-8 يوزّعه على بايتين', tag: 'حركة', learn: 'القالب 110xxxxx 10xxxxxx', body: '<p>يكتب UTF-8 هذا الرقم في بايتين. الأول يبدأ بـ <code>110</code> ومعناه «حرف من بايتين»، والثاني يبدأ بـ <code>10</code> ومعناه «تكملة». الخانات الباقية تحمل بتات الرقم 1587 نفسها: <code>11000</code> ثم <code>110011</code>.</p>', insight: 'من البتات الأولى يعرف القارئ أين يبدأ كل حرف، حتى لو بدأ القراءة من منتصف الملف.', caption: ['d8 b3', '11011000 10110011'], frames: [{set: {ch: {cls: 'on'}, h1: {text: 'd8'}, ...bitSet('p', '11011000', 3)}, wait: 500}, {set: {h2: {hide: false}, ...bitSet('q', '10110011', 2)}}]},
+      {title: 'الطول بالبايتات', tag: 'حركة', learn: 'len تعدّ البايتات', body: '<p>كلمة «سلام» أربعة حروف، وكل حرف عربي بايتان، فمجموعها ثمانية بايتات. الدالة <code>len(word)</code> تعيد 8، والدالة <code>utf8.RuneCountInString(word)</code> تعيد 4.</p>', caption: ['len = 8', '4 حروف في 8 بايتات.'], frames: [{set: {src: {hl: 3}}, ms: 0}, ...word.map((_, i) => ({set: {['w' + i]: {hide: false, pulse: true}}, ms: 0, wait: 280})), {set: {src: {hl: 4}, total: {hide: false}}}]},
+      {title: 'القص من منتصف حرف', tag: 'تحذير', tagClass: 'warn', learn: 'word[:1] ليس حرفاً', body: '<p>التعبير <code>word[:1]</code> يأخذ البايت الأول وحده: <code>d8</code>. هذا نصف حرف، وتعرضه الطرفية علامة �. القص الصحيح يقع على حدود الحروف: <code>word[:2]</code> يعطي «س».</p>', insight: 'لتأخذ أول ثلاثة حروف حوّل النص إلى <code>[]rune</code>، أو امشِ عليه بحلقة <code>range</code> فهي تتقدم حرفاً حرفاً.', caption: ['word[:1]', '"\\xd8": نصف حرف.'], frames: [{set: {src: {hl: 6}, w0: {cls: 'bad', pulse: true}, cut: {hide: false}}}]},
+      {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>بدّل الكلمة إلى <code>"Go 🚀"</code> وتوقّع الطول قبل التشغيل: الحروف اللاتينية بايت واحد، والرمز التعبيري أربعة.</p>', language: 'go', file: 'main.go', command: 'go run main.go', output: '01000001\n8 4\nd8 b3 d9 84 d8 a7 d9 85\nU+0633 [11011000 10110011]\n"\\xd8" "س"', code: 'package main\n\nimport (\n\t"fmt"\n\t"unicode/utf8"\n)\n\nfunc main() {\n\tfmt.Printf("%08b\\n", \'A\')\n\tword := "سلام"\n\tfmt.Println(len(word), utf8.RuneCountInString(word))\n\tfmt.Printf("% x\\n", word)\n\tfmt.Printf("%U %08b\\n", \'س\', []byte("س"))\n\tfmt.Printf("%q %q\\n", word[:1], word[:2])\n}'}
+    ]
+  });
+
+  const messy = ['s := 0', 'for _, p := range l {', '\ts += p', '}', 'if t == "gold" {', '\ts = s * 80 / 100', '} else {', '\tif t == "silver" {', '\t\ts = s * 90 / 100', '\t}', '}', 'return s'];
+  const named = ['total := 0', 'for _, price := range prices {', '\ttotal += price', '}', 'if tier == "gold" {', '\ttotal = total * 80 / 100', '} else {', '\tif tier == "silver" {', '\t\ttotal = total * 90 / 100', '\t}', '}', 'return total'];
+  const constant = ['total := 0', 'for _, price := range prices {', '\ttotal += price', '}', 'percent := 0', 'if tier == "gold" {', '\tpercent = goldDiscountPercent', '} else {', '\tif tier == "silver" {', '\t\tpercent = silverDiscountPercent', '\t}', '}', 'return total * (100 - percent) / 100'];
+  const extracted = ['// orderTotal', 'return subtotal(prices) *', '\t(100 - discountPercent(tier)) / 100', '', '// discountPercent', 'switch tier {', 'case "gold":', '\treturn goldDiscountPercent', 'case "silver":', '\treturn silverDiscountPercent', '}', 'return 0'];
+  L['clean-code'] = std({
+    title: 'من كود يعمل إلى كود يُقرأ',
+    items: {
+      fn: {kind: 'zone', x: 18, y: 26, w: 410, h: 236, title: 'calc(l, t)'},
+      e1: {kind: 'edge', from: 'call', to: 'sum', hide: true}, e2: {kind: 'edge', from: 'call', to: 'disc', hide: true},
+      call: {kind: 'box', x: 223, y: 88, w: 360, h: 40, text: 'subtotal × (100 − discountPercent) / 100', size: 'small', hide: true},
+      sum: {kind: 'box', x: 122, y: 122, w: 170, h: 50, title: 'يجمع', text: 's += p', size: 'small'},
+      disc: {kind: 'box', x: 322, y: 122, w: 170, h: 50, title: 'يخصم', text: 's * 80 / 100', size: 'small'},
+      nest: {kind: 'box', x: 222, y: 212, w: 250, h: 40, text: 'if … else { if … }', size: 'small', cls: 'warn'},
+      eo: {kind: 'edge', from: 'in', to: 'out'},
+      in: {kind: 'box', x: 112, y: 328, w: 170, h: 44, title: 'الدخل', text: '30000 · gold', size: 'small'},
+      out: {kind: 'box', x: 338, y: 328, w: 120, h: 44, title: 'الناتج', text: '24000', cls: 'ok'},
+      test: {kind: 'token', x: 223, y: 392, w: 170, r: 14, text: 'PASS · 3 cases', cls: 'ok', hide: true},
+      src: src(messy, 'calc(l, t)', 40)
+    },
+    steps: [
+      {title: 'كود يعمل', learn: 'الصحيح لا يكفي', body: '<p>الدالة <code>calc</code> تعطي الناتج الصحيح: 24000 لعميل ذهبي اشترى بـ 30000. لكن ما <code>l</code> و<code>t</code> و<code>s</code>؟ وماذا يعني الرقم 80؟</p>', insight: 'الحاسوب يقبل أي اسم. الأسماء تُكتب لمن سيقرأ الكود بعدك، وغالباً هو أنت بعد ستة أشهر.', caption: ['calc(l, t)', 'تعمل، ولا تشرح نفسها.'], frames: [{set: {src: {hl: 6}, out: {pulse: true}}}]},
+      {title: 'أسماء تكشف القصد', tag: 'حركة', learn: 'إعادة التسمية', body: '<p>نغيّر الأسماء وحدها: <code>l</code> تصير <code>prices</code>، و<code>t</code> تصير <code>tier</code>، و<code>s</code> تصير <code>total</code>، والدالة <code>orderTotal</code>. لم يتغير سطر واحد من المنطق.</p>', caption: ['orderTotal(prices, tier)', 'الاسم يجيب قبل أن تسأل.'], frames: [{set: {src: {lines: named, title: 'orderTotal(prices, tier)', hl: 2}, fn: {title: 'orderTotal(prices, tier)'}, sum: {text: 'total += price', cls: 'on', pulse: true}, disc: {text: 'total * 80 / 100'}}}]},
+      {title: 'الرقم السحري يأخذ اسماً', tag: 'حركة', learn: 'ثابت مسمّى', body: '<p>السطر <code>total * 80 / 100</code> يعني خصم 20%، لكن القارئ يحسبها في رأسه ليعرف. نسمّي النسبة نفسها: <code>goldDiscountPercent = 20</code>.</p>', insight: 'حين تتغير نسبة الخصم ستبحث عن اسمها، لا عن كل 80 في المشروع.', caption: ['goldDiscountPercent = 20', 'المعنى صار في الاسم.'], frames: [{set: {sum: {cls: ''}, src: {lines: constant, hl: 7}, disc: {text: '100 − percent', cls: 'on', pulse: true}}}]},
+      {title: 'دالة لكل مهمة', tag: 'حركة', learn: 'استخراج الدوال', body: '<p>كانت الدالة تجمع، ثم تختار النسبة، ثم تطبقها. نستخرج الجمع إلى <code>subtotal</code> واختيار النسبة إلى <code>discountPercent</code>، فيتحول <code>if</code> المتداخل إلى <code>switch</code> مسطح.</p>', insight: 'علامة الدالة التي تفعل أكثر من شيء: لا تستطيع وصفها دون كلمة «ثم».', caption: ['3 دوال', 'كل واحدة تُقرأ في نظرة.'], frames: [{set: {disc: {cls: ''}, nest: {hide: true}, src: {lines: extracted, title: 'order.go', hl: 2}}, ms: 0, wait: 200}, {set: {fn: {h: 102}, sum: {y: 204, title: '', sub: 'subtotal(prices)'}, disc: {y: 204, title: '', sub: 'discountPercent(tier)', text: 'switch tier'}, call: {hide: false}}, ms: 800}, {set: {e1: {hide: false}, e2: {hide: false}, sum: {cls: 'teal', pulse: true}, disc: {cls: 'teal', pulse: true}}}]},
+      {title: 'السلوك لم يتغير', tag: 'نتيجة', tagClass: 'ok', learn: 'الاختبار يحرس التغيير', body: '<p>شغّلنا الحالات الثلاث قبل التنظيف وبعده: ذهبي 24000، وفضي 27000، وعميل جديد 30000. الناتج متطابق، فما فعلناه إعادة هيكلة لا تعديل سلوك.</p>', insight: 'اكتب الاختبار قبل أن تبدأ التنظيف. إن كتبته بعده فلن تعرف ماذا كان الكود القديم يعطي.', caption: ['PASS', 'ثلاث حالات، والناتج نفسه.'], frames: [{set: {sum: {cls: ''}, disc: {cls: ''}, in: {text: '30000 · gold'}, out: {text: '24000', pulse: true}}, ms: 0, wait: 600}, {set: {in: {text: '30000 · silver'}, out: {text: '27000', pulse: true}}, ms: 0, wait: 600}, {set: {in: {text: '30000 · new'}, out: {text: '30000', pulse: true}}, ms: 0, wait: 600}, {set: {test: {hide: false, pulse: true}}}]},
+      {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'الكود بعد التنظيف وناتجه', body: '<p>أضف فئة <code>platinum</code> بخصم 30% ولاحظ أين تعدّل: ثابت واحد وحالة واحدة في <code>discountPercent</code>، ولا شيء في <code>orderTotal</code>.</p>', language: 'go', file: 'main.go', command: 'go run main.go', output: 'gold 24000\nsilver 27000\nnew 30000', code: 'package main\n\nimport "fmt"\n\nconst (\n\tgoldDiscountPercent   = 20\n\tsilverDiscountPercent = 10\n)\n\nfunc orderTotal(prices []int, tier string) int {\n\treturn subtotal(prices) * (100 - discountPercent(tier)) / 100\n}\n\nfunc subtotal(prices []int) int {\n\ttotal := 0\n\tfor _, price := range prices {\n\t\ttotal += price\n\t}\n\treturn total\n}\n\nfunc discountPercent(tier string) int {\n\tswitch tier {\n\tcase "gold":\n\t\treturn goldDiscountPercent\n\tcase "silver":\n\t\treturn silverDiscountPercent\n\t}\n\treturn 0\n}\n\nfunc main() {\n\tprices := []int{12000, 18000}\n\tfor _, tier := range []string{"gold", "silver", "new"} {\n\t\tfmt.Println(tier, orderTotal(prices, tier))\n\t}\n}'}
+    ]
+  });
+
+  const bySwitch = ['func checkout(items, grams int,', '\tmethod string) int {', '\tswitch method {', '\tcase "standard":', '\t\treturn items + 500', '\tcase "express":', '\t\treturn items + 900 + grams/100*20', '\tcase "pickup":', '\t\treturn items', '\t}', '\treturn items', '}'];
+  const byInterface = ['type Shipper interface {', '\tCost(grams int) int', '}', '', 'func checkout(items, grams int,', '\ts Shipper) int {', '\treturn items + s.Cost(grams)', '}'];
+  const strategies = ['type Standard struct{}', 'func (Standard) Cost(g int) int {', '\treturn 500', '}', 'type Express struct{}', 'func (Express) Cost(g int) int {', '\treturn 900 + g/100*20', '}', 'type Pickup struct{}', 'func (Pickup) Cost(g int) int {', '\treturn 0', '}'];
+  const drone = ['type Drone struct{}', '', 'func (Drone) Cost(g int) int {', '\treturn 1500', '}', '', '// checkout(12000, 1500, Drone{})', '// 13500'];
+  const plug = (y, top, more = {}) => ({kind: 'tile', x: 368, y, w: 120, top, topSize: 12, hide: true, ...more});
+  L['design-patterns'] = std({
+    title: 'Strategy: بدّل الخوارزمية',
+    items: {
+      e0: {kind: 'edge', from: 'co', to: 'port', arrow: false, cls: 'muted', hide: true},
+      e1: {kind: 'edge', from: 'port', to: 's1', arrow: false, cls: 'muted', hide: true}, e2: {kind: 'edge', from: 'port', to: 's2', arrow: false, cls: 'muted', hide: true}, e3: {kind: 'edge', from: 'port', to: 's3', arrow: false, cls: 'muted', hide: true}, e4: {kind: 'edge', from: 'port', to: 's4', arrow: false, cls: 'muted', hide: true},
+      co: {kind: 'tile', x: 80, y: 186, w: 140, top: 'checkout', topSize: 13, label: 'يحسب الطلب'},
+      port: {kind: 'box', x: 224, y: 200, w: 108, h: 46, title: 'Shipper', text: 'Cost(grams)', size: 'small', cls: 'teal', hide: true},
+      sw: {kind: 'box', x: 300, y: 200, w: 210, h: 124, text: 'switch method {\ncase "standard"\ncase "express"\ncase "pickup"\n}', size: 'small', cls: 'warn'},
+      s1: plug(56, 'Standard'), s2: plug(148, 'Express'), s3: plug(240, 'Pickup'), s4: plug(332, 'Drone'),
+      p: {kind: 'token', x: 80, y: 142, w: 90, r: 14, text: '1500 g', hide: true},
+      total: {kind: 'text', x: 80, y: 300, text: '', tcls: 't-big'},
+      src: src(bySwitch, 'checkout.go', 60)
+    },
+    steps: [
+      {title: 'switch يكبر مع كل طريقة', learn: 'المشكلة قبل النمط', body: '<p>تحسب <code>checkout</code> كلفة الشحن بـ <code>switch</code> على اسم الطريقة. كل طريقة شحن جديدة تعني فتح هذه الدالة وتعديلها وإعادة اختبار ما كان يعمل.</p>', insight: 'النمط جواب عن مشكلة. إن لم تشعر بالمشكلة بعد، فلا تحتاج النمط بعد.', caption: ['switch method', 'كل إضافة تعدّل كوداً يعمل.'], frames: [{set: {src: {hl: 3}, co: {cls: 'on'}, sw: {pulse: true}}}]},
+      {title: 'واجهة بدالة واحدة', tag: 'حركة', learn: 'ماذا تحتاج checkout فعلاً', body: '<p>كل ما تحتاجه <code>checkout</code> من طريقة الشحن رقم واحد: الكلفة. نكتب هذا الاحتياج واجهة اسمها <code>Shipper</code> فيها دالة <code>Cost</code>، وتستقبلها الدالة بدل اسم الطريقة.</p>', insight: 'الواجهة يكتبها من يستخدمها، وبقدر حاجته. دالة واحدة تكفي هنا.', caption: ['Shipper', 'Cost(grams int) int'], frames: [{set: {sw: {hide: true}, port: {hide: false, pulse: true}, e0: {hide: false}, src: {lines: byInterface, title: 'shipper.go', hl: 1}}}]},
+      {title: 'كل خوارزمية في نوع', tag: 'حركة', learn: 'الاستراتيجيات', body: '<p>صارت كل طريقة شحن نوعاً صغيراً يحقق الواجهة: <code>Standard</code> بسعر ثابت، و<code>Express</code> بسعر يتبع الوزن، و<code>Pickup</code> مجاناً. لا يعرف أحدها الآخر.</p>', caption: ['3 أنواع', 'كلها تحقق Shipper.'], frames: [{set: {s1: {hide: false, pulse: true}, e1: {hide: false}, src: {lines: strategies, title: 'strategies.go', hl: 1}}, ms: 0, wait: 400}, {set: {s2: {hide: false, pulse: true}, e2: {hide: false}, src: {hl: 5}}, ms: 0, wait: 400}, {set: {s3: {hide: false, pulse: true}, e3: {hide: false}, src: {hl: 9}}}]},
+      {title: 'التبديل أثناء التشغيل', tag: 'حركة', learn: 'checkout لا تتغير', body: '<p>نمرر <code>Express{}</code> فتسأله <code>checkout</code> عن الكلفة: 900 ثابتة و20 لكل 100 غرام، أي 1200 لطرد وزنه 1500 غرام، والمجموع 13200. لو مررنا <code>Pickup{}</code> لعاد 12000 والدالة هي نفسها.</p>', caption: ['Express', '12000 + 1200 = 13200'], frames: [{set: {src: {lines: byInterface, title: 'shipper.go', hl: 7}, p: {hide: false}, co: {cls: 'on', pulse: true}}, ms: 0, wait: 300}, {set: {p: {x: 224, y: 156}, e0: flow}, ms: 600}, {set: {p: {x: 368, y: 108}, e2: flow, s2: {cls: 'on', pulse: true}}, ms: 600}, {set: {p: {text: '1200', cls: 'ok', w: 70}}, ms: 0, wait: 400}, {set: {p: {x: 80, y: 142}}, ms: 800}, {set: {total: {text: '13200'}, co: {cls: 'ok', pulse: true}}}]},
+      {title: 'نوع جديد بلا تعديل', tag: 'نتيجة', tagClass: 'ok', learn: 'مفتوح للامتداد', body: '<p>شحن بطائرة مسيّرة؟ نكتب النوع <code>Drone</code> ونمرره. لم نفتح <code>checkout</code> ولم نلمس الأنواع الثلاثة، فلا شيء مما كان يعمل معرّض للكسر.</p>', insight: 'هذا هو المبدأ المفتوح المغلق: السلوك الجديد يأتي بكود جديد، لا بتعديل كود مجرَّب.', caption: ['Drone', 'نوع رابع، وcheckout كما هي.'], frames: [{set: {p: {hide: true}, s2: {cls: ''}, co: {cls: ''}, e0: mute, e2: mute, total: {text: ''}, src: {lines: drone, title: 'drone.go', hl: 1}}, ms: 0, wait: 300}, {set: {s4: {hide: false, cls: 'ok', pulse: true}, e4: {hide: false}}}]},
+      {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>أضف النوع <code>Drone</code> إلى القائمة في <code>main</code> وتأكد أن السطر الرابع يطبع 13500 دون أي تعديل على <code>checkout</code>.</p>', language: 'go', file: 'main.go', command: 'go run main.go', output: 'main.Standard: 12500\nmain.Express: 13200\nmain.Pickup: 12000', code: 'package main\n\nimport "fmt"\n\ntype Shipper interface {\n\tCost(grams int) int\n}\n\ntype Standard struct{}\n\nfunc (Standard) Cost(grams int) int { return 500 }\n\ntype Express struct{}\n\nfunc (Express) Cost(grams int) int { return 900 + grams/100*20 }\n\ntype Pickup struct{}\n\nfunc (Pickup) Cost(grams int) int { return 0 }\n\nfunc checkout(items int, grams int, s Shipper) int {\n\treturn items + s.Cost(grams)\n}\n\nfunc main() {\n\tfor _, s := range []Shipper{Standard{}, Express{}, Pickup{}} {\n\t\tfmt.Printf("%T: %d\\n", s, checkout(12000, 1500, s))\n\t}\n}'}
     ]
   });
 })();
