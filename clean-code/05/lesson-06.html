@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>defer وتنظيف الموارد · مسار الكود النظيف · الأكاديمية</title>
+<meta name="description" content="كل مورد تفتحه يجب أن تغلقه: ملف، أو اتصال، أو قفل، أو معاملة في قاعدة البيانات. والدالة النظيفة تخرج من أكثر من موضع، خصوصاً بعد أن تعلمنا العودة المب">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../clean-code/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="clean-code">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Clean Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="53" data-lesson="clean-code/05/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأخطاء</a></nav>
+<h1>defer وتنظيف الموارد</h1><p class="term" lang="en" dir="ltr">defer and cleanup</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: إغلاق يدوي في كل مسار</a></li><li><a href="#example-2">مثال: الإغلاق بجوار الفتح</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل مورد تفتحه يجب أن تغلقه: ملف، أو اتصال، أو قفل، أو معاملة في قاعدة البيانات. والدالة النظيفة تخرج من أكثر من موضع، خصوصاً بعد أن تعلمنا العودة المبكرة. كل <code>return</code> جديد فرصة لنسيان الإغلاق.</p>
+<p><code>defer</code> تحل هذا بقاعدة واحدة: <strong>اكتب الإغلاق بجوار الفتح</strong>. ما تؤجله يُنفَّذ عند خروج الدالة من أي طريق: عودة عادية، أو عودة مبكرة، أو حتى <code>panic</code>.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى كيف يتسرب مورد حين يُكتب الإغلاق يدوياً في كل مسار.</li><li>تؤجل الإغلاق بـ <code>defer</code> مباشرة بعد نجاح الفتح.</li><li>تعرف ترتيب تنفيذ التأجيلات وأثره.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>النمط ثابت: افتح، افحص الخطأ، ثم <code>defer</code> للإغلاق في السطر التالي. بهذا يرى القارئ الفتح والإغلاق معاً، ولا يحتاج إلى تتبع كل مسار خروج.</p>
+<p>التأجيلات تُنفَّذ <strong>بعكس ترتيب كتابتها</strong>: آخر ما فُتح أول ما يُغلق. وهذا ما تريده غالباً، لأن المورد الأحدث قد يعتمد على الأقدم.</p>
+<p>انتبه لأمرين. <code>defer</code> داخل حلقة لا تُنفَّذ حتى تخرج الدالة كلها، فتتراكم الموارد المفتوحة. استخرج جسم الحلقة إلى دالة. والإغلاق نفسه قد يفشل: ملف كتبت فيه قد لا يُحفظ إلا عند <code>Close</code>، فخطؤها يستحق الفحص.</p>
+<h2 id="example-1">مثال: إغلاق يدوي في كل مسار</h2>
+<p>دالة تفتح موردين ولها ثلاثة مسارات خروج. كل فتح وإغلاق يطبع سطراً. عدّ الأسطر في كل مسار.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type conn struct{ name string }
+
+func open(name string) *conn {
+	fmt.Println("  open ", name)
+	return &amp;conn{name: name}
+}
+
+func (c *conn) Close() {
+	fmt.Println("  close", c.name)
+}
+
+func transfer(amount int) error {
+	source := open("source")
+	target := open("target")
+
+	if amount &lt;= 0 {
+		return errors.New("amount must be positive")
+	}
+	if amount &gt; 1000 {
+		source.Close()
+		return errors.New("amount over limit")
+	}
+
+	fmt.Println("  moved", amount)
+	target.Close()
+	source.Close()
+	return nil
+}
+
+func main() {
+	for _, amount := range []int{200, 0, 5000} {
+		fmt.Println("transfer", amount)
+		fmt.Println("  result:", transfer(amount))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+transfer 200
+  open  source
+  open  target
+  moved 200
+  close target
+  close source
+  result: &lt;nil&gt;
+transfer 0
+  open  source
+  open  target
+  result: amount must be positive
+transfer 5000
+  open  source
+  open  target
+  close source
+  result: amount over limit
+</code></pre>
+<p>المسار الناجح أغلق الاثنين. المسار الثاني لم يغلق شيئاً. والثالث أغلق واحداً ونسي الآخر. في برنامج حقيقي هذه اتصالات تبقى مفتوحة حتى يرفض الخادم اتصالات جديدة، ولا يظهر الخلل إلا تحت الضغط.</p>
+<h2 id="example-2">مثال: الإغلاق بجوار الفتح</h2>
+<p>الدالة نفسها مع <code>defer</code> بعد كل فتح. حُذفت كل استدعاءات <code>Close</code> اليدوية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+)
+
+type conn struct{ name string }
+
+func open(name string) *conn {
+	fmt.Println("  open ", name)
+	return &amp;conn{name: name}
+}
+
+func (c *conn) Close() {
+	fmt.Println("  close", c.name)
+}
+
+func transfer(amount int) error {
+	source := open("source")
+	defer source.Close()
+	target := open("target")
+	defer target.Close()
+
+	if amount &lt;= 0 {
+		return errors.New("amount must be positive")
+	}
+	if amount &gt; 1000 {
+		return errors.New("amount over limit")
+	}
+
+	fmt.Println("  moved", amount)
+	return nil
+}
+
+func main() {
+	for _, amount := range []int{200, 0, 5000} {
+		fmt.Println("transfer", amount)
+		fmt.Println("  result:", transfer(amount))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+transfer 200
+  open  source
+  open  target
+  moved 200
+  close target
+  close source
+  result: &lt;nil&gt;
+transfer 0
+  open  source
+  open  target
+  close target
+  close source
+  result: amount must be positive
+transfer 5000
+  open  source
+  open  target
+  close target
+  close source
+  result: amount over limit
+</code></pre>
+<p>المسارات الثلاثة تغلق الموردين الآن، وبالترتيب نفسه: <code>target</code> أولاً لأنه فُتح آخراً، ثم <code>source</code>. وإضافة مسار خروج رابع غداً لا تحتاج إلى تذكّر أي شيء.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>كتابة <code>Close</code> قبل كل <code>return</code> يدوياً.</strong> <code>defer</code> واحدة بعد الفتح الناجح تغطي كل المسارات.</li><li><strong><code>defer file.Close()</code> قبل فحص خطأ الفتح.</strong> افحص الخطأ أولاً. عند الفشل لا يوجد ما يُغلق.</li><li><strong><code>defer</code> داخل حلقة تفتح ألف ملف.</strong> استخرج جسم الحلقة إلى دالة، فيُغلق كل ملف عند نهاية دورته.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف موردًا ثالثاً <code>audit</code> بعد <code>target</code> وتوقع ترتيب الإغلاق قبل التشغيل.</li><li>اكتب دالة تنسخ ملفاً إلى آخر بـ <code>os.Open</code> و<code>os.Create</code> و<code>io.Copy</code>، مع <code>defer</code> لكل ملف.</li><li>في دالة النسخ، كيف توصل خطأ <code>Close</code> للملف المكتوب إلى المستدعي؟ جرّب نتيجة مسمّاة مع <code>errors.Join</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="clean-code/05/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"متى تُنفَّذ الدالة المؤجلة بـ \u003ccode>defer\u003c/code>؟","options":["عند نهاية البرنامج","عند نهاية البلوك \u003ccode>{}\u003c/code> الحالي","عند خروج الدالة المحيطة من أي مسار، حتى مع \u003ccode>panic\u003c/code>","فور كتابتها"],"answer":2,"why":"التأجيل مرتبط بالدالة لا بالبلوك. لذلك يتراكم داخل الحلقات."},{"q":"بأي ترتيب أُغلق الموردان في المثال الثاني؟","options":["\u003ccode>source\u003c/code> ثم \u003ccode>target\u003c/code>","\u003ccode>target\u003c/code> ثم \u003ccode>source\u003c/code>، بعكس ترتيب الفتح","بترتيب أبجدي","في وقت واحد"],"answer":1,"why":"آخر تأجيل يُنفَّذ أولاً. المورد الأحدث يُغلق قبل الأقدم."},{"q":"أين يُكتب \u003ccode>defer file.Close()\u003c/code>؟","options":["في آخر الدالة","في دالة \u003ccode>main\u003c/code> فقط","قبل استدعاء \u003ccode>os.Open\u003c/code>","بعد فحص خطأ الفتح مباشرة"],"answer":3,"why":"بعد التأكد من نجاح الفتح. الفتح والإغلاق متجاوران فيراهما القارئ معاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../clean-code/05/lesson-05.html">السابق · panic للمستحيل فقط</a><a href="../../clean-code/06/lesson-01.html">التالي · اجعل الحالة الخاطئة مستحيلة</a></nav></main>
+</div></div>
+</body></html>
