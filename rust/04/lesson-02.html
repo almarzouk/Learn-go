@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متى يكون panic مناسباً · مسار لغة Rust · الأكاديمية</title>
+<meta name="description" content="في Rust نوعان من الفشل. الأول متوقع : ملف غير موجود، مدخل غير صالح، شبكة منقطعة. هذا يُعاد قيمة Result . والثاني خلل في البرنامج نفسه : فهرس خارج المد">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../rust/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="rust">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Rust</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="55" data-lesson="rust/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأخطاء والمجموعات</a></nav>
+<h1>متى يكون panic مناسباً</h1><p class="term" lang="en" dir="ltr">When panic is appropriate</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: التوقف بسبب</a></li><li><a href="#example-2">مثال: البديل: قيمة تصف الفشل</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في Rust نوعان من الفشل. الأول <strong>متوقع</strong>: ملف غير موجود، مدخل غير صالح، شبكة منقطعة. هذا يُعاد قيمة <code>Result</code>. والثاني <strong>خلل في البرنامج نفسه</strong>: فهرس خارج المدى، أو حالة قال الكود إنها مستحيلة ثم حدثت. هذا <strong>panic</strong>: يتوقف الخيط فوراً برسالة ومكان.</p>
+<p>السؤال الذي يفرّق بينهما: هل يستطيع المستدعي أن يفعل شيئاً معقولاً؟ إن نعم فأعد <code>Result</code>. وإن كان الاستمرار نفسه خطراً لأن البرنامج في حالة لا يُفترض أن يبلغها، فالتوقف أسلم من المتابعة ببيانات فاسدة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفرّق بين الفشل المتوقع وخلل البرنامج.</li><li>تستخدم <code>expect</code> و<code>assert!</code> و<code>unreachable!</code> بقصد.</li><li>تعرف المواضع التي يُقبل فيها <code>unwrap</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>panic!("…")</code> يوقف الخيط ويطبع الرسالة والملف والسطر، ثم يحرر القيم في طريق الخروج. و<code>unwrap()</code> و<code>expect("…")</code> يفعلان ذلك عند <code>None</code> أو <code>Err</code>، و<code>expect</code> يضيف جملتك إلى الرسالة. و<code>assert!(شرط, "…")</code> يوقف إن لم يتحقق الشرط. و<code>unreachable!()</code> و<code>todo!()</code> يوثّقان فرعاً لا يُفترض بلوغه أو لم يُكتب بعد.</p>
+<p>المواضع المقبولة: الاختبارات، والأمثلة والنماذج الأولية، وقيمة تعرف يقيناً أنها صالحة مثل نص حرفي ثابت، وشروط البدء التي لا معنى للتشغيل دونها. وفي كل ما عدا ذلك، خصوصاً المكتبات والخدمات، أعد <code>Result</code>.</p>
+<h2 id="example-1">مثال: التوقف بسبب</h2>
+<p>دالة تشترط قائمة غير فارغة. وإعداد لا يصح بدء الخدمة دونه.</p>
+<pre data-file="src/main.rs"><code class="language-rust">fn average(prices: &amp;[u32]) -&gt; u32 {
+    assert!(!prices.is_empty(), "average needs at least one price");
+    prices.iter().sum::&lt;u32&gt;() / prices.len() as u32
+}
+
+fn main() {
+    println!("average: {}", average(&amp;[4500, 3900]));
+
+    let port: Option&lt;&amp;str&gt; = None;
+    let port = port.expect("PORT must be set before the service starts");
+    println!("listening on {port}");
+}
+</code></pre>
+<pre class="terminal"><code>$ cargo run -q
+average: 4200
+
+thread 'main' (9706) panicked at src/main.rs:10:21:
+PORT must be set before the service starts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+</code></pre>
+<p>الرسالة تحمل جملة <code>expect</code> والملف والسطر. قارنها برسالة <code>unwrap()</code> التي تقول فقط إن القيمة <code>None</code>: بعد ستة أشهر، الجملة هي ما يخبرك ماذا كان يُفترض أن يكون.</p>
+<h2 id="example-2">مثال: البديل: قيمة تصف الفشل</h2>
+<p>الدالة نفسها تعيد <code>Result</code>، فالمستدعي يقرر. ونستخدم <code>unreachable!</code> لفرع يضمن الحساب أنه لا يُبلغ.</p>
+<pre data-file="src/main.rs"><code class="language-rust">#[derive(Debug)]
+struct EmptyList;
+
+fn average(prices: &amp;[u32]) -&gt; Result&lt;u32, EmptyList&gt; {
+    if prices.is_empty() {
+        return Err(EmptyList);
+    }
+    Ok(prices.iter().sum::&lt;u32&gt;() / prices.len() as u32)
+}
+
+fn weekday(day: u32) -&gt; &amp;'static str {
+    match day % 7 {
+        0 =&gt; "Sunday",
+        1 =&gt; "Monday",
+        2 =&gt; "Tuesday",
+        3 =&gt; "Wednesday",
+        4 =&gt; "Thursday",
+        5 =&gt; "Friday",
+        6 =&gt; "Saturday",
+        _ =&gt; unreachable!("a remainder of 7 is always below 7"),
+    }
+}
+
+fn main() {
+    println!("{:?} {:?}", average(&amp;[4500, 3900]), average(&amp;[]));
+    println!("{}", weekday(9));
+
+    // A literal that is known to be valid: expect documents why it cannot fail.
+    let limit: u32 = "100".parse().expect("the literal is a valid number");
+    println!("{limit}");
+}
+</code></pre>
+<pre class="terminal"><code>$ cargo run -q
+Ok(4200) Err(EmptyList)
+Tuesday
+100
+</code></pre>
+<p>القائمة الفارغة هنا حالة عادية يعرضها التطبيق على المستخدم، فلا مبرر لإيقاف البرنامج بسببها. أما الباقي 7 أو أكثر فلا يحدث إلا إن تعطل الحساب نفسه، وعندها التوقف هو الصواب.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong><code>panic!</code> أو <code>unwrap</code> لمدخل مستخدم غير صالح.</strong> المدخل الخاطئ متوقع. أعد <code>Result</code> برسالة تفيده.</li><li><strong><code>unwrap()</code> بلا تفسير في كود الإنتاج.</strong> إن كنت متأكداً فاكتب <code>expect("السبب")</code>. الجملة توثيق ورسالة معاً.</li><li><strong>مكتبة توقف البرنامج عند الخطأ.</strong> تسلب المستدعي قراره. المكتبة تعيد <code>Result</code>، والبرنامج يقرر.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>استبدل <code>expect</code> بـ <code>unwrap</code> في المثال الأول وقارن الرسالتين.</li><li>اكتب <code>fn percent(part: u32, whole: u32) -&gt; Option&lt;u32&gt;</code> تعيد <code>None</code> عند القسمة على صفر بدل التوقف.</li><li>شغّل المثال الأول مع <code>RUST_BACKTRACE=1 cargo run -q</code> واقرأ سلسلة الاستدعاءات.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="rust/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"متى يكون \u003ccode>panic\u003c/code> مناسباً؟","options":["عند ملف غير موجود","عند مدخل غير صالح من المستخدم","عند خلل في البرنامج يجعل الاستمرار خطراً","عند انقطاع الشبكة"],"answer":2,"why":"الفشل المتوقع يُعاد قيمة \u003ccode>Result\u003c/code>. التوقف للحالات التي لا يُفترض بلوغها."},{"q":"ما الذي يضيفه \u003ccode>expect(\"…\")\u003c/code> على \u003ccode>unwrap()\u003c/code>؟","options":["يمنع التوقف","جملة تشرح ما كان يُفترض أن يكون، تظهر في رسالة التوقف","يعيد المحاولة","يعيد قيمة بديلة"],"answer":1,"why":"كلاهما يوقف عند الفشل، و\u003ccode>expect\u003c/code> يوثّق السبب."},{"q":"لماذا لا تستخدم المكتبة \u003ccode>panic\u003c/code> للأخطاء العادية؟","options":["لأنه يسلب المستدعي قرار التعامل مع الخطأ","لأنه يحتاج إنترنت","لأنه لا يُترجم في المكتبات","لأنه أبطأ"],"answer":0,"why":"البرنامج المستدعي قد يريد إعادة المحاولة أو عرض رسالة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../rust/04/lesson-01.html">السابق · Result ومعامل ?</a><a href="../../rust/04/lesson-03.html">التالي · أنواع الأخطاء الخاصة بك</a></nav></main>
+</div></div>
+</body></html>

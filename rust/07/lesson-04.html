@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL باستخدام sqlx · مسار لغة Rust · الأكاديمية</title>
+<meta name="description" content="الخدمة السابقة تنسى كل شيء عند إعادة التشغيل. الخدمة الحقيقية تحفظ في قاعدة بيانات. sqlx مكتبة غير متزامنة تكتب بها SQL نفسه لا لغة وسيطة، وتحوّل الصف">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../rust/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="rust">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Rust</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="55" data-lesson="rust/07/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أدوات وخدمات حقيقية</a></nav>
+<h1>PostgreSQL باستخدام sqlx</h1><p class="term" lang="en" dir="ltr">PostgreSQL with sqlx</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حوض واستعلامات</a></li><li><a href="#example-2">مثال: معاملة وقيود</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الخدمة السابقة تنسى كل شيء عند إعادة التشغيل. الخدمة الحقيقية تحفظ في قاعدة بيانات. <code>sqlx</code> مكتبة غير متزامنة تكتب بها <strong>SQL نفسه</strong> لا لغة وسيطة، وتحوّل الصفوف إلى أنواعك.</p>
+<p>تتعامل هنا مع ثلاثة أشياء أساسية في أي خدمة: <strong>حوض اتصالات</strong> يعيد استخدام الاتصالات بدل فتح واحد لكل طلب، و<strong>وسائط مربوطة</strong> تمنع حقن SQL، و<strong>معاملة</strong> transaction تجعل عدة تعديلات تنجح معاً أو تفشل معاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تنشئ حوض اتصالات وتنفّذ استعلامات بوسائط مربوطة.</li><li>تحوّل الصفوف إلى struct بـ <code>FromRow</code>.</li><li>تنفّذ تعديلات مترابطة داخل معاملة، وتتعرف على أخطاء القيود.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>PgPoolOptions::new().max_connections(5).connect(url)</code> ينشئ الحوض، وهو يُنسخ ويُشارك بين المهام بحرية. الاستعلام يُكتب بمواضع <code>$1</code> و<code>$2</code>، والقيم تُربط بـ <code>bind</code>. لا تبنِ نص الاستعلام من مدخلات المستخدم أبداً.</p>
+<p><code>query</code> تنفّذ، و<code>query_as::&lt;_, Book&gt;</code> تحوّل الصف إلى نوع عليه <code>derive(FromRow)</code>، و<code>query_scalar</code> لقيمة واحدة. ثم تختار: <code>fetch_one</code> لصف واحد حتماً، و<code>fetch_optional</code> لصف قد يغيب، و<code>fetch_all</code> للقائمة. والمعاملة تبدأ بـ <code>pool.begin()</code>. إن لم تُنهها بـ <code>commit</code> تراجعت تلقائياً عند إسقاطها، فأي <code>?</code> في منتصفها يلغي كل ما سبق.</p>
+<h2 id="example-1">مثال: حوض واستعلامات</h2>
+<p>نطبّق المخطط بـ psql، ثم يضيف البرنامج كتابين ويقرأ بشرط ويبحث عن كتاب غير موجود.</p>
+<pre data-file="src/main.rs"><code class="language-rust">use sqlx::postgres::PgPoolOptions;
+use sqlx::{FromRow, PgPool};
+
+#[derive(FromRow)]
+struct Book {
+    id: i64,
+    title: String,
+    price_cents: i32,
+    copies: i32,
+}
+
+async fn add_book(
+    pool: &amp;PgPool,
+    title: &amp;str,
+    price_cents: i32,
+    copies: i32,
+) -&gt; Result&lt;i64, sqlx::Error&gt; {
+    sqlx::query_scalar(
+        "INSERT INTO books (title, price_cents, copies) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(title)
+    .bind(price_cents)
+    .bind(copies)
+    .fetch_one(pool)
+    .await
+}
+
+#[tokio::main]
+async fn main() -&gt; Result&lt;(), sqlx::Error&gt; {
+    let url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&amp;url)
+        .await?;
+
+    let rust = add_book(&amp;pool, "Learning Rust", 4500, 1).await?;
+    let go = add_book(&amp;pool, "Go in Action", 3900, 3).await?;
+    println!("new ids: {rust} {go}");
+
+    let books: Vec&lt;Book&gt; = sqlx::query_as(
+        "SELECT id, title, price_cents, copies FROM books WHERE price_cents &lt;= $1 ORDER BY id",
+    )
+    .bind(4000)
+    .fetch_all(&amp;pool)
+    .await?;
+    for book in &amp;books {
+        println!(
+            "#{} {} at {} cents, {} copies",
+            book.id, book.title, book.price_cents, book.copies
+        );
+    }
+
+    let missing: Option&lt;Book&gt; =
+        sqlx::query_as("SELECT id, title, price_cents, copies FROM books WHERE id = $1")
+            .bind(99_i64)
+            .fetch_optional(&amp;pool)
+            .await?;
+    println!("book 99 found? {}", missing.is_some());
+    Ok(())
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE books (
+    id          BIGSERIAL PRIMARY KEY,
+    title       TEXT NOT NULL UNIQUE,
+    price_cents INT  NOT NULL CHECK (price_cents &gt; 0),
+    copies      INT  NOT NULL DEFAULT 0 CHECK (copies &gt;= 0)
+);
+
+CREATE TABLE loans (
+    id      BIGSERIAL PRIMARY KEY,
+    book_id BIGINT NOT NULL REFERENCES books (id),
+    member  TEXT   NOT NULL
+);
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ cargo run -q
+new ids: 1 2
+#2 Go in Action at 3900 cents, 3 copies
+book 99 found? false
+</code></pre>
+<p>عنوان القاعدة يأتي من متغير البيئة <code>DATABASE_URL</code>، فلا كلمة مرور في الكود. وأنواع Rust تطابق أنواع الأعمدة: <code>BIGSERIAL</code> يقابله <code>i64</code>، و<code>INT</code> يقابله <code>i32</code>. والكتاب 99 غيابه <code>None</code> لا خطأ، لأننا طلبنا <code>fetch_optional</code>.</p>
+<h2 id="example-2">مثال: معاملة وقيود</h2>
+<p>الإعارة تعديلان: إنقاص نسخة وتسجيل إعارة. إما أن ينجحا معاً أو لا يحدث شيء. ثم نرى كيف تصل أخطاء القيود.</p>
+<pre data-file="src/main.rs"><code class="language-rust">use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
+
+async fn lend(pool: &amp;PgPool, book_id: i64, member: &amp;str) -&gt; Result&lt;bool, sqlx::Error&gt; {
+    let mut tx = pool.begin().await?;
+
+    let updated = sqlx::query("UPDATE books SET copies = copies - 1 WHERE id = $1 AND copies &gt; 0")
+        .bind(book_id)
+        .execute(&amp;mut *tx)
+        .await?
+        .rows_affected();
+    if updated == 0 {
+        return Ok(false); // `tx` is dropped here: rolled back
+    }
+
+    sqlx::query("INSERT INTO loans (book_id, member) VALUES ($1, $2)")
+        .bind(book_id)
+        .bind(member)
+        .execute(&amp;mut *tx)
+        .await?;
+
+    tx.commit().await?;
+    Ok(true)
+}
+
+async fn add_book(pool: &amp;PgPool, title: &amp;str, price_cents: i32) -&gt; Result&lt;i64, sqlx::Error&gt; {
+    sqlx::query_scalar("INSERT INTO books (title, price_cents) VALUES ($1, $2) RETURNING id")
+        .bind(title)
+        .bind(price_cents)
+        .fetch_one(pool)
+        .await
+}
+
+#[tokio::main]
+async fn main() -&gt; Result&lt;(), sqlx::Error&gt; {
+    let url = std::env::var("DATABASE_URL").expect("DATABASE_URL must be set");
+    let pool = PgPoolOptions::new()
+        .max_connections(5)
+        .connect(&amp;url)
+        .await?;
+
+    // Book 1 has one copy: the first loan succeeds, the second finds none.
+    println!(
+        "sara: {}, omar: {}",
+        lend(&amp;pool, 1, "sara").await?,
+        lend(&amp;pool, 1, "omar").await?
+    );
+
+    let (copies, loans): (i32, i64) = sqlx::query_as(
+        "SELECT (SELECT copies FROM books WHERE id = 1), (SELECT count(*) FROM loans)",
+    )
+    .fetch_one(&amp;pool)
+    .await?;
+    println!("copies left: {copies}, loans recorded: {loans}");
+
+    // Constraint errors arrive as values you can match on.
+    match add_book(&amp;pool, "Learning Rust", 100).await {
+        Err(sqlx::Error::Database(error)) if error.is_unique_violation() =&gt; {
+            println!("duplicate title: {}", error.message())
+        }
+        other =&gt; println!("{other:?}"),
+    }
+    match add_book(&amp;pool, "Free Book", 0).await {
+        Err(sqlx::Error::Database(error)) =&gt; {
+            println!("{:?} {:?}: {}", error.kind(), error.code(), error.message())
+        }
+        other =&gt; println!("{other:?}"),
+    }
+    Ok(())
+}
+</code></pre>
+<pre class="terminal"><code>$ cargo run -q
+sara: true, omar: false
+copies left: 0, loans recorded: 1
+duplicate title: duplicate key value violates unique constraint "books_title_key"
+CheckViolation Some("23514"): new row for relation "books" violates check constraint "books_price_cents_check"
+</code></pre>
+<p>الإعارة الثانية لم تجد نسخة، فخرجت الدالة دون <code>commit</code> وتراجعت المعاملة: إعارة واحدة مسجلة ونسخ صفر. والشرط <code>copies &gt; 0</code> داخل <code>UPDATE</code> نفسه، فلا يوجد «اقرأ ثم عدّل» يسبق فيه طلب آخر. وخطأ العنوان المكرر تعرّفنا عليه بنوعه، وهو ما تحوّله الخدمة إلى الرمز 409.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>بناء الاستعلام بـ <code>format!</code> من مدخلات المستخدم.</strong> هذا حقن SQL. استخدم <code>$1</code> و<code>bind</code> دائماً.</li><li><strong>اتصال جديد لكل طلب.</strong> المصافحة مكلفة وعدد اتصالات القاعدة محدود. حوض واحد ينشأ عند البدء ويُشارك.</li><li><strong>قراءة المخزون ثم تعديله في استعلامين خارج معاملة.</strong> طلبان متزامنان يعيران النسخة نفسها. ضع الشرط في <code>UPDATE</code> أو استخدم معاملة وقفلاً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف دالة <code>give_back(pool, book_id, member)</code> تحذف الإعارة وتزيد النسخ في معاملة واحدة.</li><li>اكتب استعلاماً يعيد لكل عضو عدد إعاراته إلى <code>Vec&lt;(String, i64)&gt;</code>.</li><li>اقرأ عن الماكرو <code>sqlx::query!</code> الذي يفحص الاستعلام مقابل القاعدة وقت الترجمة، وما الذي يحتاجه ليعمل.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="rust/07/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا تُستخدم \u003ccode>bind\u003c/code> بدل وضع القيمة في نص الاستعلام؟","options":["لأنها أسرع في الكتابة","لمنع حقن SQL: القيمة تُرسل منفصلة عن نص الاستعلام","لتقليل حجم البرنامج","لأن \u003ccode>format!\u003c/code> لا يعمل مع النصوص"],"answer":1,"why":"القاعدة تعامل القيمة المربوطة بياناتٍ لا جزءاً من الأمر."},{"q":"ماذا يحدث لمعاملة أُسقطت دون \u003ccode>commit\u003c/code>؟","options":["يتوقف البرنامج","تتراجع تلقائياً","تُثبَّت تلقائياً","تبقى مفتوحة إلى الأبد"],"answer":1,"why":"أي خروج مبكر أو \u003ccode>?\u003c/code> يلغي كل ما نُفذ داخلها."},{"q":"أي دالة تختار لصف قد لا يوجد؟","options":["\u003ccode>fetch_optional\u003c/code>","\u003ccode>fetch_all\u003c/code>","\u003ccode>execute\u003c/code>","\u003ccode>fetch_one\u003c/code>"],"answer":0,"why":"تعيد \u003ccode>Option\u003c/code>. و\u003ccode>fetch_one\u003c/code> تعيد خطأ إن غاب الصف."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../rust/07/lesson-03.html">السابق · خدمة HTTP بـ axum</a><a href="../../rust/07/lesson-05.html">التالي · السجلات والتتبع بـ tracing</a></nav></main>
+</div></div>
+</body></html>
