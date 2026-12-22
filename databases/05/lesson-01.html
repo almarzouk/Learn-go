@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACID بمثال تحويل · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="تحويل ثلاثين ديناراً من حساب إلى حساب عمليتان: خصم من الأول وإضافة إلى الثاني. إن نجحت الأولى وانقطع الاتصال قبل الثانية ضاع المال. وإن نجحت الثانية و">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/05/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المعاملات والتزامن</a></nav>
+<h1>ACID بمثال تحويل</h1><p class="term" lang="en" dir="ltr">ACID with a money transfer</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: تحويل ينجح، وتحويل يُلغى كله</a></li><li><a href="#example-2">مثال: بلا معاملة، ثم نقطة حفظ</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تحويل ثلاثين ديناراً من حساب إلى حساب عمليتان: خصم من الأول وإضافة إلى الثاني. إن نجحت الأولى وانقطع الاتصال قبل الثانية ضاع المال. وإن نجحت الثانية وفشلت الأولى ظهر مال من العدم. المطلوب أن تتم العمليتان معاً أو لا تتم أي منهما.</p>
+<p>هذا ما تضمنه <strong>المعاملة</strong>. وضماناتها تُختصر في أربعة أحرف، ACID: الذرّية، أي الكل أو لا شيء. والاتساق، أي أن القيود تبقى محققة. والعزل، أي أن المعاملات المتزامنة لا تفسد بعضها. والديمومة، أي أن ما ثُبّت لا يضيع ولو انقطعت الكهرباء. هذه المرحلة كلها شرح لهذه الأحرف.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب تحويلاً داخل معاملة وترى أنه يتم كله أو يُلغى كله.</li><li>تفهم حالة «المعاملة الملغاة» بعد خطأ، وماذا يفعل <code>COMMIT</code> فيها.</li><li>تتراجع عن جزء من المعاملة بنقطة حفظ <code>SAVEPOINT</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>BEGIN</code> تفتح المعاملة و<code>COMMIT</code> تثبتها. ما بينهما لا يراه أحد غيرك حتى التثبيت. إن وقع خطأ في عبارة داخل المعاملة دخلت المعاملة حالة «ملغاة»: كل عبارة بعدها تُرفض، والخروج الوحيد هو <code>ROLLBACK</code>. وإن كتبت <code>COMMIT</code> في هذه الحالة نفّذته القاعدة تراجعاً. هكذا تتحقق الذرّية: لا يمكن أن يثبت نصف معاملة.</p>
+<p>خارج <code>BEGIN</code> كل عبارة معاملة قائمة بنفسها تُثبَّت فور نجاحها. و<code>SAVEPOINT name</code> تضع علامة داخل المعاملة، و<code>ROLLBACK TO SAVEPOINT name</code> يعيدك إليها دون إلغاء ما قبلها. أما الديمومة فمصدرها سجل الكتابة المسبقة WAL: القاعدة تكتب التغيير في السجل وتتأكد من وصوله إلى القرص قبل أن ترد على <code>COMMIT</code>.</p>
+<h2 id="example-1">مثال: تحويل ينجح، وتحويل يُلغى كله</h2>
+<p>جدول حسابات عليه قيد يمنع الرصيد السالب. التحويل الأول صحيح. والثاني يضيف المبلغ إلى المستلم ثم يحاول خصم أكثر مما يملك المرسل.</p>
+<pre data-file="query.sql"><code class="language-sql">CREATE TABLE accounts (
+    id      integer PRIMARY KEY,
+    owner   text NOT NULL,
+    balance numeric(10,2) NOT NULL CHECK (balance &gt;= 0)
+);
+INSERT INTO accounts (id, owner, balance) VALUES
+    (1, 'Lina', 100.00), (2, 'Omar', 50.00);
+
+BEGIN;
+UPDATE accounts SET balance = balance - 30 WHERE id = 1;
+UPDATE accounts SET balance = balance + 30 WHERE id = 2;
+COMMIT;
+
+BEGIN;
+UPDATE accounts SET balance = balance + 200 WHERE id = 2;
+UPDATE accounts SET balance = balance - 200 WHERE id = 1;
+SELECT * FROM accounts ORDER BY id;
+COMMIT;
+
+SELECT * FROM accounts ORDER BY id;
+</code></pre>
+<pre class="terminal"><code>$ psql -f query.sql
+CREATE TABLE
+INSERT 0 2
+BEGIN
+UPDATE 1
+UPDATE 1
+COMMIT
+BEGIN
+UPDATE 1
+psql:query.sql:16: ERROR:  new row for relation "accounts" violates check constraint "accounts_balance_check"
+DETAIL:  Failing row contains (1, Lina, -130.00).
+psql:query.sql:17: ERROR:  current transaction is aborted, commands ignored until end of transaction block
+ROLLBACK
+ id | owner | balance
+----+-------+---------
+  1 | Lina  |   70.00
+  2 | Omar  |   80.00
+(2 rows)
+</code></pre>
+<p>في التحويل الثاني نجحت الإضافة ثم رفض القيد الخصم. من تلك اللحظة رُفض حتى الاستعلام داخل المعاملة برسالة «المعاملة ملغاة». وانظر رد القاعدة على <code>COMMIT</code> الأخير: <code>ROLLBACK</code>. الإضافة التي نجحت أُلغيت مع الخصم الذي فشل، والرصيدان كما كانا بعد التحويل الأول. المجموع 150 قبل وبعد.</p>
+<h2 id="example-2">مثال: بلا معاملة، ثم نقطة حفظ</h2>
+<p>نكمل على الجدول نفسه. نكرر التحويل الفاشل دون <code>BEGIN</code> ونحسب المجموع، ثم نصحح الرصيد. بعدها معاملة فيها خطوة اختيارية تفشل، فنتراجع عنها وحدها ونكمل.</p>
+<pre data-file="query.sql"><code class="language-sql">UPDATE accounts SET balance = balance + 200 WHERE id = 2;
+UPDATE accounts SET balance = balance - 200 WHERE id = 1;
+SELECT sum(balance) AS total FROM accounts;
+
+UPDATE accounts SET balance = 80 WHERE id = 2;
+
+BEGIN;
+UPDATE accounts SET balance = balance - 10 WHERE id = 1;
+SAVEPOINT before_gift;
+UPDATE accounts SET balance = balance - 500 WHERE id = 1;
+ROLLBACK TO SAVEPOINT before_gift;
+UPDATE accounts SET balance = balance + 10 WHERE id = 2;
+COMMIT;
+
+SELECT * FROM accounts ORDER BY id;
+</code></pre>
+<pre class="terminal"><code>$ psql -f query.sql
+UPDATE 1
+psql:query.sql:2: ERROR:  new row for relation "accounts" violates check constraint "accounts_balance_check"
+DETAIL:  Failing row contains (1, Lina, -130.00).
+ total
+--------
+ 350.00
+(1 row)
+
+UPDATE 1
+BEGIN
+UPDATE 1
+SAVEPOINT
+psql:query.sql:10: ERROR:  new row for relation "accounts" violates check constraint "accounts_balance_check"
+DETAIL:  Failing row contains (1, Lina, -440.00).
+ROLLBACK
+UPDATE 1
+COMMIT
+ id | owner | balance
+----+-------+---------
+  1 | Lina  |   60.00
+  2 | Omar  |   90.00
+(2 rows)
+</code></pre>
+<p>دون معاملة ثُبّتت الإضافة وحدها، وصار المجموع 350 بعد أن كان 150: مئتان ظهرتا من العدم. هذا هو الخطأ الذي تمنعه الذرّية. وفي المعاملة الأخيرة فشل الخصم الكبير، فعدنا إلى نقطة الحفظ وأكملنا، وثُبّت تحويل العشرة. دون نقطة الحفظ كان الخطأ سيلغي المعاملة كلها.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تنفيذ خطوات عملية واحدة في عبارات منفصلة دون معاملة.</strong> افتح معاملة لكل عملية يجب أن تتم كلها أو تُلغى كلها.</li><li><strong>تجاهل الخطأ داخل المعاملة ومتابعة العبارات.</strong> بعد أول خطأ كل ما يليه مرفوض. عالج الخطأ بـ <code>ROLLBACK</code> كامل أو بالعودة إلى نقطة حفظ.</li><li><strong>إبقاء المعاملة مفتوحة أثناء انتظار المستخدم أو طلب خدمة خارجية.</strong> المعاملة المفتوحة تحبس أقفالاً وتمنع التنظيف. افتحها قبيل الكتابة وأغلقها فوراً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اكتب تحويلاً يتحقق من عدد الصفوف المتأثرة في كل <code>UPDATE</code>، وجرّبه مع رقم حساب غير موجود. ماذا يثبت؟</li><li>داخل معاملة، أضف حساباً ثالثاً ثم نفّذ عبارة فيها خطأ إملائي، ثم <code>COMMIT</code>. هل بقي الحساب؟</li><li>استخدم نقطتي حفظ في معاملة واحدة، وتراجع إلى الأولى. ماذا جرى للثانية؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/05/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا ترد القاعدة على \u003ccode>COMMIT\u003c/code> في معاملة وقع فيها خطأ؟","options":["خطأ، وتبقى المعاملة مفتوحة.","تعيد تنفيذ العبارة الفاشلة.","\u003ccode>ROLLBACK\u003c/code>، وتُلغى كل تغييراتها.","\u003ccode>COMMIT\u003c/code>، وتُثبَّت العبارات التي نجحت قبل الخطأ."],"answer":2,"why":"المعاملة الملغاة لا تثبت شيئاً. \u003ccode>COMMIT\u003c/code> فيها ينهيها بتراجع كامل."},{"q":"أي حرف من ACID يضمن ألا يثبت الخصم دون الإضافة؟","options":["الديمومة.","العزل.","لا شيء منها، وهذه مسؤولية التطبيق.","الذرّية."],"answer":3,"why":"الذرّية تعني أن المعاملة وحدة واحدة: تتم كلها أو لا يتم منها شيء."},{"q":"ما الذي يفعله \u003ccode>ROLLBACK TO SAVEPOINT s\u003c/code>؟","options":["يلغي ما جرى بعد نقطة الحفظ ويُبقي المعاملة مفتوحة بما قبلها.","يلغي المعاملة كلها.","يثبت ما قبل نقطة الحفظ فوراً.","يحذف نقطة الحفظ دون أثر آخر."],"answer":0,"why":"نقطة الحفظ علامة داخل المعاملة. العودة إليها تراجع جزئي، والتثبيت النهائي ما زال بيد \u003ccode>COMMIT\u003c/code>."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/04/lesson-07.html">السابق · الإحصاءات وVACUUM</a><a href="../../databases/05/lesson-02.html">التالي · مستويات العزل</a></nav></main>
+</div></div>
+</body></html>
