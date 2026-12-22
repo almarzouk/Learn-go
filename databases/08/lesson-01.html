@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis للتخزين المؤقت · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="بعض الاستعلامات ثقيلة بطبعها: تقرير يجمّع مئات الآلاف من الصفوف، أو صفحة رئيسية يطلبها كل زائر. إن كان الجواب لا يتغير كل ثانية فلماذا تحسبه القاعدة ك">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/08/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">ما بعد العلائقية</a></nav>
+<h1>Redis للتخزين المؤقت</h1><p class="term" lang="en" dir="ltr">Redis for caching</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مفاتيح بمدة صلاحية</a></li><li><a href="#example-2">مثال: القراءة من المخزن أولاً</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بعض الاستعلامات ثقيلة بطبعها: تقرير يجمّع مئات الآلاف من الصفوف، أو صفحة رئيسية يطلبها كل زائر. إن كان الجواب لا يتغير كل ثانية فلماذا تحسبه القاعدة كل مرة؟ <strong>التخزين المؤقت</strong> يحفظ الجواب الجاهز في مكان أسرع، ويعيده إلى أن تنتهي صلاحيته.</p>
+<p>Redis أشهر ما يُستخدم لذلك: مخزن مفاتيح وقيم يعيش في الذاكرة، ويجيب في أجزاء من الميلي ثانية. وهو أبسط بكثير من قاعدة علائقية: لا جداول ولا ربط، بل مفتاح نصي وقيمة. وهذه البساطة سر سرعته، وهي حدّه أيضاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تخزن قيمة بمدة صلاحية في Redis وتقرؤها وتحذفها.</li><li>تطبّق نمط «القراءة من المخزن أولاً» بين التطبيق و PostgreSQL.</li><li>تعرف متى يقدّم المخزن المؤقت بيانات قديمة وكيف تحدّ من ذلك.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>النمط الشائع اسمه cache-aside: التطبيق يسأل Redis أولاً. إن وجد القيمة أعادها، وهذه <strong>إصابة</strong>. وإن لم يجدها سأل القاعدة، ثم وضع الجواب في Redis بمدة صلاحية، وهذا <strong>إخفاق</strong>. والمدة TTL شبكة الأمان: مهما حدث تختفي القيمة بعدها ويُعاد حسابها. وعند تعديل البيانات يحذف التطبيق المفتاح المعني، فيُبنى من جديد عند أول قراءة.</p>
+<p>القاعدة هي مصدر الحقيقة، و Redis نسخة مشتقة يمكن مسحها في أي لحظة دون خسارة. لهذا لا تضع فيه ما لا تستطيع إعادة حسابه. وسمِّ المفاتيح بنظام ثابت مثل <code>report:loans-by-genre</code> أو <code>book:7:title</code>، حتى تعرف ما تحذف. واضبط سياسة الذاكرة: الافتراضية <code>noeviction</code> ترفض الكتابة حين تمتلئ الذاكرة، والمخزن المؤقت يناسبه <code>allkeys-lru</code> الذي يطرد الأقل استخداماً.</p>
+<h2 id="example-1">مثال: مفاتيح بمدة صلاحية</h2>
+<p>أوامر Redis الأساسية للتخزين المؤقت من <code>redis-cli</code>: حفظ بمدة، وقراءة، وعدّاد، وقفل بسيط لا يأخذه إلا أول طالب.</p>
+<pre class="terminal"><code>$ redis-cli SET book:7:title "Granada" EX 60
+OK
+$ redis-cli GET book:7:title
+Granada
+$ redis-cli TTL book:7:title
+60
+$ redis-cli EXISTS book:99:title
+0
+$ redis-cli INCR visits:2026-05-10
+1
+$ redis-cli INCR visits:2026-05-10
+2
+$ redis-cli SET lock:nightly-report worker-1 NX EX 30
+OK
+$ redis-cli SET lock:nightly-report worker-2 NX EX 30
+$ redis-cli GET lock:nightly-report
+worker-1
+$ redis-cli DEL book:7:title
+1
+$ redis-cli CONFIG GET maxmemory-policy
+maxmemory-policy
+noeviction
+</code></pre>
+<p><code>EX 60</code> يعطي المفتاح ستين ثانية يختفي بعدها وحده، و<code>TTL</code> يعرض ما بقي منها. <code>INCR</code> يزيد عدّاداً في خطوة ذرية، فلا يضيع عدّ بين عميلين متزامنين. و<code>NX</code> يكتب المفتاح فقط إن لم يكن موجوداً: العامل الأول أخذ القفل، والثاني عاد بلا شيء: لا مخرجات هنا، وفي الطرفية التفاعلية يظهر <code>(nil)</code>. والقفل نفسه يحمل مدة، فلا يبقى معلّقاً إن مات صاحبه. والسطر الأخير: السياسة الافتراضية <code>noeviction</code>.</p>
+<h2 id="example-2">مثال: القراءة من المخزن أولاً</h2>
+<p>تقرير يعدّ الإعارات حسب النوع في جدول من ثلاثمئة ألف صف. الدالة تقرأ من Redis، وعند الإخفاق تسأل PostgreSQL وتحفظ الجواب ثلاثين ثانية. نطلب التقرير ثلاث مرات، ثم نضيف إعارة مرة دون حذف المفتاح ومرة مع حذفه.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type Stat struct {
+	Genre string `json:"genre"`
+	Loans int    `json:"loans"`
+}
+
+type Store struct {
+	db    *pgxpool.Pool
+	cache *redis.Client
+}
+
+const (
+	key = "report:loans-by-genre"
+	ttl = 30 * time.Second
+)
+
+// loansByGenre reads the report from the cache, and from the database on a miss.
+func (s *Store) loansByGenre(ctx context.Context) ([]Stat, string, error) {
+	cached, err := s.cache.Get(ctx, key).Bytes()
+	if err == nil {
+		var stats []Stat
+		return stats, "hit", json.Unmarshal(cached, &amp;stats)
+	}
+	if !errors.Is(err, redis.Nil) {
+		return nil, "", err
+	}
+	rows, _ := s.db.Query(ctx,
+		"SELECT genre, count(*) AS loans FROM loans GROUP BY genre ORDER BY genre")
+	stats, err := pgx.CollectRows(rows, pgx.RowToStructByName[Stat])
+	if err != nil {
+		return nil, "", err
+	}
+	encoded, _ := json.Marshal(stats)
+	return stats, "miss", s.cache.Set(ctx, key, encoded, ttl).Err()
+}
+
+func (s *Store) addLoan(ctx context.Context, id int, invalidate bool) error {
+	_, err := s.db.Exec(ctx,
+		"INSERT INTO loans (id, member_id, genre, loaned_on) VALUES ($1, 1, 'novel', '2026-05-10')", id)
+	if err != nil || !invalidate {
+		return err
+	}
+	return s.cache.Del(ctx, key).Err()
+}
+
+func (s *Store) show(ctx context.Context, label string) {
+	start := time.Now()
+	stats, source, err := s.loansByGenre(ctx)
+	if err != nil {
+		panic(err)
+	}
+	novels := 0
+	for _, stat := range stats {
+		if stat.Genre == "novel" {
+			novels = stat.Loans
+		}
+	}
+	fmt.Printf("%-28s cache %-4s  novels=%d  %v\n", label, source, novels,
+		time.Since(start).Round(10*time.Microsecond))
+}
+
+func main() {
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	defer db.Close()
+	opts, err := redis.ParseURL(os.Getenv("REDIS_URL"))
+	if err != nil {
+		panic(err)
+	}
+	s := &amp;Store{db: db, cache: redis.NewClient(opts)}
+
+	s.show(ctx, "first request")
+	s.show(ctx, "second request")
+	s.show(ctx, "third request")
+	fmt.Println("time left for the key:", s.cache.TTL(ctx, key).Val().Round(time.Second))
+
+	s.addLoan(ctx, 300001, false)
+	s.show(ctx, "after a write, no delete")
+	s.addLoan(ctx, 300002, true)
+	s.show(ctx, "after a write and a delete")
+	s.show(ctx, "next request")
+}
+</code></pre>
+<pre data-file="setup.sql"><code class="language-sql">CREATE TABLE loans AS
+SELECT i AS id,
+       1 + (i::bigint * 7919) % 20000 AS member_id,
+       (ARRAY['novel', 'history', 'memoir', 'poetry'])[1 + (i::bigint * 104729) % 4] AS genre,
+       DATE '2024-01-01' + i % 880 AS loaned_on
+FROM generate_series(1, 300000) AS i;
+ALTER TABLE loans ADD PRIMARY KEY (id);
+ANALYZE loans;
+</code></pre>
+<pre class="terminal"><code>$ go run .
+first request                cache miss  novels=75000  23.99ms
+second request               cache hit   novels=75000  140µs
+third request                cache hit   novels=75000  50µs
+time left for the key: 30s
+after a write, no delete     cache hit   novels=75000  50µs
+after a write and a delete   cache miss  novels=75002  15.54ms
+next request                 cache hit   novels=75002  120µs
+</code></pre>
+<p>الطلب الأول إخفاق دفع ثمن الاستعلام كاملاً، والطلبان بعده إصابتان أسرع منه بفارق كبير. ثم الدرس الأهم: بعد إضافة إعارة دون حذف المفتاح أعاد المخزن العدد القديم. القاعدة فيها رواية جديدة، والتطبيق يعرض رقماً لا يشملها. وحين حذفنا المفتاح مع الكتابة جاء الطلب التالي إخفاقاً بالعدد الصحيح. ولو نسينا الحذف في كل مكان لبقي الخطأ ثلاثين ثانية على الأكثر، وهذا دور المدة: تضع حداً لعمر أي خطأ.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تخزين قيمة دون مدة صلاحية.</strong> خطأ واحد في الحذف يبقي قيمة قديمة إلى الأبد. ضع <code>EX</code> على كل مفتاح مخزَّن.</li><li><strong>معاملة Redis كأنه مصدر الحقيقة.</strong> اكتب في القاعدة أولاً واجعل Redis نسخة يمكن مسحها. ما يُكتب فيه وحده قد يضيع عند إعادة التشغيل.</li><li><strong>مفتاح واحد لبيانات تختلف من مستخدم إلى آخر.</strong> مستخدم يرى بيانات غيره. ضع في اسم المفتاح كل ما يغيّر الجواب: رقم المستخدم واللغة والصفحة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر المدة إلى ثانيتين، وأضف <code>time.Sleep</code> لثلاث ثوانٍ قبل الطلب الثالث. ما مصدره الآن؟</li><li>خزّن في Redis بيانات كتاب واحد في مفتاح مثل <code>book:7</code>، واحذفه عند تعديل مخزونه.</li><li>عشرون طلباً تصل معاً لحظة انتهاء المدة. كم مرة يُنفَّذ الاستعلام الثقيل؟ اقترح طريقة تجعله مرة واحدة، مستعيناً بالقفل من المثال الأول.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ما ترتيب الخطوات في نمط cache-aside عند القراءة؟","options":["اقرأ من المخزن، وعند الإخفاق اقرأ من القاعدة ثم احفظ الجواب في المخزن بمدة.","اكتب في المخزن فقط واترك القاعدة للنسخ الاحتياطي.","اقرأ من القاعدة دائماً ثم قارن بالمخزن.","اقرأ من الاثنين معاً وخذ الأحدث."],"answer":0,"why":"التطبيق يدير المخزن بنفسه: إصابة تعيد الجواب فوراً، وإخفاق يملأ المخزن للطلب التالي."},{"q":"ما دور مدة الصلاحية TTL؟","options":["تسرّع القراءة من Redis.","تمنع المخزن من الامتلاء نهائياً.","تضع حداً أقصى لعمر أي قيمة قديمة حتى لو فشل الحذف.","تشفّر القيمة."],"answer":2,"why":"الحذف عند الكتابة قد يُنسى أو يفشل. المدة تضمن أن الخطأ لا يعيش أطول منها."},{"q":"لماذا لا يكون Redis مصدر الحقيقة في هذا النمط؟","options":["لأنه نسخة مشتقة في الذاكرة يجب أن يمكن مسحها وإعادة بنائها من القاعدة.","لأنه لا يدعم النصوص.","لأنه أبطأ من PostgreSQL.","لأنه لا يقبل الكتابة."],"answer":0,"why":"ما في المخزن يُعاد حسابه من القاعدة. لو ضاع كله خسر النظام سرعة مؤقتاً ولم يخسر بيانات."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/07/lesson-06.html">السابق · تقسيم الجداول الكبيرة</a><a href="../../databases/08/lesson-02.html">التالي · قواعد المستندات</a></nav></main>
+</div></div>
+</body></html>

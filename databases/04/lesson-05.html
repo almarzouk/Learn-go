@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIN والبحث النصي · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="قلنا إن B-tree لا يخدم LIKE '%word%' . وحتى لو خدمه، فالمستخدم الذي يكتب migrating يتوقع أن يجد عنواناً فيه Migration . البحث النصي الحقيقي يفهم الكلم">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/04/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الفهارس والأداء</a></nav>
+<h1>GIN والبحث النصي</h1><p class="term" lang="en" dir="ltr">GIN and full-text search</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: من النص إلى المفردات</a></li><li><a href="#example-2">مثال: فهرس GIN على عمود مولَّد</a></li><li><a href="#example-3">مثال: ثلاثيات الأحرف لـ ILIKE</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>قلنا إن B-tree لا يخدم <code>LIKE '%word%'</code>. وحتى لو خدمه، فالمستخدم الذي يكتب <code>migrating</code> يتوقع أن يجد عنواناً فيه <code>Migration</code>. البحث النصي الحقيقي يفهم الكلمات: يقطّع النص إلى مفردات، ويردّ كل مفردة إلى جذرها، ويحذف الكلمات الشائعة التي لا تميّز شيئاً.</p>
+<p>في PostgreSQL بحث نصي مدمج مبني على نوعين: <code>tsvector</code> للنص بعد معالجته، و<code>tsquery</code> لطلب البحث. والفهرس الذي يخدمهما هو <strong>GIN</strong>: فهرس مقلوب، يحفظ لكل كلمة قائمة الصفوف التي تحتويها، كفهرس الكلمات في آخر كتاب.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحوّل نصاً إلى <code>tsvector</code> وطلباً إلى <code>tsquery</code> وتطابق بينهما بـ <code>@@</code>.</li><li>تحفظ متجه البحث في عمود مولَّد وتفهرسه بـ GIN.</li><li>تسرّع <code>ILIKE '%text%'</code> بفهرس ثلاثيات الأحرف من <code>pg_trgm</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>to_tsvector('english', text)</code> يقطّع ويجذّر ويحذف كلمات مثل <code>the</code> و<code>of</code>، ويعيد المفردات مع مواضعها. <code>to_tsquery</code> يبني طلباً بعوامل <code>&amp;</code> و<code>|</code> و<code>!</code>، و<code>websearch_to_tsquery</code> يقبل صيغة محركات البحث المألوفة. العامل <code>@@</code> يسأل: هل يطابق المتجهُ الطلب؟ الاسم الأول إعداد اللغة، وهو يحدد قواعد التجذير. وفي PostgreSQL إعداد للعربية اسمه <code>arabic</code>، وإعداد <code>simple</code> لا يجذّر شيئاً.</p>
+<p>حساب المتجه لكل صف عند كل بحث مكلف، فتحفظه في عمود مولَّد <code>GENERATED ALWAYS AS (...) STORED</code> تحدّثه القاعدة تلقائياً، وتبني عليه فهرس GIN. أما البحث عن جزء من كلمة فأداته الإضافة <code>pg_trgm</code>: تقطّع النص إلى مقاطع من ثلاثة أحرف، وفهرس GIN عليها يخدم <code>LIKE</code> و<code>ILIKE</code> مهما كان موضع النمط، ويخدم البحث التقريبي عن كلمة فيها خطأ إملائي.</p>
+<h2 id="example-1">مثال: من النص إلى المفردات</h2>
+<p>نرى ما يصنعه التحويل بعنوان كتاب وبطلب بحث، ثم نبحث في جدول صغير بصيغتين، ونجرب إعداد اللغة العربية على جملة.</p>
+<pre data-file="query.sql"><code class="language-sql">SELECT to_tsvector('english', 'Season of Migration to the North');
+
+SELECT to_tsquery('english', 'migrating &amp; north');
+
+CREATE TABLE books (id integer PRIMARY KEY, title text NOT NULL);
+INSERT INTO books (id, title) VALUES
+    (1, 'Season of Migration to the North'),
+    (2, 'One Thousand and One Nights'),
+    (3, 'The Days'),
+    (4, 'Returning to Haifa');
+
+SELECT title FROM books
+WHERE to_tsvector('english', title) @@ to_tsquery('english', 'migrating');
+
+SELECT title FROM books
+WHERE to_tsvector('english', title)
+      @@ websearch_to_tsquery('english', 'night -days');
+
+SELECT to_tsvector('arabic', 'المكتبات والكتب في المدينة');
+</code></pre>
+<pre class="terminal"><code>$ psql -f query.sql
+           to_tsvector
+---------------------------------
+ 'migrat':3 'north':6 'season':1
+(1 row)
+
+     to_tsquery
+--------------------
+ 'migrat' &amp; 'north'
+(1 row)
+
+CREATE TABLE
+INSERT 0 4
+              title
+----------------------------------
+ Season of Migration to the North
+(1 row)
+
+            title
+-----------------------------
+ One Thousand and One Nights
+(1 row)
+
+             to_tsvector
+-------------------------------------
+ 'في':3 'مدين':4 'مكتب':1 'والكتب':2
+(1 row)
+</code></pre>
+<p>العنوان صار ثلاث مفردات مجذّرة مع مواضعها، وسقطت منه <code>of</code> و<code>to</code> و<code>the</code>. والطلب <code>migrating</code> صار الجذر نفسه <code>migrat</code>، فطابق العنوان مع أن الكلمتين مختلفتان. في الصيغة الثانية علامة الطرح تستبعد كلمة. وفي الجملة العربية جُذّرت بعض الكلمات وبقيت أخرى كما هي: المجذّر العربي المدمج محدود، فجرّبه على نصوصك قبل أن تعتمد عليه.</p>
+<h2 id="example-2">مثال: فهرس GIN على عمود مولَّد</h2>
+<p>جدول فيه مئتا ألف ملاحظة قصيرة، والكلمة <code>manuscript</code> في أربعين منها. نبحث عنها دون فهرس، ثم نضيف عمود المتجه وفهرس GIN ونعيد البحث.</p>
+<pre data-file="query.sql"><code class="language-sql">SET max_parallel_workers_per_gather = 0;
+
+EXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)
+SELECT count(*) FROM notes
+WHERE to_tsvector('english', body) @@ to_tsquery('english', 'manuscript');
+
+ALTER TABLE notes ADD COLUMN search tsvector
+    GENERATED ALWAYS AS (to_tsvector('english', body)) STORED;
+CREATE INDEX notes_search_idx ON notes USING gin (search);
+ANALYZE notes;
+
+EXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)
+SELECT count(*) FROM notes
+WHERE search @@ to_tsquery('english', 'manuscripts &amp; borrowing');
+
+SELECT pg_size_pretty(pg_relation_size('notes')) AS table_size,
+       pg_size_pretty(pg_relation_size('notes_search_idx')) AS gin_size;
+</code></pre>
+<pre data-file="notes.sql"><code class="language-sql">CREATE TABLE notes AS
+SELECT i AS id,
+       (ARRAY['library', 'reader', 'novel', 'history',
+              'poetry', 'index', 'catalog', 'shelf'])[1 + i % 8] || ' ' ||
+       (ARRAY['opens', 'closes', 'borrows', 'returns',
+              'reviews', 'orders', 'repairs'])[1 + i % 7] || ' ' ||
+       (ARRAY['today', 'tomorrow', 'weekly', 'monthly', 'rarely'])[1 + i % 5] || ' ' ||
+       CASE WHEN i % 5000 = 0 THEN 'manuscript' ELSE 'copy' END || ' ' || i AS body
+FROM generate_series(1, 200000) AS i;
+</code></pre>
+<pre class="terminal"><code>$ psql -f query.sql
+SET
+                                       QUERY PLAN
+----------------------------------------------------------------------------------------
+ Aggregate (actual time=579.586..579.588 rows=1.00 loops=1)
+   -&gt;  Seq Scan on notes (actual time=14.757..579.562 rows=40.00 loops=1)
+         Filter: (to_tsvector('english'::regconfig, body) @@ '''manuscript'''::tsquery)
+         Rows Removed by Filter: 199960
+ Planning Time: 0.720 ms
+ Execution Time: 579.624 ms
+(6 rows)
+
+ALTER TABLE
+CREATE INDEX
+ANALYZE
+                                           QUERY PLAN
+------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.229..0.230 rows=1.00 loops=1)
+   -&gt;  Bitmap Heap Scan on notes (actual time=0.207..0.225 rows=6.00 loops=1)
+         Recheck Cond: (search @@ '''manuscript'' &amp; ''borrow'''::tsquery)
+         Heap Blocks: exact=6
+         -&gt;  Bitmap Index Scan on notes_search_idx (actual time=0.098..0.098 rows=6.00 loops=1)
+               Index Cond: (search @@ '''manuscript'' &amp; ''borrow'''::tsquery)
+               Index Searches: 1
+ Planning Time: 0.142 ms
+ Execution Time: 0.250 ms
+(9 rows)
+
+ table_size | gin_size
+------------+----------
+ 28 MB      | 12 MB
+(1 row)
+</code></pre>
+<p>دون فهرس حسبت القاعدة المتجه لمئتي ألف صف لتجد أربعين، وذهب الزمن كله هناك. بعد الفهرس نزل الزمن إلى جزء من الميلي ثانية: فهرس GIN أعطى قائمتي الصفوف للكلمتين، وتقاطعهما هو الجواب. لاحظ أن الطلب كُتب بصيغتي الجمع والمصدر وطابق المفرد والفعل، لأن الطرفين مجذّران. والثمن في السطر الأخير: الفهرس ليس صغيراً بالقياس إلى الجدول.</p>
+<h2 id="example-3">مثال: ثلاثيات الأحرف لـ ILIKE</h2>
+<p>نكمل على الجدول نفسه. نبحث عن جزء من كلمة بـ <code>ILIKE</code>، ثم ننشئ فهرس ثلاثيات ونعيد، ثم نجرب البحث التقريبي عن كلمة ناقصة حرفاً.</p>
+<pre data-file="query.sql"><code class="language-sql">SET max_parallel_workers_per_gather = 0;
+CREATE EXTENSION pg_trgm;
+
+EXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)
+SELECT count(*) FROM notes WHERE body ILIKE '%nuscri%';
+
+CREATE INDEX notes_body_trgm_idx ON notes USING gin (body gin_trgm_ops);
+
+EXPLAIN (ANALYZE, COSTS OFF, BUFFERS OFF)
+SELECT count(*) FROM notes WHERE body ILIKE '%nuscri%';
+
+SELECT show_trgm('shelf');
+
+SELECT word, round(similarity(word, 'manuscrpt')::numeric, 2) AS similarity
+FROM (VALUES ('manuscript'), ('monument'), ('transcript')) AS w (word)
+ORDER BY similarity DESC;
+</code></pre>
+<pre class="terminal"><code>$ psql -f query.sql
+SET
+CREATE EXTENSION
+                               QUERY PLAN
+------------------------------------------------------------------------
+ Aggregate (actual time=87.538..87.539 rows=1.00 loops=1)
+   -&gt;  Seq Scan on notes (actual time=2.175..87.522 rows=40.00 loops=1)
+         Filter: (body ~~* '%nuscri%'::text)
+         Rows Removed by Filter: 199960
+ Planning Time: 0.180 ms
+ Execution Time: 87.578 ms
+(6 rows)
+
+CREATE INDEX
+                                             QUERY PLAN
+----------------------------------------------------------------------------------------------------
+ Aggregate (actual time=0.096..0.096 rows=1.00 loops=1)
+   -&gt;  Bitmap Heap Scan on notes (actual time=0.031..0.091 rows=40.00 loops=1)
+         Recheck Cond: (body ~~* '%nuscri%'::text)
+         Heap Blocks: exact=40
+         -&gt;  Bitmap Index Scan on notes_body_trgm_idx (actual time=0.015..0.015 rows=40.00 loops=1)
+               Index Cond: (body ~~* '%nuscri%'::text)
+               Index Searches: 1
+ Planning Time: 0.207 ms
+ Execution Time: 0.120 ms
+(9 rows)
+
+            show_trgm
+---------------------------------
+ {"  s"," sh",elf,hel,"lf ",she}
+(1 row)
+
+    word    | similarity
+------------+------------
+ manuscript |       0.62
+ transcript |       0.11
+ monument   |       0.06
+(3 rows)
+</code></pre>
+<p>النمط <code>'%nuscri%'</code> يبدأ وينتهي بـ <code>%</code>، ومع ذلك استخدمت الخطة الثانية الفهرس: النمط قُطّع إلى ثلاثياته، والفهرس أعاد الصفوف التي تحتويها كلها، ثم أعيد فحصها. والدالة <code>show_trgm</code> تعرض ثلاثيات كلمة. و<code>similarity</code> تقيس نسبة الثلاثيات المشتركة بين نصين، فتجد الكلمة الصحيحة مع أن في المكتوب حرفاً ناقصاً.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حساب <code>to_tsvector</code> في شرط <code>WHERE</code> على جدول كبير دون فهرس.</strong> احفظ المتجه في عمود مولَّد وافهرسه بـ GIN، واكتب الشرط على العمود.</li><li><strong>استخدام إعداد لغة عند الفهرسة وإعداد آخر عند البحث.</strong> استخدم الإعداد نفسه في الطرفين، وإلا اختلف التجذير وضاعت المطابقات.</li><li><strong>توقّع أن يحل البحث النصي مشكلة البحث عن جزء من كلمة.</strong> البحث النصي يطابق كلمات كاملة بعد التجذير. لأجزاء الكلمات والأخطاء الإملائية استخدم <code>pg_trgm</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ابحث في <code>notes</code> عن الملاحظات التي فيها <code>library</code> وليس فيها <code>today</code> بـ <code>websearch_to_tsquery</code>.</li><li>رتّب نتائج بحث عن <code>manuscript</code> بـ <code>ts_rank(search, query)</code> واعرض أعلى خمس.</li><li>جرّب <code>to_tsvector('simple', ...)</code> و<code>to_tsvector('arabic', ...)</code> على ثلاث جمل عربية من عندك، وقارن المفردات الناتجة.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/04/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا طابق الطلب \u003ccode>migrating\u003c/code> عنواناً فيه \u003ccode>Migration\u003c/code>؟","options":["لأن الكلمتين تُردّان إلى الجذر نفسه في الطرفين.","لأن \u003ccode>@@\u003c/code> يعمل مثل \u003ccode>ILIKE '%migr%'\u003c/code>.","لأن الجدول صغير.","لأن البحث النصي يتجاهل آخر ثلاثة أحرف دائماً."],"answer":0,"why":"\u003ccode>to_tsvector\u003c/code> و\u003ccode>to_tsquery\u003c/code> يجذّران بالقواعد نفسها، فتلتقي الصيغ المختلفة للكلمة."},{"q":"ما الذي يحفظه فهرس GIN؟","options":["نسخة مضغوطة من الجدول.","أول عشرة أحرف من كل نص.","القيم مرتبة من الأصغر إلى الأكبر.","لكل مفردة، قائمة الصفوف التي تحتويها."],"answer":3,"why":"هو فهرس مقلوب: المدخل مفردة، والقيمة مواضع الصفوف. يناسب القيم المركبة كالمتجهات والمصفوفات و\u003ccode>jsonb\u003c/code>."},{"q":"أي أداة تسرّع \u003ccode>WHERE body ILIKE '%nuscri%'\u003c/code>؟","options":["فهرس جزئي على \u003ccode>body IS NOT NULL\u003c/code>.","لا شيء، فهذا النمط لا يُفهرس أبداً.","فهرس GIN بـ \u003ccode>gin_trgm_ops\u003c/code> من الإضافة \u003ccode>pg_trgm\u003c/code>.","فهرس B-tree عادي على \u003ccode>body\u003c/code>."],"answer":2,"why":"الثلاثيات تجعل أي جزء من النص قابلاً للبحث في الفهرس، ما دام فيه ثلاثة أحرف على الأقل."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/04/lesson-04.html">السابق · الفهرس الجزئي والمغطي</a><a href="../../databases/04/lesson-06.html">التالي · تكلفة الفهارس على الكتابة</a></nav></main>
+</div></div>
+</body></html>

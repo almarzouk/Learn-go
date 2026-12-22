@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأقفال وSELECT FOR UPDATE · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="MVCC يحل تعارض القراءة مع الكتابة. يبقى تعارض الكتابة مع الكتابة: جلستان تريدان تعديل الصف نفسه. هنا تنتظر الثانية حتى تنتهي الأولى، بقفل تضعه القاعدة">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المعاملات والتزامن</a></nav>
+<h1>الأقفال وSELECT FOR UPDATE</h1><p class="term" lang="en" dir="ltr">Locks and SELECT FOR UPDATE</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: التحديث الضائع، ثم القفل عند القراءة</a></li><li><a href="#example-2">مثال: بدائل الانتظار المفتوح</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>MVCC يحل تعارض القراءة مع الكتابة. يبقى تعارض الكتابة مع الكتابة: جلستان تريدان تعديل الصف نفسه. هنا تنتظر الثانية حتى تنتهي الأولى، بقفل تضعه القاعدة على الصف تلقائياً عند كل <code>UPDATE</code> و<code>DELETE</code>.</p>
+<p>المشكلة تقع قبل الكتابة: حين تقرأ قيمة، وتحسب عليها في التطبيق، ثم تكتب النتيجة. بين القراءة والكتابة قد يغيّر غيرك القيمة، فتكتب فوق تعديله دون أن تدري. هذا «التحديث الضائع». والحل أن تعلن نيتك عند القراءة: <code>SELECT ... FOR UPDATE</code>.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى التحديث الضائع بجلستين وتمنعه بـ <code>FOR UPDATE</code>.</li><li>تستخدم <code>NOWAIT</code> و<code>SKIP LOCKED</code> و<code>lock_timeout</code> بدل الانتظار المفتوح.</li><li>تجد الجلسة التي تحبس قفلاً من <code>pg_stat_activity</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>SELECT ... FOR UPDATE</code> يقرأ الصفوف ويقفلها كأنك عدّلتها. أي جلسة أخرى تحاول تعديلها أو قفلها تنتظر حتى تنتهي معاملتك. والقراءة العادية لا تنتظر أبداً. القفل يعيش حتى <code>COMMIT</code> أو <code>ROLLBACK</code>، ولا يُحرَّر قبل ذلك.</p>
+<p>الانتظار المفتوح خطر في نظام حي، وله ثلاثة بدائل. <code>NOWAIT</code> يفشل فوراً إن كان الصف مقفلاً. و<code>SKIP LOCKED</code> يتخطى الصفوف المقفلة ويعيد الباقي، وهو أساس طوابير المهام: كل عامل يأخذ مهمة لا يعمل عليها غيره. و<code>lock_timeout</code> يحدد أقصى زمن انتظار لأي قفل. وتذكّر أن أبسط حل لمشكلة العدّاد ألا تقرأ ثم تكتب أصلاً: العبارة <code>UPDATE ... SET stock = stock - 1</code> تقرأ وتكتب في خطوة واحدة محمية.</p>
+<h2 id="example-1">مثال: التحديث الضائع، ثم القفل عند القراءة</h2>
+<p>في المخزون خمس نسخ. جلستان تقرآن المخزون، وتحسب كل منهما «المقروء ناقص واحد»، وتكتبه. نشغّل التجربة دون قفل ثم نعيد المخزون ونشغّلها مع <code>FOR UPDATE</code>.</p>
+<pre data-file="a.sql"><code class="language-sql">BEGIN;
+SELECT stock FROM books WHERE id = 8 :lock \gset
+\echo A: read stock = :stock
+\! sleep 2
+UPDATE books SET stock = :stock - 1 WHERE id = 8;
+COMMIT;
+\echo A: wrote :stock - 1
+</code></pre>
+<pre data-file="b.sql"><code class="language-sql">BEGIN;
+SELECT stock FROM books WHERE id = 8 :lock \gset
+\echo B: read stock = :stock
+UPDATE books SET stock = :stock - 1 WHERE id = 8;
+COMMIT;
+\echo B: wrote :stock - 1
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ psql -q -c "UPDATE books SET stock = 5 WHERE id = 8"
+$ (sleep 1; psql -q -v lock= -f b.sql) &amp;
+$ psql -q -v lock= -f a.sql
+A: read stock = 5
+B: read stock = 5
+B: wrote 5 - 1
+A: wrote 5 - 1
+$ wait
+$ psql -Atc "SELECT 'stock is now ' || stock FROM books WHERE id = 8"
+stock is now 4
+$ psql -q -c "UPDATE books SET stock = 5 WHERE id = 8"
+$ (sleep 1; psql -q -v lock='FOR UPDATE' -f b.sql) &amp;
+$ psql -q -v lock='FOR UPDATE' -f a.sql
+A: read stock = 5
+A: wrote 5 - 1
+$ wait
+B: read stock = 4
+B: wrote 4 - 1
+$ psql -Atc "SELECT 'stock is now ' || stock FROM books WHERE id = 8"
+stock is now 3
+</code></pre>
+<p>في التشغيل الأول قرأت الجلستان خمسة، وكتبت كل منهما أربعة: استعارتان والمخزون نقص واحداً. تعديل B ضاع تحت كتابة A. في الثاني قفلت A الصف عند القراءة، فانتظرت B عند قراءتها هي حتى ثبّتت A، ثم قرأت أربعة وكتبت ثلاثة. المتغير <code>:lock</code> فارغ في التشغيل الأول ويحمل <code>FOR UPDATE</code> في الثاني.</p>
+<h2 id="example-2">مثال: بدائل الانتظار المفتوح</h2>
+<p>الجلسة A تقفل الكتاب رقم 3 وتبقى ثانيتين. الجلسة B تجرب أربعة أشياء: قفلاً بـ <code>NOWAIT</code>، وقراءة بـ <code>SKIP LOCKED</code>، وتعديلاً بمهلة قصيرة، ثم تسأل من يحبس القفل، وأخيراً تنتظر.</p>
+<pre data-file="a.sql"><code class="language-sql">BEGIN;
+SELECT id FROM books WHERE id = 3 FOR UPDATE \gset
+\echo A: holds the lock on book :id
+\! sleep 2
+COMMIT;
+\echo A: committed
+</code></pre>
+<pre data-file="b.sql"><code class="language-sql">SELECT id FROM books WHERE id = 3 FOR UPDATE NOWAIT;
+
+SELECT id, title FROM books WHERE id IN (2, 3, 4)
+ORDER BY id FOR UPDATE SKIP LOCKED;
+
+SET lock_timeout = '300ms';
+UPDATE books SET stock = stock + 1 WHERE id = 3;
+RESET lock_timeout;
+
+SELECT state, left(query, 45) AS last_query
+FROM pg_stat_activity
+WHERE datname = current_database() AND pid &lt;&gt; pg_backend_pid();
+
+\echo B: now waits without a limit
+UPDATE books SET stock = stock + 1 WHERE id = 3 RETURNING stock;
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ (sleep 1; psql -q -f b.sql) &amp;
+$ psql -q -f a.sql
+A: holds the lock on book 3
+psql:b.sql:1: ERROR:  could not obtain lock on row in relation "books"
+ id |         title
+----+-----------------------
+  2 | Children of the Alley
+  4 | Men in the Sun
+(2 rows)
+
+psql:b.sql:7: ERROR:  canceling statement due to lock timeout
+CONTEXT:  waiting for ShareLock on transaction 1746
+while updating tuple (0,3) in relation "books"
+        state        |                  last_query
+---------------------+-----------------------------------------------
+ idle in transaction | SELECT id FROM books WHERE id = 3 FOR UPDATE
+(1 row)
+
+B: now waits without a limit
+A: committed
+ stock
+-------
+     1
+(1 row)
+$ wait
+</code></pre>
+<p><code>NOWAIT</code> فشل فوراً برسالة واضحة بدل أن ينتظر. و<code>SKIP LOCKED</code> أعاد الكتابين 2 و4 وتخطى المقفل. والتعديل بمهلة استسلم بعد ثلاثمئة ميلي ثانية. وجدول النشاط كشف الحابس: جلسة حالتها <code>idle in transaction</code> وآخر ما نفّذته عبارة القفل. والتعديل الأخير انتظر حتى ثبّتت A ثم نجح.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>قراءة قيمة ثم كتابة نتيجة محسوبة عليها دون قفل.</strong> اكتب التعديل نسبياً في عبارة واحدة مثل <code>SET stock = stock - 1</code>، أو اقفل عند القراءة بـ <code>FOR UPDATE</code>.</li><li><strong>قفل الصفوف ثم انتظار المستخدم أو خدمة خارجية والمعاملة مفتوحة.</strong> القفل يعيش حتى نهاية المعاملة. اجعل المعاملة قصيرة ولا تضع فيها انتظاراً.</li><li><strong>ترك الانتظار على الأقفال بلا حد في خدمة تستقبل طلبات.</strong> اضبط <code>lock_timeout</code>، وعالج الفشل بإعادة المحاولة أو برسالة للمستخدم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اكتب عبارة واحدة تنقص المخزون فقط إن كان أكبر من صفر، وتعيد المخزون الجديد. ماذا تعيد حين ينفد؟</li><li>ابنِ طابور مهام: جدول <code>jobs</code> فيه عشرة صفوف، وجلستان تأخذ كل منهما مهمة بـ <code>FOR UPDATE SKIP LOCKED LIMIT 1</code>. تأكد أنهما لا تأخذان المهمة نفسها.</li><li>أعد مثال البدائل واعرض من <code>pg_locks</code> الأقفال التي لم تُمنح بعد، أي التي فيها <code>granted = false</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/05/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"ما «التحديث الضائع»؟","options":["أن تكتب معاملة قيمة محسوبة على قراءة قديمة فتمحو تعديل معاملة أخرى.","أن يُلغى التعديل بـ \u003ccode>ROLLBACK\u003c/code>.","أن يتأخر التعديل بسبب قفل.","أن يفشل \u003ccode>UPDATE\u003c/code> لأن الصف محذوف."],"answer":0,"why":"المعاملتان قرأتا القيمة نفسها وكتبت كل منهما نتيجتها، فبقي أثر واحدة فقط."},{"q":"ماذا يفعل \u003ccode>FOR UPDATE SKIP LOCKED\u003c/code>؟","options":["يفشل فوراً إن وجد صفاً مقفلاً.","ينتظر حتى تُحرَّر كل الأقفال ثم يعيد الصفوف.","يعيد الصفوف غير المقفلة ويقفلها، ويتخطى ما قفله غيره.","يتجاهل الأقفال ويعدّل الصفوف كلها."],"answer":2,"why":"التخطي يسمح لعدة عمال بسحب مهام مختلفة من الجدول نفسه دون انتظار."},{"q":"متى يُحرَّر قفل وضعه \u003ccode>SELECT ... FOR UPDATE\u003c/code>؟","options":["بعد ثانية واحدة تلقائياً.","فور انتهاء عبارة \u003ccode>SELECT\u003c/code>.","عند نهاية المعاملة بـ \u003ccode>COMMIT\u003c/code> أو \u003ccode>ROLLBACK\u003c/code>.","عند تنفيذ \u003ccode>UPDATE\u003c/code> على الصف."],"answer":2,"why":"أقفال الصفوف مرتبطة بالمعاملة لا بالعبارة، ولهذا يجب أن تكون المعاملات قصيرة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/05/lesson-03.html">السابق · MVCC ونسخ الصفوف</a><a href="../../databases/05/lesson-05.html">التالي · الجمود وتجنبه</a></nav></main>
+</div></div>
+</body></html>

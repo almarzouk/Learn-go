@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pgx وsqlc من Go · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="بين كتابة SQL في نصوص داخل الكود وبين مكتبات ORM التي تخفي SQL طريق ثالث شائع في Go: تكتب SQL صريحاً، وتترك أداة تولّد منه كود Go بأنواعه. pgx هي مكتب">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/06/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من التطبيق إلى القاعدة</a></nav>
+<h1>pgx وsqlc من Go</h1><p class="term" lang="en" dir="ltr">pgx and sqlc from Go</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: pgx: القراءة والمعاملة ورموز الأخطاء</a></li><li><a href="#example-2">مثال: sqlc: من SQL إلى دوال Go</a></li><li><a href="#example-3">مثال: الخطأ يظهر عند التوليد</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بين كتابة SQL في نصوص داخل الكود وبين مكتبات ORM التي تخفي SQL طريق ثالث شائع في Go: تكتب SQL صريحاً، وتترك أداة تولّد منه كود Go بأنواعه. <code>pgx</code> هي مكتبة الاتصال بـ PostgreSQL، و<code>sqlc</code> هي المولّد.</p>
+<p>تكتب المخطط والاستعلامات في ملفات <code>.sql</code>، فيقرؤها <code>sqlc</code>، ويتحقق أن الأعمدة والأنواع صحيحة، ويولّد لكل استعلام دالة Go لها معاملات ونتيجة بأنواع محددة. الخطأ الإملائي في اسم عمود يظهر عند التوليد، لا عند أول مستخدم يطلب الصفحة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقرأ صفوفاً إلى بنى Go بـ <code>pgx</code> وتتعامل مع <code>NULL</code> ومع «لا صف».</li><li>تنفّذ معاملة بـ <code>pgx.BeginFunc</code> وتميّز أخطاء القيود برمزها.</li><li>تولّد كود Go من SQL بـ <code>sqlc</code> وتستخدمه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>pgx.CollectRows</code> مع <code>pgx.RowToStructByName</code> يملأ شريحة من البنى بمطابقة أسماء الأعمدة مع أسماء الحقول. العمود الذي يقبل الفراغ يقابله مؤشر مثل <code>*int32</code> أو نوع من <code>pgtype</code>. <code>QueryRow(...).Scan</code> يعيد <code>pgx.ErrNoRows</code> حين لا يوجد صف، فافحصه بـ <code>errors.Is</code>. و<code>pgx.BeginFunc</code> يفتح معاملة وينفّذ دالتك: إن أعادت خطأ تراجع، وإلا ثبّت. وأخطاء القاعدة تصل من نوع <code>*pgconn.PgError</code>، وفيها <code>Code</code>، وهو رمز SQLSTATE مثل <code>23505</code> لانتهاك التفرد، وفيها اسم القيد.</p>
+<p>لـ <code>sqlc</code> ثلاثة ملفات: <code>sqlc.yaml</code> للإعداد، وملف المخطط، وملف الاستعلامات. فوق كل استعلام تعليق يسمّيه ويحدد شكل نتيجته: <code>:one</code> لصف واحد، و<code>:many</code> لعدة صفوف، و<code>:exec</code> لما لا يعيد صفوفاً. الأمر <code>sqlc generate</code> يكتب حزمة Go فيها بنية لكل جدول ودالة لكل استعلام. الكود المولَّد عادي ومقروء، يستخدم <code>pgx</code> من تحته، ولا مكتبة تشغيل معه.</p>
+<h2 id="example-1">مثال: pgx: القراءة والمعاملة ورموز الأخطاء</h2>
+<p>نقرأ الكتب الأغلى من 15 إلى بنى، ونطلب كتاباً غير موجود، ثم نسجّل إعارة داخل معاملة تنقص المخزون، ونكرر الإضافة نفسها لنرى رمز الخطأ.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Book struct {
+	ID    int32
+	Title string
+	Year  *int32
+	Price float64
+	Stock int32
+}
+
+func main() {
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	defer pool.Close()
+
+	rows, _ := pool.Query(ctx,
+		`SELECT id, title, year, price::float8 AS price, stock
+		 FROM books WHERE price &gt; $1 ORDER BY price DESC`, 15)
+	books, err := pgx.CollectRows(rows, pgx.RowToStructByName[Book])
+	if err != nil {
+		panic(err)
+	}
+	for _, b := range books {
+		year := "unknown"
+		if b.Year != nil {
+			year = fmt.Sprint(*b.Year)
+		}
+		fmt.Printf("%-28s %-8s %6.2f\n", b.Title, year, b.Price)
+	}
+
+	var title string
+	err = pool.QueryRow(ctx, "SELECT title FROM books WHERE id = $1", 99).Scan(&amp;title)
+	fmt.Println("book 99 -&gt; no rows:", errors.Is(err, pgx.ErrNoRows))
+
+	day := time.Date(2026, 5, 10, 0, 0, 0, 0, time.UTC)
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx,
+			"UPDATE books SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0", 7)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errors.New("no copies left")
+		}
+		_, err = tx.Exec(ctx,
+			"INSERT INTO loans (id, book_id, member_id, loaned_on) VALUES ($1, $2, $3, $4)",
+			15, 7, 6, day)
+		return err
+	})
+	fmt.Println("loan 15 saved, error:", err)
+
+	_, err = pool.Exec(ctx,
+		"INSERT INTO loans (id, book_id, member_id, loaned_on) VALUES ($1, $2, $3, $4)",
+		15, 7, 6, day)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &amp;pgErr) {
+		fmt.Printf("same loan again: code=%s constraint=%s\n", pgErr.Code, pgErr.ConstraintName)
+	}
+
+	var stock, loans int
+	pool.QueryRow(ctx,
+		`SELECT (SELECT stock FROM books WHERE id = 7),
+		        (SELECT count(*) FROM loans WHERE book_id = 7)`).Scan(&amp;stock, &amp;loans)
+	fmt.Printf("book 7: stock=%d loans=%d\n", stock, loans)
+}
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ go run .
+The Muqaddimah               1377      22.00
+One Thousand and One Nights  unknown   18.00
+The Woman from Tantoura      2010      16.50
+book 99 -&gt; no rows: true
+loan 15 saved, error: &lt;nil&gt;
+same loan again: code=23505 constraint=loans_pkey
+book 7: stock=1 loans=4
+</code></pre>
+<p>الكتاب الذي لا سنة له وصل حقله <code>Year</code> مؤشراً فارغاً، فطبعنا مكانه كلمة. والكتاب 99 لم يسبب عطلاً: خطأ معروف نفحصه ونحوّله في واجهة REST إلى 404. المعاملة أنقصت المخزون وسجّلت الإعارة معاً. والإضافة المكررة عادت بالرمز <code>23505</code> واسم القيد، وبهما يقرر الكود ماذا يقول للمستخدم دون أن يطابق نص الرسالة.</p>
+<h2 id="example-2">مثال: sqlc: من SQL إلى دوال Go</h2>
+<p>نكتب المخطط وثلاثة استعلامات مسماة، ونشغّل <code>sqlc generate</code>، ثم نعرض الملفات المولَّدة ودالة واحدة منها، ونستخدم الدوال في البرنامج.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"shelf/db"
+)
+
+func main() {
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	defer pool.Close()
+	q := db.New(pool)
+
+	book, err := q.GetBook(ctx, 12)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("%s: has a year? %v, stock %d\n", book.Title, book.Year.Valid, book.Stock)
+
+	memoirs, err := q.ListBooksByGenre(ctx, "memoir")
+	if err != nil {
+		panic(err)
+	}
+	for _, b := range memoirs {
+		fmt.Printf("memoir: %s (stock %d)\n", b.Title, b.Stock)
+	}
+
+	stock, err := q.AddStock(ctx, db.AddStockParams{ID: 12, Copies: 3})
+	fmt.Println("stock after adding 3 copies:", stock, "error:", err)
+}
+</code></pre>
+<pre data-file="sqlc.yaml"><code class="language-yaml">version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "schema.sql"
+    queries: "queries.sql"
+    gen:
+      go:
+        package: "db"
+        out: "db"
+        sql_package: "pgx/v5"
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE books (
+    id        integer PRIMARY KEY,
+    title     text NOT NULL,
+    author_id integer,
+    genre     text NOT NULL,
+    year      integer,
+    price     numeric(6,2) NOT NULL,
+    stock     integer NOT NULL DEFAULT 0
+);
+</code></pre>
+<pre data-file="queries.sql"><code class="language-sql">-- name: GetBook :one
+SELECT id, title, year, stock FROM books WHERE id = $1;
+
+-- name: ListBooksByGenre :many
+SELECT id, title, stock FROM books WHERE genre = $1 ORDER BY title;
+
+-- name: AddStock :one
+UPDATE books SET stock = stock + sqlc.arg(copies)
+WHERE id = sqlc.arg(id)
+RETURNING stock;
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ sqlc generate
+$ ls db
+db.go
+models.go
+queries.sql.go
+$ grep -B 5 -A 6 "^func (q \*Queries) AddStock" db/queries.sql.go
+type AddStockParams struct {
+	Copies int32
+	ID     int32
+}
+
+func (q *Queries) AddStock(ctx context.Context, arg AddStockParams) (int32, error) {
+	row := q.db.QueryRow(ctx, addStock, arg.Copies, arg.ID)
+	var stock int32
+	err := row.Scan(&amp;stock)
+	return stock, err
+}
+$ go mod tidy 2&gt;/dev/null
+$ go run .
+One Thousand and One Nights: has a year? false, stock 2
+memoir: The Days (stock 3)
+stock after adding 3 copies: 5 error: &lt;nil&gt;
+</code></pre>
+<p><code>sqlc generate</code> أنشأ ثلاثة ملفات. الدالة <code>AddStock</code> المعروضة مولَّدة كلها: بنية للمعاملات باسميها <code>Copies</code> و<code>ID</code>، ونوع الناتج <code>int32</code> المأخوذ من نوع العمود <code>stock</code>. والحقل <code>Year</code> جاء من نوع يحمل <code>Valid</code>، لأن العمود يقبل الفراغ. لم نكتب <code>Scan</code> واحداً، وترتيب الأعمدة وأنواعها مسؤولية المولّد. الملف <code>schema.sql</code> هنا للتحقق من الأنواع فقط، والجدول نفسه موجود في القاعدة من قبل.</p>
+<h2 id="example-3">مثال: الخطأ يظهر عند التوليد</h2>
+<p>نكمل في المجلد نفسه. نضيف استعلاماً فيه اسم عمود مكتوب خطأ، ونعيد التوليد.</p>
+<pre data-file="queries.sql"><code class="language-sql">-- name: GetBook :one
+SELECT id, title, year, stock FROM books WHERE id = $1;
+
+-- name: ListCheapBooks :many
+SELECT id, titel, price FROM books WHERE price &lt; $1;
+</code></pre>
+<pre class="terminal"><code>$ sqlc generate; echo "exit code: $?"
+# package db
+queries.sql:5:12: column "titel" does not exist
+exit code: 1
+</code></pre>
+<p><code>sqlc</code> حلّل الاستعلام على المخطط، فوجد أن <code>titel</code> ليس عموداً، ورفض التوليد برمز خروج غير صفري. لو كان الاستعلام نصاً داخل كود Go لبُني البرنامج بنجاح، وظهر الخطأ عند أول تنفيذ. ضع <code>sqlc generate</code> في فحوص التكامل المستمر، فكل استعلام في المشروع يُفحص مع كل تغيير في المخطط.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تجاهل الخطأ الذي يعيده <code>CollectRows</code> أو <code>rows.Err()</code>.</strong> أخطاء القراءة تظهر في آخر المسح. افحصها دائماً، وإلا عاملت نتيجة ناقصة ككاملة.</li><li><strong>مطابقة نص رسالة الخطأ لمعرفة نوعه.</strong> استخدم <code>errors.As</code> مع <code>*pgconn.PgError</code> وافحص <code>Code</code> و<code>ConstraintName</code>.</li><li><strong>تعديل الكود الذي ولّده <code>sqlc</code> باليد.</strong> عدّل ملف SQL وأعد التوليد. الملف المولَّد يُكتب فوقه في كل مرة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى مثال <code>pgx</code> استعلاماً يقرأ الأعضاء إلى بنية <code>Member</code>، وانتبه لنوع حقل التاريخ.</li><li>أضف إلى <code>queries.sql</code> استعلاماً من نوع <code>:exec</code> يحذف إعارة برقمها، وأعد التوليد واستخدم الدالة.</li><li>غيّر نوع العمود <code>stock</code> في <code>schema.sql</code> إلى <code>bigint</code> وأعد التوليد. ما الذي تغيّر في الكود المولَّد؟ وما الذي انكسر في <code>main.go</code>؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/06/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا يعيد \u003ccode>QueryRow(...).Scan(...)\u003c/code> حين لا يطابق الاستعلام أي صف؟","options":["قيماً صفرية دون خطأ.","\u003ccode>nil\u003c/code> ويترك المتغيرات كما هي.","يوقف البرنامج بـ \u003ccode>panic\u003c/code>.","الخطأ \u003ccode>pgx.ErrNoRows\u003c/code>."],"answer":3,"why":"غياب الصف خطأ معروف تفحصه بـ \u003ccode>errors.Is\u003c/code>، وتعامله كحالة عادية لا كعطل."},{"q":"متى يكتشف \u003ccode>sqlc\u003c/code> اسم عمود مكتوباً خطأ في استعلام؟","options":["عند أول تنفيذ للاستعلام في الإنتاج.","لا يكتشفه أبداً.","عند \u003ccode>go build\u003c/code> فقط.","عند \u003ccode>sqlc generate\u003c/code>، قبل بناء البرنامج."],"answer":3,"why":"المولّد يحلل كل استعلام على المخطط، فيرفض ما لا يطابقه."},{"q":"ما الذي يحمله \u003ccode>pgconn.PgError.Code\u003c/code>؟","options":["رقم السطر في ملف Go.","رمز SQLSTATE من خمسة أحرف، مثل \u003ccode>23505\u003c/code> لانتهاك قيد التفرد.","اسم الجدول.","عدد الصفوف المتأثرة."],"answer":1,"why":"الرموز قياسية وثابتة، فالكود الذي يعتمد عليها لا ينكسر حين تتغير صياغة الرسائل."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/06/lesson-02.html">السابق · منع حقن SQL</a><a href="../../databases/06/lesson-04.html">التالي · الترحيلات الآمنة دون توقف</a></nav></main>
+</div></div>
+</body></html>

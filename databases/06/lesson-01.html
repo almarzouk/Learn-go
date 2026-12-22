@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مجمع الاتصالات · مسار قواعد البيانات وSQL · الأكاديمية</title>
+<meta name="description" content="حتى الآن كتبنا SQL في psql . التطبيق الحقيقي برنامج يفتح اتصالاً بالقاعدة ويرسل استعلاماته عليه. وفتح الاتصال في PostgreSQL ليس رخيصاً: مصافحة شبكية، ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../databases/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="databases">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Databases</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="databases/06/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">من التطبيق إلى القاعدة</a></nav>
+<h1>مجمع الاتصالات</h1><p class="term" lang="en" dir="ltr">Connection pooling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: اتصال جديد كل مرة أم مجمع</a></li><li><a href="#example-2">مثال: سقف المجمع والانتظار عنده</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>حتى الآن كتبنا SQL في <code>psql</code>. التطبيق الحقيقي برنامج يفتح اتصالاً بالقاعدة ويرسل استعلاماته عليه. وفتح الاتصال في PostgreSQL ليس رخيصاً: مصافحة شبكية، ثم تحقق من الهوية، ثم عملية جديدة كاملة في نظام التشغيل تخص هذا الاتصال وحده.</p>
+<p>لو فتح التطبيق اتصالاً لكل طلب ثم أغلقه لدفع هذا الثمن آلاف المرات في الدقيقة. <strong>مجمع الاتصالات</strong> يحل ذلك: عدد محدود من الاتصالات يبقى مفتوحاً، يستعير الطلب واحداً منها، وينفّذ استعلامه، ثم يعيده. والمجمع يقوم بدور ثانٍ لا يقل أهمية: يضع سقفاً لما يصل إلى القاعدة، فلا يُغرقها حمل مفاجئ.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس الفرق بين اتصال جديد لكل استعلام واتصالات معاد استخدامها.</li><li>تضبط الحد الأعلى للمجمع وترى الطلبات تنتظر دورها عند الامتلاء.</li><li>تحسب حجم المجمع من حدود القاعدة لا من عدد المستخدمين.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في Go المكتبة <code>pgx</code> تحمل المجمع <code>pgxpool</code>. تنشئه مرة واحدة عند بدء التطبيق وتشاركه بين كل الطلبات. <code>pool.Query</code> يستعير اتصالاً ويعيده تلقائياً. إن كانت كل الاتصالات مشغولة انتظر الطلب حتى يفرغ واحد، أو حتى تنتهي مهلة السياق <code>context</code> الذي أعطيته. لهذا تعطي كل طلب مهلة: الانتظار بلا حد أسوأ من رفض سريع.</p>
+<p>على جهة القاعدة حد اسمه <code>max_connections</code>، وافتراضيه مئة. وكل اتصال عملية لها ذاكرتها، فمئات الاتصالات النشطة معاً تبطئ القاعدة ولا تسرّعها. اجعل مجموع أحجام المجمعات في كل نسخ تطبيقك أقل من هذا الحد بهامش. عشرات قليلة من الاتصالات تخدم آلاف الطلبات في الثانية حين تكون الاستعلامات قصيرة. وإن كثرت نسخ التطبيق فضع أمام القاعدة مجمعاً خارجياً مثل PgBouncer يجمع اتصالاتها كلها في عدد صغير.</p>
+<h2 id="example-1">مثال: اتصال جديد كل مرة أم مجمع</h2>
+<p>البرنامج ينفّذ مئتي استعلام صغير مرتين: مرة يفتح اتصالاً ويغلقه لكل استعلام، ومرة عبر مجمع. قبل التشغيل نفّذنا <code>go mod init shelf</code> ثم <code>go mod tidy</code> لجلب <code>pgx</code>، والمتغير <code>DATABASE_URL</code> يحمل عنوان القاعدة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func main() {
+	ctx := context.Background()
+	url := os.Getenv("DATABASE_URL")
+	var n int
+
+	start := time.Now()
+	for range 200 {
+		conn, err := pgx.Connect(ctx, url)
+		if err != nil {
+			panic(err)
+		}
+		conn.QueryRow(ctx, "SELECT count(*) FROM books").Scan(&amp;n)
+		conn.Close(ctx)
+	}
+	fmt.Printf("200 queries, a new connection each time: %v\n",
+		time.Since(start).Round(time.Millisecond))
+
+	pool, err := pgxpool.New(ctx, url)
+	if err != nil {
+		panic(err)
+	}
+	defer pool.Close()
+
+	start = time.Now()
+	for range 200 {
+		pool.QueryRow(ctx, "SELECT count(*) FROM books").Scan(&amp;n)
+	}
+	fmt.Printf("200 queries through a pool:              %v\n",
+		time.Since(start).Round(time.Millisecond))
+	fmt.Printf("connections the pool opened: %d\n", pool.Stat().TotalConns())
+}
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ go run .
+200 queries, a new connection each time: 408ms
+200 queries through a pool:              14ms
+connections the pool opened: 1
+</code></pre>
+<p>الاستعلام نفسه في الحالتين، والفرق كله ثمن فتح الاتصال وإغلاقه. والقاعدة هنا على الجهاز نفسه وبلا تشفير. على شبكة حقيقية مع TLS يكبر الفرق. والسطر الأخير: المجمع خدم المئتين باتصال واحد، لأن الاستعلامات جاءت متتالية فلم يحتج غيره.</p>
+<h2 id="example-2">مثال: سقف المجمع والانتظار عنده</h2>
+<p>مجمع حده الأعلى أربعة اتصالات، وعشرون طلباً متزامناً كل منها يستغرق خُمس ثانية في القاعدة. نسأل القاعدة أثناء ذلك كم استعلاماً يعمل، ونرسل طلباً إضافياً لا يصبر أكثر من خمسين ميلي ثانية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func main() {
+	ctx := context.Background()
+	url := os.Getenv("DATABASE_URL")
+
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		panic(err)
+	}
+	cfg.MaxConns = 4
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		panic(err)
+	}
+	defer pool.Close()
+
+	var wg sync.WaitGroup
+	start := time.Now()
+	for range 20 {
+		wg.Go(func() { pool.Exec(ctx, "SELECT pg_sleep(0.2)") })
+	}
+
+	time.Sleep(100 * time.Millisecond)
+	observer, _ := pgx.Connect(ctx, url)
+	defer observer.Close(ctx)
+	var busy int
+	observer.QueryRow(ctx,
+		"SELECT count(*) FROM pg_stat_activity WHERE query = 'SELECT pg_sleep(0.2)'").Scan(&amp;busy)
+	fmt.Printf("the server sees %d queries running at once\n", busy)
+
+	impatient, cancel := context.WithTimeout(ctx, 50*time.Millisecond)
+	_, err = pool.Exec(impatient, "SELECT 1")
+	cancel()
+	fmt.Println("a request that waits at most 50ms:", err)
+
+	wg.Wait()
+	fmt.Printf("20 queries of 200ms each through 4 connections: %v\n",
+		time.Since(start).Round(100*time.Millisecond))
+	s := pool.Stat()
+	fmt.Printf("acquired: %d, gave up waiting: %d\n", s.AcquireCount(), s.CanceledAcquireCount())
+}
+</code></pre>
+<p class="aside">يبدأ المثال من قاعدة المكتبة «رفّ» كما في <a href="../01/lesson-01.html#example-2">الدرس الأول</a>: نفّذ <code>psql -q -f seed.sql</code> لتعيدها إلى حالتها الأولى.</p>
+<pre class="terminal"><code>$ go run .
+the server sees 4 queries running at once
+a request that waits at most 50ms: context deadline exceeded
+20 queries of 200ms each through 4 connections: 1s
+acquired: 20, gave up waiting: 1
+</code></pre>
+<p>القاعدة لم ترَ في أي لحظة أكثر من أربعة استعلامات، مع أن التطبيق أرسل عشرين. البقية انتظرت في المجمع، فأخذ العمل كله نحو ثانية: خمس دفعات من أربعة. والطلب المستعجل لم يجد اتصالاً فارغاً في مهلته فعاد بخطأ انتهاء المهلة دون أن يلمس القاعدة. هذا هو الضغط المعاكس: الحمل الزائد ينتظر أو يُرفض في التطبيق، والقاعدة تعمل بإيقاعها.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إنشاء مجمع جديد داخل كل طلب أو كل دالة.</strong> أنشئ المجمع مرة واحدة عند بدء التطبيق ومرّره لمن يحتاجه.</li><li><strong>رفع حد المجمع إلى مئات «لزيادة السرعة».</strong> الاتصالات الكثيرة تتزاحم على المعالج والأقفال. ابدأ بعدد صغير، وقِس، ثم زد بحذر.</li><li><strong>نسيان إعادة الاتصال أو إغلاق نتيجة الاستعلام.</strong> الاتصال الذي لا يعود يُنقص المجمع واحداً إلى الأبد. استخدم دوال المجمع المباشرة، وأغلق <code>rows</code> دائماً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>MaxConns</code> إلى 10 في المثال الثاني وتوقّع الزمن الكلي قبل التشغيل، ثم قارن.</li><li>أعطِ الطلب المستعجل مهلة 500 ميلي ثانية بدل 50. هل ينجح؟ ولماذا؟</li><li>تطبيقك يعمل في ست نسخ والقاعدة حدها مئة اتصال، وتحتاج عشرة منها للإدارة والنسخ الاحتياطي. ما أكبر <code>MaxConns</code> آمن لكل نسخة؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="databases/06/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الفائدة الأولى لمجمع الاتصالات؟","options":["تشفير الاستعلامات قبل إرسالها.","حفظ نتائج الاستعلامات في الذاكرة.","تحويل SQL إلى صيغة أسرع.","إعادة استخدام اتصالات مفتوحة بدل دفع ثمن فتح اتصال لكل طلب."],"answer":3,"why":"فتح الاتصال مصافحة وتحقق وعملية جديدة في الخادم. المجمع يدفع هذا مرة لكل اتصال لا لكل طلب."},{"q":"ماذا يحدث لطلب يصل والمجمع ممتلئ؟","options":["تُلغى أقدم معاملة ليأخذ مكانها.","ينتظر حتى يفرغ اتصال، أو حتى تنتهي مهلة سياقه.","يفتح المجمع اتصالاً إضافياً فوق الحد دائماً.","يُنفَّذ دون اتصال."],"answer":1,"why":"الحد الأعلى سقف حقيقي. ما زاد عنه ينتظر، ولهذا تعطي كل طلب مهلة."},{"q":"لماذا لا ترفع حجم المجمع إلى ألف؟","options":["لأن كل اتصال عملية في الخادم، والقاعدة تبطؤ حين يتزاحم عليها عدد كبير، ولها حد \u003ccode>max_connections\u003c/code>.","لأن الاتصالات الخاملة تحذف البيانات.","لأن المجمع الكبير يمنع المعاملات.","لأن \u003ccode>pgx\u003c/code> لا يدعم أكثر من مئة."],"answer":0,"why":"السرعة تأتي من استعلامات قصيرة على اتصالات قليلة، لا من كثرة الاتصالات."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../databases/05/lesson-06.html">السابق · القفل المتفائل برقم الإصدار</a><a href="../../databases/06/lesson-02.html">التالي · منع حقن SQL</a></nav></main>
+</div></div>
+</body></html>
