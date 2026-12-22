@@ -89,7 +89,7 @@ const tracks = [
   {id: 'ai-engineering', name: 'AI Engineering'},
   {id: 'ai-automation', name: 'AI Automation'},
   {id: 'core-concepts', name: 'Core Concepts', ar: 'مفاهيم كل مبرمج', group: 'حِرفة البرمجة', icon: 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4'},
-  {id: 'clean-code', name: 'Clean Code', ar: 'الكود النظيف', group: 'حِرفة البرمجة', icon: 'M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5'},
+  {id: 'clean-code', name: 'Clean Code', ar: 'الكود النظيف', group: 'حِرفة البرمجة', icon: 'M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5', prefix: 'clean-code/', lessons: 53},
   {id: 'design-patterns', name: 'Design Patterns', ar: 'أنماط التصميم', group: 'حِرفة البرمجة', icon: 'M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z'}
   /* tracks:end */
 ];
