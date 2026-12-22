@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قاطع الدائرة Circuit Breaker · مسار أنماط التصميم · الأكاديمية</title>
+<meta name="description" content="خدمة تعتمد عليها سقطت. كل طلب يصلك يحاول الاتصال بها، وينتظر المهلة، ثم يفشل. مئة طلب في الثانية: مئة انتظار، ومئة طرقة على باب خدمة تحاول أن تنهض. ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../design-patterns/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="design-patterns">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Design Patterns</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="56" data-lesson="design-patterns/08/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أنماط الصمود</a></nav>
+<h1>قاطع الدائرة Circuit Breaker</h1><p class="term" lang="en" dir="ltr">Circuit Breaker</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كل طلب ينتظر الميت</a></li><li><a href="#example-2">مثال: قاطع يتذكر</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة تعتمد عليها سقطت. كل طلب يصلك يحاول الاتصال بها، وينتظر المهلة، ثم يفشل. مئة طلب في الثانية: مئة انتظار، ومئة طرقة على باب خدمة تحاول أن تنهض. المهلة حمتك من الانتظار الطويل، ولم تحمك من تكرار الانتظار القصير.</p>
+<p><strong>قاطع الدائرة</strong> يتذكر. بعد عدد من الإخفاقات المتتالية «يفتح»: يرفض الطلبات فوراً دون أن يتصل. وبعد فترة يسمح بطلب تجريبي. إن نجح عاد كما كان.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس طلبات تنتظر كلها خدمة ميتة.</li><li>تكتب قاطعاً بثلاث حالات: مغلق، ومفتوح، ونصف مفتوح.</li><li>ترى الفشل السريع، ثم التعافي بطلب تجريبي.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>ثلاث حالات، والتسمية من قاطع الكهرباء.</p>
+<ol><li><strong>مغلق:</strong> الوضع الطبيعي. الطلبات تمر، والقاطع يعدّ الإخفاقات المتتالية. نجاح واحد يصفّر العدّاد.</li><li><strong>مفتوح:</strong> بلغ العدّاد العتبة. كل طلب يُرفض فوراً بخطأ خاص، دون اتصال. فلا ينتظر المستدعي، ولا تُطرق الخدمة المتعثرة.</li><li><strong>نصف مفتوح:</strong> انقضت فترة التهدئة. يمر طلب تجريبي. إن نجح أُغلق القاطع. وإن فشل عاد مفتوحاً لفترة أخرى.</li></ol>
+<p>القاطع يغلّف الاستدعاء كما يفعل Decorator، وهو آلة حالات كما في درس State. لكل اعتمادية قاطعها، فتعثر خدمة لا يفتح قاطع أخرى.</p>
+<p><strong>وماذا يفعل المستدعي حين يُرفض؟</strong> ما يفعله عند انتهاء المهلة: بديل، أو نتيجة أقدم، أو خطأ واضح. والفرق أنه يعرف الجواب في ميكرو ثانية.</p>
+<p>القاطع هنا يعدّ الإخفاقات المتتالية. في الإنتاج يُقاس غالباً معدل الفشل في نافذة زمنية، ويُسمح بطلب تجريبي واحد فقط في الحالة نصف المفتوحة. مكتبات مثل <code>gobreaker</code> تفعل ذلك.</p>
+<h2 id="example-1">مثال: كل طلب ينتظر الميت</h2>
+<p>الخدمة الخلفية ساقطة، وكل استدعاء لها ينتظر خمساً وعشرين ميلي ثانية ثم يفشل. ثمانية طلبات.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+type backend struct {
+	down  bool
+	calls int
+}
+
+func (b *backend) Call() error {
+	b.calls++
+	if b.down {
+		time.Sleep(25 * time.Millisecond) // the caller waits for its timeout
+		return errors.New("backend: timeout")
+	}
+	return nil
+}
+
+func main() {
+	service := &amp;backend{down: true}
+	start := time.Now()
+	failed := 0
+	for range 8 {
+		if err := service.Call(); err != nil {
+			failed++
+		}
+	}
+	fmt.Printf("8 requests: %d failed, %d reached the dead backend, callers waited about %v\n",
+		failed, service.calls, time.Since(start).Round(100*time.Millisecond))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+8 requests: 8 failed, 8 reached the dead backend, callers waited about 200ms
+</code></pre>
+<p>الطلبات الثمانية فشلت كلها، وكل واحد دفع ثمن المهلة كاملاً قبل أن يعرف. والخدمة الساقطة تلقت ثماني محاولات اتصال وهي تحاول أن تنهض. الطلب الثامن كان يعرف، لو تذكّر أحد، أن السبعة قبله فشلت للتو.</p>
+<h2 id="example-2">مثال: قاطع يتذكر</h2>
+<p>القاطع يفتح بعد ثلاثة إخفاقات متتالية، ويبقى مفتوحاً مئة ميلي ثانية. ثمانية طلبات والخدمة ساقطة، ثم تعود الخدمة وننتظر فترة التهدئة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+var ErrOpen = errors.New("circuit open")
+
+type Breaker struct {
+	mu        sync.Mutex
+	threshold int
+	cooldown  time.Duration
+	failures  int
+	state     string // "closed", "open" or "half-open"
+	openedAt  time.Time
+}
+
+func NewBreaker(threshold int, cooldown time.Duration) *Breaker {
+	return &amp;Breaker{threshold: threshold, cooldown: cooldown, state: "closed"}
+}
+
+func (b *Breaker) State() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.state
+}
+
+func (b *Breaker) Do(operation func() error) error {
+	b.mu.Lock()
+	if b.state == "open" {
+		if time.Since(b.openedAt) &lt; b.cooldown {
+			b.mu.Unlock()
+			return ErrOpen // fail fast: the backend is not even called
+		}
+		b.state = "half-open" // the cooldown is over: let a trial call through
+	}
+	b.mu.Unlock()
+
+	err := operation()
+
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if err != nil {
+		b.failures++
+		if b.state == "half-open" || b.failures &gt;= b.threshold {
+			b.state = "open"
+			b.openedAt = time.Now()
+		}
+		return err
+	}
+	b.failures = 0
+	b.state = "closed"
+	return nil
+}
+
+type backend struct {
+	down  bool
+	calls int
+}
+
+func (b *backend) Call() error {
+	b.calls++
+	if b.down {
+		time.Sleep(25 * time.Millisecond) // the caller waits for its timeout
+		return errors.New("backend: timeout")
+	}
+	return nil
+}
+
+func main() {
+	service := &amp;backend{down: true}
+	breaker := NewBreaker(3, 100*time.Millisecond)
+
+	start := time.Now()
+	for i := 1; i &lt;= 8; i++ {
+		err := breaker.Do(service.Call)
+		fmt.Printf("request %2d: %-17v breaker is %s\n", i, err, breaker.State())
+	}
+	fmt.Printf("%d calls reached the backend, callers waited about %v\n",
+		service.calls, time.Since(start).Round(100*time.Millisecond))
+
+	service.down = false // the backend is back
+	time.Sleep(120 * time.Millisecond)
+	for i := 9; i &lt;= 10; i++ {
+		err := breaker.Do(service.Call)
+		fmt.Printf("request %2d: %-17v breaker is %s\n", i, err, breaker.State())
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+request  1: backend: timeout  breaker is closed
+request  2: backend: timeout  breaker is closed
+request  3: backend: timeout  breaker is open
+request  4: circuit open      breaker is open
+request  5: circuit open      breaker is open
+request  6: circuit open      breaker is open
+request  7: circuit open      breaker is open
+request  8: circuit open      breaker is open
+3 calls reached the backend, callers waited about 100ms
+request  9: &lt;nil&gt;             breaker is closed
+request 10: &lt;nil&gt;             breaker is closed
+</code></pre>
+<p>الطلبات الثلاثة الأولى وصلت إلى الخدمة وفشلت، وعند الثالث فتح القاطع. الخمسة التالية رُفضت فوراً بـ <code>circuit open</code>: لم تنتظر مهلة، ولم تطرق الخدمة. ثلاثة اتصالات بدل ثمانية، والانتظار نزل من نحو مئتي ميلي ثانية إلى نحو مئة. وبعد فترة التهدئة مرّ الطلب التاسع تجريبياً ونجح، فأُغلق القاطع، وعاد العاشر إلى طريقه المعتاد.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>قاطع واحد لكل الاعتماديات.</strong> قاطع لكل اعتمادية، وإلا أغلق تعثر خدمة الطريق إلى السليمات.</li><li><strong>عدّ أخطاء العميل، مثل 400 و404، إخفاقات للقاطع.</strong> عُدّ ما يدل على تعثر الخدمة: المهلة، والانقطاع، و5xx.</li><li><strong>قاطع مفتوح بلا بديل ولا مراقبة.</strong> قرر ما يُعرض للمستخدم، وسجّل كل انتقال بين الحالات ونبّه عليه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>لا تُعد الخدمة بعد فترة التهدئة. ماذا يحدث للطلب التاسع؟ وللعاشر؟</li><li>أضف دالة <code>onChange func(from, to string)</code> يستدعيها القاطع عند كل انتقال، واطبع بها سجل الانتقالات.</li><li>اجمع القاطع مع <code>Retry</code> من الدرس الأول: أيهما يغلّف الآخر؟ ولماذا لا تعاد المحاولة حين يكون الخطأ <code>ErrOpen</code>؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="design-patterns/08/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا يفعل القاطع المفتوح بالطلب؟","options":["يمرره دائماً","يعيده خمس مرات","يرفضه فوراً دون أن يتصل بالخدمة","ينتظر المهلة ثم يرفضه"],"answer":2,"why":"الفشل السريع يوفر الانتظار على المستدعي، والطرق على الخدمة المتعثرة."},{"q":"ما دور الحالة «نصف مفتوح»؟","options":["تضاعف المهلة","ترفض نصف الطلبات","تسمح بطلب تجريبي لمعرفة هل تعافت الخدمة","تمسح العدّاد فقط"],"answer":2,"why":"إن نجح التجريبي أُغلق القاطع. وإن فشل عاد مفتوحاً."},{"q":"كم طلباً وصل إلى الخدمة الساقطة مع القاطع؟","options":["ثلاثة، وهي عتبة الفتح","ثمانية","صفر","واحد"],"answer":0,"why":"بعد العتبة يُرفض كل طلب قبل أن يخرج من العملية."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../design-patterns/08/lesson-02.html">السابق · المهلة Timeout</a><a href="../../design-patterns/08/lesson-04.html">التالي · تحديد المعدل Rate Limiter</a></nav></main>
+</div></div>
+</body></html>
