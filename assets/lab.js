@@ -35,12 +35,15 @@
     constructor(spec, host, onCaption) {
       this.spec = spec;
       this.onCaption = onCaption;
-      const [w, h] = spec.view || [760, 420];
-      this.svg = svg('svg', {viewBox: `0 0 ${w} ${h}`, class: 'scene', role: 'img', direction: 'ltr'});
+      const box = spec.view || [760, 420];
+      const [w, h] = box.slice(-2);
+      const origin = box.length === 4 ? box.slice(0, 2).join(' ') : '0 0';
+      const linked = Object.values(spec.items).some(item => item.href);
+      this.svg = svg('svg', {viewBox: `${origin} ${w} ${h}`, class: 'scene', role: linked ? 'group' : 'img', direction: 'ltr'});
       this.svg.style.direction = 'ltr';
       if (spec.mobileView) {
         const narrow = matchMedia('(max-width: 720px)');
-        const fit = () => this.svg.setAttribute('viewBox', narrow.matches ? spec.mobileView.join(' ') : `0 0 ${w} ${h}`);
+        const fit = () => this.svg.setAttribute('viewBox', narrow.matches ? spec.mobileView.join(' ') : `${origin} ${w} ${h}`);
         narrow.addEventListener('change', fit);
         fit();
       }
@@ -70,10 +73,16 @@
       if (props.info) {
         g.setAttribute('data-hover', '');
         g.setAttribute('tabindex', '0');
-        const show = () => this.onCaption?.([props.label || props.title || props.text || '', this.props[id].info], true);
+        const show = () => this.onCaption?.([props.name || props.label || props.title || props.text || '', this.props[id].info], true);
         g.addEventListener('mouseenter', show);
         g.addEventListener('focus', show);
-        g.addEventListener('click', show);
+        if (props.href) {
+          const open = () => { location.href = (window.goAcademy.base || '') + props.href; };
+          g.setAttribute('role', 'link');
+          g.setAttribute('aria-label', props.name || props.label || props.top || '');
+          g.addEventListener('click', open);
+          g.addEventListener('keydown', event => { if (event.key === 'Enter') open(); });
+        } else g.addEventListener('click', show);
       }
     }
     initial() {
@@ -251,6 +260,22 @@
       }
       if (p.label) text(g, 0, b + t + 21, p.label, 'tile-label t-big');
       if (p.sub) text(g, 0, b + t + 39, p.sub, 't-muted t-small');
+    }
+    /* A solid isometric block. a and b are the half-extents of the top face along its two axes. */
+    draw_slab(g, p) {
+      const [ax, ay] = [p.a, p.a / 2];
+      const [bx, by] = [p.b, p.b / 2];
+      const t = p.d ?? 40;
+      const body = svg('g', {}, g);
+      const right = [ax - bx, ay + by], left = [-ax - bx, by - ay], top = [bx - ax, -ay - by], far = [ax + bx, ay - by];
+      svg('path', {d: `M${left} L${right} L${right[0]} ${right[1] + t} L${left[0]} ${left[1] + t}Z`, class: 'face-l'}, body);
+      svg('path', {d: `M${far} L${right} L${right[0]} ${right[1] + t} L${far[0]} ${far[1] + t}Z`, class: 'face-r'}, body);
+      svg('path', {d: `M${top} L${far} L${right} L${left}Z`, class: 'face-top'}, body);
+      if (p.side) {
+        const label = svg('text', {class: 'side-text', 'text-anchor': 'middle', 'font-size': p.sideSize || 15, transform: `matrix(0.894 -0.447 0 1 ${(far[0] + right[0]) / 2} ${(far[1] + right[1]) / 2 + (p.sideY ?? 22)})`}, body);
+        label.textContent = p.side;
+        label.setAttribute('direction', 'rtl');
+      }
     }
     draw_box(g, p) {
       const w = p.w || 80;
@@ -548,7 +573,8 @@
 
   /* ---------------- Lab shell ---------------- */
   class Lab {
-    constructor({host, steps, scene, info, nextHref, nextLabel, minutes}) {
+    constructor({host, steps, scene, info, nextHref, nextLabel, minutes, barHost, onComplete}) {
+      this.onComplete = onComplete;
       this.steps = steps;
       this.host = host;
       this.sceneSpec = scene;
@@ -612,7 +638,8 @@
         else if (this.nextHref) location.href = this.nextHref;
       });
       this.bar.append(tabs, el('div', {className: 'nav'}, this.prevButton, this.nextButton));
-      document.body.append(this.bar);
+      if (barHost) this.bar.classList.add('inline');
+      (barHost || document.body).append(this.bar);
       host.addEventListener('keydown', event => {
         if (event.target.closest('input,textarea')) return;
         const rtl = getComputedStyle(host).direction === 'rtl';
@@ -653,6 +680,7 @@
       if (i < 0 || i >= this.steps.length) return;
       this.index = i;
       this.visited.add(i);
+      if (this.visited.size === this.steps.length) this.onComplete?.();
       this.render();
       if (scroll) {
         const rect = this.host.getBoundingClientRect();
@@ -667,12 +695,13 @@
       const body = el('div', {className: 'step-body', innerHTML: step.body || ''});
       const card = el('div', {className: 'step-enter'}, meta, el('h2', {textContent: step.title}), body);
       if (step.insight) card.append(el('div', {className: 'insight'}, el('strong', {}, icon(ui.spark), 'فكرة مهمة'), el('div', {innerHTML: step.insight})));
+      /* Short code stays on one line; a long command may wrap so a narrow card never overflows. */
+      card.querySelectorAll('code').forEach(code => code.classList.toggle('long', code.textContent.length > 26));
       this.stepCard.replaceChildren(card);
       this.tabs.forEach((tab, i) => {
         if (i === this.index) tab.setAttribute('aria-current', 'step');
         else tab.removeAttribute('aria-current');
       });
-      this.tabs[this.index].scrollIntoView?.({block: 'nearest', inline: 'center'});
       this.learnItems.forEach((item, i) => {
         item.className = i === this.index ? 'now' : this.visited.has(i) ? 'on' : '';
         item.querySelector('.dot').className = 'dot' + (this.visited.has(i) && i !== this.index ? ' done' : '') + (i === this.index ? ' here' : '');
@@ -682,6 +711,14 @@
       const last = this.index === total - 1;
       this.nextButton.replaceChildren(el('span', {textContent: last ? (this.nextHref ? this.nextLabel || 'الدرس التالي' : 'انتهى المختبر') : 'التالي'}), icon(ui.next));
       this.nextButton.disabled = last && !this.nextHref;
+      /* Centre the current tab last, once the buttons beside the strip have their final width. */
+      const tab = this.tabs[this.index];
+      if (this.bar.classList.contains('inline')) {
+        /* An inline bar must not pull the page to itself, so only its own strip scrolls. */
+        const strip = tab.parentElement.getBoundingClientRect();
+        const box = tab.getBoundingClientRect();
+        tab.parentElement.scrollLeft += box.left - strip.left - (strip.width - box.width) / 2;
+      } else tab.scrollIntoView?.({block: 'nearest', inline: 'center'});
     }
     async play() {
       const step = this.steps[this.index];
@@ -781,6 +818,14 @@
     const info = {small: spec.small || '', title: main.querySelector('h1').textContent};
     new Lab({host: lab, steps, scene: null, info, nextHref: spec.next || null, nextLabel: 'المشروع التالي'});
   };
+  /* Track pages: the first lab of a track, drawn from track-labs.js. */
+  GoLab.track = async ({lab, base, onComplete}) => {
+    await loadLabs(base);
+    const spec = GoLab.labs[lab.dataset.trackLab];
+    if (!spec) { lab.remove(); return; }
+    const steps = spec.steps.map(step => ({tag: 'مفهوم', ...step}));
+    new Lab({host: lab, steps, scene: spec, info: {small: 'المختبر الأول', title: spec.title}, nextHref: '#quiz', nextLabel: 'اختبر فهمك', barHost: lab.parentElement, onComplete});
+  };
   GoLab.mountAll = async base => {
     await loadLabs(base);
     for (const host of document.querySelectorAll('[data-lab]')) {
@@ -789,7 +834,7 @@
       const caption = host.querySelector('.hint') || el('p', {className: 'hint'});
       const sceneHost = el('div');
       host.prepend(sceneHost);
-      if (!caption.parentNode) host.append(caption);
+      if (!caption.parentNode && spec.hint !== false) host.append(caption);
       const scene = new Scene(spec, sceneHost, value => {
         caption.replaceChildren();
         if (Array.isArray(value)) caption.append(el('b', {textContent: value[0]}), ' ', el('span', {textContent: value[1]}));
@@ -801,7 +846,7 @@
   let loading;
   function loadLabs(base) {
     loading ??= new Promise(resolve => {
-      const script = el('script', {src: base + 'assets/labs.js'});
+      const script = el('script', {src: base + 'assets/' + ((document.body.dataset.track || 'go') === 'go' ? 'labs.js' : 'track-labs.js')});
       script.addEventListener('load', resolve);
       script.addEventListener('error', resolve);
       document.head.append(script);

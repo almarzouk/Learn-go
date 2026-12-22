@@ -18,6 +18,7 @@ const icons = {
   sun: 'M12 4V2 M12 22v-2 M4.9 4.9 3.5 3.5 M20.5 20.5l-1.4-1.4 M4 12H2 M22 12h-2 M4.9 19.1l-1.4 1.4 M20.5 3.5l-1.4 1.4 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
   moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
+  grid: 'M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M20 20l-4-4',
   panel: 'M4 4h16v16H4z M15 4v16',
   type: 'M4 7V5h11v2 M9.5 5v14 M7 19h5 M14 12v-1.5h6V12 M17 10.5V19 M15.5 19h3',
@@ -60,19 +61,27 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-const phaseNames = ['أساسيات Go', 'Go المتقدمة', 'الاختبار وجودة الكود', 'تطوير الخدمات الخلفية', 'قواعد البيانات وPostgreSQL', 'المصادقة والأمان', 'من Laravel إلى Go', 'معمارية البرمجيات', 'التشغيل والنشر', 'Go والذكاء الاصطناعي'];
-const phaseText = [
-  'من أول برنامج إلى الشرائح والخرائط والمؤشرات والواجهات والأخطاء. كل ما تحتاجه لكتابة أدوات سطر أوامر صحيحة.',
-  'كيف تدير Go الذاكرة، وكيف تعمل goroutines والقنوات وselect والسياق، وكيف تمنع السباقات والجمود.',
-  'اختبارات الوحدة والجداول والتكامل والتشويش والأداء، وأدوات الفحص التي تبقي الكود نظيفاً.',
-  'تتبع طلب HTTP من الشبكة إلى المعالج والوسيط والرد، وابنِ واجهات REST قابلة للاختبار.',
-  'صمم الجداول والقيود والفهارس، وتعامل مع المعاملات والعزل وpgx وsqlc والترحيلات.',
-  'كلمات المرور والجلسات وJWT وOAuth والأدوار والصلاحيات، وحماية الخدمة من الهجمات الشائعة.',
-  'انقل مفاهيم Laravel التي تعرفها إلى ما يقابلها في Go: المسارات والطوابير والسياسات والترحيلات.',
-  'المبادئ والطبقات والمجال والأحداث والملكية، وكيف تحافظ على نظام قابل للتغيير.',
-  'Docker والبناء والنشر والمراقبة والسجلات والتتبع والإيقاف المنظم في بيئة الإنتاج.',
-  'استدعاء النماذج والتضمين والبحث الدلالي وRAG والمخرجات المنظمة وتقييم الجودة والتكلفة.'
+/* Every page belongs to one track. Pages without data-track are the Go track.
+   A track gets `prefix` and `lessons` once its lesson pages exist. */
+const tracks = [
+  {id: 'go', name: 'Go', prefix: 'phases/', lessons: 313, phases: [
+    {title: 'أساسيات Go', text: 'من أول برنامج إلى الشرائح والخرائط والمؤشرات والواجهات والأخطاء. كل ما تحتاجه لكتابة أدوات سطر أوامر صحيحة.'},
+    {title: 'Go المتقدمة', text: 'كيف تدير Go الذاكرة، وكيف تعمل goroutines والقنوات وselect والسياق، وكيف تمنع السباقات والجمود.'},
+    {title: 'الاختبار وجودة الكود', text: 'اختبارات الوحدة والجداول والتكامل والتشويش والأداء، وأدوات الفحص التي تبقي الكود نظيفاً.'},
+    {title: 'تطوير الخدمات الخلفية', text: 'تتبع طلب HTTP من الشبكة إلى المعالج والوسيط والرد، وابنِ واجهات REST قابلة للاختبار.'},
+    {title: 'قواعد البيانات وPostgreSQL', text: 'صمم الجداول والقيود والفهارس، وتعامل مع المعاملات والعزل وpgx وsqlc والترحيلات.'},
+    {title: 'المصادقة والأمان', text: 'كلمات المرور والجلسات وJWT وOAuth والأدوار والصلاحيات، وحماية الخدمة من الهجمات الشائعة.'},
+    {title: 'من Laravel إلى Go', text: 'انقل مفاهيم Laravel التي تعرفها إلى ما يقابلها في Go: المسارات والطوابير والسياسات والترحيلات.'},
+    {title: 'معمارية البرمجيات', text: 'المبادئ والطبقات والمجال والأحداث والملكية، وكيف تحافظ على نظام قابل للتغيير.'},
+    {title: 'التشغيل والنشر', text: 'Docker والبناء والنشر والمراقبة والسجلات والتتبع والإيقاف المنظم في بيئة الإنتاج.'},
+    {title: 'Go والذكاء الاصطناعي', text: 'استدعاء النماذج والتضمين والبحث الدلالي وRAG والمخرجات المنظمة وتقييم الجودة والتكلفة.'}
+  ]},
+  ...['rust', 'linux', 'git', 'networking', 'algorithms', 'rest-api', 'databases', 'devops', 'system-design', 'ai-engineering', 'ai-automation'].map(id => ({id}))
 ];
+const trackId = document.body.dataset.track || 'go';
+const track = tracks.find(item => item.id === trackId);
+const phases = track?.phases || [];
+const phaseOf = url => Number(url?.match(/(\d\d)\/lesson-/)?.[1] || 0);
 
 /* ---------- Theme ---------- */
 document.documentElement.dataset.theme = study.theme || 'light';
@@ -95,19 +104,20 @@ const shell = document.querySelector('.shell');
 const course = document.querySelector('.course');
 const menuButton = document.querySelector('#menu');
 const toolbar = document.querySelector('.toolbar');
-const byPhase = Array.from({length: 10}, () => []);
-for (const lesson of lessons) byPhase[Number(lesson.url.slice(7, 9)) - 1]?.push(lesson);
-const currentPhase = current ? Number(current.slice(7, 9)) : (location.pathname.match(/phases\/(\d\d)\//)?.[1] ? Number(location.pathname.match(/phases\/(\d\d)\//)[1]) : 0);
+const byPhase = phases.map(() => []);
+for (const lesson of lessons) byPhase[phaseOf(lesson.url) - 1]?.push(lesson);
+const currentPhase = current ? phaseOf(current) : Number(location.pathname.match(/\/(\d\d)\/(?:index\.html)?$/)?.[1] || 0);
 const isDone = url => study.lessons[url]?.complete === true;
 
 function buildCourse() {
   const nav = course?.querySelector('nav');
-  if (!nav || !lessons.length) return;
+  if (!nav) return;
   const head = course.querySelector('.course-head');
   const collapse = el('button', {type: 'button', id: 'course-collapse', title: 'طي الفهرس'}, icon(icons.panel));
   collapse.setAttribute('aria-label', 'طي فهرس المنهج');
   collapse.addEventListener('click', () => setCollapsed(true));
   head.append(collapse);
+  if (!lessons.length) return;
   const title = el('div', {className: 'course-title'}, icon(icons.book), el('span', {textContent: 'المنهج'}), el('span', {className: 'pill', textContent: numberFormat.format(lessons.length) + ' درساً'}));
   const tree = el('ul', {className: 'tree'});
   byPhase.forEach((items, index) => {
@@ -115,7 +125,7 @@ function buildCourse() {
     const details = el('details');
     if (index + 1 === currentPhase) { details.open = true; details.className = 'current'; }
     const done = items.filter(item => isDone(item.url)).length;
-    const summary = el('summary', {}, icon(icons.chevron, 'chev'), icon(icons.phases[index]), el('span', {textContent: number + '. ' + phaseNames[index]}), el('span', {className: 'count', textContent: numberFormat.format(done) + '/' + numberFormat.format(items.length)}));
+    const summary = el('summary', {}, icon(icons.chevron, 'chev'), icon(icons.phases[index] || icons.book), el('span', {textContent: number + '. ' + phases[index].title}), el('span', {className: 'count', textContent: numberFormat.format(done) + '/' + numberFormat.format(items.length)}));
     const list = el('ol');
     const fill = () => {
       if (list.childElementCount) return;
@@ -127,23 +137,23 @@ function buildCourse() {
     };
     if (details.open) fill();
     details.addEventListener('toggle', fill);
-    const phaseLink = el('a', {href: base + 'phases/' + number + '/index.html', className: 'visually-hidden', textContent: 'فهرس المرحلة ' + number});
+    const phaseLink = el('a', {href: base + track.prefix + number + '/index.html', className: 'visually-hidden', textContent: 'فهرس المرحلة ' + number});
     details.append(summary, phaseLink, list);
     tree.append(el('li', {}, details));
   });
   const extra = el('ul', {className: 'tree extra'});
-  for (const [href, label, path] of [['projects/index.html', 'المشاريع التطبيقية', icons.project], ['reference/index.html', 'المراجع والمصطلحات', icons.ref], ['status.html', 'حالة المنهج', icons.status]]) {
+  for (const [href, label, path] of [['index.html', 'كل المسارات', icons.grid], ['projects/index.html', 'المشاريع التطبيقية', icons.project], ['reference/index.html', 'المراجع والمصطلحات', icons.ref], ['status.html', 'حالة المنهج', icons.status]]) {
     const link = el('a', {href: base + href}, icon(path, 'icon'), el('span', {textContent: label}));
     link.className = 'extra-link';
-    if (location.pathname.endsWith('/' + href) || location.pathname.endsWith(href)) link.setAttribute('aria-current', 'page');
+    if (href !== 'index.html' && location.pathname.endsWith('/' + href)) link.setAttribute('aria-current', 'page');
     extra.append(el('li', {}, link));
   }
   const finished = lessons.filter(item => isDone(item.url)).length;
   const bar = el('progress', {value: finished, max: lessons.length});
   bar.setAttribute('aria-label', 'تقدّمك في المنهج');
   const foot = el('div', {className: 'course-foot'}, el('div', {}, el('span', {textContent: 'تقدّمك'}), el('strong', {textContent: numberFormat.format(finished) + ' / ' + numberFormat.format(lessons.length)})), bar);
-  const home = el('a', {href: base + 'index.html', className: 'extra-link'}, icon('M4 11l8-7 8 7v9H4z M9 20v-6h6v6', 'icon'), el('span', {textContent: 'لوحة الدراسة'}));
-  if (location.pathname.endsWith('/index.html') && base === '' || /\/$/.test(location.pathname) && base === '') home.setAttribute('aria-current', 'page');
+  const home = el('a', {href: base + 'go/index.html', className: 'extra-link'}, icon('M4 11l8-7 8 7v9H4z M9 20v-6h6v6', 'icon'), el('span', {textContent: 'لوحة دراسة Go'}));
+  if (/\/go\/(index\.html)?$/.test(location.pathname)) home.setAttribute('aria-current', 'page');
   nav.replaceChildren(title, tree, el('div', {className: 'tree-sep'}), el('ul', {className: 'tree extra'}, el('li', {}, home)), extra);
   course.append(foot);
   const here = nav.querySelector('.tree ol [aria-current=page]');
@@ -167,7 +177,7 @@ function setDrawer(open) {
   if (open) course.querySelector('a,button')?.focus();
 }
 if (menuButton) {
-  menuButton.replaceChildren(icon(icons.menu), el('span', {textContent: 'الفهرس'}));
+  menuButton.replaceChildren(icon(icons.menu), el('span', {textContent: menuButton.textContent.trim() || 'الفهرس'}));
   menuButton.addEventListener('click', () => {
     if (matchMedia('(min-width:921px)').matches) setCollapsed(false);
     else setDrawer(!shell.classList.contains('drawer-open'));
@@ -181,14 +191,20 @@ addEventListener('scroll', () => toolbar?.classList.toggle('scrolled', scrollY >
 
 /* ---------- Toolbar ---------- */
 const crumb = main.querySelector('.crumb');
+const onTrackHome = new RegExp('/' + trackId + '/(?:index\\.html)?$').test(location.pathname);
+if (crumb && track?.lessons && !onTrackHome && !crumb.querySelector('[data-track-link]')) {
+  const trackLink = el('a', {href: base + track.id + '/index.html', textContent: track.name});
+  trackLink.dataset.trackLink = '';
+  crumb.querySelector('a')?.after(' / ', trackLink);
+}
 if (crumb && toolbar) {
   const copy = crumb.cloneNode(true);
   copy.className = 'toolbar-crumb';
   copy.setAttribute('aria-label', 'المسار');
   toolbar.querySelector('.toolbar-space').before(copy);
 }
-if (!document.querySelector('#search')) {
-  const searchLink = el('a', {className: 'button ghost header-search', href: base + 'index.html#search'}, icon(icons.search), el('span', {textContent: 'بحث'}));
+if (lessons.length && !document.querySelector('#search')) {
+  const searchLink = el('a', {className: 'button ghost header-search', href: base + 'go/index.html#search'}, icon(icons.search), el('span', {textContent: 'بحث'}));
   searchLink.setAttribute('aria-label', 'ابحث في الدروس');
   themeButton.before(searchLink);
 }
@@ -310,7 +326,7 @@ if (document.querySelector('#done')) {
     if (!list.children.length) list.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد عناصر بعد.'}));
   }
   for (const phase of document.querySelectorAll('[data-phase]')) {
-    const prefix = 'phases/' + phase.dataset.phase + '/';
+    const prefix = track.prefix + phase.dataset.phase + '/';
     const available = records.filter(([path]) => path.startsWith(prefix)).length;
     const done = finished.filter(([path]) => path.startsWith(prefix)).length;
     const counter = phase.querySelector('.count');
@@ -364,7 +380,7 @@ const phaseHeading = document.querySelector('.phase-heading');
 if (phaseHeading && currentPhase) {
   const items = byPhase[currentPhase - 1];
   const done = items.filter(item => isDone(item.url)).length;
-  const description = el('p', {className: 'desc', textContent: phaseText[currentPhase - 1]});
+  const description = el('p', {className: 'desc', textContent: phases[currentPhase - 1].text});
   phaseHeading.querySelector('h1').after(description);
   const firstOpen = items.find(item => !isDone(item.url)) || items[0];
   const bar = el('progress', {value: done, max: items.length});
@@ -373,7 +389,7 @@ if (phaseHeading && currentPhase) {
   phaseHeading.append(el('div', {className: 'ctas'}, start, el('span', {className: 'pill', textContent: numberFormat.format(done) + ' من ' + numberFormat.format(items.length) + ' مكتمل'})), bar);
   for (const row of document.querySelectorAll('.phase-lessons li')) {
     const href = row.querySelector('a')?.getAttribute('href');
-    const url = 'phases/' + String(currentPhase).padStart(2, '0') + '/' + href;
+    const url = track.prefix + String(currentPhase).padStart(2, '0') + '/' + href;
     row.append(el('span', {className: 'dot' + (isDone(url) ? ' done' : ''), title: isDone(url) ? 'مكتمل' : 'لم يكتمل'}));
   }
 }
@@ -482,18 +498,75 @@ if (filterInput) {
 }
 
 /* ---------- Beginner project pages: a lab built from the build stages ---------- */
-const projectLab = !current && document.querySelector('#lab[data-project-lab]');
-if (projectLab) {
-  const script = el('script', {src: base + 'assets/lab.js'});
-  script.addEventListener('load', () => window.GoLab?.project({main, lab: projectLab, base}));
-  document.head.append(script);
+let labScript;
+function withLab(run) {
+  labScript ??= new Promise(resolve => {
+    const script = el('script', {src: base + 'assets/lab.js'});
+    script.addEventListener('load', resolve);
+    document.head.append(script);
+  });
+  labScript.then(() => window.GoLab && run(window.GoLab));
 }
+const projectLab = !current && document.querySelector('#lab[data-project-lab]');
+if (projectLab) withLab(lab => lab.project({main, lab: projectLab, base}));
 
 /* ---------- Pages outside lessons that host a lab (home, projects) ---------- */
-if (!current && document.querySelector('[data-lab]')) {
-  const script = el('script', {src: base + 'assets/lab.js'});
-  script.addEventListener('load', () => window.GoLab?.mountAll(base));
-  document.head.append(script);
+if (!current && document.querySelector('[data-lab]')) withLab(lab => lab.mountAll(base));
+
+/* ---------- Track pages: first lab, quiz and progress shared with the hub ---------- */
+const trackLab = document.querySelector('[data-track-lab]');
+if (trackLab) {
+  withLab(lab => lab.track({lab: trackLab, base, onComplete: () => {
+    study.labs = {...study.labs, [trackId]: true};
+    persist();
+  }}));
+}
+const quizHost = document.querySelector('[data-quiz]');
+if (quizHost) document.head.append(el('script', {src: base + 'assets/quiz.js'}));
+if (document.body.dataset.track === 'home') {
+  const doneIn = item => Object.entries(study.lessons).filter(([url, record]) => record.complete && url.startsWith(item.prefix)).length;
+  if (['#search', '#outline'].includes(location.hash)) location.replace(base + 'go/index.html' + location.hash);
+  const planned = tracks.filter(item => !item.lessons);
+  const labsDone = planned.filter(item => study.labs?.[item.id]).length;
+  const quizzesDone = planned.filter(item => study.quizzes?.[item.id]).length;
+  const ready = tracks.filter(item => item.lessons);
+  const put = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = numberFormat.format(value); };
+  put('stat-lessons', ready.reduce((sum, item) => sum + doneIn(item), 0));
+  put('stat-labs', labsDone);
+  put('stat-quizzes', quizzesDone);
+  put('stat-capstone', Object.values(study.capstone || {}).filter(Boolean).length);
+  for (const card of document.querySelectorAll('[data-track-card]')) {
+    const item = tracks.find(entry => entry.id === card.dataset.trackCard);
+    const line = card.querySelector('.track-progress');
+    if (!item || !line) continue;
+    if (item.lessons) {
+      const done = doneIn(item);
+      const bar = el('progress', {value: done, max: item.lessons});
+      bar.setAttribute('aria-label', 'تقدّمك في مسار ' + item.name);
+      line.append(el('span', {textContent: numberFormat.format(done) + ' / ' + numberFormat.format(item.lessons) + ' درس مكتمل'}), bar);
+    } else {
+      const quiz = study.quizzes?.[item.id];
+      const parts = [study.labs?.[item.id] && 'أكملت المختبر', quiz && 'الاختبار ' + numberFormat.format(quiz.score) + '/' + numberFormat.format(quiz.total)].filter(Boolean);
+      if (parts.length) line.append(el('span', {className: 'done-line'}, icon(icons.status), parts.join(' · ')));
+    }
+  }
+  const last = study.last && study.lessons[study.last];
+  const resume = document.querySelector('#resume');
+  if (resume && last) {
+    resume.href = base + study.last;
+    resume.querySelector('span').textContent = last.title ? 'تابع: ' + last.title : 'تابع من حيث توقفت';
+  }
+}
+const milestones = document.querySelectorAll('[data-milestone]');
+if (milestones.length) {
+  study.capstone ??= {};
+  const total = document.querySelector('#capstone-done');
+  const update = () => { if (total) total.textContent = numberFormat.format(Object.values(study.capstone).filter(Boolean).length); };
+  for (const input of milestones) {
+    input.checked = study.capstone[input.dataset.milestone] === true;
+    input.addEventListener('change', () => { study.capstone[input.dataset.milestone] = input.checked; persist(); update(); });
+  }
+  update();
 }
 
 const skip = el('a', {className: 'skip', href: '#reading', textContent: 'انتقل إلى المحتوى'});
@@ -501,4 +574,4 @@ main.id ||= 'reading';
 skip.hash = main.id;
 main.tabIndex = -1;
 document.body.prepend(skip);
-window.goAcademy = {study, persist, icon, icons, el, phaseNames, phaseText, base};
+window.goAcademy = {study, persist, icon, icons, el, base};
