@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عدّاد الكلمات للنصوص العربية · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-04"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>عدّاد الكلمات للنصوص العربية</h1><p class="term" lang="en" dir="ltr">Beginner Project 04 · Arabic Word Counter</p>
+<p class="lesson-lead">يقرأ نصاً من ملف أو من الإدخال القياسي، ويعدّ الأسطر والكلمات والحروف والبايتات، ثم يعرض أكثر الكلمات تكراراً. يتعامل مع الحركات والتطويل وصور الألف كما يتوقع قارئ العربية.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 4 من 8 · 60 دقيقة", "next": "gradebook.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>يقرأ نصاً من ملف أو من الإدخال القياسي، ويعدّ الأسطر والكلمات والحروف والبايتات، ثم يعرض أكثر الكلمات تكراراً. يتعامل مع الحركات والتطويل وصور الألف كما يتوقع قارئ العربية.<\/p>", "terms": ["rune", "UTF-8", "unicode", "bufio.Reader", "slices.SortFunc"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "توحيد الكلمة", "tag": "المرحلة 1", "learn": "range على النص يعطي rune", "body": "<p>نمرّ على الكلمة حرفاً حرفاً. نحذف الحركات (من U+064B إلى U+0652) والتطويل U+0640، ونوحّد صور الألف، ونبني الناتج بـ <code>strings.Builder<\/code>.<\/p>", "insight": "<code>range<\/code> على string يعطي rune كاملاً في كل دورة. لو مررت بالفهرس على البايتات لقطعت الحرف العربي نصفين.", "code": "// Normalize folds spelling variants so that أحمد and احمد, or كَتَبَ and كتب,\n// count as the same word.\nfunc Normalize(word string) string {\n\tvar b strings.Builder\n\tfor _, r := range word {\n\t\tswitch {\n\t\tcase r >= '\\u064B' && r <= '\\u0652', r == '\\u0640': // harakat and tatweel\n\t\t\tcontinue\n\t\tcase r == 'أ', r == 'إ', r == 'آ':\n\t\t\tr = 'ا'\n\t\t}\n\t\tb.WriteRune(unicode.ToLower(r))\n\t}\n\treturn b.String()\n}", "file": "main.go", "command": "go test -run TestNormalize -v ./...", "output": "=== RUN   TestNormalize\n--- PASS: TestNormalize (0.00s)\nPASS\nok  \texample.com/wordcount\t0.002s"}, {"title": "تقسيم النص إلى كلمات", "tag": "المرحلة 2", "learn": "FieldsFunc وفئات يونيكود", "body": "<p><code>strings.FieldsFunc<\/code> تقسم النص عند كل حرف تعيد له الدالة true. نعتبر فاصلاً كل ما ليس حرفاً ولا رقماً ولا علامة تشكيل.<\/p>", "insight": "الحركات من الفئة <code>unicode.Mn<\/code>. لو عددناها فواصل لانقسمت «كَتَبَ» إلى أجزاء.", "code": "// Words splits text on every rune that cannot be part of a word.\n// Combining marks (unicode.Mn) such as Arabic harakat stay inside the word.\nfunc Words(text string) []string {\n\treturn strings.FieldsFunc(text, func(r rune) bool {\n\t\treturn !unicode.IsLetter(r) && !unicode.IsNumber(r) && !unicode.Is(unicode.Mn, r)\n\t})\n}", "file": "main.go", "command": "echo 'كَتَبَ الطالبُ، ثم قرأ!' | go run . -top 4", "output": "lines 1 · words 4 · letters 24 · bytes 43\n 1. الطالب       1\n 2. ثم           1\n 3. قرا          1\n 4. كتب          1"}, {"title": "العدّ سطراً سطراً", "tag": "المرحلة 3", "learn": "بايتات مقابل حروف", "body": "<p>نقرأ حتى <code>'\\n'<\/code> في كل مرة، فيبقى استهلاك الذاكرة صغيراً مهما كبر الملف. ونعالج السطر الأخير حتى لو لم ينته بسطر جديد.<\/p>", "insight": "<code>len(line)<\/code> يعدّ البايتات، و<code>utf8.RuneCountInString<\/code> يعدّ الحروف. الحرف العربي يأخذ بايتين في UTF-8، لذلك البايتات هنا تقارب ضعف الحروف.", "code": "// Stats is the result of counting one text.\ntype Stats struct {\n\tLines, Words, Runes, Bytes int\n\tFreq                       map[string]int\n}\n\n// Count reads r line by line, so large files never have to fit in memory.\nfunc Count(r io.Reader) (Stats, error) {\n\ts := Stats{Freq: map[string]int{}}\n\tbr := bufio.NewReader(r)\n\tfor {\n\t\tline, err := br.ReadString('\\n')\n\t\tif len(line) > 0 {\n\t\t\ts.Lines++\n\t\t\ts.Bytes += len(line)\n\t\t\ts.Runes += utf8.RuneCountInString(line)\n\t\t\tfor _, w := range Words(line) {\n\t\t\t\ts.Words++\n\t\t\t\ts.Freq[Normalize(w)]++\n\t\t\t}\n\t\t}\n\t\tif err == io.EOF {\n\t\t\treturn s, nil\n\t\t}\n\t\tif err != nil {\n\t\t\treturn s, err\n\t\t}\n\t}\n}", "file": "main.go", "command": "go run . -top 0 sample.txt", "output": "lines 4 · words 35 · letters 223 · bytes 407"}, {"title": "الأكثر تكراراً", "tag": "المرحلة 4", "learn": "ترتيب بمفتاحين", "body": "<p>ننقل الخريطة إلى شريحة ثم نرتبها: العدد تنازلياً، وعند التعادل الكلمة تصاعدياً.<\/p>", "insight": "دالة المقارنة تعيد سالباً أو صفراً أو موجباً. المفتاح الثاني يثبّت الترتيب، فلا يتغير الناتج بين تشغيل وآخر.", "code": "// WordCount is one entry of the frequency list.\ntype WordCount struct {\n\tWord  string\n\tCount int\n}\n\n// Top returns the n most frequent words, ties broken alphabetically.\nfunc Top(freq map[string]int, n int) []WordCount {\n\tlist := make([]WordCount, 0, len(freq))\n\tfor w, c := range freq {\n\t\tlist = append(list, WordCount{w, c})\n\t}\n\tslices.SortFunc(list, func(a, b WordCount) int {\n\t\tif c := cmp.Compare(b.Count, a.Count); c != 0 {\n\t\t\treturn c\n\t\t}\n\t\treturn cmp.Compare(a.Word, b.Word)\n\t})\n\treturn list[:min(n, len(list))]\n}", "file": "main.go", "command": "go run . -top 5 sample.txt", "output": "lines 4 · words 35 · letters 223 · bytes 407\n 1. الاخطاء      3\n 2. الصغيرة      2\n 3. من           2\n 4. ابدا         1\n 5. اقرا         1"}, {"title": "ملف أو stdin", "tag": "المرحلة 5", "learn": "io.Reader يوحّد المصادر", "body": "<p>إن مُرر اسم ملف نفتحه، وإلا نقرأ من stdin. نغلق الملف بـ <code>defer<\/code>.<\/p>", "insight": "<code>*os.File<\/code> و<code>os.Stdin<\/code> كلاهما <code>io.Reader<\/code>، فتعمل Count مع أي مصدر دون تغيير.", "code": "func main() {\n\ttop := flag.Int(\"top\", 10, \"how many frequent words to show\")\n\tflag.Parse()\n\n\tvar in io.Reader = os.Stdin\n\tif flag.NArg() > 0 {\n\t\tf, err := os.Open(flag.Arg(0))\n\t\tif err != nil {\n\t\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\t\tos.Exit(1)\n\t\t}\n\t\tdefer f.Close()\n\t\tin = f\n\t}\n\ts, err := Count(in)\n\tif err != nil {\n\t\tfmt.Fprintln(os.Stderr, \"error:\", err)\n\t\tos.Exit(1)\n\t}\n\tfmt.Printf(\"lines %d · words %d · letters %d · bytes %d\\n\", s.Lines, s.Words, s.Runes, s.Bytes)\n\tfor i, wc := range Top(s.Freq, *top) {\n\t\tfmt.Printf(\"%2d. %-12s %d\\n\", i+1, wc.Word, wc.Count)\n\t}\n}", "file": "main.go", "command": "echo \"Go هي لغة Go\" | go run . -top 2", "output": "lines 1 · words 4 · letters 13 · bytes 18\n 1. go           2\n 2. لغة          1"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>يقرأ نصاً من ملف أو من الإدخال القياسي، ويعدّ الأسطر والكلمات والحروف والبايتات، ثم يعرض أكثر الكلمات تكراراً. يتعامل مع الحركات والتطويل وصور الألف كما يتوقع قارئ العربية.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ go run . -top 5 sample.txt
+lines 4 · words 35 · letters 223 · bytes 407
+ 1. الاخطاء      3
+ 2. الصغيرة      2
+ 3. من           2
+ 4. ابدا         1
+ 5. اقرا         1</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>الفرق بين البايت والحرف (rune) في UTF-8</li><li>المرور على النص بـ <code>range</code></li><li><code>unicode.IsLetter</code> وعلامات التشكيل <code>unicode.Mn</code></li><li><code>strings.FieldsFunc</code> و<code>strings.Builder</code></li><li>القراءة سطراً سطراً بـ <code>bufio.Reader</code></li><li>الترتيب بـ <code>slices.SortFunc</code> و<code>cmp.Compare</code></li></ul>
+<p>الوقت المتوقع: نحو 60 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-17.html">السلاسل النصية</a> <small dir="ltr">01/17</small></li><li><a href="../../phases/01/lesson-18.html">البايتات ونقاط يونيكود</a> <small dir="ltr">01/18</small></li><li><a href="../../phases/01/lesson-19.html">ترميز يونيكود</a> <small dir="ltr">01/19</small></li><li><a href="../../phases/01/lesson-24.html">التكرار باستخدام range</a> <small dir="ltr">01/24</small></li><li><a href="../../phases/01/lesson-26.html">الشرائح</a> <small dir="ltr">01/26</small></li><li><a href="../../phases/01/lesson-27.html">الخرائط</a> <small dir="ltr">01/27</small></li><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-49.html">التعامل مع الملفات</a> <small dir="ltr">01/49</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>يقرأ من ملف إذا مُرر اسمه، وإلا من stdin.</li><li>يعدّ الأسطر (بما فيها سطر أخير بلا سطر جديد) والكلمات والحروف والبايتات.</li><li>الكلمة تسلسل من حروف وأرقام وعلامات تشكيل؛ علامات الترقيم مثل ، و؛ و؟ فواصل.</li><li>يوحّد الكلمات قبل العد: يحذف الحركات والتطويل، ويحوّل أ وإ وآ إلى ا، ويصغّر الحروف اللاتينية.</li><li>العلم <code>-top N</code> يعرض أكثر N كلمات، والمتعادلة تُرتب أبجدياً.</li><li>لا يحمّل الملف كاملاً في الذاكرة.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li><code>go run . -top 5 sample.txt</code> يعرض «الاخطاء» أولاً بثلاث مرات.</li><li>عدد البايتات أكبر من عدد الحروف في النص العربي.</li><li>«أهلاً» و«اهلا» تُعدّان كلمة واحدة (اختبار <code>TestCount</code>).</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir wordcount &amp;&amp; cd wordcount</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/wordcount
+go: creating new go.mod: module example.com/wordcount</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/wordcount
+
+go 1.23</code></pre>
+<p>أنشئ الملف <code>sample.txt</code> بجانب main.go:</p><pre data-file="sample.txt"><code class="language-text">تعلّمُ البرمجة رحلةٌ طويلة، والصبر فيها أهمّ من السرعة.
+اكتب برنامجاً صغيراً كل يوم، ثم اقرأ الأخطاء بهدوء.
+الأخطاء ليست فشلاً؛ الأخطاء معلّمٌ صادق يدلك على الطريق.
+ابدأ بالبرامج الصغيرة، فالبرامج الكبيرة تُبنى من الصغيرة.</code></pre>
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · توحيد الكلمة</h3>
+<p>نمرّ على الكلمة حرفاً حرفاً. نحذف الحركات (من U+064B إلى U+0652) والتطويل U+0640، ونوحّد صور الألف، ونبني الناتج بـ <code>strings.Builder</code>.</p>
+<pre data-file="main.go"><code class="language-go">// Normalize folds spelling variants so that أحمد and احمد, or كَتَبَ and كتب,
+// count as the same word.
+func Normalize(word string) string {
+	var b strings.Builder
+	for _, r := range word {
+		switch {
+		case r &gt;= '\u064B' &amp;&amp; r &lt;= '\u0652', r == '\u0640': // harakat and tatweel
+			continue
+		case r == 'أ', r == 'إ', r == 'آ':
+			r = 'ا'
+		}
+		b.WriteRune(unicode.ToLower(r))
+	}
+	return b.String()
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run TestNormalize -v ./...
+=== RUN   TestNormalize
+--- PASS: TestNormalize (0.00s)
+PASS
+ok  	example.com/wordcount	0.002s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>range</code> على string يعطي rune كاملاً في كل دورة. لو مررت بالفهرس على البايتات لقطعت الحرف العربي نصفين.</p></div>
+<h3 id="stage-2">المرحلة 2 · تقسيم النص إلى كلمات</h3>
+<p><code>strings.FieldsFunc</code> تقسم النص عند كل حرف تعيد له الدالة true. نعتبر فاصلاً كل ما ليس حرفاً ولا رقماً ولا علامة تشكيل.</p>
+<pre data-file="main.go"><code class="language-go">// Words splits text on every rune that cannot be part of a word.
+// Combining marks (unicode.Mn) such as Arabic harakat stay inside the word.
+func Words(text string) []string {
+	return strings.FieldsFunc(text, func(r rune) bool {
+		return !unicode.IsLetter(r) &amp;&amp; !unicode.IsNumber(r) &amp;&amp; !unicode.Is(unicode.Mn, r)
+	})
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ echo 'كَتَبَ الطالبُ، ثم قرأ!' | go run . -top 4
+lines 1 · words 4 · letters 24 · bytes 43
+ 1. الطالب       1
+ 2. ثم           1
+ 3. قرا          1
+ 4. كتب          1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>الحركات من الفئة <code>unicode.Mn</code>. لو عددناها فواصل لانقسمت «كَتَبَ» إلى أجزاء.</p></div>
+<h3 id="stage-3">المرحلة 3 · العدّ سطراً سطراً</h3>
+<p>نقرأ حتى <code>'\n'</code> في كل مرة، فيبقى استهلاك الذاكرة صغيراً مهما كبر الملف. ونعالج السطر الأخير حتى لو لم ينته بسطر جديد.</p>
+<pre data-file="main.go"><code class="language-go">// Stats is the result of counting one text.
+type Stats struct {
+	Lines, Words, Runes, Bytes int
+	Freq                       map[string]int
+}
+
+// Count reads r line by line, so large files never have to fit in memory.
+func Count(r io.Reader) (Stats, error) {
+	s := Stats{Freq: map[string]int{}}
+	br := bufio.NewReader(r)
+	for {
+		line, err := br.ReadString('\n')
+		if len(line) &gt; 0 {
+			s.Lines++
+			s.Bytes += len(line)
+			s.Runes += utf8.RuneCountInString(line)
+			for _, w := range Words(line) {
+				s.Words++
+				s.Freq[Normalize(w)]++
+			}
+		}
+		if err == io.EOF {
+			return s, nil
+		}
+		if err != nil {
+			return s, err
+		}
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . -top 0 sample.txt
+lines 4 · words 35 · letters 223 · bytes 407</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>len(line)</code> يعدّ البايتات، و<code>utf8.RuneCountInString</code> يعدّ الحروف. الحرف العربي يأخذ بايتين في UTF-8، لذلك البايتات هنا تقارب ضعف الحروف.</p></div>
+<h3 id="stage-4">المرحلة 4 · الأكثر تكراراً</h3>
+<p>ننقل الخريطة إلى شريحة ثم نرتبها: العدد تنازلياً، وعند التعادل الكلمة تصاعدياً.</p>
+<pre data-file="main.go"><code class="language-go">// WordCount is one entry of the frequency list.
+type WordCount struct {
+	Word  string
+	Count int
+}
+
+// Top returns the n most frequent words, ties broken alphabetically.
+func Top(freq map[string]int, n int) []WordCount {
+	list := make([]WordCount, 0, len(freq))
+	for w, c := range freq {
+		list = append(list, WordCount{w, c})
+	}
+	slices.SortFunc(list, func(a, b WordCount) int {
+		if c := cmp.Compare(b.Count, a.Count); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Word, b.Word)
+	})
+	return list[:min(n, len(list))]
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go run . -top 5 sample.txt
+lines 4 · words 35 · letters 223 · bytes 407
+ 1. الاخطاء      3
+ 2. الصغيرة      2
+ 3. من           2
+ 4. ابدا         1
+ 5. اقرا         1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>دالة المقارنة تعيد سالباً أو صفراً أو موجباً. المفتاح الثاني يثبّت الترتيب، فلا يتغير الناتج بين تشغيل وآخر.</p></div>
+<h3 id="stage-5">المرحلة 5 · ملف أو stdin</h3>
+<p>إن مُرر اسم ملف نفتحه، وإلا نقرأ من stdin. نغلق الملف بـ <code>defer</code>.</p>
+<pre data-file="main.go"><code class="language-go">func main() {
+	top := flag.Int("top", 10, "how many frequent words to show")
+	flag.Parse()
+
+	var in io.Reader = os.Stdin
+	if flag.NArg() &gt; 0 {
+		f, err := os.Open(flag.Arg(0))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		defer f.Close()
+		in = f
+	}
+	s, err := Count(in)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("lines %d · words %d · letters %d · bytes %d\n", s.Lines, s.Words, s.Runes, s.Bytes)
+	for i, wc := range Top(s.Freq, *top) {
+		fmt.Printf("%2d. %-12s %d\n", i+1, wc.Word, wc.Count)
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ echo "Go هي لغة Go" | go run . -top 2
+lines 1 · words 4 · letters 13 · bytes 18
+ 1. go           2
+ 2. لغة          1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>*os.File</code> و<code>os.Stdin</code> كلاهما <code>io.Reader</code>، فتعمل Count مع أي مصدر دون تغيير.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command wordcount counts lines, words and characters in a text and lists
+// its most frequent words. It understands Arabic: diacritics, tatweel and the
+// different alef forms do not split one word into several.
+//
+//	go run . -top 5 sample.txt
+//	cat notes.txt | go run .
+package main
+
+import (
+	"bufio"
+	"cmp"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+// Stats is the result of counting one text.
+type Stats struct {
+	Lines, Words, Runes, Bytes int
+	Freq                       map[string]int
+}
+
+// WordCount is one entry of the frequency list.
+type WordCount struct {
+	Word  string
+	Count int
+}
+
+// Normalize folds spelling variants so that أحمد and احمد, or كَتَبَ and كتب,
+// count as the same word.
+func Normalize(word string) string {
+	var b strings.Builder
+	for _, r := range word {
+		switch {
+		case r &gt;= '\u064B' &amp;&amp; r &lt;= '\u0652', r == '\u0640': // harakat and tatweel
+			continue
+		case r == 'أ', r == 'إ', r == 'آ':
+			r = 'ا'
+		}
+		b.WriteRune(unicode.ToLower(r))
+	}
+	return b.String()
+}
+
+// Words splits text on every rune that cannot be part of a word.
+// Combining marks (unicode.Mn) such as Arabic harakat stay inside the word.
+func Words(text string) []string {
+	return strings.FieldsFunc(text, func(r rune) bool {
+		return !unicode.IsLetter(r) &amp;&amp; !unicode.IsNumber(r) &amp;&amp; !unicode.Is(unicode.Mn, r)
+	})
+}
+
+// Count reads r line by line, so large files never have to fit in memory.
+func Count(r io.Reader) (Stats, error) {
+	s := Stats{Freq: map[string]int{}}
+	br := bufio.NewReader(r)
+	for {
+		line, err := br.ReadString('\n')
+		if len(line) &gt; 0 {
+			s.Lines++
+			s.Bytes += len(line)
+			s.Runes += utf8.RuneCountInString(line)
+			for _, w := range Words(line) {
+				s.Words++
+				s.Freq[Normalize(w)]++
+			}
+		}
+		if err == io.EOF {
+			return s, nil
+		}
+		if err != nil {
+			return s, err
+		}
+	}
+}
+
+// Top returns the n most frequent words, ties broken alphabetically.
+func Top(freq map[string]int, n int) []WordCount {
+	list := make([]WordCount, 0, len(freq))
+	for w, c := range freq {
+		list = append(list, WordCount{w, c})
+	}
+	slices.SortFunc(list, func(a, b WordCount) int {
+		if c := cmp.Compare(b.Count, a.Count); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.Word, b.Word)
+	})
+	return list[:min(n, len(list))]
+}
+
+func main() {
+	top := flag.Int("top", 10, "how many frequent words to show")
+	flag.Parse()
+
+	var in io.Reader = os.Stdin
+	if flag.NArg() &gt; 0 {
+		f, err := os.Open(flag.Arg(0))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			os.Exit(1)
+		}
+		defer f.Close()
+		in = f
+	}
+	s, err := Count(in)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+	fmt.Printf("lines %d · words %d · letters %d · bytes %d\n", s.Lines, s.Words, s.Runes, s.Bytes)
+	for i, wc := range Top(s.Freq, *top) {
+		fmt.Printf("%2d. %-12s %d\n", i+1, wc.Word, wc.Count)
+	}
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestNormalize(t *testing.T) {
+	tests := map[string]string{
+		"أحمد":    "احمد",
+		"إسلام":   "اسلام",
+		"آمن":     "امن",
+		"كَتَبَ":  "كتب",
+		"جمـــيل": "جميل",
+		"Go":      "go",
+	}
+	for in, want := range tests {
+		if got := Normalize(in); got != want {
+			t.Errorf("Normalize(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestWordsKeepsHarakatInside(t *testing.T) {
+	got := Words("كَتَبَ الطالبُ، ثم قرأ: Go 1.23!")
+	want := []string{"كَتَبَ", "الطالبُ", "ثم", "قرأ", "Go", "1", "23"}
+	if !slices.Equal(got, want) {
+		t.Errorf("Words() = %q, want %q", got, want)
+	}
+}
+
+func TestCount(t *testing.T) {
+	text := "السلام عليكم\nأهلاً وسهلاً، اهلا بك\n"
+	s, err := Count(strings.NewReader(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Lines != 2 || s.Words != 6 {
+		t.Errorf("lines=%d words=%d, want 2 and 6", s.Lines, s.Words)
+	}
+	// "السلام" has 6 letters but 12 bytes: every Arabic letter takes 2 bytes in UTF-8.
+	if s.Bytes &lt;= s.Runes {
+		t.Errorf("bytes=%d should be larger than runes=%d for Arabic text", s.Bytes, s.Runes)
+	}
+	if s.Freq["اهلا"] != 2 {
+		t.Errorf("أهلاً and اهلا should count as one word, got %v", s.Freq)
+	}
+}
+
+func TestCountLastLineWithoutNewline(t *testing.T) {
+	s, _ := Count(strings.NewReader("one\ntwo"))
+	if s.Lines != 2 {
+		t.Errorf("lines = %d, want 2", s.Lines)
+	}
+}
+
+func TestTopOrder(t *testing.T) {
+	freq := map[string]int{"b": 2, "a": 2, "c": 5, "d": 1}
+	got := Top(freq, 3)
+	want := []WordCount{{"c", 5}, {"a", 2}, {"b", 2}}
+	if !slices.Equal(got, want) {
+		t.Errorf("Top() = %v, want %v", got, want)
+	}
+	if len(Top(freq, 10)) != 4 {
+		t.Error("Top must not go past the number of words")
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ go run . -top 5 sample.txt
+lines 4 · words 35 · letters 223 · bytes 407
+ 1. الاخطاء      3
+ 2. الصغيرة      2
+ 3. من           2
+ 4. ابدا         1
+ 5. اقرا         1</code></pre>
+<pre class="terminal"><code class="language-text">$ cat sample.txt | go run . -top 3
+lines 4 · words 35 · letters 223 · bytes 407
+ 1. الاخطاء      3
+ 2. الصغيرة      2
+ 3. من           2</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestNormalize
+--- PASS: TestNormalize (0.00s)
+=== RUN   TestWordsKeepsHarakatInside
+--- PASS: TestWordsKeepsHarakatInside (0.00s)
+=== RUN   TestCount
+--- PASS: TestCount (0.00s)
+=== RUN   TestCountLastLineWithoutNewline
+--- PASS: TestCountLastLineWithoutNewline (0.00s)
+=== RUN   TestTopOrder
+--- PASS: TestTopOrder (0.00s)
+PASS
+ok  	example.com/wordcount	0.002s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong><code>len("سلام")</code> ليس 4.</strong> len تعدّ البايتات: الناتج 8. لعدّ الحروف استخدم <code>utf8.RuneCountInString</code>.</li><li><strong>الفهرسة <code>s[0]</code>.</strong> تعطي بايتاً واحداً من الحرف العربي، وليس الحرف. حوّل إلى <code>[]rune</code> أو مرّ بـ range.</li><li><strong><code>bufio.Scanner</code> مع أسطر طويلة.</strong> حده الافتراضي 64KB للسطر، ويفشل بعده بـ <code>bufio.ErrTooLong</code>. لهذا استخدمنا <code>bufio.Reader.ReadString</code>.</li><li><strong><code>strings.Fields</code> بدل FieldsFunc.</strong> Fields تقسم على المسافات فقط، فتبقى «الطالبُ،» بفاصلتها كلمة مختلفة عن «الطالبُ».</li><li><strong>السوابق العربية.</strong> «البرامج» و«بالبرامج» و«فالبرامج» تُعد كلمات مختلفة. جمعها يحتاج تجذيراً (stemming)، وهو خارج نطاق هذا المشروع.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>تجاهل كلمات شائعة مثل «في» و«من» و«على» تقرأها من ملف stopwords.txt.</li><li>أضف علم <code>-json</code> يطبع النتيجة بصيغة JSON.</li><li>اقبل عدة ملفات واجمع إحصاءاتها في تقرير واحد.</li><li>أضف خياراً يوحّد ى إلى ي وة إلى ه، واختبر أثره على النتائج.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 5 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="unit-converter.html">السابق · محوّل الوحدات</a><a href="gradebook.html">التالي · دفتر الدرجات</a></nav></main></div></div>
+</body></html>

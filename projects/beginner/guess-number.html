@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لعبة تخمين الرقم · مشاريع المبتدئين · أكاديمية Go</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="فهرس المنهج"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Go</b> Academy</span></a></div><nav aria-label="المنهج"><a href="../../index.html">لوحة الدراسة</a><a href="../../phases/01/index.html"><small>01</small> <bdi>Go Fundamentals</bdi></a><a href="../../phases/02/index.html"><small>02</small> <bdi>Advanced Go</bdi></a><a href="../../phases/03/index.html"><small>03</small> <bdi>Testing and Code Quality</bdi></a><a href="../../phases/04/index.html"><small>04</small> <bdi>Backend Engineering with Go</bdi></a><a href="../../phases/05/index.html"><small>05</small> <bdi>PostgreSQL and Data Engineering</bdi></a><a href="../../phases/06/index.html"><small>06</small> <bdi>Authentication and Security</bdi></a><a href="../../phases/07/index.html"><small>07</small> <bdi>From Laravel Developer to Go Engineer</bdi></a><a href="../../phases/08/index.html"><small>08</small> <bdi>Software Architecture</bdi></a><a href="../../phases/09/index.html"><small>09</small> <bdi>DevOps and Production</bdi></a><a href="../../phases/10/index.html"><small>10</small> <bdi>Go and Artificial Intelligence</bdi></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-project="beginner-02"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="../index.html">المشاريع</a> / <a href="../index.html#beginner">مسار المبتدئين</a></nav>
+<h1>لعبة تخمين الرقم</h1><p class="term" lang="en" dir="ltr">Beginner Project 02 · Number Guessing Game</p>
+<p class="lesson-lead">يختار البرنامج رقماً سرياً من 1 إلى 100، ويعطيك بعد كل محاولة تلميحاً: أكبر أو أصغر. لديك سبع محاولات، وهي تكفي دائماً إن قسمت المدى نصفين في كل مرة.</p>
+<section class="lab" id="lab" data-project-lab aria-label="المختبر التفاعلي"></section>
+<script type="application/json" id="project-steps">{"small": "مشروع المبتدئين 2 من 8 · 50 دقيقة", "next": "unit-converter.html", "steps": [{"kind": "concepts", "title": "ماذا ستبني", "tag": "نظرة عامة", "tagClass": "", "learn": "الفكرة والأدوات", "body": "<p>يختار البرنامج رقماً سرياً من 1 إلى 100، ويعطيك بعد كل محاولة تلميحاً: أكبر أو أصغر. لديك سبع محاولات، وهي تكفي دائماً إن قسمت المدى نصفين في كل مرة.<\/p>", "terms": ["for", "bufio.Scanner", "struct", "iota", "math/rand/v2"], "highlight": true, "insight": "كل مرحلة تضيف جزءاً صغيراً قابلاً للتشغيل. الكود والنواتج هنا من تشغيل حقيقي."}, {"title": "نتيجة التخمين كنوع", "tag": "المرحلة 1", "learn": "iota وString()", "body": "<p>بدل نصوص متناثرة مثل \"higher\"، نعرّف نوعاً صغيراً بثلاث قيم. يمنع هذا الأخطاء الإملائية، ويسمح لـ switch بفحص كل الحالات.<\/p>", "insight": "<code>iota<\/code> يعطي الثوابت 0 و1 و2 تلقائياً. وطريقة <code>String<\/code> تجعل fmt يطبع <code>higher<\/code> بدل الرقم 0.", "code": "// Result describes how a guess compares with the secret number.\ntype Result int\n\nconst (\n\tTooLow Result = iota\n\tTooHigh\n\tCorrect\n)\n\nfunc (r Result) String() string {\n\tswitch r {\n\tcase TooLow:\n\t\treturn \"higher\"\n\tcase TooHigh:\n\t\treturn \"lower\"\n\tdefault:\n\t\treturn \"correct\"\n\t}\n}", "file": "main.go", "command": null, "output": ""}, {"title": "حالة اللعبة", "tag": "المرحلة 2", "learn": "مستقبل بمؤشر يغيّر الحالة", "body": "<p>تحفظ <code>Game<\/code> الرقم السري وعدد المحاولات. الطريقة <code>Guess<\/code> تقارن وتزيد العدّاد. نختبرها قبل كتابة أي إدخال أو إخراج.<\/p>", "insight": "Guess تغيّر <code>g.tries<\/code>، لذلك مستقبلها مؤشر. لو كان قيمة لزاد العدّاد في نسخة وضاع التغيير.", "code": "// Game holds the state of one round.\ntype Game struct {\n\tsecret   int\n\tmaxTries int\n\ttries    int\n}\n\n// NewGame starts a round with a secret number and a number of allowed tries.\nfunc NewGame(secret, maxTries int) *Game {\n\treturn &Game{secret: secret, maxTries: maxTries}\n}\n\n// Guess records one attempt. It uses a pointer receiver because it changes g.\nfunc (g *Game) Guess(n int) Result {\n\tg.tries++\n\tswitch {\n\tcase n < g.secret:\n\t\treturn TooLow\n\tcase n > g.secret:\n\t\treturn TooHigh\n\tdefault:\n\t\treturn Correct\n\t}\n}\n\n// TriesLeft reports how many attempts remain.\nfunc (g *Game) TriesLeft() int {\n\treturn g.maxTries - g.tries\n}", "file": "main.go", "command": "go test -run TestGuess -v ./...", "output": "=== RUN   TestGuess\n--- PASS: TestGuess (0.00s)\nPASS\nok  \texample.com/guess\t0.003s"}, {"title": "حلقة اللعب", "tag": "المرحلة 3", "learn": "قراءة الأسطر والتحقق منها", "body": "<p>play تقرأ سطراً، تحوله إلى رقم، وترفض ما ليس رقماً من 1 إلى 100 دون أن تحسبه محاولة. تتوقف عند الفوز أو انتهاء المحاولات أو انتهاء الإدخال.<\/p>", "insight": "play تأخذ <code>io.Reader<\/code> و<code>io.Writer<\/code> بدل os.Stdin وos.Stdout مباشرة. في الاختبار نمرر <code>strings.NewReader<\/code> و<code>strings.Builder<\/code>.", "code": "// play reads guesses from in and writes hints to out. It reports whether the player won.\nfunc play(g *Game, in io.Reader, out io.Writer) bool {\n\tsc := bufio.NewScanner(in)\n\tfmt.Fprintf(out, \"Guess a number from 1 to 100. You have %d tries.\\n\", g.maxTries)\n\tfor g.TriesLeft() > 0 {\n\t\tfmt.Fprintf(out, \"guess #%d: \", g.tries+1)\n\t\tif !sc.Scan() {\n\t\t\tfmt.Fprintln(out)\n\t\t\tbreak\n\t\t}\n\t\tn, err := strconv.Atoi(strings.TrimSpace(sc.Text()))\n\t\tif err != nil || n < 1 || n > 100 {\n\t\t\tfmt.Fprintln(out, \"please type a whole number from 1 to 100\")\n\t\t\tcontinue\n\t\t}\n\t\tresult := g.Guess(n)\n\t\tif result == Correct {\n\t\t\tfmt.Fprintf(out, \"correct! %d found in %d tries\\n\", n, g.tries)\n\t\t\treturn true\n\t\t}\n\t\tfmt.Fprintf(out, \"%s (%d left)\\n\", result, g.TriesLeft())\n\t}\n\tfmt.Fprintf(out, \"out of tries, the number was %d\\n\", g.secret)\n\treturn false\n}", "file": "main.go", "command": "printf 'seven\\n50\\n75\\n62\\n' | go run . -seed 42", "output": "Guess a number from 1 to 100. You have 7 tries.\nguess #1: please type a whole number from 1 to 100\nguess #1: higher (6 left)\nguess #2: lower (5 left)\nguess #3: correct! 62 found in 3 tries"}, {"title": "الرقم العشوائي والأعلام", "tag": "المرحلة 4", "learn": "math/rand/v2 والحزمة flag", "body": "<p>main تقرأ العلمين <code>-seed<\/code> و<code>-tries<\/code>، وتختار الرقم السري، وتخرج بالرمز 1 عند الخسارة.<\/p>", "insight": "<code>rand.IntN(100)<\/code> يعطي من 0 إلى 99، لذلك نضيف 1. وفي <code>math/rand/v2<\/code> المولد العام عشوائي من البداية، فلا تحتاج إلى Seed.", "code": "func main() {\n\tseed := flag.Uint64(\"seed\", 0, \"fixed seed for a repeatable game (0 means random)\")\n\ttries := flag.Int(\"tries\", 7, \"number of allowed tries\")\n\tflag.Parse()\n\n\tsecret := rand.IntN(100) + 1\n\tif *seed != 0 {\n\t\tsecret = rand.New(rand.NewPCG(*seed, *seed)).IntN(100) + 1\n\t}\n\tif !play(NewGame(secret, *tries), os.Stdin, os.Stdout) {\n\t\tos.Exit(1)\n\t}\n}", "file": "main.go", "command": "printf '10\\n90\\n' | go run . -seed 42 -tries 2", "output": "Guess a number from 1 to 100. You have 2 tries.\nguess #1: higher (1 left)\nguess #2: lower (0 left)\nout of tries, the number was 62\nexit status 1"}, {"title": "إثبات أن سبع محاولات تكفي", "tag": "المرحلة 5", "learn": "اختبار يغطي كل الحالات", "body": "<p>بدل الوثوق بالحساب، يلعب الاختبار بالتنصيف ضد كل رقم سري من 1 إلى 100 ويتأكد أنه يفوز دائماً.<\/p>", "insight": "2<sup>7<\/sup> = 128 أكبر من 100، لذلك تكفي سبع محاولات. جرّب تغيير 7 إلى 6 في الاختبار وشاهده يفشل.", "code": "// Halving the range each time always wins within 7 tries, because 2^7 = 128 > 100.\nfunc TestBinarySearchAlwaysWins(t *testing.T) {\n\tfor secret := 1; secret <= 100; secret++ {\n\t\tg := NewGame(secret, 7)\n\t\tlow, high := 1, 100\n\t\tfound := false\n\t\tfor g.TriesLeft() > 0 && !found {\n\t\t\tmid := (low + high) / 2\n\t\t\tr := g.Guess(mid)\n\t\t\tif r == Correct {\n\t\t\t\tfound = true\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tif r == TooLow {\n\t\t\t\tlow = mid + 1\n\t\t\t} else {\n\t\t\t\thigh = mid - 1\n\t\t\t}\n\t\t}\n\t\tif !found {\n\t\t\tt.Fatalf(\"secret %d not found within 7 tries\", secret)\n\t\t}\n\t}\n}", "file": "main_test.go", "command": "go test ./...", "output": "ok  \texample.com/guess\t0.004s"}]}</script>
+<details class="toc"><summary>أقسام المشروع</summary><ol><li><a href="#overview">ماذا ستبني</a></li><li><a href="#prerequisites">قبل أن تبدأ</a></li><li><a href="#requirements">المتطلبات ومعايير القبول</a></li><li><a href="#setup">تجهيز المشروع</a></li><li><a href="#stages">مراحل البناء</a></li><li><a href="#source">الكود الكامل · main.go</a></li><li><a href="#tests">الاختبارات · main_test.go</a></li><li><a href="#run">التشغيل والتحقق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#extend">تحديات إضافية</a></li><li><a href="#verification">نتيجة التحقق</a></li></ol></details>
+<article>
+<h2 id="overview">ماذا ستبني</h2>
+<p>يختار البرنامج رقماً سرياً من 1 إلى 100، ويعطيك بعد كل محاولة تلميحاً: أكبر أو أصغر. لديك سبع محاولات، وهي تكفي دائماً إن قسمت المدى نصفين في كل مرة.</p>
+<p>هذا ما ستراه في الطرفية عندما ينتهي المشروع:</p>
+<pre class="terminal"><code class="language-text">$ printf '50\n75\n62\n' | go run . -seed 42
+Guess a number from 1 to 100. You have 7 tries.
+guess #1: higher (6 left)
+guess #2: lower (5 left)
+guess #3: correct! 62 found in 3 tries</code></pre>
+<p><strong>ستتعلم في هذا المشروع:</strong></p>
+<ul><li>حلقة <code>for</code> بشرط</li><li>قراءة الأسطر بـ <code>bufio.Scanner</code></li><li>struct مع طرائق بمستقبل مؤشر</li><li>ثوابت <code>iota</code> وطريقة <code>String()</code></li><li>أرقام عشوائية بـ <code>math/rand/v2</code> وبذرة ثابتة للتكرار</li><li>اختبار برنامج تفاعلي بحقن <code>io.Reader</code> و<code>io.Writer</code></li></ul>
+<p>الوقت المتوقع: نحو 50 دقيقة إذا كتبت الكود بنفسك ولم تنسخه.</p>
+<h2 id="prerequisites">قبل أن تبدأ</h2>
+<p>يعتمد المشروع على هذه الدروس. إن شعرت أن جزءاً غامض فارجع إلى درسه أولاً:</p>
+<ul class="prereq"><li><a href="../../phases/01/lesson-20.html">إدخال البيانات وإخراجها</a> <small dir="ltr">01/20</small></li><li><a href="../../phases/01/lesson-21.html">الشروط</a> <small dir="ltr">01/21</small></li><li><a href="../../phases/01/lesson-22.html">التفرّع باستخدام switch</a> <small dir="ltr">01/22</small></li><li><a href="../../phases/01/lesson-23.html">حلقات التكرار</a> <small dir="ltr">01/23</small></li><li><a href="../../phases/01/lesson-35.html">البُنى</a> <small dir="ltr">01/35</small></li><li><a href="../../phases/01/lesson-39.html">الطرائق ذات المستقبِل بالمؤشر</a> <small dir="ltr">01/39</small></li><li><a href="../../phases/01/lesson-40.html">الواجهات</a> <small dir="ltr">01/40</small></li><li><a href="../../phases/01/lesson-48.html">تعريف التعدادات باستخدام iota</a> <small dir="ltr">01/48</small></li></ul>
+<p>تحتاج Go 1.23 أو أحدث. تحقق بالأمر <code>go version</code>.</p>
+<h2 id="requirements">المتطلبات ومعايير القبول</h2>
+<p><strong>ما يجب أن يفعله البرنامج:</strong></p>
+<ol><li>رقم سري عشوائي من 1 إلى 100 في كل لعبة، مع علم <code>-seed</code> لتكرار لعبة بعينها.</li><li>سبع محاولات افتراضياً، قابلة للتغيير بـ <code>-tries</code>.</li><li>بعد كل تخمين يظهر <code>higher</code> أو <code>lower</code> مع عدد المحاولات المتبقية.</li><li>الإدخال غير الرقمي أو خارج المدى لا يستهلك محاولة.</li><li>انتهاء الإدخال (Ctrl+D) ينهي اللعبة بهدوء ويكشف الرقم.</li><li>رمز الخروج 0 عند الفوز و1 عند الخسارة.</li></ol>
+<p><strong>يُقبل المشروع عندما:</strong></p>
+<ul class="checks"><li><code>printf '50\n75\n62\n' | go run . -seed 42</code> يفوز في ثلاث محاولات.</li><li>كتابة <code>seven</code> لا تنقص المحاولات.</li><li>اختبار يثبت أن التنصيف يفوز لكل رقم من 1 إلى 100 خلال سبع محاولات.</li></ul>
+<h2 id="setup">تجهيز المشروع</h2>
+<p>أنشئ مجلداً للمشروع ووحدة Go جديدة:</p>
+<pre class="terminal"><code class="language-text">$ mkdir guess &amp;&amp; cd guess</code></pre>
+<pre class="terminal"><code class="language-text">$ go mod init example.com/guess
+go: creating new go.mod: module example.com/guess</code></pre>
+<p>يكتب <code>go mod init</code> في go.mod إصدار Go المثبت عندك (هنا <code>1.24.7</code>). ملفات هذا المشروع اختُبرت بهذا الملف:</p>
+<pre data-file="go.mod"><code class="language-text">module example.com/guess
+
+go 1.23</code></pre>
+
+<p>سنكتب كل الكود في <code>main.go</code> والاختبارات في <code>main_test.go</code> داخل الحزمة <code>main</code>. هذا يكفي لبرنامج صغير، وننتقل إلى حزم منفصلة في المرحلة الثانية.</p>
+<h2 id="stages">مراحل البناء</h2>
+<p>ابنِ البرنامج على مراحل. في كل مرحلة اكتب الجزء المعروض، ثم شغّل الأمر وقارن الناتج. النواتج هنا منسوخة من تشغيل حقيقي، والمختبر في أعلى الصفحة يعرض المراحل نفسها خطوة خطوة.</p>
+<h3 id="stage-1">المرحلة 1 · نتيجة التخمين كنوع</h3>
+<p>بدل نصوص متناثرة مثل "higher"، نعرّف نوعاً صغيراً بثلاث قيم. يمنع هذا الأخطاء الإملائية، ويسمح لـ switch بفحص كل الحالات.</p>
+<pre data-file="main.go"><code class="language-go">// Result describes how a guess compares with the secret number.
+type Result int
+
+const (
+	TooLow Result = iota
+	TooHigh
+	Correct
+)
+
+func (r Result) String() string {
+	switch r {
+	case TooLow:
+		return "higher"
+	case TooHigh:
+		return "lower"
+	default:
+		return "correct"
+	}
+}</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>iota</code> يعطي الثوابت 0 و1 و2 تلقائياً. وطريقة <code>String</code> تجعل fmt يطبع <code>higher</code> بدل الرقم 0.</p></div>
+<h3 id="stage-2">المرحلة 2 · حالة اللعبة</h3>
+<p>تحفظ <code>Game</code> الرقم السري وعدد المحاولات. الطريقة <code>Guess</code> تقارن وتزيد العدّاد. نختبرها قبل كتابة أي إدخال أو إخراج.</p>
+<pre data-file="main.go"><code class="language-go">// Game holds the state of one round.
+type Game struct {
+	secret   int
+	maxTries int
+	tries    int
+}
+
+// NewGame starts a round with a secret number and a number of allowed tries.
+func NewGame(secret, maxTries int) *Game {
+	return &amp;Game{secret: secret, maxTries: maxTries}
+}
+
+// Guess records one attempt. It uses a pointer receiver because it changes g.
+func (g *Game) Guess(n int) Result {
+	g.tries++
+	switch {
+	case n &lt; g.secret:
+		return TooLow
+	case n &gt; g.secret:
+		return TooHigh
+	default:
+		return Correct
+	}
+}
+
+// TriesLeft reports how many attempts remain.
+func (g *Game) TriesLeft() int {
+	return g.maxTries - g.tries
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -run TestGuess -v ./...
+=== RUN   TestGuess
+--- PASS: TestGuess (0.00s)
+PASS
+ok  	example.com/guess	0.003s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>Guess تغيّر <code>g.tries</code>، لذلك مستقبلها مؤشر. لو كان قيمة لزاد العدّاد في نسخة وضاع التغيير.</p></div>
+<h3 id="stage-3">المرحلة 3 · حلقة اللعب</h3>
+<p>play تقرأ سطراً، تحوله إلى رقم، وترفض ما ليس رقماً من 1 إلى 100 دون أن تحسبه محاولة. تتوقف عند الفوز أو انتهاء المحاولات أو انتهاء الإدخال.</p>
+<pre data-file="main.go"><code class="language-go">// play reads guesses from in and writes hints to out. It reports whether the player won.
+func play(g *Game, in io.Reader, out io.Writer) bool {
+	sc := bufio.NewScanner(in)
+	fmt.Fprintf(out, "Guess a number from 1 to 100. You have %d tries.\n", g.maxTries)
+	for g.TriesLeft() &gt; 0 {
+		fmt.Fprintf(out, "guess #%d: ", g.tries+1)
+		if !sc.Scan() {
+			fmt.Fprintln(out)
+			break
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(sc.Text()))
+		if err != nil || n &lt; 1 || n &gt; 100 {
+			fmt.Fprintln(out, "please type a whole number from 1 to 100")
+			continue
+		}
+		result := g.Guess(n)
+		if result == Correct {
+			fmt.Fprintf(out, "correct! %d found in %d tries\n", n, g.tries)
+			return true
+		}
+		fmt.Fprintf(out, "%s (%d left)\n", result, g.TriesLeft())
+	}
+	fmt.Fprintf(out, "out of tries, the number was %d\n", g.secret)
+	return false
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf 'seven\n50\n75\n62\n' | go run . -seed 42
+Guess a number from 1 to 100. You have 7 tries.
+guess #1: please type a whole number from 1 to 100
+guess #1: higher (6 left)
+guess #2: lower (5 left)
+guess #3: correct! 62 found in 3 tries</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>play تأخذ <code>io.Reader</code> و<code>io.Writer</code> بدل os.Stdin وos.Stdout مباشرة. في الاختبار نمرر <code>strings.NewReader</code> و<code>strings.Builder</code>.</p></div>
+<h3 id="stage-4">المرحلة 4 · الرقم العشوائي والأعلام</h3>
+<p>main تقرأ العلمين <code>-seed</code> و<code>-tries</code>، وتختار الرقم السري، وتخرج بالرمز 1 عند الخسارة.</p>
+<pre data-file="main.go"><code class="language-go">func main() {
+	seed := flag.Uint64("seed", 0, "fixed seed for a repeatable game (0 means random)")
+	tries := flag.Int("tries", 7, "number of allowed tries")
+	flag.Parse()
+
+	secret := rand.IntN(100) + 1
+	if *seed != 0 {
+		secret = rand.New(rand.NewPCG(*seed, *seed)).IntN(100) + 1
+	}
+	if !play(NewGame(secret, *tries), os.Stdin, os.Stdout) {
+		os.Exit(1)
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ printf '10\n90\n' | go run . -seed 42 -tries 2
+Guess a number from 1 to 100. You have 2 tries.
+guess #1: higher (1 left)
+guess #2: lower (0 left)
+out of tries, the number was 62
+exit status 1</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p><code>rand.IntN(100)</code> يعطي من 0 إلى 99، لذلك نضيف 1. وفي <code>math/rand/v2</code> المولد العام عشوائي من البداية، فلا تحتاج إلى Seed.</p></div>
+<h3 id="stage-5">المرحلة 5 · إثبات أن سبع محاولات تكفي</h3>
+<p>بدل الوثوق بالحساب، يلعب الاختبار بالتنصيف ضد كل رقم سري من 1 إلى 100 ويتأكد أنه يفوز دائماً.</p>
+<pre data-file="main_test.go"><code class="language-go">// Halving the range each time always wins within 7 tries, because 2^7 = 128 &gt; 100.
+func TestBinarySearchAlwaysWins(t *testing.T) {
+	for secret := 1; secret &lt;= 100; secret++ {
+		g := NewGame(secret, 7)
+		low, high := 1, 100
+		found := false
+		for g.TriesLeft() &gt; 0 &amp;&amp; !found {
+			mid := (low + high) / 2
+			r := g.Guess(mid)
+			if r == Correct {
+				found = true
+				continue
+			}
+			if r == TooLow {
+				low = mid + 1
+			} else {
+				high = mid - 1
+			}
+		}
+		if !found {
+			t.Fatalf("secret %d not found within 7 tries", secret)
+		}
+	}
+}</code></pre>
+<pre class="terminal"><code class="language-text">$ go test ./...
+ok  	example.com/guess	0.004s</code></pre>
+<div class="insight"><strong>فكرة مهمة</strong><p>2<sup>7</sup> = 128 أكبر من 100، لذلك تكفي سبع محاولات. جرّب تغيير 7 إلى 6 في الاختبار وشاهده يفشل.</p></div>
+<h2 id="source">الكود الكامل · main.go</h2>
+<p>هذا هو الملف كاملاً بعد المراحل كلها، كما اختُبر:</p>
+<pre data-file="main.go"><code class="language-go">// Command guess is a number guessing game played in the terminal.
+//
+//	go run .
+package main
+
+import (
+	"bufio"
+	"flag"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"os"
+	"strconv"
+	"strings"
+)
+
+// Result describes how a guess compares with the secret number.
+type Result int
+
+const (
+	TooLow Result = iota
+	TooHigh
+	Correct
+)
+
+func (r Result) String() string {
+	switch r {
+	case TooLow:
+		return "higher"
+	case TooHigh:
+		return "lower"
+	default:
+		return "correct"
+	}
+}
+
+// Game holds the state of one round.
+type Game struct {
+	secret   int
+	maxTries int
+	tries    int
+}
+
+// NewGame starts a round with a secret number and a number of allowed tries.
+func NewGame(secret, maxTries int) *Game {
+	return &amp;Game{secret: secret, maxTries: maxTries}
+}
+
+// Guess records one attempt. It uses a pointer receiver because it changes g.
+func (g *Game) Guess(n int) Result {
+	g.tries++
+	switch {
+	case n &lt; g.secret:
+		return TooLow
+	case n &gt; g.secret:
+		return TooHigh
+	default:
+		return Correct
+	}
+}
+
+// TriesLeft reports how many attempts remain.
+func (g *Game) TriesLeft() int {
+	return g.maxTries - g.tries
+}
+
+// play reads guesses from in and writes hints to out. It reports whether the player won.
+func play(g *Game, in io.Reader, out io.Writer) bool {
+	sc := bufio.NewScanner(in)
+	fmt.Fprintf(out, "Guess a number from 1 to 100. You have %d tries.\n", g.maxTries)
+	for g.TriesLeft() &gt; 0 {
+		fmt.Fprintf(out, "guess #%d: ", g.tries+1)
+		if !sc.Scan() {
+			fmt.Fprintln(out)
+			break
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(sc.Text()))
+		if err != nil || n &lt; 1 || n &gt; 100 {
+			fmt.Fprintln(out, "please type a whole number from 1 to 100")
+			continue
+		}
+		result := g.Guess(n)
+		if result == Correct {
+			fmt.Fprintf(out, "correct! %d found in %d tries\n", n, g.tries)
+			return true
+		}
+		fmt.Fprintf(out, "%s (%d left)\n", result, g.TriesLeft())
+	}
+	fmt.Fprintf(out, "out of tries, the number was %d\n", g.secret)
+	return false
+}
+
+func main() {
+	seed := flag.Uint64("seed", 0, "fixed seed for a repeatable game (0 means random)")
+	tries := flag.Int("tries", 7, "number of allowed tries")
+	flag.Parse()
+
+	secret := rand.IntN(100) + 1
+	if *seed != 0 {
+		secret = rand.New(rand.NewPCG(*seed, *seed)).IntN(100) + 1
+	}
+	if !play(NewGame(secret, *tries), os.Stdin, os.Stdout) {
+		os.Exit(1)
+	}
+}</code></pre>
+<h2 id="tests">الاختبارات · main_test.go</h2>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"strings"
+	"testing"
+)
+
+func TestGuess(t *testing.T) {
+	g := NewGame(42, 7)
+	steps := []struct {
+		n    int
+		want Result
+	}{{50, TooHigh}, {25, TooLow}, {42, Correct}}
+	for _, s := range steps {
+		if got := g.Guess(s.n); got != s.want {
+			t.Errorf("Guess(%d) = %v, want %v", s.n, got, s.want)
+		}
+	}
+	if g.TriesLeft() != 4 {
+		t.Errorf("TriesLeft() = %d, want 4", g.TriesLeft())
+	}
+}
+
+func TestPlayWins(t *testing.T) {
+	var out strings.Builder
+	won := play(NewGame(42, 7), strings.NewReader("50\n25\n42\n"), &amp;out)
+	if !won {
+		t.Fatalf("expected a win, output:\n%s", out.String())
+	}
+	if !strings.Contains(out.String(), "found in 3 tries") {
+		t.Errorf("missing win message:\n%s", out.String())
+	}
+}
+
+func TestPlaySkipsBadInput(t *testing.T) {
+	var out strings.Builder
+	won := play(NewGame(7, 2), strings.NewReader("seven\n500\n7\n"), &amp;out)
+	if !won {
+		t.Fatalf("bad input must not use up tries, output:\n%s", out.String())
+	}
+	if got := strings.Count(out.String(), "please type"); got != 2 {
+		t.Errorf("got %d warnings, want 2", got)
+	}
+}
+
+func TestPlayLoses(t *testing.T) {
+	var out strings.Builder
+	if play(NewGame(9, 2), strings.NewReader("1\n2\n"), &amp;out) {
+		t.Fatal("expected a loss")
+	}
+	if !strings.Contains(out.String(), "the number was 9") {
+		t.Errorf("missing reveal:\n%s", out.String())
+	}
+}
+
+// Halving the range each time always wins within 7 tries, because 2^7 = 128 &gt; 100.
+func TestBinarySearchAlwaysWins(t *testing.T) {
+	for secret := 1; secret &lt;= 100; secret++ {
+		g := NewGame(secret, 7)
+		low, high := 1, 100
+		found := false
+		for g.TriesLeft() &gt; 0 &amp;&amp; !found {
+			mid := (low + high) / 2
+			r := g.Guess(mid)
+			if r == Correct {
+				found = true
+				continue
+			}
+			if r == TooLow {
+				low = mid + 1
+			} else {
+				high = mid - 1
+			}
+		}
+		if !found {
+			t.Fatalf("secret %d not found within 7 tries", secret)
+		}
+	}
+}</code></pre>
+<h2 id="run">التشغيل والتحقق</h2>
+<p>شغّل هذه الأوامر من مجلد المشروع. النواتج التالية من تشغيل حقيقي:</p>
+<pre class="terminal"><code class="language-text">$ printf '50\n75\n62\n' | go run . -seed 42
+Guess a number from 1 to 100. You have 7 tries.
+guess #1: higher (6 left)
+guess #2: lower (5 left)
+guess #3: correct! 62 found in 3 tries</code></pre>
+<pre class="terminal"><code class="language-text">$ printf '1\n2\n' | go run . -seed 42 -tries 2
+Guess a number from 1 to 100. You have 2 tries.
+guess #1: higher (1 left)
+guess #2: higher (0 left)
+out of tries, the number was 62
+exit status 1</code></pre>
+<pre class="terminal"><code class="language-text">$ gofmt -l .</code></pre>
+<pre class="terminal"><code class="language-text">$ go vet ./...</code></pre>
+<pre class="terminal"><code class="language-text">$ go test -v ./...
+=== RUN   TestGuess
+--- PASS: TestGuess (0.00s)
+=== RUN   TestPlayWins
+--- PASS: TestPlayWins (0.00s)
+=== RUN   TestPlaySkipsBadInput
+--- PASS: TestPlaySkipsBadInput (0.00s)
+=== RUN   TestPlayLoses
+--- PASS: TestPlayLoses (0.00s)
+=== RUN   TestBinarySearchAlwaysWins
+--- PASS: TestBinarySearchAlwaysWins (0.00s)
+PASS
+ok  	example.com/guess	0.002s</code></pre>
+<p>عدم ظهور أي ناتج من <code>gofmt -l</code> و<code>go vet</code> يعني أن التنسيق سليم ولا توجد ملاحظات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>قراءة الرقم بـ <code>fmt.Scan</code> وتجاهل الخطأ.</strong> عند إدخال نص يبقى المتغير 0 ويُحسب تخميناً. اقرأ السطر كاملاً، ثم حوّله بـ <code>strconv.Atoi</code> وافحص الخطأ.</li><li><strong>نسيان <code>+ 1</code>.</strong> <code>rand.IntN(100)</code> لا يعطي 100 أبداً، ويعطي 0 الذي لا يستطيع اللاعب تخمينه.</li><li><strong>مستقبل بالقيمة في Guess.</strong> العدّاد يزيد في نسخة من اللعبة، فلا تنتهي المحاولات أبداً.</li><li><strong>استدعاء <code>rand.Seed</code> من الحزمة القديمة.</strong> منذ Go 1.20 أصبح المولد العام عشوائياً تلقائياً و<code>rand.Seed</code> مهملة. استخدم <code>math/rand/v2</code>، وأنشئ مولداً ببذرة ثابتة فقط عندما تريد تكرار النتيجة.</li></ul>
+<h2 id="extend">تحديات إضافية</h2>
+<p>بعد أن ينجح كل شيء، طوّر المشروع بنفسك. اكتب اختباراً لكل إضافة قبل أن تكتب كودها:</p>
+<ol><li>مستويات صعوبة: 1–50 و1–100 و1–1000، مع عدد محاولات محسوب من log2 للمدى.</li><li>احفظ أفضل نتيجة في ملف JSON واعرضها في بداية كل لعبة.</li><li>اقلب الأدوار: أنت تختار الرقم، والبرنامج يخمّن بالتنصيف.</li><li>أضف تلميح «قريب جداً» عندما يكون الفرق 3 أو أقل.</li></ol>
+<h2 id="verification">نتيجة التحقق</h2>
+<p>تحققنا من هذا المشروع في 2026-12-21 باستخدام <code dir="ltr">go1.24.7 linux/amd64</code>:</p>
+<ul class="checks"><li><code>gofmt -l .</code> لم يُظهر أي ملف.</li><li><code>go vet ./...</code> بلا ملاحظات.</li><li><code>go test -v ./...</code> نجح: 5 اختبارات.</li><li>كل أمر وناتج في هذه الصفحة منسوخ من تشغيل فعلي للملفات المعروضة.</li></ul>
+<p>الأرقام مثل <code>0.002s</code> في نواتج الاختبار تختلف من جهاز لآخر، وكذلك التواريخ التي يكتبها البرنامج.</p>
+</article>
+<nav class="lesson-nav"><a href="calculator.html">السابق · حاسبة سطر الأوامر</a><a href="unit-converter.html">التالي · محوّل الوحدات</a></nav></main></div></div>
+</body></html>
