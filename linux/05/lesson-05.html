@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>set -euo pipefail وحدوده · مسار لينكس وسطر الأوامر · الأكاديمية</title>
+<meta name="description" content="Bash متسامح إلى حد الخطر. يفشل أمر في منتصف السكربت فيكمل إلى ما بعده كأن شيئاً لم يكن. تكتب اسم متغير خطأ فيعامله نصاً فارغاً. هذا السلوك مريح في الط">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../linux/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="linux">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Linux</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="43" data-lesson="linux/05/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">سكربتات Bash</a></nav>
+<h1>set -euo pipefail وحدوده</h1><p class="term" lang="en" dir="ltr">set -euo pipefail and its limits</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: سكربت يكمل بعد الفشل</a></li><li><a href="#example-2">مثال: متغير مفقود وأنبوب يخفي</a></li><li><a href="#example-3">مثال: ما لا يوقفه -e</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>Bash متسامح إلى حد الخطر. يفشل أمر في منتصف السكربت فيكمل إلى ما بعده كأن شيئاً لم يكن. تكتب اسم متغير خطأ فيعامله نصاً فارغاً. هذا السلوك مريح في الطرفية، ومصيبة في سكربت نشر أو نسخ احتياطي يعمل وحده ليلاً.</p>
+<p>سطر واحد في أول السكربت يغيّر ذلك: <code>set -euo pipefail</code>. تراه في كل سكربت جاد، ويسميه الناس «الوضع الصارم». وهو مفيد فعلاً، لكنه ليس ضماناً: فيه ثغرات معروفة، ومن يظنه شبكة أمان كاملة يقع منها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفعّل الوضع الصارم وتعرف ما يفعله كل خيار من الثلاثة.</li><li>ترى الفرق بين سكربت معه وسكربت بدونه.</li><li>تعرف الحالات التي لا يوقف فيها <code>-e</code> السكربت.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الخيارات ثلاثة. <code>-e</code> يوقف السكربت عند أول أمر يخرج بغير صفر. و<code>-u</code> يجعل استخدام متغير غير معرَّف خطأً يوقف السكربت، بدل نص فارغ. و<code>-o pipefail</code> يجعل رمز الأنبوب رمز أول أمر فشل فيه، لا رمز الأخير وحده. والثلاثة معاً تحوّل الفشل الصامت إلى توقف ظاهر.</p>
+<p>وحدود <code>-e</code> مكتوبة في دليل Bash. لا يوقف السكربت إن فشل الأمر في شرط <code>if</code> أو <code>while</code>، ولا إن كان جزءاً من سلسلة <code>&amp;&amp;</code> أو <code>||</code> غير آخرها، وهذا مقصود: أنت تفحص الفشل بنفسك. والمفاجئ أن <code>local name=$(&lt;command&gt;)</code> يخفي فشل الأمر، لأن رمز السطر هو رمز <code>local</code> وهو ناجح. والعلاج أن تفصل التعريف عن الإسناد في سطرين. فالوضع الصارم خط دفاع أول، ومعه تفحص الأوامر المهمة صراحة.</p>
+<h2 id="example-1">مثال: سكربت يكمل بعد الفشل</h2>
+<p>سكربتا نشر متطابقان إلا في سطر الوضع الصارم. ملف البناء <code>build/shelf</code> غير موجود، فالنسخ سيفشل.</p>
+<pre data-file="deploy.sh"><code class="language-bash">#!/bin/bash
+# deploy.sh: copy the new build, then restart
+cp build/shelf releases/shelf
+echo "copied the new build"
+echo "restarting the service"
+</code></pre>
+<pre data-file="deploy-strict.sh"><code class="language-bash">#!/bin/bash
+set -euo pipefail
+# deploy-strict.sh: the same steps, in strict mode
+cp build/shelf releases/shelf
+echo "copied the new build"
+echo "restarting the service"
+</code></pre>
+<pre class="terminal"><code>$ ./deploy.sh; echo "exit: $?"
+cp: cannot stat 'build/shelf': No such file or directory
+copied the new build
+restarting the service
+exit: 0
+$ ./deploy-strict.sh; echo "exit: $?"
+cp: cannot stat 'build/shelf': No such file or directory
+exit: 1
+</code></pre>
+<p>الأول طبع خطأ <code>cp</code>، ثم أكمل وقال إنه نسخ البناء وإنه يعيد تشغيل الخدمة، وخرج بصفر. كل من يقرأ الرمز يظن أن النشر نجح. والثاني توقف عند <code>cp</code> وخرج بـ 1، ولم يطبع السطرين الكاذبين. الفرق سطر واحد. وفي نشر حقيقي كان الأول سيعيد تشغيل الخدمة على نسخة قديمة أو ناقصة.</p>
+<h2 id="example-2">مثال: متغير مفقود وأنبوب يخفي</h2>
+<p>نجرّب الخيارين الآخرين كلاً على حدة: <code>-u</code> للمتغيرات غير المعرَّفة، و<code>pipefail</code> للأنابيب.</p>
+<pre class="terminal"><code>$ bash -c 'echo "cleaning $TARGET_DIR/cache"'; echo "exit: $?"
+cleaning /cache
+exit: 0
+$ bash -u -c 'echo "cleaning $TARGET_DIR/cache"'; echo "exit: $?"
+bash: line 1: TARGET_DIR: unbound variable
+exit: 127
+$ bash -c 'grep -c error missing.log | sort'; echo "exit: $?"
+grep: missing.log: No such file or directory
+exit: 0
+$ bash -o pipefail -c 'grep -c error missing.log | sort'; echo "exit: $?"
+grep: missing.log: No such file or directory
+exit: 2
+</code></pre>
+<p>المتغير <code>TARGET_DIR</code> غير معرَّف. دون <code>-u</code> صار نصاً فارغاً، وطُبع المسار <code>/cache</code> من جذر النظام. لو كان الأمر حذفاً لا طباعة لكانت كارثة. ومع <code>-u</code> توقف السطر بخطأ واضح. وفي الأنبوب فشل <code>grep</code> لأن الملف غير موجود، لكن <code>sort</code> بعده نجح، فكان رمز الأنبوب صفراً. ومع <code>pipefail</code> صار الرمز 2، رمز <code>grep</code>. بدونه يختفي كل فشل ليس في آخر الأنبوب.</p>
+<h2 id="example-3">مثال: ما لا يوقفه -e</h2>
+<p>السكربت <code>limits.sh</code> في الوضع الصارم، وفيه أربعة أوامر تفشل. ثلاثة منها لا توقفه.</p>
+<pre data-file="limits.sh"><code class="language-bash">#!/bin/bash
+set -euo pipefail
+
+if grep -q "panic" shelf.log; then
+  echo "found a panic"
+fi
+echo "1: a failing test inside if does not stop the script"
+
+grep -q "panic" shelf.log || echo "2: a failure handled with || does not stop it"
+
+count_panics() {
+  local n=$(grep -c "panic" shelf.log)
+  echo "3: local hid the failure, n=$n"
+}
+count_panics
+
+total=$(grep -c "panic" shelf.log)
+echo "4: this line is never printed"
+</code></pre>
+<pre class="terminal"><code>$ ./limits.sh; echo "exit: $?"
+1: a failing test inside if does not stop the script
+2: a failure handled with || does not stop it
+3: local hid the failure, n=0
+exit: 1
+</code></pre>
+<p><code>grep</code> يخرج بـ 1 في المرات الأربع، لأن الكلمة ليست في الملف. الأولى داخل شرط <code>if</code>، والثانية قبل <code>||</code>: في الحالتين أنت من يعالج الفشل، فلا يتدخل <code>-e</code>. والثالثة هي الفخ: <code>local n=$(...)</code> سطر رمزه رمز <code>local</code>، فضاع فشل <code>grep</code> وأكملت الدالة. والرابعة إسناد عادي بلا <code>local</code>، فأوقف <code>-e</code> السكربت عندها وخرج بـ 1 دون أن يطبع السطر الأخير. لهذا تُكتب <code>local n</code> في سطر و<code>n=$(...)</code> في سطر.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاعتماد على <code>set -e</code> وحده.</strong> هو خط أول فيه ثغرات. افحص الأوامر المهمة صراحة بـ <code>if</code> أو <code>|| exit</code>.</li><li><strong>كتابة <code>local x=$(command)</code>.</strong> افصلها: <code>local x</code> ثم <code>x=$(command)</code>، وإلا أخفى <code>local</code> رمز خروج الأمر.</li><li><strong>قراءة متغير اختياري مع <code>-u</code> دون قيمة بديلة.</strong> اكتب <code>${1:-}</code> أو <code>${NAME:-default}</code>، فيقبل <code>-u</code> غيابه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف <code>set -euo pipefail</code> إلى سكربت قديم عندك وشغّله. أصلح ما يظهر.</li><li>أصلح الفخ الثالث في <code>limits.sh</code> بفصل <code>local</code> عن الإسناد، وشاهد أين يتوقف السكربت.</li><li>اكتب أنبوباً يفشل أوله وينجح آخره، واطبع <code>"${PIPESTATUS[@]}"</code> بعده.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="linux/05/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا يفعل \u003ccode>set -u\u003c/code>؟","options":["يطبع كل أمر قبل تنفيذه.","يمنع تعديل المتغيرات.","يجعل استخدام متغير غير معرَّف خطأً يوقف السكربت.","يوقف السكربت عند أول أمر يفشل."],"answer":2,"why":"بدونه يصير المتغير غير المعرَّف نصاً فارغاً بصمت."},{"q":"لماذا لا يوقف \u003ccode>-e\u003c/code> السكربت حين يفشل الأمر في شرط \u003ccode>if\u003c/code>؟","options":["لأن \u003ccode>-e\u003c/code> يعمل في الدوال فقط.","هذا عيب في Bash لم يُصلح.","لأن \u003ccode>if\u003c/code> يعطّل الوضع الصارم في السكربت كله.","لأن \u003ccode>if\u003c/code> يفحص رمز الخروج، فالفشل هنا معالَج."],"answer":3,"why":"الأمر في شرط أو قبل \u003ccode>&amp;&amp;\u003c/code> و\u003ccode>||\u003c/code> أنت من يتعامل مع نتيجته، فلا يتدخل \u003ccode>-e\u003c/code>."},{"q":"ما المشكلة في \u003ccode>local n=$(grep -c x file)\u003c/code> مع \u003ccode>set -e\u003c/code>؟","options":["\u003ccode>grep -c\u003c/code> لا يعمل داخل الدوال.","المتغير يصير عاماً.","رمز السطر هو رمز \u003ccode>local\u003c/code>، فيختفي فشل \u003ccode>grep\u003c/code>.","\u003ccode>local\u003c/code> لا يقبل استبدال الأمر."],"answer":2,"why":"افصل التعريف عن الإسناد في سطرين ليرى \u003ccode>-e\u003c/code> رمز الأمر."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../linux/05/lesson-04.html">السابق · الدوال والوسائط</a><a href="../../linux/05/lesson-06.html">التالي · ShellCheck</a></nav></main>
+</div></div>
+</body></html>
