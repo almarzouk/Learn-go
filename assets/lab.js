@@ -421,16 +421,26 @@
       }
       if (token === this.token) tiles.forEach(tile => tile.classList.remove('on'));
     }
-    async run({code, language, output, command, file}) {
+    async run({code, language, output, command, file, session}) {
       const token = ++this.token;
       this.root.replaceChildren();
+      if (session && !code) {
+        /* A terminal-only example: type each command, then print what it printed. */
+        const term = el('div', {className: 'term', dir: 'ltr'});
+        term.setAttribute('aria-live', 'polite');
+        this.root.append(el('div', {className: 'window'}, el('div', {className: 'window-bar'}, el('i'), el('i'), el('i'), el('span', {textContent: file || 'terminal'})), term));
+        await this.type(term, session, token);
+        return;
+      }
       const lines = codeLines(code);
       const list = el('div', {className: 'code-lines'});
       list.setAttribute('aria-label', 'الكود سطراً سطراً');
       const rows = lines.map(line => {
         const row = el('div');
-        if (language === 'go') row.append(paintGo(line.replace(/\t/g, '    ')));
-        else row.textContent = line.replace(/\t/g, '    ');
+        const text = line.replace(/\t/g, '    ');
+        if (language === 'go') row.append(paintGo(text));
+        else if (window.goAcademy?.tokens) for (const [kind, value] of window.goAcademy.tokens(text, language)) row.append(kind ? el('span', {className: {comment: 'com', string: 'str', keyword: 'kw'}[kind], textContent: value}) : value);
+        else row.textContent = text;
         list.append(row);
         return row;
       });
@@ -439,8 +449,8 @@
       term.setAttribute('aria-live', 'polite');
       const win = el('div', {className: 'window'}, bar, list);
       this.root.append(win);
-      if (command) this.root.append(el('div', {className: 'window'}, el('div', {className: 'window-bar'}, el('i'), el('i'), el('i'), el('span', {textContent: 'terminal'})), term));
-      let start = lines.findIndex(line => /^func main\(\)|^func Test|^func Benchmark|^func Example/.test(line));
+      if (command || session) this.root.append(el('div', {className: 'window'}, el('div', {className: 'window-bar'}, el('i'), el('i'), el('i'), el('span', {textContent: 'terminal'})), term));
+      let start = lines.findIndex(line => /^func main\(\)|^func Test|^func Benchmark|^func Example|^fn main\(/.test(line));
       if (start < 0) start = lines.findIndex(line => /^func /.test(line));
       if (start < 0) start = 0;
       const focus = [];
@@ -454,13 +464,16 @@
         await sleep(reduceMotion ? 0 : pace);
       }
       rows.forEach(row => row.classList.remove('hl'));
-      if (!command || token !== this.token) return;
+      if (token !== this.token) return;
+      if (session) { await this.type(term, session, token); return; }
+      if (!command) return;
       await this.type(term, [{prompt: true, text: command}, ...(output ? output.split('\n').map(text => ({text})) : [{text: '', cursor: true}])], token);
     }
     async type(term, lines, token) {
       term.replaceChildren();
       for (const line of lines) {
         const row = el('div');
+        if (!line.prompt && !line.text && !line.cursor) row.append('\u00a0');
         if (line.prompt) row.append(el('span', {className: 'prompt', textContent: '$ '}));
         const span = el('span');
         row.append(span);
@@ -505,7 +518,7 @@
     const raw = code?.dataset.raw || code?.textContent || '';
     const language = [...(code?.classList || [])].find(name => name.startsWith('language-'))?.slice(9) || 'text';
     const before = section.nodes.filter(node => node.tagName === 'P' && node.compareDocumentPosition(preNode) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const after = section.nodes.filter(node => node.tagName === 'P' && node.compareDocumentPosition(preNode) & Node.DOCUMENT_POSITION_PRECEDING);
+    const after = section.nodes.filter(node => node.tagName === 'P' && !node.classList.contains('aside') && !node.classList.contains('unverified') && node.compareDocumentPosition(preNode) & Node.DOCUMENT_POSITION_PRECEDING);
     let output = '';
     for (const p of after) {
       if (/الناتج|يطبع|المخرجات/.test(p.textContent)) {
@@ -519,6 +532,18 @@
       if (/func Test|func Benchmark|func Fuzz/.test(raw) && !/func main\(\)/.test(raw)) { command = 'go test ./...'; file = 'main_test.go'; }
       else if (/func main\(\)/.test(raw)) command = 'go run main.go';
     } else file = {sql: 'query.sql', bash: 'terminal', sh: 'terminal', yaml: 'config.yaml', dockerfile: 'Dockerfile', json: 'data.json', text: 'notes.txt'}[language] || language;
+    /* Lessons outside the Go track state the file and show the real terminal session beside the code. */
+    let session = null;
+    const termNode = preNode.classList.contains('terminal') ? preNode : section.nodes.find(node => node !== preNode && node.tagName === 'PRE' && node.classList.contains('terminal'));
+    if (preNode.dataset.file || termNode) {
+      if (preNode.dataset.file) file = preNode.dataset.file;
+      if (termNode) {
+        const text = termNode.querySelector('code')?.dataset.raw || termNode.textContent;
+        session = text.replace(/\n$/, '').split('\n').map(line => line.startsWith('$ ') ? {prompt: true, text: line.slice(2)} : {text: line});
+        if (termNode === preNode) file = 'terminal';
+      }
+      command = null;
+    }
     const description = before.map(p => p.outerHTML).join('') || '';
     const learnText = before[0]?.textContent || section.title;
     return {
@@ -529,11 +554,12 @@
       body: description,
       insight: after.map(p => p.innerHTML).join(' ') || null,
       learn: firstSentence(learnText, 46),
-      code: raw,
+      code: session && termNode === preNode ? '' : raw,
       language,
       output: command ? output : '',
       command,
-      file
+      file,
+      session
     };
   }
   function genericSteps(article) {
@@ -551,7 +577,13 @@
     if (intro) steps.push({kind: 'concepts', terms: terms.slice(0, 5), title: 'الفكرة الأساسية', tag: 'مفهوم', body: htmlOf(intro.nodes) + (goals ? htmlOf(goals.nodes, 1) : ''), insight: why ? why.nodes.find(node => node.tagName === 'P')?.innerHTML : null, learn: 'الفكرة وسبب الحاجة إليها'});
     if (mechanics && mechanics !== intro) steps.push({kind: 'concepts', highlight: true, terms: terms.slice(0, 5), title: 'آلية العمل', tag: 'مفهوم', body: htmlOf(mechanics.nodes, 3), learn: 'الصيغة وآلية العمل'});
     const examples = [[/مبتدئ/, 'مثال مبتدئ'], [/متوسط/, 'مثال متوسط'], [/مهني/, 'مثال مهني'], [/إنتاجي|Production/i, 'مثال إنتاجي']];
-    for (const [pattern, tag] of examples) {
+    const numbered = document.body.dataset.track ? list.filter(section => /^example-\d/.test(section.id)) : [];
+    for (const section of numbered) {
+      const step = exampleStep(section, 'مثال');
+      const title = section.title.replace(/^مثال:\s*/, '');
+      if (step) steps.push({...step, title, learn: title});
+    }
+    for (const [pattern, tag] of numbered.length ? [] : examples) {
       const section = find(list, pattern);
       const step = section && exampleStep(section, tag);
       if (step) steps.push(step);
@@ -566,7 +598,7 @@
       const pre = solution?.querySelector('pre');
       const code = pre?.querySelector('code');
       const prompt = challenge.nodes.find(node => node.tagName === 'P');
-      if (prompt) steps.push({kind: code ? 'challenge' : 'concepts', terms: terms.slice(0, 3), title: 'تحدي العمل', tag: 'تطبيق', tagClass: 'ok', body: prompt.outerHTML + '<p>فكّر في الحل أولاً، ثم اعرضه في المختبر وقارنه بحلك.</p>', learn: 'تطبيق على مشكلة عمل', code: code?.dataset.raw || code?.textContent, language: [...(code?.classList || [])].find(name => name.startsWith('language-'))?.slice(9) || 'go'});
+      if (prompt) steps.push({kind: code ? 'challenge' : 'concepts', terms: terms.slice(0, 3), title: 'تحدي العمل', tag: 'تطبيق', tagClass: 'ok', body: prompt.outerHTML + '<p>فكّر في الحل أولاً، ثم اعرضه في المختبر وقارنه بحلك.</p>', learn: 'تطبيق على مشكلة عمل', code: code?.dataset.raw || code?.textContent, language: [...(code?.classList || [])].find(name => name.startsWith('language-'))?.slice(9) || 'go', file: pre?.dataset.file});
     }
     return steps;
   }
@@ -762,16 +794,16 @@
       }
       if (step.kind === 'concepts') {
         this.setCaption(step.terms?.length ? ['', step.highlight ? 'تتبّع كل عنصر وهو يضيء، واقرأ دوره في بطاقة الخطوة.' : 'هذه أهم العناصر التي سيستخدمها الدرس.'] : null);
-        await this.runner.concepts(step.terms?.length ? step.terms : ['go'], step.highlight ? term => this.setCaption(['', '<code>' + term.replace(/</g, '&lt;') + '</code>']) : null);
+        await this.runner.concepts(step.terms?.length ? step.terms : [document.body.dataset.track || 'go'], step.highlight ? term => this.setCaption(['', '<code>' + term.replace(/</g, '&lt;') + '</code>']) : null);
       } else if (step.kind === 'code') {
-        this.setCaption(['', step.command ? 'يضيء كل سطر بترتيب قراءته، ثم يظهر أمر التشغيل والناتج كما في الدرس.' : 'يضيء كل سطر بترتيب قراءته.']);
+        this.setCaption(['', step.session && !step.code ? 'يُكتب كل أمر ثم يظهر ناتجه كما سُجّل عند تشغيله.' : step.command || step.session ? 'يضيء كل سطر بترتيب قراءته، ثم يظهر أمر التشغيل والناتج كما في الدرس.' : 'يضيء كل سطر بترتيب قراءته.']);
         await this.runner.run(step);
       } else if (step.kind === 'challenge') {
         this.runner.clear();
         const reveal = el('button', {type: 'button', className: 'primary', textContent: 'اعرض الحل'});
         reveal.addEventListener('click', () => {
           reveal.remove();
-          this.runner.run({code: step.code, language: step.language, file: 'solution.go', command: null});
+          this.runner.run({code: step.code, language: step.language, file: step.file || 'solution.go', command: null});
         });
         this.actions.append(reveal);
         this.runner.root.append(el('div', {className: 'concepts'}, el('p', {className: 'lab-caption', textContent: 'اكتب حلك في محررك أولاً، ثم اضغط «اعرض الحل» لتقارن.'})));
@@ -794,7 +826,7 @@
   GoLab.lesson = async ({main, lab, article, base, lessons, index, minutes, neighbours}) => {
     const url = main.dataset.lesson;
     for (const code of article.querySelectorAll('pre code')) code.dataset.raw ??= code.textContent;
-    await loadLabs(base);
+    if (!document.body.dataset.track) await loadLabs(base);
     const custom = GoLab.labs[url];
     const generic = genericSteps(article);
     let steps = generic;

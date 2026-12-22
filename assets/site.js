@@ -76,11 +76,23 @@ const tracks = [
     {title: 'التشغيل والنشر', text: 'Docker والبناء والنشر والمراقبة والسجلات والتتبع والإيقاف المنظم في بيئة الإنتاج.'},
     {title: 'Go والذكاء الاصطناعي', text: 'استدعاء النماذج والتضمين والبحث الدلالي وRAG والمخرجات المنظمة وتقييم الجودة والتكلفة.'}
   ]},
-  ...['rust', 'linux', 'git', 'networking', 'algorithms', 'rest-api', 'databases', 'devops', 'system-design', 'ai-engineering', 'ai-automation'].map(id => ({id}))
+  /* tracks:begin — rewritten by the lesson generator; a track has `prefix` and `lessons` once its pages exist */
+  {id: 'rust', name: 'Rust'},
+  {id: 'linux', name: 'Linux'},
+  {id: 'git', name: 'Git'},
+  {id: 'networking', name: 'Networking'},
+  {id: 'algorithms', name: 'Algorithms'},
+  {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 47},
+  {id: 'databases', name: 'Databases'},
+  {id: 'devops', name: 'DevOps'},
+  {id: 'system-design', name: 'System Design'},
+  {id: 'ai-engineering', name: 'AI Engineering'},
+  {id: 'ai-automation', name: 'AI Automation'}
+  /* tracks:end */
 ];
 const trackId = document.body.dataset.track || 'go';
 const track = tracks.find(item => item.id === trackId);
-const phases = track?.phases || [];
+const phases = track?.phases || (typeof academyTrack === 'undefined' ? [] : academyTrack.phases);
 const phaseOf = url => Number(url?.match(/(\d\d)\/lesson-/)?.[1] || 0);
 
 /* ---------- Theme ---------- */
@@ -142,7 +154,10 @@ function buildCourse() {
     tree.append(el('li', {}, details));
   });
   const extra = el('ul', {className: 'tree extra'});
-  for (const [href, label, path] of [['index.html', 'كل المسارات', icons.grid], ['projects/index.html', 'المشاريع التطبيقية', icons.project], ['reference/index.html', 'المراجع والمصطلحات', icons.ref], ['status.html', 'حالة المنهج', icons.status]]) {
+  const extras = trackId === 'go'
+    ? [['index.html', 'كل المسارات', icons.grid], ['projects/index.html', 'المشاريع التطبيقية', icons.project], ['reference/index.html', 'المراجع والمصطلحات', icons.ref], ['status.html', 'حالة المنهج', icons.status]]
+    : [['index.html', 'كل المسارات', icons.grid], ['capstone/index.html', 'المشروع الختامي', icons.project], ['status.html', 'حالة المنهج', icons.status]];
+  for (const [href, label, path] of extras) {
     const link = el('a', {href: base + href}, icon(path, 'icon'), el('span', {textContent: label}));
     link.className = 'extra-link';
     if (href !== 'index.html' && location.pathname.endsWith('/' + href)) link.setAttribute('aria-current', 'page');
@@ -152,8 +167,8 @@ function buildCourse() {
   const bar = el('progress', {value: finished, max: lessons.length});
   bar.setAttribute('aria-label', 'تقدّمك في المنهج');
   const foot = el('div', {className: 'course-foot'}, el('div', {}, el('span', {textContent: 'تقدّمك'}), el('strong', {textContent: numberFormat.format(finished) + ' / ' + numberFormat.format(lessons.length)})), bar);
-  const home = el('a', {href: base + 'go/index.html', className: 'extra-link'}, icon('M4 11l8-7 8 7v9H4z M9 20v-6h6v6', 'icon'), el('span', {textContent: 'لوحة دراسة Go'}));
-  if (/\/go\/(index\.html)?$/.test(location.pathname)) home.setAttribute('aria-current', 'page');
+  const home = el('a', {href: base + trackId + '/index.html', className: 'extra-link'}, icon('M4 11l8-7 8 7v9H4z M9 20v-6h6v6', 'icon'), el('span', {textContent: trackId === 'go' ? 'لوحة دراسة Go' : 'صفحة المسار'}));
+  if (new RegExp('/' + trackId + '/(index\\.html)?$').test(location.pathname)) home.setAttribute('aria-current', 'page');
   nav.replaceChildren(title, tree, el('div', {className: 'tree-sep'}), el('ul', {className: 'tree extra'}, el('li', {}, home)), extra);
   course.append(foot);
   const here = nav.querySelector('.tree ol [aria-current=page]');
@@ -204,7 +219,7 @@ if (crumb && toolbar) {
   toolbar.querySelector('.toolbar-space').before(copy);
 }
 if (lessons.length && !document.querySelector('#search')) {
-  const searchLink = el('a', {className: 'button ghost header-search', href: base + 'go/index.html#search'}, icon(icons.search), el('span', {textContent: 'بحث'}));
+  const searchLink = el('a', {className: 'button ghost header-search', href: base + trackId + '/index.html#search'}, icon(icons.search), el('span', {textContent: 'بحث'}));
   searchLink.setAttribute('aria-label', 'ابحث في الدروس');
   themeButton.before(searchLink);
 }
@@ -250,6 +265,7 @@ if (current) {
   const record = study.lessons[current] ??= {};
   record.title = h1.textContent;
   study.last = current;
+  study.lastBy = {...study.lastBy, [trackId]: current};
   persist();
   for (const field of ['complete', 'bookmark', 'notes']) {
     const input = document.getElementById(field);
@@ -313,7 +329,8 @@ if (document.querySelector('#done')) {
   if (next) nextLesson.append('الدرس التالي: ', link(...next));
   else nextLesson.textContent = 'أكملت الدروس المتاحة.';
   const resume = document.querySelector('#resume');
-  if (resume && study.last) { resume.href = base + study.last; resume.querySelector('span').textContent = 'تابع من حيث توقفت'; }
+  const lastHere = study.lastBy?.[trackId] || (study.last?.startsWith(track.prefix) ? study.last : null);
+  if (resume && lastHere) { resume.href = base + lastHere; resume.querySelector('span').textContent = 'تابع من حيث توقفت'; }
   for (const [id, field] of [['saved', 'bookmark'], ['note-list', 'notes']]) {
     const list = document.getElementById(id);
     if (!list) continue;
@@ -336,6 +353,7 @@ if (document.querySelector('#done')) {
   }
   const search = document.querySelector('#search');
   const results = document.querySelector('#results');
+  if (search && results) {
   const searchStatus = document.createElement('p');
   searchStatus.id = 'search-status';
   searchStatus.setAttribute('role', 'status');
@@ -373,6 +391,7 @@ if (document.querySelector('#done')) {
     if (!matches.length) results.append(Object.assign(document.createElement('li'), {textContent: 'لا توجد نتائج.'}));
   });
   if (location.hash === '#search') search.focus();
+  }
 }
 
 /* ---------- Phase index pages ---------- */
@@ -413,6 +432,40 @@ for (const pre of document.querySelectorAll('main pre')) {
   pre.tabIndex = 0;
   pre.setAttribute('aria-label', 'كود أو أوامر قابلة للتمرير');
 }
+/* Other languages share one small tokenizer with the lab: comments, strings and keywords, line by line. */
+const syntax = {
+  rust: ['//', 'fn let mut pub struct enum impl trait use mod match if else for while loop return self Self as in where async await move dyn ref const static type unsafe crate super break continue true false'],
+  python: ['#', 'def return if elif else for while in not and or import from as class with try except finally raise lambda None True False pass yield async await break continue'],
+  sql: ['--', 'select from where insert into values update set delete create table index on join left right inner outer full cross group by order having limit offset as and or not null primary key references unique check default begin commit rollback with returning distinct union all explain analyze alter drop view constraint foreign case when then else end in exists between like is add column if using asc desc'],
+  bash: ['#', 'if then else elif fi for do done while case esac function in local return exit export'],
+  javascript: ['//', 'const let var function return if else for while of in new class extends import from export async await try catch throw null true false'],
+  dockerfile: ['#', 'FROM RUN COPY WORKDIR ENTRYPOINT CMD ENV EXPOSE ARG USER AS HEALTHCHECK ADD VOLUME LABEL'],
+  yaml: ['#', ''], toml: ['#', ''], ini: ['#', ''], http: ['#', 'GET POST PUT PATCH DELETE HEAD OPTIONS HTTP'], proto: ['//', 'syntax package message service rpc returns repeated optional import option enum string int32 int64 bool'], graphql: ['#', 'type query mutation subscription input enum interface schema fragment on']
+};
+syntax.sh = syntax.bash; syntax.js = syntax.javascript; syntax.py = syntax.python; syntax.rs = syntax.rust;
+const syntaxPatterns = {};
+function tokens(line, language) {
+  const rule = syntax[language];
+  if (!rule) return [['', line]];
+  const [comment, words] = rule;
+  syntaxPatterns[language] ??= new RegExp('("(?:[^"\\\\]|\\\\.)*"' + (language === 'rust' || language === 'rs' ? '' : "|'(?:[^'\\\\]|\\\\.)*'") + '|' + (comment === '#' ? '(?<![\\w$&{\'"])#.*$' : comment.replace(/\//g, '\\/') + '.*$') + (words ? '|\\b(?:' + words.split(' ').join('|') + ')\\b' : '') + ')', language === 'sql' ? 'gi' : 'g');
+  const out = [];
+  let end = 0;
+  for (const match of line.matchAll(syntaxPatterns[language])) {
+    if (match.index > end) out.push(['', line.slice(end, match.index)]);
+    out.push([match[0].startsWith(comment) ? 'comment' : /^["']/.test(match[0]) ? 'string' : 'keyword', match[0]]);
+    end = match.index + match[0].length;
+  }
+  if (end < line.length) out.push(['', line.slice(end)]);
+  return out;
+}
+function highlightCode(code, raw, language) {
+  code.replaceChildren();
+  raw.split('\n').forEach((line, index) => {
+    if (index) code.append('\n');
+    for (const [kind, value] of tokens(line, language)) code.append(kind ? el('span', {className: 'code-' + kind, textContent: value}) : value);
+  });
+}
 const goToken = /("(?:[^"\\]|\\.)*"|`[^`]*`|\/\/[^\n]*|\b(?:package|import|func|var|const|return|if|else|for|range|type|struct|defer|switch|case|default|break|continue|go|select|chan|interface|map|fallthrough)\b)/g;
 function highlightGo(code, raw) {
   code.replaceChildren();
@@ -452,6 +505,7 @@ for (const code of document.querySelectorAll('main pre code')) {
     example.append(summary, tools, pre);
   }
   if (code.classList.contains('language-go')) highlightGo(code, raw);
+  else if (syntax[language] && !terminal) highlightCode(code, raw, language);
 }
 window.highlightGo = highlightGo;
 if (current) {
@@ -526,9 +580,9 @@ if (quizHost) document.head.append(el('script', {src: base + 'assets/quiz.js'}))
 if (document.body.dataset.track === 'home') {
   const doneIn = item => Object.entries(study.lessons).filter(([url, record]) => record.complete && url.startsWith(item.prefix)).length;
   if (['#search', '#outline'].includes(location.hash)) location.replace(base + 'go/index.html' + location.hash);
-  const planned = tracks.filter(item => !item.lessons);
-  const labsDone = planned.filter(item => study.labs?.[item.id]).length;
-  const quizzesDone = planned.filter(item => study.quizzes?.[item.id]).length;
+  const added = tracks.filter(item => item.id !== 'go');
+  const labsDone = added.filter(item => study.labs?.[item.id]).length;
+  const quizzesDone = added.filter(item => study.quizzes?.[item.id]).length;
   const ready = tracks.filter(item => item.lessons);
   const put = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = numberFormat.format(value); };
   put('stat-lessons', ready.reduce((sum, item) => sum + doneIn(item), 0));
@@ -544,11 +598,10 @@ if (document.body.dataset.track === 'home') {
       const bar = el('progress', {value: done, max: item.lessons});
       bar.setAttribute('aria-label', 'تقدّمك في مسار ' + item.name);
       line.append(el('span', {textContent: numberFormat.format(done) + ' / ' + numberFormat.format(item.lessons) + ' درس مكتمل'}), bar);
-    } else {
-      const quiz = study.quizzes?.[item.id];
-      const parts = [study.labs?.[item.id] && 'أكملت المختبر', quiz && 'الاختبار ' + numberFormat.format(quiz.score) + '/' + numberFormat.format(quiz.total)].filter(Boolean);
-      if (parts.length) line.append(el('span', {className: 'done-line'}, icon(icons.status), parts.join(' · ')));
     }
+    const quiz = study.quizzes?.[item.id];
+    const parts = [study.labs?.[item.id] && 'أكملت المختبر', quiz && 'الاختبار ' + numberFormat.format(quiz.score) + '/' + numberFormat.format(quiz.total)].filter(Boolean);
+    if (parts.length) line.append(el('span', {className: 'done-line'}, icon(icons.status), parts.join(' · ')));
   }
   const last = study.last && study.lessons[study.last];
   const resume = document.querySelector('#resume');
@@ -598,4 +651,4 @@ main.id ||= 'reading';
 skip.hash = main.id;
 main.tabIndex = -1;
 document.body.prepend(skip);
-window.goAcademy = {study, persist, icon, icons, el, base};
+window.goAcademy = {study, persist, icon, icons, el, base, tokens};
