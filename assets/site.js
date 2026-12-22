@@ -77,7 +77,7 @@ const tracks = [
     {title: 'Go والذكاء الاصطناعي', text: 'استدعاء النماذج والتضمين والبحث الدلالي وRAG والمخرجات المنظمة وتقييم الجودة والتكلفة.'}
   ]},
   /* tracks:begin — rewritten by the lesson generator; a track has `prefix` and `lessons` once its pages exist */
-  {id: 'rust', name: 'Rust'},
+  {id: 'rust', name: 'Rust', prefix: 'rust/', lessons: 55},
   {id: 'linux', name: 'Linux'},
   {id: 'git', name: 'Git'},
   {id: 'networking', name: 'Networking'},

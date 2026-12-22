@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>unsafe: متى ولماذا · مسار لغة Rust · الأكاديمية</title>
+<meta name="description" content="كل ما تعلمته حتى الآن Rust آمن : المترجم يضمن أنه لا مؤشر معلق، ولا سباق بيانات، ولا قراءة خارج الحدود. لكن بعض الأعمال لا يستطيع المترجم إثبات سلامته">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../rust/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="rust">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Rust</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="55" data-lesson="rust/08/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأداء والإنتاج</a></nav>
+<h1>unsafe: متى ولماذا</h1><p class="term" lang="en" dir="ltr">unsafe: when and why</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاث قدرات وواجهة آمنة</a></li><li><a href="#example-2">مثال: خارج unsafe</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل ما تعلمته حتى الآن <strong>Rust آمن</strong>: المترجم يضمن أنه لا مؤشر معلق، ولا سباق بيانات، ولا قراءة خارج الحدود. لكن بعض الأعمال لا يستطيع المترجم إثبات سلامتها: مناداة مكتبة C، أو الكتابة في عتاد، أو بناء بنية بيانات مثل <code>Vec</code> نفسها.</p>
+<p>لهذه الحالات توجد كلمة <code>unsafe</code>. وهي لا تعطل المترجم ولا مدقق الاستعارة. تفتح خمس قدرات إضافية فقط، وتنقل مسؤولية إثبات صحتها من المترجم إليك. والمطلوب منك ألا تكتبها إلا قليلاً، وأن تحبسها خلف واجهة آمنة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعرف ما تسمح به <code>unsafe</code> وما لا تغيّره.</li><li>تنادي دالة من مكتبة C وتلفها بواجهة آمنة.</li><li>توثّق شرط السلامة بتعليق <code>SAFETY</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>داخل <code>unsafe</code> تستطيع: تتبّع مؤشر خام <code>*const T</code> أو <code>*mut T</code>، واستدعاء دالة <code>unsafe</code>، والوصول إلى متغير ساكن قابل للتعديل، وتنفيذ سمة <code>unsafe</code>، وقراءة حقول <code>union</code>. إنشاء المؤشر الخام آمن. تتبّعه هو الخطر، لأنه قد يكون معلقاً أو بلا محاذاة صحيحة.</p>
+<p>القاعدة العملية: كتلة <code>unsafe</code> صغيرة، فوقها تعليق <code>// SAFETY:</code> يقول لماذا هي صحيحة، وحولها دالة آمنة لا يستطيع مستدعيها كسر الشرط مهما مرّر. هكذا بُنيت المكتبة القياسية: <code>Vec</code> و<code>String</code> و<code>Mutex</code> كلها واجهات آمنة فوق <code>unsafe</code> قليل مراجَع. وإن وقع خلل ذاكرة في برنامجك، تعرف أين تبحث: في الكتل المعلَّمة فقط.</p>
+<h2 id="example-1">مثال: ثلاث قدرات وواجهة آمنة</h2>
+<p>مؤشر خام نكتب عبره، ودالتان من مكتبة C، ودالة تقسم شريحة إلى نصفين قابلين للتعديل كما تفعل المكتبة القياسية.</p>
+<pre data-file="src/main.rs"><code class="language-rust">use std::ffi::{CString, c_char, c_int};
+
+// Functions from the C library: the compiler cannot check them.
+unsafe extern "C" {
+    fn strlen(text: *const c_char) -&gt; usize;
+    fn abs(value: c_int) -&gt; c_int;
+}
+
+/// A safe wrapper: no caller can break the rule that C needs.
+fn c_length(text: &amp;str) -&gt; Option&lt;usize&gt; {
+    let c_text = CString::new(text).ok()?; // adds the final zero byte, refuses inner zeros
+    // SAFETY: `c_text` is a valid zero-terminated string and lives until the call returns.
+    Some(unsafe { strlen(c_text.as_ptr()) })
+}
+
+/// What `split_at_mut` does inside: two mutable slices over parts that never overlap.
+fn halves(values: &amp;mut [u32]) -&gt; (&amp;mut [u32], &amp;mut [u32]) {
+    let length = values.len();
+    let middle = length / 2;
+    let start = values.as_mut_ptr();
+    // SAFETY: both ranges are inside `values` and they do not overlap.
+    unsafe {
+        (
+            std::slice::from_raw_parts_mut(start, middle),
+            std::slice::from_raw_parts_mut(start.add(middle), length - middle),
+        )
+    }
+}
+
+fn main() {
+    let mut stock = 3;
+    let pointer = &amp;mut stock as *mut i32; // creating a raw pointer is safe
+    // SAFETY: `pointer` comes from a live local variable and nothing else uses it here.
+    unsafe {
+        *pointer += 1;
+    }
+    println!("stock: {stock}");
+
+    println!(
+        "{:?} {:?}",
+        c_length("Learning Rust"),
+        c_length("bad\0text")
+    );
+    // SAFETY: `abs` takes a plain integer and has no other requirement.
+    println!("{}", unsafe { abs(-42) });
+
+    let mut prices = [4500, 3900, 5200, 1500];
+    let (left, right) = halves(&amp;mut prices);
+    left[0] += right[0];
+    println!("{prices:?}");
+}
+</code></pre>
+<pre class="terminal"><code>$ cargo run -q
+stock: 4
+Some(13) None
+42
+[9700, 3900, 5200, 1500]
+</code></pre>
+<p><code>c_length</code> دالة آمنة تماماً من الخارج: النص الذي فيه بايت صفري يُرفض قبل الوصول إلى C، فلا مدخل يكسر شرط <code>strlen</code>. و<code>halves</code> تعطي مرجعين للتعديل يرفضهما مدقق الاستعارة بالصيغة العادية. نحن نعرف أن النصفين لا يتقاطعان، ونتحمل مسؤولية ذلك في سطر واحد موثَّق.</p>
+<h2 id="example-2">مثال: خارج unsafe</h2>
+<p>تتبّع مؤشر خام دون كتلة <code>unsafe</code>.</p>
+<pre data-file="src/main.rs"><code class="language-rust">fn main() {
+    let stock = 3;
+    let pointer = &amp;stock as *const i32;
+    println!("{}", *pointer);
+}
+</code></pre>
+<pre class="terminal"><code>$ cargo run -q
+error[E0133]: dereference of raw pointer is unsafe and requires unsafe block
+ --&gt; src/main.rs:4:20
+  |
+4 |     println!("{}", *pointer);
+  |                    ^^^^^^^^ dereference of raw pointer
+  |
+  = note: raw pointers may be null, dangling or unaligned; they can violate aliasing rules and cause data races: all of these are undefined behavior
+
+For more information about this error, try `rustc --explain E0133`.
+error: could not compile `demo` (bin "demo") due to 1 previous error
+</code></pre>
+<p>الخطأ <code>E0133</code>: إنشاء المؤشر مرّ، وتتبّعه رُفض. المترجم يطلب أن تكتب <code>unsafe</code> بيدك، فيبقى كل موضع خطر ظاهراً في الكود وفي المراجعة، وقابلاً للبحث بكلمة واحدة.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong><code>unsafe</code> لإسكات مدقق الاستعارة.</strong> القواعد لا تتعطل داخله، والخطأ يصير سلوكاً غير معرَّف لا رسالة ترجمة. أعد تصميم الملكية.</li><li><strong><code>unsafe</code> «للأداء» دون قياس.</strong> <code>get_unchecked</code> وأمثالها تكسب قليلاً وتخاطر كثيراً. قِس أولاً، والمترجم يحذف أغلب فحوص الحدود وحده.</li><li><strong>كتلة <code>unsafe</code> بلا تعليق <code>SAFETY</code> ودالة عامة تتطلب شروطاً من مستدعيها.</strong> وثّق الشرط، واحبس الخطر خلف واجهة آمنة تتحقق منه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اكتب تعليق <code>SAFETY</code> لاستدعاء <code>strlen</code> بكلماتك، واذكر ما يحدث لو مُرر مؤشر إلى نص بلا صفر في آخره.</li><li>أعد كتابة <code>halves</code> بـ <code>split_at_mut</code> دون <code>unsafe</code> وتأكد من النتيجة نفسها.</li><li>ابحث في مشروع مفتوح المصدر تعرفه بـ <code>grep -rn "unsafe" src | wc -l</code> وقارن العدد بعدد أسطره.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="rust/08/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا يفعل \u003ccode>unsafe\u003c/code>؟","options":["يسمح بخمس عمليات إضافية وينقل مسؤولية صحتها إليك","يعطل مدقق الاستعارة","يسرّع الكود تلقائياً","يعطل المترجم"],"answer":0,"why":"بقية القواعد تبقى كما هي داخل الكتلة."},{"q":"أي عملية تحتاج \u003ccode>unsafe\u003c/code>؟","options":["إنشاء مؤشر خام","استدعاء \u003ccode>clone\u003c/code>","تتبّع مؤشر خام","استعارة مشتركة"],"answer":2,"why":"إنشاء المؤشر آمن. قراءة ما يشير إليه هي ما لا يستطيع المترجم ضمانه."},{"q":"ما الشكل الصحيح لاستخدام \u003ccode>unsafe\u003c/code>؟","options":["كتلة صغيرة موثقة خلف دالة آمنة تتحقق من الشروط","لا يُستخدم أبداً","دوال عامة \u003ccode>unsafe\u003c/code> في كل مكان","كتلة واحدة كبيرة حول \u003ccode>main\u003c/code>"],"answer":0,"why":"الواجهة الآمنة تمنع المستدعي من كسر الشرط، وتحصر مكان المراجعة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../rust/08/lesson-03.html">السابق · تقليل التخصيص والنسخ</a><a href="../../rust/08/lesson-05.html">التالي · WebAssembly في المتصفح</a></nav></main>
+</div></div>
+</body></html>
