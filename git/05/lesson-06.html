@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>reflog شبكة الأمان · مسار Git وGitHub · الأكاديمية</title>
+<meta name="description" content="حذفت فرعاً فيه عمل يومين. أو نفّذت reset --hard إلى اللقطة الخطأ. أو أفسد rebase ترتيب كل شيء. اللقطات خرجت من كل الفروع، و git log لا يعرضها. هل ضاعت">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../git/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="git">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Git</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="38" data-lesson="git/05/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التراجع والإنقاذ</a></nav>
+<h1>reflog شبكة الأمان</h1><p class="term" lang="en" dir="ltr">reflog</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: بعد reset خاطئ</a></li><li><a href="#example-2">مثال: فرع محذوف</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>حذفت فرعاً فيه عمل يومين. أو نفّذت <code>reset --hard</code> إلى اللقطة الخطأ. أو أفسد <code>rebase</code> ترتيب كل شيء. اللقطات خرجت من كل الفروع، و<code>git log</code> لا يعرضها. هل ضاعت؟</p>
+<p>لم تضع. Git يدوّن كل حركة لـ HEAD في سجل محلي اسمه <strong>reflog</strong>: كل تسجيل وانتقال ودمج و<code>reset</code>. اللقطة التي لا يصلها فرع ما زالت في المخزن، وسطرها في هذا السجل يدلك على بصمتها. هذا ما يجعل أخطاء Git قابلة للإصلاح، وهو سبب أن تجرّب دون خوف.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقرأ <code>git reflog</code> وتفهم صيغة <code>HEAD@{n}</code>.</li><li>تستعيد لقطات بعد <code>reset --hard</code> خاطئ.</li><li>تستعيد فرعاً حُذف وفيه عمل لم يُدمج.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل سطر في <code>git reflog</code> فيه بصمة، واسم مثل <code>HEAD@{2}</code> معناه «أين كان HEAD قبل حركتين»، ووصف الحركة: <code>commit</code> أو <code>checkout</code> أو <code>reset</code> أو <code>rebase</code>. الأحدث في الأعلى. وهذه الأسماء تصلح في أي أمر يقبل لقطة: <code>git reset --hard HEAD@{1}</code>، و<code>git branch rescue HEAD@{3}</code>، و<code>git show HEAD@{5}</code>. ولكل فرع سجله أيضاً: <code>git reflog show main</code>.</p>
+<p>وللسجل ثلاثة حدود. هو محلي لا يُدفع ولا يُنسخ، فلا ينفعك على جهاز آخر. وله عمر: المدخلات التي لم يعد يصلها فرع تُحذف بعد ثلاثين يوماً في الإعداد العادي، والباقية بعد تسعين. وهو يدوّن حركات اللقطات فقط، فالتعديل الذي لم يُسجَّل لا أثر له فيه. ولهذا القاعدة العملية: سجّل كثيراً، فكل ما سُجّل يُنقَذ.</p>
+<h2 id="example-1">مثال: بعد reset خاطئ</h2>
+<p>أردنا التراجع عن لقطة واحدة فكتبنا <code>HEAD~2</code> بالخطأ، فخرجت لقطتان من الفرع.</p>
+<pre class="terminal"><code>$ git log --oneline
+793a893 (HEAD -&gt; main) Add The Days
+1b85c1f Add Granada
+3238566 Start the list of books
+$ git reset --hard HEAD~2
+HEAD is now at 3238566 Start the list of books
+$ git log --oneline
+3238566 (HEAD -&gt; main) Start the list of books
+$ git reflog
+3238566 (HEAD -&gt; main) HEAD@{0}: reset: moving to HEAD~2
+793a893 HEAD@{1}: commit: Add The Days
+1b85c1f HEAD@{2}: commit: Add Granada
+3238566 (HEAD -&gt; main) HEAD@{3}: commit (initial): Start the list of books
+$ git reset --hard HEAD@{1}
+HEAD is now at 793a893 Add The Days
+$ git log --oneline
+793a893 (HEAD -&gt; main) Add The Days
+1b85c1f Add Granada
+3238566 Start the list of books
+</code></pre>
+<p>بعد <code>reset</code> بقيت في السجل العادي لقطة واحدة. لكن <code>git reflog</code> يعرض كل ما حدث: السطر الأعلى هو <code>reset</code> نفسه، والذي تحته <code>HEAD@{1}</code> هو اللقطة التي كنا عندها قبله. <code>git reset --hard HEAD@{1}</code> أعاد الفرع إليها، فعادت اللقطات الثلاث ببصماتها. لم نحتج أن نحفظ أي بصمة قبل الخطأ.</p>
+<h2 id="example-2">مثال: فرع محذوف</h2>
+<p>حُذف الفرع <code>add-members</code> بالخيار <code>-D</code> وفيه لقطتان لم تُدمجا. نجده في السجل ونعيده.</p>
+<pre class="terminal"><code>$ git switch -q main
+$ git branch -D add-members
+Deleted branch add-members (was 44fe6d5).
+$ git log --oneline --all
+5e27520 (HEAD -&gt; main) Start the list of books
+$ git reflog
+5e27520 (HEAD -&gt; main) HEAD@{0}: checkout: moving from add-members to main
+44fe6d5 HEAD@{1}: commit: Add Omar
+21f2271 HEAD@{2}: commit: Start the members file
+5e27520 (HEAD -&gt; main) HEAD@{3}: checkout: moving from main to add-members
+5e27520 (HEAD -&gt; main) HEAD@{4}: commit (initial): Start the list of books
+$ git branch add-members HEAD@{1}
+$ git log --oneline --all --graph
+* 44fe6d5 (add-members) Add Omar
+* 21f2271 Start the members file
+* 5e27520 (HEAD -&gt; main) Start the list of books
+</code></pre>
+<p>بعد الحذف يعرض <code>git log --all</code> لقطة واحدة: لا اسم يصل إلى اللقطتين. في <code>git reflog</code> السطر الأعلى هو الانتقال إلى <code>main</code>، وتحته <code>HEAD@{1}</code>: لقطة <code>Add Omar</code>، آخر ما كان على الفرع. أنشأنا فرعاً عندها بالاسم القديم، فعادت اللقطتان إلى الرسم. الفرع مؤشر، وحذفه حذف للمؤشر لا للّقطات.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة نسخ المستودع من الخادم بعد خطأ محلي.</strong> اقرأ <code>git reflog</code> أولاً. ما سجّلته محلياً ولم تدفعه موجود فيه، وليس على الخادم.</li><li><strong>الظن أن reflog يحفظ كل شيء إلى الأبد.</strong> له عمر، وهو محلي. استعد ما تحتاجه قريباً، وادفع فروعك المهمة.</li><li><strong>البحث فيه عن تعديل لم يُسجَّل.</strong> السجل يدوّن حركات اللقطات. ما لم يدخل لقطة ولا خبيئة لا أثر له.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>نفّذ <code>git commit --amend</code> ثم جد اللقطة القديمة في <code>git reflog</code> واعرضها بـ <code>git show</code>.</li><li>اعرض السجل بالتواريخ: <code>git reflog --date=iso</code>.</li><li>احذف فرعاً تجريبياً فيه لقطة ثم أعده من السجل دون أن تنسخ أي بصمة يدوياً.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="git/05/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"ماذا يدوّن reflog؟","options":["رسائل اللقطات فقط.","التعديلات غير المسجّلة.","كل موضع مرّ به HEAD في مستودعك المحلي.","ما دفعه زملاؤك إلى الخادم."],"answer":2,"why":"كل تسجيل وانتقال و\u003ccode>reset\u003c/code> ودمج يضيف سطراً، فتجد به لقطات لا يصلها فرع."},{"q":"ماذا يعني \u003ccode>HEAD@{1}\u003c/code>؟","options":["الأب الأول للّقطة الحالية.","الموضع الذي كان عنده HEAD قبل الحركة الأخيرة.","اللقطة الأولى في التاريخ.","الفرع الأول في المستودع."],"answer":1,"why":"الرقم يعدّ الحركات إلى الوراء في السجل، لا الآباء في التاريخ."},{"q":"أي من هذه لا ينقذه reflog؟","options":["تعديل لم يُسجَّل ومحاه \u003ccode>reset --hard\u003c/code>.","لقطة استُبدلت بـ \u003ccode>--amend\u003c/code>.","لقطات خرجت بـ \u003ccode>reset --hard\u003c/code>.","فرع حُذف بـ \u003ccode>-D\u003c/code>."],"answer":0,"why":"السجل يعرف اللقطات. ما لم يُسجَّل قط ليس في المخزن."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../git/05/lesson-05.html">السابق · stash</a><a href="../../git/05/lesson-07.html">التالي · bisect للعثور على العطل</a></nav></main>
+</div></div>
+</body></html>
