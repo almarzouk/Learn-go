@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/02/lesson-15.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
-<h1>العمليات الذرية</h1><p class="term" lang="en" dir="ltr">Atomic Operations</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>العمليات الذرية</h1><p class="term" lang="en" dir="ltr">Atomic Operations</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>تُجري العمليات الذرية تحديثاً متزامناً واحداً على قيمة تدعمها الحزمة. ستستخدم عدّاداً ذرّياً وتتعرّف على الفرق بين عملية ذرية وقاعدة متعددة الخطوات.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-12.html">Mutex</a> و<a href="lesson-14.html">WaitGroup</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p>لعدّاد أو علم واحد يكون القفل أثقل من اللازم. العملية الذرية تحدّث القيمة في خطوة واحدة دون قفل، لكنها لا تجمع عدة خطوات.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>تتيح <code>atomic.Int64</code> عمليات Load وStore وAdd وCompareAndSwap. تتصرف العمليات الذرية في Go كما لو نُفّذت في ترتيب متسق واحد. عملية Add تحديث قراءة وكتابة واحد. أما Load ثم Store فعمليتان مستقلتان؛ قد يحدث تحديث بينهما. لا تنسخ الأنواع الذرية بعد أول استعمال.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>زد عدّاداً صفرياً واقرأ قيمته.</p><pre><code class="language-go">package main
@@ -96,7 +96,7 @@ func main() {
 <ul><li><strong>Bad</strong> — قراءة عدّاد ذرّي ثم تخزين count+1 على أنه تحديث واحد.</li><li><strong>Good</strong> — استعمال Add للزيادة الذرية البسيطة.</li><li><strong>Excellent</strong> — استعمال قفل لعقد يربط عدة حقول، وقياس أي تحسين ذرّي قبل تعقيد منطق المشاركة.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>لا تخلط القراءات والكتابات الذرية والعادية على نفس البيانات المشتركة. نجاح CAS لا يجعل عمليات أخرى حدثت قبله جزءاً من التحديث. عند تكرار CAS في حلقة، راقب التنافس وتكاليف المعاودة.</p>
-<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>عدّاد طلبات يُقرأ في مسار المقاييس، أو علم <code>ready</code> يقرؤه فحص الجاهزية ويكتبه مسار الإيقاف.</p><h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>زد عدّاداً.</li><li>توقّع حالتي نجاح وفشل CAS.</li><li>أضف زيادات من goroutines متعددة.</li><li>استبدل Update بسيطاً بـ Add.</li><li>اقترح نوع القفل المناسب لقاعدة تمسّ حدين مرتبطين.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>اجمع طلبين قيمتهما 4 و5 في عدّاد ذرّي باستخدام عاملين ثم اعرض النتيجة.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
@@ -118,7 +118,7 @@ func main() {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>لماذا يمكن أن تفقد زيادة عند استعمال Load ثم Store؟</p><details><summary>إجابة المقابلة</summary><p>يمكن لعاملين قراءة القيمة نفسها ثم تخزين القيمة نفسها بعد الزيادة، فتضيع إحدى الزيادتين. يجمع Add الخطوتين في عملية ذرّية واحدة.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p><code>atomic.Int64</code> يوفر <code>Load</code> و<code>Store</code> و<code>Add</code> و<code>CompareAndSwap</code>. كل عملية ذرية وحدها، لكن <code>Load</code> ثم <code>Store</code> ليسا ذريين معاً. لا تخلط وصولاً ذرياً وعادياً للقيمة نفسها.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://pkg.go.dev/sync/atomic">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>

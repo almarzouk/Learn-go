@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/02/lesson-11.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
-<h1>المهل الزمنية</h1><p class="term" lang="en" dir="ltr">Timeouts</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>المهل الزمنية</h1><p class="term" lang="en" dir="ltr">Timeouts</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>تضع المهلة حداً زمنياً لانتظار عمل تعاوني. ستشتق مهلة قصيرة من طلب قائم، وتختبر مسار الانتهاء بلا الاعتماد على Sleep.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-10.html">Cancellation</a> وراجع <a href="../01/lesson-52.html">Time and Date</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p>استدعاء خارجي بلا مهلة قد ينتظر إلى الأبد ويحجز goroutine واتصالاً. المهلة تحوّل التعليق إلى خطأ يمكن التعامل معه.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>يشتق <code>context.WithTimeout(parent, duration)</code> مهلة نسبة إلى اللحظة الحالية. يضيف <code>WithDeadline</code> موعداً مطلقاً. لا يمنح السياق الابن زمناً يتجاوز الموعد الأبكر في سياق الأب. عند نفاد المهلة يُغلق Done وتصبح Err هي <code>context.DeadlineExceeded</code> ما لم تسبقه إشارة إلغاء. استدع cancel لتحرير الموارد المتصلة بالسياق.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>استخدم مهلة صفرية لتجربة انتهاء فوري متوقع.</p><pre><code class="language-go">package main
@@ -100,7 +100,7 @@ func main() {
 <ul><li><strong>Bad</strong> — استخدام مهلة جديدة من Background لكل استدعاء تابع وتجاوز مهلة المستخدم الأصلية.</li><li><strong>Good</strong> — اشتقاق مهلة من سياق الطلب الموجود.</li><li><strong>Excellent</strong> — توزيع الميزانية الزمنية على المحاولات والعمليات الفرعية وتسجيل أسباب فشلها دون إعادة المحاولة بلا حد.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>قد يتجاهل استدعاء لا يدعم السياق انتهاء المهلة. إذا كانت القناة والمهلة جاهزتين معاً فقد يختار select أيّاً منهما. إن كان انقضاء المهلة يجب أن يبطل نتيجة متاحة فحدّد نقطة التحقق صراحة.</p>
-<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>طلب إلى بوابة دفع بمهلة ثانيتين مشتقة من سياق الطلب. إن بقي من مهلة الطلب الأصلي ثانية واحدة فهي التي تسري، لأن الابن لا يتجاوز أباه.</p><h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>جرّب مهلة صفرية.</li><li>أنشئ مهلة طويلة وألغها مباشرة.</li><li>قارن موعد الأب والابن.</li><li>مرّر سياقاً منقضياً إلى await.</li><li>اختبر مسار نجاح await عندما تكون النتيجة متاحة والمهلة بعيدة.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>استعمل موعداً ثابتاً في الماضي وأبلغ timed out فقط إذا تجاوز السياق الموعد.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
@@ -122,7 +122,7 @@ func main() {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>هل تمدد مهلة الابن الموعد النهائي للأب؟</p><details><summary>إجابة المقابلة</summary><p>لا. يرث الابن موعد الأب إذا كان أقرب من الموعد المطلوب.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p><code>WithTimeout</code> مهلة نسبية و<code>WithDeadline</code> موعد مطلق، والأبكر يسري. عند الانتهاء يعيد <code>ctx.Err()</code> القيمة <code>context.DeadlineExceeded</code>. استدعِ <code>cancel</code> دائماً. استدعاء لا يدعم السياق لا يتوقف بانتهاء المهلة.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://pkg.go.dev/context#WithTimeout">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>

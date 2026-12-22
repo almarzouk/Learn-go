@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/01/lesson-46.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
-<h1>الذعر والتعافي</h1><p class="term" lang="en" dir="ltr">Panic and Recover</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>الذعر والتعافي</h1><p class="term" lang="en" dir="ltr">Panic and Recover</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>يوقف panic تدفق الدالة العادي ويبدأ فك المكدّس. ستلاحظ تشغيل التنظيف، وتسترد إخفاقاً في حد استدعاء محدد مع تحويله إلى نتيجة واضحة.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-45.html">Defer</a> و<a href="lesson-43.html">Error Handling</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p><code>panic</code> للأخطاء التي لا ينبغي أن تحدث في برنامج سليم، لا لمسارات الفشل المتوقعة. معرفة حدوده تمنع استعماله كاستثناءات، وتمنع سقوط خدمة كاملة بسبب طلب واحد.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>بعد <code>panic(v)</code> تنفّذ المؤجلات في الدالة الحالية ثم في مستدعيها ضمن نفس goroutine. يعيد <code>recover</code> القيمة إذا استُدعي مباشرة من دالة مؤجلة أثناء panic؛ وإلا يعيد nil عادةً. بعد الاسترداد لا يعاد تنفيذ بقية جسم الدالة التي توقفت. عند عدم الاسترداد ينتهي البرنامج مع تقرير panic.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>لاحظ مسار العودة بعد الاسترداد داخل دالة فرعية.</p><pre><code class="language-go">package main
@@ -86,7 +86,7 @@ func main() {
 <ul><li><strong>Bad</strong> — استعمال panic للمدخل الخاطئ المتوقع.</li><li><strong>Good</strong> — إرجاع error للإخفاق المتوقع.</li><li><strong>Excellent</strong> — عزل الاسترداد إلى حد يضمن سلامة الحالة ويبلّغ الفشل ويحفظ ما يحتاجه الفريق للتشخيص.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>لا يستطيع recover في goroutine استرداد panic في goroutine مختلفة. استدعاء recover عبر دالة مساعدة عادية من داخل المؤجل لا يستوفي شرط الاستدعاء المباشر. لا تتجاهل الفشل بعد الاسترداد.</p>
-<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>خادم <code>net/http</code> يسترد panic في معالج الطلب حتى لا يسقط الخادم. وmiddleware استرداد يسجّل الأثر ويعيد 500 لذلك الطلب وحده.</p><h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>لاحظ ترتيب المؤجلات.</li><li>جرّب عودة طبيعية.</li><li>اطبع رسالة من المستدعي بعد الاسترداد.</li><li>حوّل الفشل إلى error.</li><li>حدّد مثالاً لخروج غير قابل للاستمرار بعد تلف حالة مشتركة.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>اعزل فشل خطوة إعداد اختيارية وبلّغ أنه تم إلغاؤها عند حدوث panic.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
@@ -108,7 +108,7 @@ func main() {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>هل يواصل الجسم التنفيذ بعد السطر الذي أحدث panic؟</p><details><summary>إجابة المقابلة</summary><p>لا. يتوقف الجسم، وتعمل المؤجلات، وقد يعود التحكم إلى المستدعي بعد الاسترداد.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p>بعد <code>panic</code> تُنفذ المؤجلات صعوداً في goroutine نفسها. <code>recover</code> يعمل فقط إن استُدعي مباشرة من دالة مؤجلة. لا يسترد panic في goroutine أخرى. بعد الاسترداد حوّل الفشل إلى خطأ ظاهر.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://go.dev/ref/spec#Handling_panics">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
