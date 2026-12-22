@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/03/lesson-14.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">اختبار Go</a></nav>
-<h1>اختبار الكود المتزامن</h1><p class="term" lang="en" dir="ltr">Testing Concurrent Code</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>اختبار الكود المتزامن</h1><p class="term" lang="en" dir="ltr">Testing Concurrent Code</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>يمكن للاختبار التحكم في مراحل التقدم مع قنوات إشارات، والتحقق من نتيجة ثابتة حتى إذا تغير ترتيب التنفيذ. ستبني انتظاراً محدوداً وتختبر مسار الإلغاء.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-12.html">Race Detector</a> و<a href="../02/lesson-14.html">WaitGroup</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p>اختبار يعتمد على <code>Sleep</code> إما بطيء وإما متقلب. التحكم في ترتيب الأحداث بإشارات صريحة يجعل اختبار التزامن حتمياً.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>اتبع نمط الإشارة والانضمام: تلقَّ إشارة الجاهزية، نفّذ الإجراء الذي يهم الاختبار، ثم انتظر عودة العامل. اختبر القيم بعد ترتيب الكتابة والقراءة. ضع مهلة عند حدود الانتظار لكشف الفشل بدلاً من الاعتماد على Sleep لتخمين التوقيت.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>أنهِ الانتظار المحدود عند وصول نتيجة العامل.</p><pre><code class="language-go">package example
@@ -115,7 +115,7 @@ func TestWorkerResults(t *testing.T) {
 <ul><li><strong>Bad</strong> — تأخير الاختبار عشوائياً كي يتقدّم العامل.</li><li><strong>Good</strong> — ترتيب العقد باستخدام قنوات أو انتظار صريح.</li><li><strong>Excellent</strong> — تغطية الإلغاء والفشل واكتمال العامل والتحقق من التسريبات المحتملة في الاختبارات.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>تُوقِف Fatal goroutine الحالية وليس اختباراً أباً يستقبل النتيجة من عامل. أرسل الخطأ إلى الاختبار لتحديد فشله. شغّل <code>go test -race -timeout=30s</code> لتشخيص مشاكل الوصول والانتظار.</p>
-<h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>اختبار إلغاء عامل: ينتظر إشارة أن العامل بدأ، ثم يلغي السياق، ثم ينتظر قناة الانتهاء بمهلة ثانيتين، ويفشل برسالة واضحة إن لم يتوقف.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>انتظر نتيجة قناة.</li><li>أضف مهلة.</li><li>أشر إلى جاهزية العامل.</li><li>اختبر الخروج بعد إلغاء.</li><li>انقل نتيجة الفشل إلى الاختبار الأب.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>أطلق عاملاً يرسل نص ready، وتحقق منه في الاختبار خلال خمس ثوان.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package example
@@ -140,7 +140,7 @@ func TestReadySignal(t *testing.T) {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>لماذا نتحقق من انتهاء العامل بعد استدعاء cancel؟</p><details><summary>إجابة المقابلة</summary><p>الإلغاء إشارة تعاونية. قد يبقى العامل ينتظر إذا لم يراقبها.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p>استعمل قنوات إشارة بدل النوم: انتظر الجاهزية، ثم نفذ، ثم انتظر العودة. ضع مهلة على كل انتظار. <code>t.Fatal</code> من goroutine غير الاختبار لا يصح؛ أرسل الخطأ إلى الاختبار. شغّل مع <code>-race</code>.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://pkg.go.dev/testing">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>

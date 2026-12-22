@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/02/lesson-16.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">Go المتقدمة</a></nav>
-<h1>حالات التسابق</h1><p class="term" lang="en" dir="ltr">Race Conditions</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>حالات التسابق</h1><p class="term" lang="en" dir="ltr">Race Conditions</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>قد تعتمد النتيجة على ترتيب مسارات التنفيذ. ستفرّق بين سباق بيانات يرصد كاشف Go بعض حالاته وبين سباق منطقي يبقى حتى بعد جعل كل قراءة وكتابة ذرية.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-12.html">Mutex</a> و<a href="lesson-15.html">Atomic Operations</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p>السباق لا يظهر في كل تشغيل، فينجح الاختبار مئة مرة ويفشل النظام في الإنتاج. كاشف السباق يجد سباقات البيانات، أما السباق المنطقي فيحتاج تفكيراً في القاعدة نفسها.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>يقع سباق البيانات عند الوصول المتزامن إلى نفس الموضع عندما تكون هناك كتابة واحدة على الأقل ولا يرتب نموذج الذاكرة العمليتين. يرتب القفل أو عمليات القنوات أو العمليات الذرية الوصول بحسب عقودها. أما سباق القاعدة فقد ينتج من تسلسل قراءة وتحديث منفصلين حتى دون سباق على موضع الذاكرة.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>استخدم قناة لنقل النتيجة بدلاً من مشاركة متغير يقرأه المستهلك قبل كتابة العامل.</p><pre><code class="language-go">package main
@@ -117,7 +117,7 @@ func main() {
 <ul><li><strong>Bad</strong> — الاعتماد على توقف عشوائي كي تصل الكتابة قبل القراءة.</li><li><strong>Good</strong> — إضافة تزامن صريح وترتيب تناقل البيانات بين الأطراف.</li><li><strong>Excellent</strong> — اختبار شروط العمل مع تعدد العمال، وتشغيل كاشف السباقات على المسارات الفعلية.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>استخدم <code>go test -race ./...</code> في الوحدة. يفحص الكاشف المسارات التي نُفّذت؛ قد يمرّ الاختبار دون أن يغطي كل تداخل. فرّق بين فشل مخرجات المثال الثاني وتقرير السباق: الفشل هناك في تركيب عمليتين ذريتين.</p>
-<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>«افحص الرصيد ثم اسحب» بعمليتين ذريتين منفصلتين: طلبان متزامنان يمران من الفحص معاً ويسحبان أكثر من المتاح. الحل جعل الفحص والسحب خطوة واحدة.</p><h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف. لفحص السباقات على نظام يدعمها استخدم <code>go run -race main.go</code>.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>استبدل قيمة مشتركة بقناة.</li><li>شغّل مثال الزيادة الضائعة.</li><li>طبّق Add.</li><li>جرّب حجزين لأربعة عناصر.</li><li>حدّد اختباراً يكشف خرق حد الحجز.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>أطلق ثلاثة عمال يضيف كل منهم 2 إلى عدّاد ذري، ثم اطبع المجموع بعد اكتمالهم.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
@@ -140,7 +140,7 @@ func main() {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>هل يعني خلو تقرير -race من الأخطاء أن العملية تحفظ حد المخزون دائماً؟</p><details><summary>إجابة المقابلة</summary><p>لا. يقيس الكاشف سباقات البيانات أثناء التنفيذ؛ يجب اختبار قاعدة المخزون نفسها تحت التزامن.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p>سباق البيانات وصول متزامن لموضع واحد وأحد الوصولين كتابة، دون ترتيب. <code>go test -race</code> يكشف ما نُفِّذ فعلاً من المسارات. السباق المنطقي يبقى مع عمليات ذرية؛ اجعل القاعدة كلها داخل قفل أو معاملة.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://go.dev/doc/articles/race_detector">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
