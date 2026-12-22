@@ -557,6 +557,30 @@ if (document.body.dataset.track === 'home') {
     resume.querySelector('span').textContent = last.title ? 'تابع: ' + last.title : 'تابع من حيث توقفت';
   }
 }
+/* WorkHub guide: one checkbox per transition, and how many of its lessons are complete. */
+const transitions = document.querySelectorAll('[data-workhub]');
+if (transitions.length) {
+  study.workhub ??= {};
+  const put = (id, value) => { const node = document.getElementById(id); if (node) node.textContent = numberFormat.format(value); };
+  const update = () => {
+    put('workhub-done', Object.values(study.workhub).filter(Boolean).length);
+    for (const station of document.querySelectorAll('[data-station]')) station.classList.toggle('done', study.workhub[station.dataset.station] === true);
+  };
+  let lessonsDone = 0;
+  for (const card of document.querySelectorAll('[data-lessons]')) {
+    const urls = card.dataset.lessons.split(' ');
+    const done = urls.filter(isDone).length;
+    lessonsDone += done;
+    const label = card.querySelector('[data-workhub-progress]');
+    if (label) label.textContent = 'أكملت ' + numberFormat.format(done) + ' من ' + numberFormat.format(urls.length);
+  }
+  put('workhub-lessons', lessonsDone);
+  for (const input of transitions) {
+    input.checked = study.workhub[input.dataset.workhub] === true;
+    input.addEventListener('change', () => { study.workhub[input.dataset.workhub] = input.checked; persist(); update(); });
+  }
+  update();
+}
 const milestones = document.querySelectorAll('[data-milestone]');
 if (milestones.length) {
   study.capstone ??= {};

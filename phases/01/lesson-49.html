@@ -12,13 +12,13 @@
 <div class="page">
 <header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
 <main data-total="313" data-lesson="phases/01/lesson-49.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أساسيات Go</a></nav>
-<h1>التعامل مع الملفات</h1><p class="term" lang="en" dir="ltr">File Handling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
+<h1>التعامل مع الملفات</h1><p class="term" lang="en" dir="ltr">File Handling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">مقدمة وأهداف التعلّم</a></li><li><a href="#prerequisites">المتطلبات السابقة</a></li><li><a href="#why">أهمية المفهوم</a></li><li><a href="#mechanics">الصيغة وآلية العمل</a></li><li><a href="#example-1">مثال مبتدئ</a></li><li><a href="#example-2">مثال متوسط</a></li><li><a href="#example-3">مثال مهني</a></li><li><a href="#example-4">مثال إنتاجي</a></li><li><a href="#comparison">مقارنة Bad وGood وExcellent</a></li><li><a href="#practice">أفضل الممارسات والأخطاء الشائعة</a></li><li><a href="#real-world">استخدام واقعي</a></li><li><a href="#cli">أوامر التشغيل</a></li><li><a href="#exercises">التمارين العملية</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#knowledge">اختبار الفهم وأسئلة المقابلات</a></li><li><a href="#summary">ملخص سريع</a></li><li><a href="#reference">المرجع الرسمي وقائمة الإتقان</a></li></ol></details>
 <article>
 <h2 id="introduction">مقدمة وأهداف التعلّم</h2>
 <p>تقرأ Go الملفات دفعة واحدة أو بالتدفق، وتكتبها مع فحص الأخطاء. ستختار المسار المناسب لحجم المدخل وتغلق المقابض وتحدّ من القراءة عند الحاجة.</p>
 <h2 id="prerequisites">المتطلبات السابقة</h2>
 <p>أكمل <a href="lesson-45.html">Defer</a> و<a href="lesson-43.html">Error Handling</a>.</p>
-<h2 id="mechanics">الصيغة وآلية العمل</h2>
+<h2 id="why">أهمية المفهوم</h2><p>الملفات أول نقطة اتصال بالعالم الخارجي، وكل عملية عليها قد تفشل. الاختيار بين القراءة دفعة واحدة والقراءة بالتدفق يحدد هل يحتمل برنامجك ملفاً كبيراً.</p><h2 id="mechanics">الصيغة وآلية العمل</h2>
 <p>تستخدم <code>os.ReadFile</code> و<code>os.WriteFile</code> للملفات الصغيرة، بينما تعطي <code>os.Open</code> مقبضاً للتدفق. يمكن فحص الأخطاء مثل غياب الملف عبر <code>errors.Is(err, os.ErrNotExist)</code>. قد تفشل الكتابة بعد بدء التعديل؛ إذا احتجت حفظ الملف السابق حتى نجاح التحديث فخطط للكتابة المؤقتة ثم الاستبدال وفق ضمانات النظام.</p>
 <h2 id="example-1">مثال مبتدئ</h2>
 <p>اكتب ملفاً في دليل مؤقت، ثم اقرأه كنص. الصلاحية 0600 عند الإنشاء تمنح المالك القراءة والكتابة في الأنظمة التي تدعمها.</p><pre><code class="language-go">package main
@@ -142,7 +142,7 @@ func main() {
 <ul><li><strong>Bad</strong> — استعمال اسم وارد من مستخدم كمسار يسمح بالوصول إلى ملفات خارج الدليل.</li><li><strong>Good</strong> — اعتماد معرفات يترجمها التطبيق إلى مسارات متحكم فيها.</li><li><strong>Excellent</strong> — تقييد عمليات الملفات إلى جذر مصرّح به والتحقق من حدود الحجم وسياسة الصلاحيات قبل حفظ بيانات غير موثوقة.</li></ul>
 <h2 id="practice">أفضل الممارسات والأخطاء الشائعة</h2>
 <p>أغلق المقبض بعد نجاح فتحه. عند الكتابة عبر مقبض افحص أخطاء Write وClose، لأن الكتابة قد تفشل قبل اكتمالها. لا تستعمل Scanner لأسطر غير محدودة دون تحديد سياسة طول.</p>
-<h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
+<h2 id="real-world">استخدام واقعي</h2><p>أداة استيراد تقرأ ملف إعداد صغيراً بـ<code>os.ReadFile</code>، وتعالج ملف بيانات من عدة غيغابايت سطراً سطراً عبر <code>os.Open</code> دون تحميله في الذاكرة.</p><h2 id="cli">أوامر التشغيل</h2><p>انسخ مثالاً واحداً إلى main.go وشغّل <code>go run main.go</code>. يعرض <code>gofmt -d main.go</code> فرق التنسيق دون تعديل الملف.</p><h2 id="exercises">التمارين العملية</h2>
 <ol><li>اكتب نصاً في دليل مؤقت.</li><li>اقرأه ثم غيّر الاسم لتجربة الغياب.</li><li>اقرأ سطرين عبر Scanner.</li><li>جرّب ملفاً بطول الحد ثم أكبر ببايت.</li><li>حدّد الفرق بين رفض ملف كبير وقراءة بدايته فقط.</li></ol>
 <h2 id="challenge">تحدي العمل</h2>
 <p>اكتب ملفاً صغيراً يحتوي الحالة delivered واعرض عدد بايتاته.</p><details><summary>عرض الحل</summary><pre><code class="language-go">package main
@@ -172,7 +172,7 @@ func main() {
 </code></pre></details>
 <h2 id="knowledge">اختبار الفهم وأسئلة المقابلات</h2>
 <p>لماذا يقرأ المثال الإنتاجي limit+1 بدلاً من limit؟</p><details><summary>إجابة المقابلة</summary><p>القراءة عند الحد وحده لا تفرّق بين ملف طوله يساوي الحد وملف أطول. البايت الإضافي يكشف التجاوز.</p></details>
-<h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
+<h2 id="summary">ملخص سريع</h2><p><code>os.ReadFile</code> و<code>os.WriteFile</code> للملفات الصغيرة، و<code>os.Open</code> للتدفق. أغلق المقبض بعد نجاح الفتح، وافحص خطأ <code>Write</code> و<code>Close</code>. <code>errors.Is(err, os.ErrNotExist)</code> يميّز غياب الملف.</p><h2 id="reference">المرجع الرسمي وقائمة الإتقان</h2>
 <p><a href="https://pkg.go.dev/os">توثيق Go الرسمي</a></p><ul><li><input type="checkbox" disabled> نفّذت مسار العمل وفحصت مخرجاته.</li><li><input type="checkbox" disabled> شرحت أحد الأخطاء وكيف أشخّصه.</li></ul>
 </article>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
