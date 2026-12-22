@@ -87,7 +87,10 @@ const tracks = [
   {id: 'devops', name: 'DevOps'},
   {id: 'system-design', name: 'System Design'},
   {id: 'ai-engineering', name: 'AI Engineering'},
-  {id: 'ai-automation', name: 'AI Automation'}
+  {id: 'ai-automation', name: 'AI Automation'},
+  {id: 'core-concepts', name: 'Core Concepts', ar: 'مفاهيم كل مبرمج', group: 'حِرفة البرمجة', icon: 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4'},
+  {id: 'clean-code', name: 'Clean Code', ar: 'الكود النظيف', group: 'حِرفة البرمجة', icon: 'M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5'},
+  {id: 'design-patterns', name: 'Design Patterns', ar: 'أنماط التصميم', group: 'حِرفة البرمجة', icon: 'M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z'}
   /* tracks:end */
 ];
 const trackId = document.body.dataset.track || 'go';
@@ -121,6 +124,19 @@ for (const lesson of lessons) byPhase[phaseOf(lesson.url) - 1]?.push(lesson);
 const currentPhase = current ? phaseOf(current) : Number(location.pathname.match(/\/(\d\d)\/(?:index\.html)?$/)?.[1] || 0);
 const isDone = url => study.lessons[url]?.complete === true;
 
+/* Registry entries that carry `group` are added to the static list of tracks on pages generated without them. */
+function addGroupedTracks(nav) {
+  const missing = tracks.filter(item => item.group && !nav.querySelector('a[href$="' + item.id + '/index.html"]'));
+  const anchor = nav.querySelector('.tree-sep');
+  if (!missing.length || !anchor || !nav.querySelector('.nav-group')) return;
+  let group;
+  for (const item of missing) {
+    if (item.group !== group) { group = item.group; anchor.before(el('p', {className: 'nav-group', textContent: group})); }
+    const link = el('a', {href: base + item.id + '/index.html'}, icon(item.icon), el('span', {textContent: item.ar}));
+    if (item.id === trackId) link.setAttribute('aria-current', 'page');
+    anchor.before(link);
+  }
+}
 function buildCourse() {
   const nav = course?.querySelector('nav');
   if (!nav) return;
@@ -129,7 +145,7 @@ function buildCourse() {
   collapse.setAttribute('aria-label', 'طي فهرس المنهج');
   collapse.addEventListener('click', () => setCollapsed(true));
   head.append(collapse);
-  if (!lessons.length) return;
+  if (!lessons.length) { addGroupedTracks(nav); return; }
   const title = el('div', {className: 'course-title'}, icon(icons.book), el('span', {textContent: 'المنهج'}), el('span', {className: 'pill', textContent: numberFormat.format(lessons.length) + ' درساً'}));
   const tree = el('ul', {className: 'tree'});
   byPhase.forEach((items, index) => {
