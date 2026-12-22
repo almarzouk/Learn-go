@@ -80,7 +80,7 @@ const tracks = [
   {id: 'rust', name: 'Rust', prefix: 'rust/', lessons: 55},
   {id: 'linux', name: 'Linux', prefix: 'linux/', lessons: 43},
   {id: 'git', name: 'Git', prefix: 'git/', lessons: 38},
-  {id: 'networking', name: 'Networking'},
+  {id: 'networking', name: 'Networking', prefix: 'networking/', lessons: 42},
   {id: 'algorithms', name: 'Algorithms', prefix: 'algorithms/', lessons: 45},
   {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 47},
   {id: 'databases', name: 'Databases', prefix: 'databases/', lessons: 48},
