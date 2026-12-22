@@ -78,7 +78,7 @@ const tracks = [
   ]},
   /* tracks:begin — rewritten by the lesson generator; a track has `prefix` and `lessons` once its pages exist */
   {id: 'rust', name: 'Rust', prefix: 'rust/', lessons: 55},
-  {id: 'linux', name: 'Linux'},
+  {id: 'linux', name: 'Linux', prefix: 'linux/', lessons: 43},
   {id: 'git', name: 'Git', prefix: 'git/', lessons: 38},
   {id: 'networking', name: 'Networking'},
   {id: 'algorithms', name: 'Algorithms'},

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقل الملفات بـ rsync · مسار لينكس وسطر الأوامر · الأكاديمية</title>
+<meta name="description" content="نقل الملفات بين جهازين، أو بين مجلدين، يبدو مهمة cp . ثم يكبر المجلد إلى آلاف الملفات، وينقطع الاتصال في المنتصف، وتحتاج أن تكرر النقل كل يوم والتغيير">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../linux/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="linux">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Linux</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="43" data-lesson="linux/06/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الشبكة والحزم</a></nav>
+<h1>نقل الملفات بـ rsync</h1><p class="term" lang="en" dir="ltr">rsync</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مزامنة مجلدين</a></li><li><a href="#example-2">مثال: مزامنة إلى خادم</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>نقل الملفات بين جهازين، أو بين مجلدين، يبدو مهمة <code>cp</code>. ثم يكبر المجلد إلى آلاف الملفات، وينقطع الاتصال في المنتصف، وتحتاج أن تكرر النقل كل يوم والتغيير في عشرة ملفات فقط. هنا يأتي <code>rsync</code>.</p>
+<p><code>rsync</code> يقارن المصدر بالوجهة وينقل <strong>الفرق</strong> وحده. المرة الأولى تنقل كل شيء، وكل مرة بعدها تنقل ما تغيّر. يعمل بين مجلدين محليين، ويعمل عبر <code>ssh</code> إلى خادم بالصيغة نفسها. هو أداة النشر البسيط، والنسخ الاحتياطي، ومزامنة المجلدات.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تزامن مجلداً إلى آخر وتقرأ ما نُقل.</li><li>تجرّب المزامنة قبل تنفيذها بـ <code>--dry-run</code>.</li><li>تزامن إلى خادم عبر <code>ssh</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الصيغة <code>rsync -av &lt;source&gt; &lt;destination&gt;</code>. الخيار <code>-a</code> وضع الأرشيف: ينقل المجلدات بما فيها ويحفظ الصلاحيات والأوقات. و<code>-v</code> يطبع أسماء ما نُقل. و<code>--delete</code> يحذف من الوجهة ما لم يعد في المصدر، فتصير الوجهة مرآة. وهو خيار خطر إن أخطأت في المسار، فجرّب قبله دائماً بـ <code>--dry-run</code>، ويُكتب أيضاً <code>-n</code>: يطبع ما كان سيحدث ولا يغيّر شيئاً.</p>
+<p>وفي <code>rsync</code> تفصيل واحد يوقع الجميع مرة: <strong>الشرطة المائلة</strong> في آخر المصدر. <code>site/</code> تعني محتويات المجلد، و<code>site</code> دونها تعني المجلد نفسه، فينشأ <code>site</code> داخل الوجهة. وللخادم تكتب الوجهة <code>&lt;user&gt;@&lt;host&gt;:&lt;path&gt;</code>، أو اسماً من <code>~/.ssh/config</code>، و<code>rsync</code> يستخدم <code>ssh</code> تحته بمفتاحك. والخيار <code>-z</code> يضغط البيانات في الطريق، وينفع على الاتصال البطيء.</p>
+<h2 id="example-1">مثال: مزامنة مجلدين</h2>
+<p>نزامن <code>site/</code> إلى <code>mirror/</code>، ثم نغيّر المصدر ونجرّب قبل أن ننفّذ.</p>
+<pre class="terminal"><code>$ rsync -av site/ mirror/
+sending incremental file list
+created directory mirror
+./
+about.html
+index.html
+style.css
+
+sent 305 bytes  received 105 bytes  820.00 bytes/sec
+total size is 50  speedup is 0.12
+$ echo "&lt;h1&gt;New page&lt;/h1&gt;" &gt; site/new.html
+$ rm site/style.css
+$ rsync -av --delete --dry-run site/ mirror/
+sending incremental file list
+deleting style.css
+new.html
+
+sent 121 bytes  received 28 bytes  298.00 bytes/sec
+total size is 48  speedup is 0.32 (DRY RUN)
+$ rsync -av --delete site/ mirror/
+sending incremental file list
+deleting style.css
+new.html
+
+sent 183 bytes  received 48 bytes  462.00 bytes/sec
+total size is 48  speedup is 0.21
+$ ls mirror
+about.html
+index.html
+new.html
+$ rsync -a site other/
+$ ls other
+site
+</code></pre>
+<p>المرة الأولى نقلت الملفات الثلاثة. ثم أضفنا ملفاً وحذفنا آخر. التجربة بـ <code>--dry-run</code> طبعت ما سيحدث: حذف <code>style.css</code> من الوجهة ونقل <code>new.html</code>، وفي آخر سطر منها <code>DRY RUN</code>. الملف الذي لم يتغيّر لم يُذكر. ثم التنفيذ الفعلي بالناتج نفسه، و<code>ls</code> يؤكد أن <code>mirror</code> صار مطابقاً. والأمر الأخير بلا شرطة في آخر <code>site</code>: نشأ المجلد <code>site</code> داخل <code>other</code>، ولم تُنسخ محتوياته إلى <code>other</code> مباشرة.</p>
+<h2 id="example-2">مثال: مزامنة إلى خادم</h2>
+<p>الوجهة الآن خادم نصل إليه بـ <code>ssh</code>. الاسم <code>shelf</code> معرّف في <code>~/.ssh/config</code> كما في الدرس السابق، والخادم هو خدمة <code>sshd</code> محلية على الجهاز نفسه.</p>
+<pre class="terminal"><code>$ rsync -av site/ shelf:mirror/
+sending incremental file list
+created directory mirror
+./
+about.html
+index.html
+
+sent 222 bytes  received 86 bytes  616.00 bytes/sec
+total size is 30  speedup is 0.10
+$ echo "&lt;h1&gt;Shelf, updated&lt;/h1&gt;" &gt; site/index.html
+$ rsync -av site/ shelf:mirror/
+sending incremental file list
+index.html
+
+sent 174 bytes  received 41 bytes  430.00 bytes/sec
+total size is 39  speedup is 0.18
+$ ssh shelf 'ls mirror; cat mirror/index.html'
+about.html
+index.html
+&lt;h1&gt;Shelf, updated&lt;/h1&gt;
+</code></pre>
+<p>الصيغة نفسها، والوجهة صارت <code>shelf:mirror/</code>: ما قبل النقطتين اسم الخادم، وما بعدهما مسار عليه نسبة إلى مجلد البيت. المرة الأولى أنشأت المجلد هناك ونقلت الملفين. ثم غيّرنا ملفاً واحداً وأعدنا الأمر: نُقل <code>index.html</code> وحده. هذا هو السبب في أن <code>rsync</code> أداة النشر البسيط: تكرر الأمر بعد كل تعديل، وينتقل الفرق فقط. والسطر الأخير يتحقق من الخادم نفسه.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الخلط بين <code>site</code> و<code>site/</code> في المصدر.</strong> مع الشرطة تُنقل المحتويات، ودونها يُنقل المجلد نفسه. قرّر أيهما تريد قبل التشغيل.</li><li><strong>تشغيل <code>--delete</code> دون تجربة.</strong> أضف <code>--dry-run</code> أولاً واقرأ أسطر <code>deleting</code>. مسار خطأ مع <code>--delete</code> يفرغ الوجهة.</li><li><strong>استخدام <code>scp -r</code> لمجلد كبير يتكرر نقله.</strong> <code>rsync</code> ينقل الفرق ويكمل بعد الانقطاع، و<code>scp</code> يعيد كل شيء.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>زامن مجلداً من مشاريعك إلى مجلد نسخ، وغيّر ملفاً وأعد المزامنة، واقرأ ما نُقل.</li><li>استثنِ مجلداً من المزامنة بـ <code>--exclude='.git/'</code>.</li><li>اربط هذا الدرس بمشروع النسخ الاحتياطي: انقل مجلد <code>backups</code> إلى مجلد آخر بـ <code>rsync -av</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="linux/06/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الذي يميّز \u003ccode>rsync\u003c/code> عن \u003ccode>cp -r\u003c/code>؟","options":["ينقل الفرق بين المصدر والوجهة فقط.","يضغط الملفات على القرص.","لا يحتاج صلاحيات.","ينسخ أسرع في المرة الأولى دائماً."],"answer":0,"why":"بعد المرة الأولى لا يُنقل إلا ما تغيّر، وهذا ما يجعله صالحاً للتكرار."},{"q":"ماذا يفعل \u003ccode>--dry-run\u003c/code>؟","options":["يحذف الوجهة أولاً.","ينفّذ المزامنة ببطء.","يطبع ما كان سيحدث دون أن يغيّر شيئاً.","يتحقق من كلمة المرور."],"answer":2,"why":"هو التجربة قبل التنفيذ، وأهم ما يكون مع \u003ccode>--delete\u003c/code>."},{"q":"ما الفرق بين \u003ccode>rsync -a site mirror/\u003c/code> و\u003ccode>rsync -a site/ mirror/\u003c/code>؟","options":["لا فرق بينهما.","الأول ينشئ \u003ccode>mirror/site\u003c/code>، والثاني ينسخ محتويات \u003ccode>site\u003c/code> إلى \u003ccode>mirror\u003c/code> مباشرة.","الأول أسرع.","الثاني يحذف المصدر."],"answer":1,"why":"الشرطة في آخر المصدر تعني «المحتويات»، وغيابها يعني «المجلد نفسه»."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../linux/06/lesson-04.html">السابق · ssh والمفاتيح</a><a href="../../linux/06/lesson-06.html">التالي · الجدار الناري</a></nav></main>
+</div></div>
+</body></html>

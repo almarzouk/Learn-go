@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تشغيل خدمة Go بـ systemd · مسار لينكس وسطر الأوامر · الأكاديمية</title>
+<meta name="description" content="كتبت خدمة بلغة Go وتعمل على جهازك. نشرها على خادم أبسط مما تظن: Go يبني ملفاً تنفيذياً واحداً لا يحتاج شيئاً مثبتاً معه. تنسخه إلى الخادم، وتكتب له مل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../linux/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="linux">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Linux</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="43" data-lesson="linux/07/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">إدارة خادم صغير</a></nav>
+<h1>تشغيل خدمة Go بـ systemd</h1><p class="term" lang="en" dir="ltr">Running a Go service with systemd</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ابنِ وجرّب باليد</a></li><li><a href="#example-2">مثال: ملف الخدمة</a></li><li><a href="#example-3">مثال: انشر وشغّل</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كتبت خدمة بلغة Go وتعمل على جهازك. نشرها على خادم أبسط مما تظن: Go يبني ملفاً تنفيذياً واحداً لا يحتاج شيئاً مثبتاً معه. تنسخه إلى الخادم، وتكتب له ملف خدمة، ويتولى systemd الباقي: التشغيل عند الإقلاع، والإعادة عند السقوط، وجمع السجل.</p>
+<p>هذا الدرس يربط ما تعلمته في المرحلة الرابعة بخدمة حقيقية. وفيه ثلاثة أشياء تفرّق نشراً متيناً عن نشر يعمل بالحظ: الخدمة تنهي عملها بترتيب حين تصلها <code>TERM</code>، وتعمل بمستخدم لا يملك شيئاً، وتأخذ إعدادها من خارج الملف التنفيذي.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبني خدمة Go ملفاً واحداً وتجرّبها باليد.</li><li>تكتب ملف خدمة بمستخدم خاص وإعداد خارجي وقيود حماية.</li><li>تعرف دورة النشر: نسخ، وإعادة تشغيل، وقراءة السجل.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>go build -o shelf .</code> يبني الملف التنفيذي. ومع <code>CGO_ENABLED=0</code> يكون مستقلاً تماماً عن مكتبات النظام، فيعمل على أي خادم لينكس بالمعمارية نفسها. وقبل أن تسلّمه لـ systemd شغّله باليد واطلب منه بـ <code>curl</code>، وأرسل له <code>TERM</code> وانظر هل يخرج نظيفاً. systemd يوقف الخدمات بإرسال <code>TERM</code>، وينتظر مهلة، ثم يرسل <code>KILL</code>. خدمة تلتقط <code>TERM</code> وتكمل طلباتها الجارية لا تقطع على أحد عند كل نشر.</p>
+<p>وفي ملف الخدمة: <code>User=</code> مستخدم نظام أُنشئ لهذه الخدمة وحدها، بلا صدفة وبلا مجلد بيت. و<code>EnvironmentFile=</code> ملف فيه متغيرات البيئة: المنفذ، وعنوان قاعدة البيانات، والأسرار، وصلاحيته <code>600</code> لمالكه. و<code>Restart=on-failure</code> للإعادة عند السقوط. وأسطر الحماية تقيّد ما تراه الخدمة: <code>NoNewPrivileges</code> يمنعها من كسب صلاحيات، و<code>ProtectSystem=strict</code> يجعل النظام للقراءة فقط عندها، و<code>ProtectHome</code> يخفي مجلدات البيوت، و<code>PrivateTmp</code> يعطيها <code>/tmp</code> خاصاً. خدمة مخترقة بهذه القيود تملك القليل.</p>
+<h2 id="example-1">مثال: ابنِ وجرّب باليد</h2>
+<p>خدمة صغيرة فيها مسار <code>/health</code> وإيقاف مرتب. نبنيها، ونشغّلها، ونطلب منها، ثم نوقفها بـ <code>TERM</code>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+func main() {
+	addr := os.Getenv("SHELF_ADDR")
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintln(w, `{"status":"ok"}`)
+	})
+	srv := &amp;http.Server{Addr: addr, Handler: mux}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
+	defer stop()
+
+	go func() {
+		log.Printf("shelf: listening on %s", addr)
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("shelf: %v", err)
+		}
+	}()
+
+	&lt;-ctx.Done()
+	log.Print("shelf: shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		log.Fatalf("shelf: shutdown: %v", err)
+	}
+	log.Print("shelf: stopped")
+}
+</code></pre>
+<pre data-file="go.mod"><code class="language-text">module shelf
+
+go 1.24
+</code></pre>
+<pre class="terminal"><code>$ CGO_ENABLED=0 go build -o shelf .
+$ ls -lh shelf
+-rwxr-xr-x 1 lina lina 8.3M Dec 22 13:18 shelf
+$ ./shelf &amp;
+$ sleep 1
+2026/12/22 13:18:08 shelf: listening on 127.0.0.1:8080
+$ curl -s localhost:8080/health
+{"status":"ok"}
+$ kill %1
+$ wait %1; echo "exit: $?"
+2026/12/22 13:18:09 shelf: shutting down
+2026/12/22 13:18:09 shelf: stopped
+exit: 0
+</code></pre>
+<p>البناء أنتج ملفاً واحداً حجمه بضعة ميغابايت، فيه الخدمة ومكتباتها كلها. شغّلناه في الخلفية فكتب سطر الاستماع، و<code>curl</code> تلقّى الرد. ثم <code>kill</code> أرسل <code>TERM</code>: الخدمة التقطت الإشارة، وكتبت أنها تتوقف، وأغلقت الخادم بعد أن أنهى طلباته، وكتبت أنها توقفت. ورمز الخروج صفر، لا 143: الخدمة خرجت بنفسها ولم تُقتل. هذا ما سيراه systemd عند كل <code>restart</code>. والعنوان يأتي من متغير البيئة <code>SHELF_ADDR</code>، وله قيمة افتراضية.</p>
+<h2 id="example-2">مثال: ملف الخدمة</h2>
+<p>ملف الخدمة بمستخدم خاص وملف بيئة وقيود حماية. نثبّت الملف التنفيذي وننشئ مستخدم النظام، ثم نفحص الملف ونقيس انكشافه.</p>
+<pre data-file="shelf.service"><code class="language-text">[Unit]
+Description=Shelf library API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=shelf
+Group=shelf
+EnvironmentFile=/etc/shelf/shelf.env
+ExecStart=/usr/local/bin/shelf
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre data-file="shelf.env"><code class="language-ini">SHELF_ADDR=127.0.0.1:8080
+</code></pre>
+<pre class="terminal"><code>$ sudo install -m 755 shelf /usr/local/bin/shelf
+$ sudo useradd --system --no-create-home --shell /usr/sbin/nologin shelf
+$ id shelf
+uid=995(shelf) gid=994(shelf) groups=994(shelf)
+$ sudo install -d -m 750 -o root -g shelf /etc/shelf
+$ sudo install -m 640 -o root -g shelf shelf.env /etc/shelf/shelf.env
+$ sudo ls -l /etc/shelf
+total 4
+-rw-r----- 1 root shelf 26 Dec 22 13:18 shelf.env
+$ systemd-analyze verify ./shelf.service &amp;&amp; echo "unit file is valid"
+unit file is valid
+$ sed '/NoNewPrivileges/d; /Protect/d; /PrivateTmp/d' shelf.service &gt; plain.service
+$ systemd-analyze security --offline=true ./plain.service | tail -n 1
+→ Overall exposure level for plain.service: 9.0 UNSAFE :-{
+$ systemd-analyze security --offline=true ./shelf.service | tail -n 1
+→ Overall exposure level for shelf.service: 8.3 EXPOSED :-(
+</code></pre>
+<p><code>install</code> وضع الملف التنفيذي في <code>/usr/local/bin</code> بصلاحية <code>755</code>. ثم مستخدم النظام: <code>--system</code> يعطيه رقماً من نطاق الخدمات، وبلا مجلد بيت، وصدفته <code>nologin</code> فلا يدخل به أحد. وملف البيئة في <code>/etc/shelf</code>، يملكه <code>root</code> وتقرؤه مجموعة <code>shelf</code> وحدها، فالأسرار التي ستضعها فيه لا يراها بقية المستخدمين. ثم الفحص: الملف سليم. والسطران الأخيران يقيسان الانكشاف بأداة من systemd نفسه: النسخة بلا أسطر الحماية، ثم ملفنا. الرقم نزل، وكلما نزل ضاق ما تصل إليه الخدمة إن اختُرقت. وما زال مرتفعاً: أربعة أسطر بداية لا نهاية.</p>
+<h2 id="example-3">مثال: انشر وشغّل</h2>
+<p>دورة النشر الكاملة على الخادم، ثم دورة التحديث.</p>
+<pre class="terminal"><code>$ sudo cp shelf.service /etc/systemd/system/shelf.service
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now shelf
+$ systemctl status shelf
+$ curl -sf localhost:8080/health
+$ journalctl -u shelf -n 20
+$ sudo install -m 755 shelf /usr/local/bin/shelf &amp;&amp; sudo systemctl restart shelf
+</code></pre>
+<p class="unverified"><strong>لم يُشغَّل هنا:</strong> هذه الأوامر تخاطب systemd وهو يدير النظام، وهذا غير متاح في بيئة إعداد المسار، فلم تُشغَّل هنا ولا نعرض لها ناتجاً. ملف الخدمة فُحص في المثال السابق.</p>
+<p>الأسطر الثلاثة الأولى تُنفَّذ مرة: نسخ الملف، وإعادة القراءة، والتشغيل مع التفعيل عند الإقلاع. ثم ثلاثة تتحقق بها في كل مرة: الحالة، وطلب من الخادم نفسه، والسجل. وما تطبعه خدمتك بـ <code>log.Printf</code> يظهر في <code>journalctl</code> مع الوقت واسم الوحدة، فلا تحتاج ملف سجل. والسطر الأخير هو التحديث: نسخة جديدة من الملف التنفيذي ثم <code>restart</code>. systemd يرسل <code>TERM</code>، فتنهي الخدمة طلباتها كما رأيت في المثال الأول، ثم تبدأ النسخة الجديدة.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تشغيل الخدمة بـ <code>root</code> أو بمستخدمك الشخصي.</strong> أنشئ مستخدم نظام لكل خدمة بـ <code>useradd --system</code>، بلا صدفة وبلا بيت.</li><li><strong>خدمة لا تلتقط <code>TERM</code>.</strong> التقطها وأغلق الخادم بـ <code>Shutdown</code>. وإلا قُطعت الطلبات الجارية عند كل نشر وإعادة تشغيل.</li><li><strong>كتابة كلمة مرور قاعدة البيانات في ملف الخدمة أو في الكود.</strong> ضعها في <code>EnvironmentFile</code> بصلاحية لا يقرؤها إلا الخدمة. ملفات الوحدات مقروءة لكل مستخدم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ابنِ خدمة من مسار Go بـ <code>CGO_ENABLED=0</code> وشغّلها باليد وأوقفها بـ <code>kill</code>، واقرأ رمز الخروج.</li><li>أضف إلى الملف <code>ProtectKernelTunables=true</code> و<code>PrivateDevices=true</code> و<code>RestrictAddressFamilies=AF_INET AF_INET6</code>، وأعد قياس الانكشاف.</li><li>على آلة افتراضية انشر الخدمة كاملة، ثم أسقطها بـ <code>sudo kill -9</code> وراقب systemd يعيدها.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">في هذا الدرس 1 من الأمثلة لم يُشغَّل في بيئة الإعداد، وهو معلَّم بذلك. بقية الأوامر والنواتج منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="linux/07/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا تُبنى الخدمة بـ \u003ccode>CGO_ENABLED=0\u003c/code>؟","options":["ليصير البرنامج أسرع.","لأن systemd يشترط ذلك.","لتصغير الكود المصدري.","ليكون الملف التنفيذي مستقلاً عن مكتبات النظام على الخادم."],"answer":3,"why":"ملف واحد مستقل يُنسخ ويعمل، ولا يتأثر بإصدار المكتبات على الخادم."},{"q":"كيف يوقف systemd خدمة عند \u003ccode>restart\u003c/code>؟","options":["يحذف الملف التنفيذي.","يعيد تشغيل الخادم.","يرسل \u003ccode>TERM\u003c/code>، وينتظر مهلة، ثم يرسل \u003ccode>KILL\u003c/code> إن لم تخرج.","يرسل \u003ccode>KILL\u003c/code> فوراً."],"answer":2,"why":"لهذا تلتقط الخدمة \u003ccode>TERM\u003c/code> وتنهي طلباتها قبل الخروج."},{"q":"أين توضع أسرار الخدمة مثل كلمة مرور قاعدة البيانات؟","options":["في سطر \u003ccode>ExecStart\u003c/code>.","في قسم \u003ccode>[Unit]\u003c/code>.","في ملف بيئة يشير إليه \u003ccode>EnvironmentFile\u003c/code>، بصلاحية ضيقة.","في الكود المصدري."],"answer":2,"why":"ملف الوحدة يقرؤه كل مستخدم على الجهاز. ملف البيئة تُضبط صلاحيته للخدمة وحدها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../linux/07/lesson-01.html">السابق · إعداد خادم جديد بأمان</a><a href="../../linux/07/lesson-03.html">التالي · nginx كوكيل عكسي</a></nav></main>
+</div></div>
+</body></html>
