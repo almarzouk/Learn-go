@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بدائل الاختبار: stub وfake وspy وmock · مسار حقن الاعتماديات · الأكاديمية</title>
+<meta name="description" content="في المراحل السابقة مررنا في الاختبارات FakeMailer مكان SmtpMailer ، و FixedClock مكان SystemClock ، وسمّينا كل ذلك «بديلاً» ومضينا. الحقن هو ما جعل ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../dependency-injection/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="dependency-injection">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Dependency Injection</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="dependency-injection/08/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار والمعمارية</a></nav>
+<h1>بدائل الاختبار: stub وfake وspy وmock</h1><p class="term" lang="en" dir="ltr">Test doubles</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: stub يختار المسار وspy يشهد على الأثر</a></li><li><a href="#example-2">مثال: fake يتذكر وstub لا يتذكر</a></li><li><a href="#example-3">مثال: mock صارم ينكسر والسلوك سليم</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في المراحل السابقة مررنا في الاختبارات <code>FakeMailer</code> مكان <code>SmtpMailer</code>، و<code>FixedClock</code> مكان <code>SystemClock</code>، وسمّينا كل ذلك «بديلاً» ومضينا. الحقن هو ما جعل الاستبدال ممكناً. السؤال الذي لم نطرحه: بماذا نستبدل بالضبط؟</p>
+<p>البدائل أربعة أنواع شائعة، وكل نوع يجيب عن سؤال مختلف. واختيار النوع الخطأ له ثمن تراه في هذا الدرس: بديل لا يتذكر شيئاً فيعجز الاختبار عن وصف المشهد، أو بديل يراقب كل نداء فينكسر الاختبار عند كل تعديل داخلي لا يغيّر السلوك.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفرّق بين stub وspy وfake وmock بالسؤال الذي يجيب عنه كل نوع.</li><li>تكتب الأنواع الأربعة باليد في TypeScript دون مكتبة.</li><li>تختار بين فحص الحالة وفحص التفاعل، وتشرح لماذا يجعل mock الصارم الاختبار هشاً.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الاسم الجامع <strong>بديل الاختبار</strong> test double: أي كائن يقف في الاختبار مكان اعتمادية حقيقية. والوحدة التي تختبرها تتعامل مع اعتمادياتها في اتجاهين. تسألها فتأخذ منها قيماً: هل قُبل الدفع؟ هل الطلب موجود؟ وتأمرها فتُحدث أثراً خارجها: أرسل بريداً، احفظ طلباً. ولكل اتجاه بدائله:</p>
+<ul><li><strong>stub</strong>: يعيد إجابات جاهزة ولا يتحقق من شيء. تستعمله لتدفع الكود إلى المسار الذي تريد اختباره.</li><li><strong>spy</strong>: يسجّل ما طُلب منه، والاختبار يقرأ السجل بعد التنفيذ ويحكم.</li><li><strong>fake</strong>: تنفيذ حقيقي للواجهة لكنه مبسّط لا يصلح للإنتاج، مثل <code>InMemoryOrderRepository</code> الذي يحفظ في <code>Map</code>. له سلوك: ما حفظته تجده.</li><li><strong>mock</strong>: تخبره قبل تشغيل الكود بالنداءات التي تتوقعها، وهو نفسه يحكم. وفي صورته الصارمة يُفشل الاختبارَ أي نداء زائد أو ناقص.</li></ul>
+<p>وهناك نوع خامس أبسط اسمه dummy: قيمة تمررها لتملأ معاملاً، والمسار المختبَر لا يستعملها.</p>
+<p>تحت هذه الأسماء طريقتان في التحقق. <strong>فحص الحالة</strong>: تشغّل الكود ثم تنظر إلى النتيجة، في القيمة المعادة أو في ما صار داخل fake. <strong>فحص التفاعل</strong>: تتحقق من أن الكود نادى اعتماديته بنداءات معيّنة. الأول يصف ما حدث، والثاني يصف كيف حدث. وكل «كيف» تثبّتها في اختبار تمنعك لاحقاً من تغيير الداخل دون تعديل ذلك الاختبار.</p>
+<p>القاعدة العملية: للاستعلامات استعمل stub أو fake وافحص النتيجة. وللأوامر التي تغادر النظام، مثل إرسال بريد أو خصم مبلغ، النداء نفسه هو النتيجة ولا حالة تفحصها بعده، وهنا مكان spy أو mock. وانتبه للتسمية في المكتبات، فكثير منها يسمّي كل بديل mock. الدالة <code>mock.fn()</code> في <code>node:test</code> مثلاً تصنع دالة تسجّل نداءاتها، وهذا spy بتصنيفنا. العبرة بما تفعله بالبديل وليس باسمه.</p>
+<h2 id="example-1">مثال: stub يختار المسار وspy يشهد على الأثر</h2>
+<p>خدمة الطلبات تسأل بوابة الدفع وتأمر البريد. في الاختبار <code>stubGateway</code> يجيب بما نطلبه، و<code>SpyMailer</code> يسجّل ما أُرسل. الأمر <code>node --test</code> مشغّل الاختبارات المدمج في Node: يشغّل الملفات المنتهية بـ <code>.test.ts</code>، وينجح الاختبار إن لم ترمِ دالته خطأ. والخيار <code>--test-reporter=spec</code> يطبع سطراً لكل اختبار ثم ملخصاً. التفصيل في <a href="../../typescript/08/lesson-01.html">درس الاختبار</a> من مسار TypeScript.</p>
+<p class="aside">أمثلة هذه المرحلة بلغة TypeScript وتعمل في مجلد مشروع مجهّز كما في <a href="../../typescript/01/lesson-02.html">تجهيز المشروع</a>.</p>
+<pre data-file="order-service.ts"><code class="language-typescript">export type Order = { id: string; email: string; totalCents: number };
+
+export interface PaymentGateway {
+  charge(amountCents: number): "approved" | "declined";
+}
+
+export interface Mailer {
+  send(to: string, subject: string): void;
+}
+
+export class OrderService {
+  private readonly payments: PaymentGateway;
+  private readonly mailer: Mailer;
+
+  constructor(payments: PaymentGateway, mailer: Mailer) {
+    this.payments = payments;
+    this.mailer = mailer;
+  }
+
+  place(order: Order): boolean {
+    if (this.payments.charge(order.totalCents) === "declined") {
+      return false;
+    }
+    this.mailer.send(order.email, `Order ${order.id} confirmed`);
+    return true;
+  }
+}
+</code></pre>
+<pre data-file="order-service.test.ts"><code class="language-typescript">import { test } from "node:test";
+import assert from "node:assert/strict";
+import { OrderService } from "./order-service.ts";
+import type { Mailer, Order, PaymentGateway } from "./order-service.ts";
+
+function stubGateway(answer: "approved" | "declined"): PaymentGateway {
+  return { charge: () =&gt; answer };
+}
+
+class SpyMailer implements Mailer {
+  readonly sent: string[] = [];
+
+  send(to: string, subject: string): void {
+    this.sent.push(`${to} | ${subject}`);
+  }
+}
+
+const order: Order = { id: "A1", email: "lina@example.com", totalCents: 4500 };
+
+test("approved payment: order is placed and one email goes out", () =&gt; {
+  const mailer = new SpyMailer();
+  const service = new OrderService(stubGateway("approved"), mailer);
+
+  assert.equal(service.place(order), true);
+  assert.deepEqual(mailer.sent, ["lina@example.com | Order A1 confirmed"]);
+});
+
+test("declined payment: order is refused and no email goes out", () =&gt; {
+  const mailer = new SpyMailer();
+  const service = new OrderService(stubGateway("declined"), mailer);
+
+  assert.equal(service.place(order), false);
+  assert.deepEqual(mailer.sent, []);
+});
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node --test --test-reporter=spec
+✔ approved payment: order is placed and one email goes out (1.659665ms)
+✔ declined payment: order is refused and no email goes out (0.10666ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70.87306
+</code></pre>
+<p>الاختباران يختلفان في شيء واحد: إجابة البوابة. <code>stubGateway("declined")</code> يدفع <code>place</code> إلى مسار الرفض بلا بطاقة مرفوضة ولا شبكة. هذا عمل stub: يغذّي الكود بمدخل لا يأتي من وسائط الدالة، ولا يسأله أحد بعدها عن شيء. وهو هنا كائن حرفي من سطر واحد، لأن TypeScript تقبل أي كائن له شكل الواجهة.</p>
+<p><code>SpyMailer</code> يعمل في الاتجاه الآخر. الدالة <code>place</code> لا تعيد نص الرسالة، فلا طريق إلى معرفة ما أُرسل إلا من داخل البديل. الاختبار الأول يقرأ السجل فيجد رسالة واحدة بعنوانها، والثاني يجده فارغاً. والحكم في الاختبار وليس في البديل: spy يسجّل ولا يحكم. الرقم بين القوسين في الناتج مدة كل اختبار، ويتغير من تشغيل إلى آخر.</p>
+<h2 id="example-2">مثال: fake يتذكر وstub لا يتذكر</h2>
+<p>نضيف قاعدة: الطلب نفسه لا يُقبل مرتين، فتسأل الخدمة المستودع قبل الخصم. نشغّل المشهد نفسه، طلب يُرسل مرتين، مرة مع stub للمستودع ومرة مع fake. تركنا البريد جانباً ليبقى المثال قصيراً.</p>
+<pre data-file="main.ts"><code class="language-typescript">import { InMemoryOrderRepository, OrderService } from "./order-service.ts";
+import type { Order, OrderRepository, PaymentGateway } from "./order-service.ts";
+
+class CountingGateway implements PaymentGateway {
+  charges = 0;
+
+  charge(): "approved" {
+    this.charges += 1;
+    return "approved";
+  }
+}
+
+const stubRepository: OrderRepository = {
+  save: () =&gt; {},
+  findById: () =&gt; undefined,
+};
+
+const order: Order = { id: "A1", email: "lina@example.com", totalCents: 4500 };
+
+function placeTwice(label: string, repo: OrderRepository): void {
+  const payments = new CountingGateway();
+  const service = new OrderService(payments, repo);
+  const first = service.place(order);
+  const second = service.place(order);
+  console.log(`${label}: first=${first} second=${second} charges=${payments.charges}`);
+}
+
+placeTwice("stub repository", stubRepository);
+placeTwice("fake repository", new InMemoryOrderRepository());
+</code></pre>
+<pre data-file="order-service.ts"><code class="language-typescript">export type Order = { id: string; email: string; totalCents: number };
+
+export interface PaymentGateway {
+  charge(amountCents: number): "approved" | "declined";
+}
+
+export interface OrderRepository {
+  save(order: Order): void;
+  findById(id: string): Order | undefined;
+}
+
+export class InMemoryOrderRepository implements OrderRepository {
+  private readonly orders = new Map&lt;string, Order&gt;();
+
+  save(order: Order): void {
+    this.orders.set(order.id, order);
+  }
+
+  findById(id: string): Order | undefined {
+    return this.orders.get(id);
+  }
+}
+
+export class OrderService {
+  private readonly payments: PaymentGateway;
+  private readonly repo: OrderRepository;
+
+  constructor(payments: PaymentGateway, repo: OrderRepository) {
+    this.payments = payments;
+    this.repo = repo;
+  }
+
+  place(order: Order): boolean {
+    if (this.repo.findById(order.id) !== undefined) {
+      return false;
+    }
+    if (this.payments.charge(order.totalCents) === "declined") {
+      return false;
+    }
+    this.repo.save(order);
+    return true;
+  }
+}
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node main.ts
+stub repository: first=true second=true charges=2
+fake repository: first=true second=false charges=1
+</code></pre>
+<p>الخدمة واحدة في السطرين، والذي تغيّر هو البديل. مع stub أجابت <code>findById</code> بـ <code>undefined</code> في المرتين، لأن stub لا يربط بين <code>save</code> و<code>findById</code>. النتيجة خصمان، والقاعدة تبدو معطّلة وهي سليمة. مع fake حفظت <code>save</code> الطلب فوجدته <code>findById</code> في المرة الثانية، فرُفض الطلب وبقي الخصم واحداً.</p>
+<p>تستطيع أن تبرمج stub ليجيب «غير موجود» ثم «موجود»، لكنك عندها تعيد كتابة سلوك المستودع داخل كل اختبار، وقد تكتبه خطأ. الاعتمادية التي لها حالة يناسبها fake يُكتب مرة واحدة ويخدم كل الاختبارات. ثمنه أنه كود تصونه، وأنه قد يبتعد مع الوقت عن سلوك التنفيذ الحقيقي. ما يحميك من ذلك مجموعة اختبارات واحدة للواجهة تشغّلها على التنفيذين. ولاحظ أن <code>CountingGateway</code> بديلان في واحد: stub يجيب <code>approved</code>، وspy يعدّ النداءات.</p>
+<h2 id="example-3">مثال: mock صارم ينكسر والسلوك سليم</h2>
+<p>الاختبار الأول كُتب قبل قاعدة التكرار، حين كانت <code>place</code> لا تنادي من المستودع إلا <code>save</code>، وثبّت ذلك بـ mock يقبل النداءات المتوقعة ويرفض غيرها. الاختبار الثاني يفحص المشهد نفسه بـ fake. والخدمة هنا نسخة المثال السابق بلا تغيير.</p>
+<pre data-file="order-service.test.ts"><code class="language-typescript">import { test } from "node:test";
+import assert from "node:assert/strict";
+import { InMemoryOrderRepository, OrderService } from "./order-service.ts";
+import type { Order, OrderRepository, PaymentGateway } from "./order-service.ts";
+
+const approving: PaymentGateway = { charge: () =&gt; "approved" };
+const order: Order = { id: "A1", email: "lina@example.com", totalCents: 4500 };
+
+class MockRepository implements OrderRepository {
+  private readonly expected: string[] = [];
+  private readonly actual: string[] = [];
+
+  expectCall(call: string): void {
+    this.expected.push(call);
+  }
+
+  save(order: Order): void {
+    this.actual.push(`save ${order.id}`);
+  }
+
+  findById(id: string): Order | undefined {
+    this.actual.push(`findById ${id}`);
+    return undefined;
+  }
+
+  verify(): void {
+    assert.deepEqual(this.actual, this.expected);
+  }
+}
+
+test("mock: an approved order is saved", () =&gt; {
+  const repo = new MockRepository();
+  repo.expectCall("save A1");
+
+  new OrderService(approving, repo).place(order);
+
+  repo.verify();
+});
+
+test("fake: an approved order is saved", () =&gt; {
+  const repo = new InMemoryOrderRepository();
+
+  new OrderService(approving, repo).place(order);
+
+  assert.deepEqual(repo.findById("A1"), order);
+});
+</code></pre>
+<pre data-file="order-service.ts"><code class="language-typescript">export type Order = { id: string; email: string; totalCents: number };
+
+export interface PaymentGateway {
+  charge(amountCents: number): "approved" | "declined";
+}
+
+export interface OrderRepository {
+  save(order: Order): void;
+  findById(id: string): Order | undefined;
+}
+
+export class InMemoryOrderRepository implements OrderRepository {
+  private readonly orders = new Map&lt;string, Order&gt;();
+
+  save(order: Order): void {
+    this.orders.set(order.id, order);
+  }
+
+  findById(id: string): Order | undefined {
+    return this.orders.get(id);
+  }
+}
+
+export class OrderService {
+  private readonly payments: PaymentGateway;
+  private readonly repo: OrderRepository;
+
+  constructor(payments: PaymentGateway, repo: OrderRepository) {
+    this.payments = payments;
+    this.repo = repo;
+  }
+
+  place(order: Order): boolean {
+    if (this.repo.findById(order.id) !== undefined) {
+      return false;
+    }
+    if (this.payments.charge(order.totalCents) === "declined") {
+      return false;
+    }
+    this.repo.save(order);
+    return true;
+  }
+}
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node --test --test-reporter=spec
+✖ mock: an approved order is saved (3.620568ms)
+✔ fake: an approved order is saved (0.228116ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 85.395098
+
+✖ failing tests:
+
+test at order-service.test.ts:31:1
+✖ mock: an approved order is saved (3.620568ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   'findById A1',
+      'save A1'
+    ]
+
+      at MockRepository.verify (file:///home/lina/work/order-service.test.ts:27:12)
+      at TestContext.&lt;anonymous&gt; (file:///home/lina/work/order-service.test.ts:37:8)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'findById A1', 'save A1' ],
+    expected: [ 'save A1' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+</code></pre>
+<p>الاختباران يسألان السؤال نفسه: هل حُفظ الطلب المقبول؟ والجواب نعم في الحالتين. مع ذلك فشل اختبار mock. اقرأ الفرق في الناتج: السطر المسبوق بعلامة <code>+</code> نداء <code>findById A1</code> حدث فعلاً ولم يكن في قائمة التوقعات. الاختبار لم يكتشف خللاً، بل اكتشف أن <code>place</code> صارت تصل إلى النتيجة نفسها بطريق فيه نداء إضافي.</p>
+<p>اختبار fake لم يتأثر لأنه يفحص الحالة: يسأل المستودع بعد التنفيذ عمّا فيه، ولا يهمه كم نداءً سبق. تخيّل الآن عشرين اختباراً بهذا mock الصارم: إضافة قاعدة واحدة تكسرها كلها، وتصلحها واحداً واحداً دون أن يكون أي منها قد أمسك خطأ. هذا ثمن فحص التفاعل حين يوضع في غير مكانه. مكانه الأوامر الخارجة من النظام التي لا تترك حالة تُفحص، مثل «أُرسلت رسالة واحدة إلى هذا العنوان»، ويبقى الأفضل حتى هناك أن تتوقع النداء الذي يهمك وحده وليس كل نداء.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استعمال mock لكل اعتمادية لأن المكتبة تجعل صنعه سهلاً.</strong> ابدأ بفحص الحالة: القيمة المعادة أو ما في fake. واترك فحص التفاعل للأوامر الخارجة التي لا أثر لها غير النداء، لأن كل نداء تثبّته يقيّد تغيير الداخل.</li><li><strong>stub لاعتمادية لها حالة، تُبرمج إجاباته من جديد في كل اختبار.</strong> اكتب fake واحداً يعمل فعلاً، مثل <code>InMemoryOrderRepository</code>، وشغّل عليه وعلى التنفيذ الحقيقي اختبارات الواجهة نفسها حتى لا يفترقا.</li><li><strong>اختبار ينتهي بفحص البديل وحده، كأن تتأكد أن stub أعاد ما برمجته به.</strong> هذا يختبر البديل وليس الخدمة. افحص ما فعلته الوحدة المختبَرة بإجابة البديل: ماذا أعادت، وماذا حفظت، وماذا أرسلت.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول احذف السطر <code>return false;</code> من <code>place</code> وشغّل الاختبارات. أي اختبار يفشل، وأي التأكيدين فيه يسقط أولاً؟</li><li>في المثال الثاني اجعل <code>stubRepository</code> يجيب <code>undefined</code> في النداء الأول ويعيد الطلب في الثاني، بعدّاد داخله. شغّل البرنامج وقارن السطرين، ثم عدّ الأسطر التي كتبتها لتقلّد ما يفعله fake.</li><li>في المثال الثالث أضف <code>repo.expectCall("findById A1");</code> قبل توقع الحفظ ليعود اختبار mock إلى النجاح، ثم اكتب ما الذي صار هذا الاختبار يثبّته من تفاصيل <code>place</code> الداخلية.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="dependency-injection/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الذي يميّز spy عن stub؟","options":["spy يسجّل النداءات ليفحصها الاختبار بعد التنفيذ، وstub يعيد إجابات جاهزة ولا يُسأل بعدها","spy يحكم بنفسه على النداءات، وstub يترك الحكم للاختبار","spy يُكتب بمكتبة وstub يُكتب باليد","spy يعمل مع الأصناف وstub مع الدوال"],"answer":0,"why":"stub يخدم ما تسأل عنه الوحدة، وspy يخدم ما تأمر به: يحفظ الأوامر ليقرأها الاختبار، والحكم يبقى في الاختبار."},{"q":"في المثال الثاني طبع سطر stub القيمة \u003ccode>charges=2\u003c/code>. ما السبب؟","options":["الدالة \u003ccode>save\u003c/code> رمت خطأ في المرة الأولى","البديل لا يتذكر ما حُفظ فيه، فأجاب بأن الطلب غير موجود في المرتين","في \u003ccode>OrderService\u003c/code> خلل يتجاوز فحص التكرار","\u003ccode>CountingGateway\u003c/code> يعدّ كل نداء مرتين"],"answer":1,"why":"الخدمة سليمة، وstub بلا حالة: \u003ccode>findById\u003c/code> تعيد \u003ccode>undefined\u003c/code> دائماً مهما حُفظ قبلها."},{"q":"لماذا فشل اختبار mock في المثال الثالث ونجح اختبار fake؟","options":["لأن الطلب لم يُحفظ عند استعمال mock","لأن \u003ccode>findById\u003c/code> في mock تعيد \u003ccode>undefined\u003c/code>، فرُفض الطلب","لأن في \u003ccode>place\u003c/code> خللاً كشفه mock وغفل عنه fake","لأن mock ثبّت قائمة النداءات نفسها، وfake يفحص ما حُفظ في النهاية"],"answer":3,"why":"النتيجة واحدة في الاختبارين، لكن الطريق إليها زاد نداء \u003ccode>findById\u003c/code>، ومن ثبّت الطريق انكسر."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../dependency-injection/07/lesson-05.html">السابق · Fx: حاوية وقت التشغيل</a><a href="../../dependency-injection/08/lesson-02.html">التالي · المنافذ والمحولات ports and adapters</a></nav></main>
+</div></div>
+</body></html>

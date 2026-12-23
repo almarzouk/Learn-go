@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أعمار الكائنات: singleton وscoped وtransient · مسار حقن الاعتماديات · الأكاديمية</title>
+<meta name="description" content="الربط يجيب عن سؤال «من يسلّم ماذا لمن». ويبقى سؤال أجبنا عنه في كل مثال سابق دون أن نسمّيه: كم نسخة تُنشأ من كل صنف، ومن يشترك فيها؟ المستودع الذي أُن">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../dependency-injection/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="dependency-injection">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Dependency Injection</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="dependency-injection/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">جذر التركيب</a></nav>
+<h1>أعمار الكائنات: singleton وscoped وtransient</h1><p class="term" lang="en" dir="ltr">Object lifetimes</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاثة أعمار في جذر واحد</a></li><li><a href="#example-2">مثال: حالة طلب في كائن يعيش طوال التطبيق</a></li><li><a href="#example-3">مثال: السياق بعمر الطلب</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الربط يجيب عن سؤال «من يسلّم ماذا لمن». ويبقى سؤال أجبنا عنه في كل مثال سابق دون أن نسمّيه: كم نسخة تُنشأ من كل صنف، ومن يشترك فيها؟ المستودع الذي أُنشئ مع كل استدعاء في درس الجذر أضاع الطلبات. أما السلة في درس المصانع فأُنشئت مع كل شراء أيضاً، وكان ذلك هو الصواب.</p>
+<p>والخطأ ممكن في الاتجاهين. نسخة تعيش أطول مما يجب تخلط بيانات طلب بطلب آخر، ونسخة تعيش أقصر مما يجب تضيّع حالة كان عليها أن تبقى. <strong>عمر الكائن</strong> lifetime هو هذا القرار. وله ثلاثة أسماء شائعة تجدها أو تجد ما يقابلها في أغلب الحاويات: singleton وscoped وtransient.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تميّز الأعمار الثلاثة من موضع <code>new</code> في الجذر، وتثبتها بأرقام النسخ في الناتج.</li><li>تختار العمر من الحالة التي يحملها الكائن: لمن هي، ومتى تنتهي.</li><li>تعيد إنتاج خلط بيانات بين طلبين متداخلين سببه عمر أطول مما يجب، ثم تصلحه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>العمر يحدد من يشترك في النسخة الواحدة. في <strong>singleton</strong> نسخة واحدة طوال تشغيل التطبيق، يستلمها كل من يطلبها. في <strong>scoped</strong> نسخة واحدة لكل <strong>نطاق</strong> scope، والنطاق وحدة عمل لها بداية ونهاية، وأشهرها معالجة طلب واحد: كل ما يُبنى داخل الطلب يشترك في النسخة، والطلب التالي يأخذ نسخة جديدة. وفي <strong>transient</strong> نسخة جديدة في كل مرة يُطلب فيها الكائن، ولو مرتين في الطلب نفسه.</p>
+<p>في الربط اليدوي لا توجد كلمة تسمّي العمر. موضع <code>new</code> هو العمر. السطر الذي يُنفَّذ مرة في أعلى الجذر ينتج singleton. والسطر داخل الدالة التي تعالج طلباً ينتج scoped. والسطر داخل مصنع يُستدعى عند كل حاجة ينتج transient. فحين تقرأ جذراً يدوياً تعرف عمر كل كائن من المكان الذي كُتب فيه.</p>
+<p>الاختيار يبدأ من الحالة التي يحملها الكائن. إن كان بلا حالة، أو كانت حالته تخص التطبيق كله كمستودع في الذاكرة أو مخزن مؤقت أو مجموعة اتصالات، فهو singleton. وأغلب الخدمات من هذا النوع. إن كانت حالته تخص طلباً واحداً، كهوية المستخدم ورقم الطلب والمعاملة المفتوحة، فهو scoped. وإن كانت تخص استعمالاً واحداً، كمسودة رسالة تُبنى ثم تُرسل، فهو transient.</p>
+<p>ولكل عمر ثمنه. حالة singleton القابلة للتغيير مشتركة بين كل الطلبات، والطلبات في Node تتداخل عند كل <code>await</code>. وscoped يحتاج حدّاً واضحاً يبدأ عنده النطاق وينتهي، وبناء جزء من الشجرة مع كل طلب. وtransient ينشئ كائناً في كل مرة، ويفاجئ من ظن أن طرفين يتشاركان نسخة وهما لا يتشاركان.</p>
+<h2 id="example-1">مثال: ثلاثة أعمار في جذر واحد</h2>
+<p>كل صنف يعدّ نسخه في حقل <code>static</code> ويعطي كل نسخة رقماً. المستودع يُنشأ مرة في أعلى الجذر، والسياق <code>RequestContext</code> يُنشأ داخل <code>handleRequest</code>، ومسودة الرسالة <code>MailDraft</code> تأتي من مصنع تستدعيه الخدمة مرتين في كل طلب. اقرأ الأرقام في الناتج.</p>
+<p class="aside">أمثلة هذه المرحلة بلغة TypeScript وتعمل في مجلد مشروع مجهّز كما في <a href="../../typescript/01/lesson-02.html">تجهيز المشروع</a>.</p>
+<pre data-file="main.ts"><code class="language-typescript">class InMemoryOrderRepository {
+  static created = 0;
+  id = ++InMemoryOrderRepository.created;
+  totals: number[] = [];
+}
+
+class RequestContext {
+  static created = 0;
+  id = ++RequestContext.created;
+  user: string;
+  constructor(user: string) {
+    this.user = user;
+  }
+}
+
+class MailDraft {
+  static created = 0;
+  id = ++MailDraft.created;
+}
+
+class AuditLog {
+  ctx: RequestContext;
+  constructor(ctx: RequestContext) {
+    this.ctx = ctx;
+  }
+  record(action: string): void {
+    console.log(`  audit: ${this.ctx.user} ${action}, context #${this.ctx.id}`);
+  }
+}
+
+class OrderService {
+  repo: InMemoryOrderRepository;
+  ctx: RequestContext;
+  audit: AuditLog;
+  newDraft: () =&gt; MailDraft;
+  constructor(repo: InMemoryOrderRepository, ctx: RequestContext, audit: AuditLog, newDraft: () =&gt; MailDraft) {
+    this.repo = repo;
+    this.ctx = ctx;
+    this.audit = audit;
+    this.newDraft = newDraft;
+  }
+  place(total: number): void {
+    this.repo.totals.push(total);
+    const receipt = this.newDraft();
+    const survey = this.newDraft();
+    console.log(`  repository #${this.repo.id} holds ${this.repo.totals.length}, context #${this.ctx.id}`);
+    console.log(`  drafts #${receipt.id} and #${survey.id}`);
+    this.audit.record("placed an order");
+  }
+}
+
+const repo = new InMemoryOrderRepository();
+const newDraft = () =&gt; new MailDraft();
+
+function handleRequest(user: string, total: number): void {
+  console.log(`request from ${user}`);
+  const ctx = new RequestContext(user);
+  const audit = new AuditLog(ctx);
+  const orders = new OrderService(repo, ctx, audit, newDraft);
+  orders.place(total);
+}
+
+handleRequest("lina", 120);
+handleRequest("omar", 80);
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node main.ts
+request from lina
+  repository #1 holds 1, context #1
+  drafts #1 and #2
+  audit: lina placed an order, context #1
+request from omar
+  repository #1 holds 2, context #2
+  drafts #3 and #4
+  audit: omar placed an order, context #2
+</code></pre>
+<p>المستودع رقمه 1 في الطلبين، ويحمل طلباً ثم طلبين: نسخة واحدة تتراكم فيها الحالة، وهذا singleton. السياق رقمه 1 في طلب Lina، عند الخدمة وعند سجل التدقيق معاً، ثم 2 في طلب Omar: نسخة لكل طلب يشترك فيها كل ما بُني داخله، وهذا scoped. والمسودات 1 و2 ثم 3 و4: كل استدعاء للمصنع أعطى نسخة جديدة ولو داخل الطلب نفسه، وهذا transient.</p>
+<p>الذي حدد العمر هو عدد مرات تنفيذ سطر <code>new</code>: مرة عند تحميل الملف، ومرة مع كل استدعاء لـ <code>handleRequest</code>، ومرة مع كل استدعاء لـ <code>newDraft</code>. ولاحظ أن <code>OrderService</code> و<code>AuditLog</code> يُنشآن داخل <code>handleRequest</code> أيضاً. كلاهما يحمل سياق الطلب، فعمره عمر الطلب. الدرس التالي يبيّن ما يحدث حين تُخالَف هذه القاعدة.</p>
+<h2 id="example-2">مثال: حالة طلب في كائن يعيش طوال التطبيق</h2>
+<p>هنا <code>RequestContext</code> نسخة واحدة تُنشأ في أعلى الجذر، وكل طلب يكتب فيها اسم مستخدمه. الحفظ يأخذ وقتاً، نمثّله بانتظار 10 مللي ثانية. نشغّل طلبين معاً بـ <code>Promise.all</code>، ثم نطبع ما في المستودع.</p>
+<pre data-file="main.ts"><code class="language-typescript">class InMemoryOrderRepository {
+  orders: string[] = [];
+}
+
+class RequestContext {
+  user = "";
+}
+
+class OrderService {
+  repo: InMemoryOrderRepository;
+  ctx: RequestContext;
+  constructor(repo: InMemoryOrderRepository, ctx: RequestContext) {
+    this.repo = repo;
+    this.ctx = ctx;
+  }
+  async place(total: number): Promise&lt;void&gt; {
+    await pause(10);
+    this.repo.orders.push(`${this.ctx.user}: ${total}`);
+  }
+}
+
+function pause(ms: number): Promise&lt;void&gt; {
+  return new Promise((resolve) =&gt; setTimeout(resolve, ms));
+}
+
+const repo = new InMemoryOrderRepository();
+const ctx = new RequestContext();
+const orders = new OrderService(repo, ctx);
+
+async function handleRequest(user: string, total: number): Promise&lt;void&gt; {
+  ctx.user = user;
+  await orders.place(total);
+}
+
+await Promise.all([handleRequest("lina", 120), handleRequest("omar", 80)]);
+console.log(repo.orders);
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node main.ts
+[ 'omar: 120', 'omar: 80' ]
+</code></pre>
+<p>طلب Lina بمبلغ 120 سُجّل باسم Omar. تتبّع ما حدث: طلب Lina كتب اسمها في السياق، ثم توقف عند <code>await</code> ينتظر الحفظ. الكلمة <code>await</code> توقف الدالة وتترك Node يشغّل كوداً آخر، فبدأ طلب Omar وكتب اسمه فوق اسمها في الكائن نفسه. وحين عاد طلب Lina من انتظاره قرأ <code>ctx.user</code> فوجد <code>omar</code>. لا استثناء ولا تحذير، وطلب عميل نُسب إلى عميل آخر.</p>
+<p>هذا الخلل لا يظهر إن جاء الطلبان واحداً بعد الآخر، ولذلك يمر من التجربة اليدوية ويظهر حين يكثر المستخدمون. والمستودع في المثال singleton أيضاً، وهو سليم: حالته تخص التطبيق كله، والطلبان مكانهما فيه. العيب ليس في العمر singleton، بل في إعطائه لكائن حالته تخص طلباً.</p>
+<h2 id="example-3">مثال: السياق بعمر الطلب</h2>
+<p>التعديل في موضعين: <code>RequestContext</code> يأخذ المستخدم في مُنشئه، ويُنشأ داخل <code>handleRequest</code> مع الخدمة التي تحمله. المستودع يبقى نسخة واحدة في الأعلى. الطلبان يتداخلان كما في المثال السابق.</p>
+<pre data-file="main.ts"><code class="language-typescript">class InMemoryOrderRepository {
+  orders: string[] = [];
+}
+
+class RequestContext {
+  user: string;
+  constructor(user: string) {
+    this.user = user;
+  }
+}
+
+class OrderService {
+  repo: InMemoryOrderRepository;
+  ctx: RequestContext;
+  constructor(repo: InMemoryOrderRepository, ctx: RequestContext) {
+    this.repo = repo;
+    this.ctx = ctx;
+  }
+  async place(total: number): Promise&lt;void&gt; {
+    await pause(10);
+    this.repo.orders.push(`${this.ctx.user}: ${total}`);
+  }
+}
+
+function pause(ms: number): Promise&lt;void&gt; {
+  return new Promise((resolve) =&gt; setTimeout(resolve, ms));
+}
+
+const repo = new InMemoryOrderRepository();
+
+async function handleRequest(user: string, total: number): Promise&lt;void&gt; {
+  const ctx = new RequestContext(user);
+  const orders = new OrderService(repo, ctx);
+  await orders.place(total);
+}
+
+await Promise.all([handleRequest("lina", 120), handleRequest("omar", 80)]);
+console.log(repo.orders);
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node main.ts
+[ 'lina: 120', 'omar: 80' ]
+</code></pre>
+<p>كل طلب سُجّل باسم صاحبه، مع أن الانتظار و<code>Promise.all</code> لم يتغيرا. الفرق أن لكل طلب سياقه، فلا يوجد كائن يكتب فيه الطلبان معاً. والمستودع بقي واحداً فاجتمع فيه الطلبان.</p>
+<p>للجذر الآن طبقتان تراهما في الملف: ما كُتب فوق <code>handleRequest</code> يعيش طوال التطبيق، وما كُتب في داخلها يعيش طلباً واحداً. وثمن الإصلاح أن <code>OrderService</code> يُنشأ مع كل طلب. إنشاء كائن بحقلين رخيص، فالثمن هنا لا يُذكر، لكنه يُحسب حين يكون الإنشاء مكلفاً.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الخلط بين العمر singleton ونمط Singleton الذي يجعل الصنف يمنع إنشاء نسخة ثانية ويعرض نسخته عبر دالة ساكنة.</strong> العمر قرار يتخذه الجذر، والصنف عادي له مُنشئ عام ويمكن أن تنشئ منه نسخة أخرى في اختبار. النمط يجعل النسخة متاحة من أي مكان، فتصير اعتمادية مخفية.</li><li><strong>جعل كل الكائنات singleton «لأنه أسرع»، وبينها كائن يحمل حالة طلب.</strong> حالة الطلب تُخلط بين الطلبات المتداخلة كما في المثال الثاني. اسأل عن كل حقل قابل للتغيير: لمن هذه القيمة؟</li><li><strong>جعل كل الكائنات transient «لأنه أسلم».</strong> الحالة التي يجب أن تبقى تضيع، كما أضاع المستودع طلباته في درس جذر التركيب، والكائنات المكلفة تُنشأ مراراً بلا حاجة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل <code>newDraft</code> يعيد مسودة واحدة أُنشئت في أعلى الجذر، وتوقّع أرقام المسودات في الطلبين قبل التشغيل.</li><li>في المثال الأول انقل سطر إنشاء المستودع إلى داخل <code>handleRequest</code>، واشرح الرقمين اللذين يطبعهما الطلب الثاني.</li><li>في المثال الثاني ضع <code>await</code> أمام كل طلب بدل <code>Promise.all</code> ليعملا واحداً بعد الآخر، ولاحظ أن الناتج يصير صحيحاً. اشرح لماذا لا يعني هذا أن الكود سليم.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="dependency-injection/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، ما الذي يدل على أن \u003ccode>RequestContext\u003c/code> بعمر scoped؟","options":["رقمه واحد عند الخدمة وعند سجل التدقيق داخل الطلب نفسه، ويتغير في الطلب التالي","رقمه يتغير مع كل قراءة له داخل الطلب الواحد","أن في الصنف حقلاً \u003ccode>static\u003c/code> يعدّ نسخه","رقمه 1 في الطلبين معاً"],"answer":0,"why":"scoped يعني نسخة مشتركة داخل النطاق وجديدة لكل نطاق. الرقم الثابت في الطلبين صفة singleton، والرقم الذي يتغير في كل مرة يُطلب فيها الكائن صفة transient. والعدّاد \u003ccode>static\u003c/code> موجود في الأصناف الثلاثة، فلا يميّز عمراً من عمر."},{"q":"في المثال الثاني، لماذا سُجّل طلب Lina باسم Omar؟","options":["لأن \u003ccode>Promise.all\u003c/code> يشغّل الطلب الثاني قبل الأول","لأن المستودع نسخة واحدة يشترك فيها الطلبان","لأن \u003ccode>pause\u003c/code> تعيد ترتيب الطلبات عشوائياً","لأن الطلبين يكتبان في سياق واحد، وطلب Omar غيّر الاسم في أثناء انتظار طلب Lina"],"answer":3,"why":"السياق أُنشئ مرة في أعلى الجذر، فقراءة \u003ccode>ctx.user\u003c/code> بعد \u003ccode>await\u003c/code> تعيد آخر قيمة كُتبت فيه، أياً كان كاتبها."},{"q":"ما الذي يحدد عمر الكائن في جذر مكتوب باليد؟","options":["الموضع الذي يُنفَّذ فيه \u003ccode>new\u003c/code>: مرة في أعلى الجذر، أو مع كل طلب، أو مع كل استدعاء لمصنع","عدد الحقول التي يحملها الصنف","كلمة مفتاحية تُكتب قبل تعريف الصنف","ترتيب الوسائط في مُنشئ الصنف"],"answer":0,"why":"لا تسجيل ولا إعداد في الربط اليدوي. عدد مرات تنفيذ سطر الإنشاء هو عدد النسخ."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../dependency-injection/03/lesson-03.html">السابق · المصانع factories</a><a href="../../dependency-injection/03/lesson-05.html">التالي · الاعتمادية الأسيرة captive dependency</a></nav></main>
+</div></div>
+</body></html>
