@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dependency_overrides في الاختبار · مسار حقن الاعتماديات · الأكاديمية</title>
+<meta name="description" content="تريد اختبار المسار POST /signup من خارجه: طلب HTTP يدخل، ورد يخرج. لكن شجرة المسار تنتهي بـ SmtpMailer ، فالاختبار الذي يمر بها يرسل بريداً حقيقياً ول">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../dependency-injection/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="dependency-injection">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Dependency Injection</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="dependency-injection/06/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">DI في Python وFastAPI</a></nav>
+<h1>dependency_overrides في الاختبار</h1><p class="term" lang="en" dir="ltr">dependency_overrides</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: استبدال ورقة الشجرة</a></li><li><a href="#example-2">مثال: استبدال يتسرب إلى اختبار آخر</a></li><li><a href="#example-3">مثال: fixture تنظّف بعد كل اختبار</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تريد اختبار المسار <code>POST /signup</code> من خارجه: طلب HTTP يدخل، ورد يخرج. لكن شجرة المسار تنتهي بـ <code>SmtpMailer</code>، فالاختبار الذي يمر بها يرسل بريداً حقيقياً ولا يستطيع أن يسأل ماذا أُرسل. في الحقن عبر المُنشئ مررت البديل بيدك. هنا الإطار هو من يبني الشجرة، ولا يوجد موضع تمرر فيه شيئاً.</p>
+<p><code>app.dependency_overrides</code> قاموس على التطبيق: مفتاحه الدالة المزوِّدة الأصلية، وقيمته دالة تحل محلها. هو ما فعلته في <a href="../05/lesson-06.html">الاختبار باستبدال المزوّد</a> مع مكتبات TypeScript: تبقى الشجرة كما هي ويتغير مزوّد واحد فيها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تستبدل دالة مزوِّدة في اختبار، وتفحص ما وصل إلى البديل.</li><li>تفسّر فشل اختبار بسبب استبدال تركه اختبار قبله، وتمنعه بـ fixture.</li><li>تختار موضع الاستبدال في الشجرة: ورقة منها أم الخدمة كلها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>TestClient(app)</code> يرسل طلبات إلى التطبيق داخل عملية الاختبار نفسها، بلا خادم ولا منفذ. الرد كائن فيه <code>status_code</code> و<code>json()</code>. والشجرة تُحل كما تُحل في طلب حقيقي، بالتخزين المؤقت نفسه وبالتنظيف نفسه.</p>
+<p>عند كل طلب، وقبل أن يستدعي الإطار دالة مزوِّدة، يبحث عنها في <code>app.dependency_overrides</code>. إن وجدها استدعى القيمة المقابلة بدلها. البحث بكائن الدالة نفسه الذي مُرّر إلى <code>Depends</code>، لا باسمها ولا بنوع ما تعيده، فيجب أن تستورده من الوحدة التي تعرّفه. والدالة البديلة دالة مزوِّدة كغيرها: تُقرأ معاملاتها، ويصح أن تستخدم <code>yield</code>.</p>
+<p>الاستبدال ممكن عند أي عقدة. إن استبدلت الورقة <code>get_mailer</code> بقي <code>SignupService</code> الحقيقي يعمل فوقها، واختبرت منطقك مع طرف مزيف. وإن استبدلت <code>get_signup_service</code> قُطع كل ما تحتها: لا تُستدعى <code>get_mailer</code> أصلاً، ولا يبقى تحت الاختبار إلا ترجمة HTTP. القاعدة العملية: استبدل أطراف النظام، كالبريد والدفع والساعة، ودع كودك يعمل.</p>
+<p>الثمن أن القاموس حالة عامة على كائن التطبيق، يتشاركها كل اختبار في العملية. ما يوضع فيه يبقى حتى يُزال، فيصير نجاح اختبار معلّقاً بما جرى قبله، والمثال الثالث يزيله بعد كل اختبار. ولا أحد يفحص أن البديل يطابق <code>Mailer</code>: نوع القاموس يقبل أي دالة مقابل أي دالة، فحتى mypy لا يقارن ما تعيده البديلة بما تعيده الأصلية، إلا إذا كتبت النوع بنفسك: <code>fake: Mailer = FakeMailer()</code>. والاعتمادية المطلوبة بـ <code>scope="lifespan"</code> تُبنى عند بدء التطبيق، و<code>TestClient</code> لا يشغّل بدء التطبيق إلا داخل كتلة <code>with</code>، أي <code>with TestClient(app) as client</code>. بدون الكتلة يرفع الطلب <code>DependencyScopeError</code>. واستبدال هذه الاعتمادية يجب أن يسبق دخول الكتلة، وما يُسجَّل بعده لا يؤثر فيها. وكل ذلك لا يطال إلا ما يمر عبر <code>Depends</code>: المتغير العام في أعلى الوحدة لا يُستبدل من هنا.</p>
+<h2 id="example-1">مثال: استبدال ورقة الشجرة</h2>
+<p>التطبيق في <code>main.py</code>، والمسار يعيد 503 إن تعذّر الوصول إلى خادم البريد. الاختبار يضع <code>FakeMailer</code> مكان <code>get_mailer</code> وحدها، ثم يرسل طلباً ويفحص الرد وما سجّله البديل.</p>
+<p class="aside">أمثلة هذه المرحلة بلغة Python، وتعمل في بيئة افتراضية كما في <a href="../../python/05/lesson-03.html">البيئات الافتراضية وpip</a> بعد تثبيت الحزم بالأمر <code>python -m pip install "fastapi[standard]" pytest mypy dependency-injector</code>.</p>
+<pre data-file="test_main.py"><code class="language-python">from fastapi.testclient import TestClient
+
+from main import app, get_mailer
+
+
+class FakeMailer:
+    def __init__(self) -&gt; None:
+        self.sent: list[tuple[str, str]] = []
+
+    def send(self, to: str, subject: str) -&gt; None:
+        self.sent.append((to, subject))
+
+
+def test_signup_sends_welcome_mail() -&gt; None:
+    fake = FakeMailer()
+    app.dependency_overrides[get_mailer] = lambda: fake
+    client = TestClient(app)
+
+    response = client.post("/signup", params={"email": "lina@example.com"})
+
+    assert response.status_code == 200
+    assert response.json() == {"registered": "lina@example.com"}
+    assert fake.sent == [("lina@example.com", "Welcome")]
+    app.dependency_overrides.clear()
+</code></pre>
+<pre data-file="main.py"><code class="language-python">from typing import Annotated, Protocol
+
+from fastapi import Depends, FastAPI, HTTPException
+
+
+class Mailer(Protocol):
+    def send(self, to: str, subject: str) -&gt; None: ...
+
+
+class SmtpMailer:
+    def send(self, to: str, subject: str) -&gt; None:
+        print(f"SMTP: to={to} subject={subject}")
+
+
+class SignupService:
+    def __init__(self, mailer: Mailer) -&gt; None:
+        self.mailer = mailer
+
+    def signup(self, email: str) -&gt; str:
+        self.mailer.send(email, "Welcome")
+        return email
+
+
+def get_mailer() -&gt; Mailer:
+    return SmtpMailer()
+
+
+def get_signup_service(
+    mailer: Annotated[Mailer, Depends(get_mailer)],
+) -&gt; SignupService:
+    return SignupService(mailer)
+
+
+app = FastAPI()
+
+
+@app.post("/signup")
+def signup(
+    email: str, service: Annotated[SignupService, Depends(get_signup_service)]
+) -&gt; dict[str, str]:
+    try:
+        return {"registered": service.signup(email)}
+    except ConnectionError:
+        raise HTTPException(status_code=503, detail="Mail server is down")
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+.                                                                        [100%]
+1 passed in 0.25s
+</code></pre>
+<p>نجح الاختبار. السطر <code>app.dependency_overrides[get_mailer] = lambda: fake</code> هو الحقن كله: المفتاح <code>get_mailer</code> مستورد من <code>main</code>، وهو الكائن نفسه الذي كُتب داخل <code>Depends</code>. القيمة دالة تعيد <code>fake</code> الذي أنشأه الاختبار، ولذلك يستطيع أن يقرأ <code>fake.sent</code> بعد الطلب.</p>
+<p>ما فوق الورقة بقي حقيقياً: <code>get_signup_service</code> استُدعيت وبنت <code>SignupService</code> الفعلي، ودالة المسار حوّلت ناتجه إلى JSON. أما السطر الأخير <code>clear()</code> فلا يُنفَّذ إن فشل أحد <code>assert</code> قبله، والمثال التالي يريك ثمن ذلك.</p>
+<h2 id="example-2">مثال: استبدال يتسرب إلى اختبار آخر</h2>
+<p><code>main.py</code> باقٍ من المثال السابق. الاختبار الأول يضع <code>DownMailer</code> ليفحص حالة 503 ولا يزيله. الاختبار الثاني لا يستبدل شيئاً وينتظر 200. نشغّل الملف كله، ثم الاختبار الثاني وحده.</p>
+<pre data-file="test_main.py"><code class="language-python">from fastapi.testclient import TestClient
+
+from main import app, get_mailer
+
+client = TestClient(app)
+
+
+class DownMailer:
+    def send(self, to: str, subject: str) -&gt; None:
+        raise ConnectionError("smtp.example.com refused the connection")
+
+
+def test_mail_server_down_gives_503() -&gt; None:
+    app.dependency_overrides[get_mailer] = DownMailer
+
+    response = client.post("/signup", params={"email": "omar@example.com"})
+
+    assert response.status_code == 503
+
+
+def test_signup_succeeds() -&gt; None:
+    response = client.post("/signup", params={"email": "lina@example.com"})
+
+    assert response.status_code == 200
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_____________________________ test_signup_succeeds _____________________________
+
+    def test_signup_succeeds() -&gt; None:
+        response = client.post("/signup", params={"email": "lina@example.com"})
+
+&gt;       assert response.status_code == 200
+E       assert 503 == 200
+E        +  where 503 = &lt;Response [503 Service Unavailable]&gt;.status_code
+
+test_main.py:24: AssertionError
+=========================== short test summary info ============================
+FAILED test_main.py::test_signup_succeeds - assert 503 == 200
+1 failed, 1 passed in 0.20s
+$ pytest -q -k succeeds
+.                                                                        [100%]
+1 passed, 1 deselected in 0.27s
+</code></pre>
+<p>في التشغيل الأول فشل <code>test_signup_succeeds</code> بالرسالة <code>assert 503 == 200</code>، مع أنه لم يلمس القاموس. الاختبار الذي قبله ترك <code>DownMailer</code> في <code>app.dependency_overrides</code>، والتطبيق كائن واحد في الوحدة <code>main</code> يستورده الاختباران.</p>
+<p>في التشغيل الثاني نجح الاختبار نفسه وحده. هذا فشل مضلِّل: يظهر ويختفي بحسب ترتيب التشغيل، والاختبار الذي يُبلَّغ عنه ليس صاحب الخطأ. ولاحظ أن الصنف <code>DownMailer</code> نفسه وُضع قيمةً في القاموس: استدعاؤه يبني كائناً، فهو دالة مزوِّدة صالحة.</p>
+<h2 id="example-3">مثال: fixture تنظّف بعد كل اختبار</h2>
+<p>الاختباران نفساهما، و<code>main.py</code> كما هو. الـ fixture في pytest دالة عليها <code>@pytest.fixture</code> تجهّز شيئاً للاختبار، ويطلبها الاختبار بكتابة اسمها معاملاً. الآن يأخذ الاختباران العميل من fixture تفرّغ القاموس بعد <code>yield</code>، والبديل المسجِّل من fixture ثانية تضعه في القاموس وتعيده.</p>
+<pre data-file="test_main.py"><code class="language-python">from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+
+from main import app, get_mailer
+
+
+class FakeMailer:
+    def __init__(self) -&gt; None:
+        self.sent: list[tuple[str, str]] = []
+
+    def send(self, to: str, subject: str) -&gt; None:
+        self.sent.append((to, subject))
+
+
+class DownMailer:
+    def send(self, to: str, subject: str) -&gt; None:
+        raise ConnectionError("smtp.example.com refused the connection")
+
+
+@pytest.fixture
+def client() -&gt; Iterator[TestClient]:
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def mailer() -&gt; FakeMailer:
+    fake = FakeMailer()
+    app.dependency_overrides[get_mailer] = lambda: fake
+    return fake
+
+
+def test_mail_server_down_gives_503(client: TestClient) -&gt; None:
+    app.dependency_overrides[get_mailer] = DownMailer
+
+    response = client.post("/signup", params={"email": "omar@example.com"})
+
+    assert response.status_code == 503
+
+
+def test_signup_sends_welcome_mail(client: TestClient, mailer: FakeMailer) -&gt; None:
+    response = client.post("/signup", params={"email": "lina@example.com"})
+
+    assert response.status_code == 200
+    assert mailer.sent == [("lina@example.com", "Welcome")]
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+..                                                                       [100%]
+2 passed in 0.27s
+</code></pre>
+<p>نجح الاختباران بالترتيب الذي فشل قبل قليل. ما بعد <code>yield</code> في fixture ينفّذه pytest بعد الاختبار سواء نجح أم فشل، فلا يبقى <code>DownMailer</code> في القاموس حين يبدأ الاختبار الثاني. هي الفكرة نفسها التي رأيتها في الدرس السابق: البناء والتنظيف في دالة واحدة.</p>
+<p>والاختبار الثاني لم يعد يذكر القاموس. يطلب <code>mailer</code> في توقيعه، فيصله بديل مسجَّل وجاهز للفحص. pytest يحقن الـ fixtures بحسب اسم المعامل، وهو نظام حقن آخر يعمل بجانب نظام FastAPI.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>ترك الاستبدال في القاموس بعد الاختبار، أو إزالته بسطر في آخر الاختبار.</strong> السطر الأخير يُتخطّى عند فشل <code>assert</code>، والاستبدال يتسرب إلى ما بعده. أزله في fixture بعد <code>yield</code>.</li><li><strong>استبدال دالة غير التي يشير إليها <code>Depends</code>، كنسخة بالاسم نفسه في وحدة أخرى.</strong> البحث بكائن الدالة، فلا يحدث خطأ ولا استبدال، ويعمل المزوّد الحقيقي بصمت. استورد الدالة من الوحدة التي يستعملها التطبيق.</li><li><strong>استبدال الخدمة كلها في كل اختبار لأنه أسهل.</strong> يُقطع كل ما تحتها، فلا يختبر الاختبار إلا شكل الرد. استبدل الأطراف الخارجية ودع منطقك الحقيقي يعمل.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول احذف سطر الاستبدال وشغّل <code>pytest -q -s</code>. يجب أن ترى سطر <code>SMTP:</code> في الناتج، وأن يفشل الاختبار عند <code>fake.sent</code>.</li><li>في المثال الثاني بدّل موضعي الاختبارين في الملف وشغّل <code>pytest -q</code>. سينجحان. اشرح لماذا هذا النجاح لا يعني أن الخلل زال.</li><li>في المثال الثالث أضف اختباراً يستبدل <code>get_signup_service</code> بصنف <code>StubService</code> له <code>signup</code> تعيد البريد كما هو، ويستبدل <code>get_mailer</code> بدالة ترفع <code>AssertionError</code>. يجب أن ينجح، وهذا يثبت أن ما تحت العقدة المستبدلة لا يُستدعى.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://fastapi.tiangolo.com/advanced/testing-dependencies/">اختبار الاعتماديات بالاستبدال في وثائق FastAPI</a></li><li><a href="https://docs.pytest.org/en/stable/how-to/fixtures.html">الـ fixtures في وثائق pytest</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="dependency-injection/06/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، أي جزء من الشجرة استُبدل وأي جزء بقي حقيقياً؟","options":["استُبدلت \u003ccode>get_mailer\u003c/code> وحدها، وبقيت \u003ccode>get_signup_service\u003c/code> و\u003ccode>SignupService\u003c/code> ودالة المسار كما هي","لم يُستبدل شيء، و\u003ccode>TestClient\u003c/code> يمنع الإرسال تلقائياً","استُبدلت \u003ccode>SignupService\u003c/code> وبقي \u003ccode>SmtpMailer\u003c/code> حقيقياً","استُبدل التطبيق كله بنسخة اختبار"],"answer":0,"why":"المفتاح في القاموس هو \u003ccode>get_mailer\u003c/code> لا غير، فكل ما فوق هذه الورقة حُلّ كالمعتاد ووصله \u003ccode>FakeMailer\u003c/code>."},{"q":"لماذا فشل \u003ccode>test_signup_succeeds\u003c/code> في المثال الثاني حين شُغّل الملف كله، ونجح وحده؟","options":["لأن \u003ccode>-k\u003c/code> يعطّل الاستثناءات داخل التطبيق","لأن pytest يشغّل الاختبارات بترتيب عشوائي في كل مرة","لأن الاختبار الذي قبله ترك \u003ccode>DownMailer\u003c/code> في قاموس التطبيق المشترك","لأن \u003ccode>TestClient\u003c/code> لا يصلح لأكثر من طلب واحد"],"answer":2,"why":"\u003ccode>app\u003c/code> كائن واحد يستورده الاختباران، والقاموس جزء منه. ما وضعه الأول بقي حتى وصل الثاني."},{"q":"لماذا يوضع \u003ccode>clear()\u003c/code> بعد \u003ccode>yield\u003c/code> في fixture وليس في آخر كل اختبار؟","options":["لأن pytest ينفّذ ما بعد \u003ccode>yield\u003c/code> حتى لو فشل الاختبار، وسطر في آخر الاختبار يُتخطّى عند أول \u003ccode>assert\u003c/code> فاشل","لأن القاموس يُفرَّغ تلقائياً في آخر كل اختبار على أي حال","لأن ما بعد \u003ccode>yield\u003c/code> يُنفَّذ قبل الاختبار لا بعده","لأن \u003ccode>clear()\u003c/code> لا تعمل إلا داخل fixture"],"answer":0,"why":"التنظيف المضمون هو ما لا يعتمد على نجاح الاختبار، والـ fixture تعطيك ذلك في موضع واحد لكل الاختبارات."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../dependency-injection/06/lesson-04.html">السابق · yield: عمر بطول الطلب</a><a href="../../dependency-injection/06/lesson-06.html">التالي · مكتبة dependency-injector</a></nav></main>
+</div></div>
+</body></html>

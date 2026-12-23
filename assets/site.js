@@ -94,7 +94,7 @@ const tracks = [
   {id: 'typescript', name: 'TypeScript', ar: 'لغة TypeScript', group: 'لغات وأطر', icon: 'M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9', prefix: 'typescript/', lessons: 50},
   {id: 'python', name: 'Python', ar: 'لغة Python', group: 'لغات وأطر', icon: 'M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01', prefix: 'python/', lessons: 55},
   {id: 'fastapi', name: 'FastAPI', ar: 'إطار FastAPI', group: 'لغات وأطر', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z', prefix: 'fastapi/', lessons: 49},
-  {id: 'dependency-injection', name: 'Dependency Injection', ar: 'حقن الاعتماديات', group: 'مفاهيم التصميم', icon: 'M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2'},
+  {id: 'dependency-injection', name: 'Dependency Injection', ar: 'حقن الاعتماديات', group: 'مفاهيم التصميم', icon: 'M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2', prefix: 'dependency-injection/', lessons: 48},
   {id: 'database-design', name: 'Database Design', ar: 'تصميم قواعد البيانات', group: 'مفاهيم التصميم', icon: 'M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6'},
   {id: 'api-design', name: 'API Design', ar: 'تصميم واجهات API', group: 'مفاهيم التصميم', icon: 'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5'}
   /* tracks:end */

@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الربط التلقائي بالزخارف autowiring · مسار حقن الاعتماديات · الأكاديمية</title>
+<meta name="description" content="افتح main.ts في الدرس السابق واقرأ مصنع الخدمة: (c) =&gt; new OrderService(c.resolve(ORDER_REPOSITORY), c.resolve(AUDIT_LOG), c.resolve(REQUEST_CONTEXT))">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../dependency-injection/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="dependency-injection">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Dependency Injection</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="dependency-injection/04/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">ابنِ حاويتك من الصفر</a></nav>
+<h1>الربط التلقائي بالزخارف autowiring</h1><p class="term" lang="en" dir="ltr">Autowiring with decorators</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: قائمة يكتبها المترجم</a></li><li><a href="#example-2">مثال: الحاوية تكتب المصنع</a></li><li><a href="#example-3">مثال: ثلاثة أخطاء يسكت عنها المترجم</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>افتح <code>main.ts</code> في <a href="lesson-05.html">الدرس السابق</a> واقرأ مصنع الخدمة: <code>(c) =&gt; new OrderService(c.resolve(ORDER_REPOSITORY), c.resolve(AUDIT_LOG), c.resolve(REQUEST_CONTEXT))</code>. ثلاثة مفاتيح بترتيب معاملات المُنشئ. والمُنشئ في <code>domain.ts</code> يقول الشيء نفسه: مستودع، ثم سجل تدقيق، ثم سياق. اعتماديات كل صنف مكتوبة مرتين، مرة في مُنشئه ومرة في مصنعه، وكل معامل تضيفه إلى المُنشئ تضيفه إلى المصنع. المترجم ينبّهك إن نسيت، فهذا التكرار تعب لا خطر. لكنه مصنع لكل صنف، وفي المشاريع الكبيرة مئات الأصناف.</p>
+<p>الربط التلقائي autowiring يحذف النسخة الثانية: الحاوية تقرأ معاملات المُنشئ وتكتب المصنع بنفسها. والعقبة أن أنواع المعاملات تُحذف قبل التشغيل، فلا يبقى للحاوية ما تقرؤه. في هذا الدرس تجعل المترجم يترك لها قائمة بتلك الأنواع، وتضيف إلى الحاوية آخر قطعة فيها. ثم ترى ما دفعته مقابل ذلك: المصانع التي كان المترجم يفحصها واحداً واحداً لم يعد يراها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفعّل <code>experimentalDecorators</code> و<code>emitDecoratorMetadata</code>، وتقرأ القائمة <code>design:paramtypes</code> التي يكتبها المترجم عن مُنشئ الصنف المزخرف، وتعرف ماذا يكتب مكان الصنف ومكان الواجهة.</li><li>تضيف إلى الحاوية الزخرفتين <code>@injectable()</code> و<code>@inject(token)</code> والدالة <code>autowire</code>، وتسجّل بها أصنافاً دون أن تكتب مصانعها.</li><li>تفرّق بين خطأ الربط الذي يُكشف عند التسجيل والخطأ الذي لا يظهر إلا عند الاستعمال، وتذكر ما يكلّفه الربط التلقائي في فحص الأنواع وفي اتجاه الاستيراد وفي الأدوات.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>وقت التشغيل يعرف عن المُنشئ عدد معاملاته، في <code>OrderService.length</code>، ولا يعرف أنواعها. والزخرفة decorator دالة تكتب اسمها بعد <code>@</code> فوق صنف أو أمام معامل، فتُستدعى مرة واحدة لحظة تعريف الصنف وتستلمه. وحين تُكتب بأقواس مثل <code>@inject(token)</code> فالمستدعى دالة تعيد الزخرفة. الخيار <code>emitDecoratorMetadata</code> يسد الفجوة بالاعتماد عليها: حين يجد المترجم زخرفة على صنف، يكتب بعد تعريفه في ملف JavaScript قائمة اسمها <code>design:paramtypes</code>، فيها قيمة لكل معامل في المُنشئ بالترتيب. المعامل الذي نوعه صنف يُكتب مكانه الصنف نفسه، لأن الصنف قيمة موجودة وقت التشغيل. والمعامل الذي نوعه واجهة يُكتب مكانه <code>Object</code>، لأن الواجهة لا قيمة لها. و<code>string</code> يصير <code>String</code>. هذه القائمة بيانات وصفية metadata تحفظها الحزمة <code>reflect-metadata</code> مع الصنف، وتقرؤها بـ <code>Reflect.getMetadata("design:paramtypes", OrderService)</code>. والخيار لا يعمل إلا مع تصميم الزخارف القديم الذي يفعّله <code>experimentalDecorators</code>، وفي هذا التصميم زخارف للمعاملات لا توجد في الزخارف القياسية المشروحة في <a href="../../typescript/08/lesson-03.html">درس الزخارف</a> من مسار TypeScript.</p>
+<p>على هذه القائمة تقوم ثلاث إضافات في <code>container.ts</code>. الأولى أن المفتاح صار أحد شيئين: كائناً من <code>Token</code> كما كان، أو الصنف نفسه. الصنف قيمة لها هوية واسم، فتقبله <code>Map</code> مفتاحاً وتكتب الرسائل اسمه، و<code>resolve(OrderService)</code> يعيد <code>OrderService</code>. الثانية زخرفتان. <code>@injectable()</code> لا تفعل شيئاً، ووجودها على الصنف هو ما يجعل المترجم يكتب القائمة. و<code>@inject(token)</code> تُكتب أمام المعامل الذي نوعه واجهة، وتحفظ مع الصنف أن المعامل الذي رقمه كذا يُطلب بهذا المفتاح. الثالثة الدالة <code>autowire(target)</code>: تقرأ القائمتين، وتأخذ لكل معامل مفتاح <code>@inject</code> إن وُجد، وإلا النوع الذي كتبه المترجم، ثم تعيد مصنعاً يطلب هذه المفاتيح بالترتيب ويستدعي <code>new</code>. ما تعيده مصنع كالذي كنت تكتبه بيدك، ويُسجَّل بـ <code>register</code> نفسها. لذلك لم يتغير سطر في جسم <code>resolve</code>: الأعمار وكشف الدورات والنطاقات تعمل على المصانع، ولا يهمها من كتبها.</p>
+<p>وفي الربط التلقائي فرق أبعد من الاختصار. المصنع المكتوب باليد يخفي ما يطلبه إلى أن يعمل، ولهذا قلنا في <a href="lesson-02.html">الدرس الثاني</a> إن الشجرة غير مخزَّنة في أي مكان. أما قائمة المفاتيح عند <code>autowire</code> فبيانات حاضرة قبل أن يُبنى شيء، فتفحصها الدالة لحظة التسجيل. صنف لمُنشئه معاملات ولا قائمة له صنف نُسيت زخرفته. و<code>Object</code> في القائمة واجهة بلا <code>@inject</code>. الخطآن يوقفان البرنامج عند بدء التشغيل لا عند أول طلب يصل إليهما.</p>
+<p>والثمن في ثلاثة مواضع. الأول فحص الأنواع: كان المترجم يطابق كل وسيط في المصنع مع معامل المُنشئ. زخرفة المعامل يصلها الصنف ورقم المعامل ولا يصلها نوعه، فيمر <code>@inject(CLOCK) mailer: Mailer</code> من <code>npx tsc</code> صامتاً، ويستلم الصنف ساعة في معامل اسمه <code>mailer</code>. الثاني اتجاه الاستيراد: الزخارف مكتوبة في أصناف التطبيق، فصار <code>domain.ts</code> يستورد <code>container.ts</code>، وانتقلت إليه المفاتيح من جذر التركيب. الأصناف ما زالت تُبنى بـ <code>new</code> في اختبار بلا حاوية، لكن ملفها يعرف الآن أن حاوية موجودة. الثالث الأدوات: تصميم زخارف قديم بخيارين في <code>tsconfig.json</code>، وحزمة <code>reflect-metadata</code>، وخطوة ترجمة إلى المجلد <code>dist</code>، لأن <code>node main.ts</code> يحذف الأنواع ويترك الزخارف وNode لا يشغّلها. ثم إن أقصر طريق صار أن يطلب المُنشئ صنفاً بعينه لا واجهة، لأن الصنف لا يحتاج <code>@inject</code>، وهذا يدفع نحو الاقتران الذي بدأ المسار بفكّه. في مشروع من عشرة أصناف، عشرة مصانع يفحصها المترجم أرخص من هذا كله.</p>
+<h2 id="example-1">مثال: قائمة يكتبها المترجم</h2>
+<p>قبل أن نلمس الحاوية ننظر في ما يكتبه المترجم. الملف <code>tsconfig.json</code> خاص بهذا الدرس: يفعّل خياري الزخارف ويكتب ملفات JavaScript في المجلد <code>dist</code>. والحزمة <code>reflect-metadata</code> تُثبَّت مرة واحدة في مجلد المشروع بالأمر <code>npm install reflect-metadata</code>. في <code>main.ts</code> صنفان يأخذان <code>CardGateway</code>، وعلى أولهما وحده زخرفة فارغة. نترجم، ثم نقرأ ما كُتب في <code>dist/main.js</code>، ثم نشغّله.</p>
+<p class="aside">أمثلة هذه المرحلة بلغة TypeScript وتعمل في مجلد مشروع مجهّز كما في <a href="../../typescript/01/lesson-02.html">تجهيز المشروع</a>.</p>
+<pre data-file="main.ts"><code class="language-typescript">import "reflect-metadata";
+
+function injectable() {
+  return (_target: Function): void =&gt; {};
+}
+
+interface Mailer {
+  send(to: string, subject: string): void;
+}
+
+class CardGateway {
+  charge(total: number, currency: string): string {
+    return `card charged ${total} ${currency}`;
+  }
+}
+
+@injectable()
+class OrderService {
+  private readonly gateway: CardGateway;
+  private readonly mailer: Mailer;
+  private readonly currency: string;
+
+  constructor(gateway: CardGateway, mailer: Mailer, currency: string) {
+    this.gateway = gateway;
+    this.mailer = mailer;
+    this.currency = currency;
+  }
+
+  place(email: string, total: number): void {
+    this.mailer.send(email, this.gateway.charge(total, this.currency));
+  }
+}
+
+class ReportService {
+  private readonly gateway: CardGateway;
+
+  constructor(gateway: CardGateway) {
+    this.gateway = gateway;
+  }
+
+  preview(): string {
+    return this.gateway.charge(0, "USD");
+  }
+}
+
+console.log("parameters:", OrderService.length);
+console.log("OrderService:", Reflect.getMetadata("design:paramtypes", OrderService));
+console.log("ReportService:", Reflect.getMetadata("design:paramtypes", ReportService));
+</code></pre>
+<pre data-file="tsconfig.json"><code class="language-json">{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "strict": true,
+    "outDir": "dist",
+    "types": ["node"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "skipLibCheck": true
+  }
+}
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ grep -A3 "OrderService = __decorate" dist/main.js
+OrderService = __decorate([
+    injectable(),
+    __metadata("design:paramtypes", [CardGateway, Object, String])
+], OrderService);
+$ node dist/main.js
+parameters: 3
+OrderService: [ [class CardGateway], [Function: Object], [Function: String] ]
+ReportService: undefined
+</code></pre>
+<p>خرج <code>npx tsc</code> صامتاً وكتب <code>dist/main.js</code>. والأمر <code>grep</code> يعرض منه أربعة أسطر وضعها المترجم بعد تعريف <code>OrderService</code>. الدالة <code>__decorate</code> مساعدة يكتبها المترجم في أعلى الملف لتطبّق الزخارف، وفي مصفوفتها عنصران: <code>injectable()</code> التي كتبتها أنت، وسطر لم تكتبه: <code>__metadata("design:paramtypes", [CardGateway, Object, String])</code>. قارنه بالمُنشئ معاملاً معاملاً: <code>gateway: CardGateway</code> صار <code>CardGateway</code>، و<code>mailer: Mailer</code> صار <code>Object</code>، و<code>currency: string</code> صار <code>String</code>.</p>
+<p>ثم ثلاثة أسطر من التشغيل:</p>
+<ul><li><code>parameters: 3</code> هو ما يعرفه JavaScript عن المُنشئ دون مساعدة: العدد.</li><li>سطر <code>OrderService</code> هو القائمة كما تقرؤها <code>Reflect.getMetadata</code>. عنصرها الأول الصنف <code>CardGateway</code> نفسه، ويصلح مفتاحاً تطلب به الحاوية. الثاني <code>Object</code>: اسم <code>Mailer</code> لم يبقَ منه شيء. والثالث <code>String</code>، وهو صادق لكنه لا يقول أي نص تريد.</li><li><code>ReportService: undefined</code>: معامل هذا الصنف صنف أيضاً، لكن لا زخرفة عليه، فلم يكتب المترجم عنه شيئاً.</li></ul>
+<p>الزخرفة <code>injectable</code> في هذا الملف دالة فارغة من ثلاثة أسطر. لا تفعل شيئاً، ووجودها هو الإشارة التي ينتظرها المترجم ليكتب القائمة.</p>
+<h2 id="example-2">مثال: الحاوية تكتب المصنع</h2>
+<p>نكمل في المجلد نفسه، و<code>tsconfig.json</code> كما هو. <code>container.ts</code> بنسخته الأخيرة: في أعلاه النوعان <code>Class</code> و<code>Key</code> والدوال <code>injectable</code> و<code>inject</code> و<code>autowire</code>، وفي الصنف <code>Container</code> صار نوع المفتاح <code>Key</code> بدل <code>Token</code> ولم يتغير غير ذلك. و<code>domain.ts</code> أصناف الدرس السابق وعليها زخارفها. و<code>main.ts</code> جذره بلا مصنع مكتوب للخدمة ولا لسجل التدقيق. الاستيراد يذكر <code>.js</code> لأن ما يعمل هو الملفات المترجمة في <code>dist</code>.</p>
+<pre data-file="container.ts"><code class="language-typescript">import "reflect-metadata";
+
+export class Token&lt;T&gt; {
+  readonly name: string;
+  declare readonly type?: T;
+
+  constructor(name: string) {
+    this.name = name;
+  }
+}
+
+export type Class&lt;T&gt; = new (...args: any[]) =&gt; T;
+export type Key&lt;T&gt; = Token&lt;T&gt; | Class&lt;T&gt;;
+export type Lifetime = "singleton" | "scoped" | "transient";
+export type Factory&lt;T&gt; = (container: Container) =&gt; T;
+
+type Registration = { factory: Factory&lt;unknown&gt;; lifetime: Lifetime };
+
+const INJECT_KEYS = "container:inject";
+
+export function injectable() {
+  return (_target: Class&lt;unknown&gt;): void =&gt; {};
+}
+
+export function inject(key: Key&lt;unknown&gt;) {
+  return (target: object, _property: undefined, index: number): void =&gt; {
+    const keys: Map&lt;number, Key&lt;unknown&gt;&gt; = Reflect.getOwnMetadata(INJECT_KEYS, target) ?? new Map();
+    keys.set(index, key);
+    Reflect.defineMetadata(INJECT_KEYS, keys, target);
+  };
+}
+
+export function autowire&lt;T&gt;(target: Class&lt;T&gt;): Factory&lt;T&gt; {
+  const types: Key&lt;unknown&gt;[] | undefined = Reflect.getMetadata("design:paramtypes", target);
+  if (!types &amp;&amp; target.length &gt; 0) {
+    throw new Error(`Cannot autowire ${target.name}: no constructor metadata, add @injectable()`);
+  }
+  const injected: Map&lt;number, Key&lt;unknown&gt;&gt; = Reflect.getMetadata(INJECT_KEYS, target) ?? new Map();
+  const keys = (types ?? []).map((type, index) =&gt; injected.get(index) ?? type);
+  const erased = keys.indexOf(Object);
+  if (erased !== -1) {
+    throw new Error(`Cannot autowire ${target.name}: the type of parameter ${erased} was erased, add @inject(token)`);
+  }
+  return (container) =&gt; new target(...keys.map((key) =&gt; container.resolve(key)));
+}
+
+export class Container {
+  private readonly registry = new Map&lt;Key&lt;unknown&gt;, Registration&gt;();
+  private readonly cache = new Map&lt;Key&lt;unknown&gt;, unknown&gt;();
+  private readonly parent: Container | undefined;
+  private readonly resolving: Key&lt;unknown&gt;[];
+
+  constructor(parent?: Container) {
+    this.parent = parent;
+    this.resolving = parent ? parent.resolving : [];
+  }
+
+  createScope(): Container {
+    return new Container(this);
+  }
+
+  register&lt;T&gt;(token: Key&lt;T&gt;, factory: Factory&lt;T&gt;, lifetime: Lifetime = "transient"): void {
+    this.registry.set(token, { factory, lifetime });
+  }
+
+  resolve&lt;T&gt;(token: Key&lt;T&gt;): T {
+    const owner = this.ownerOf(token);
+    const registration = owner?.registry.get(token);
+    if (!owner || !registration) {
+      throw new Error(`No provider registered for ${token.name} (path: ${this.path(token)})`);
+    }
+    if (registration.lifetime === "singleton" &amp;&amp; owner !== this) {
+      return owner.resolve(token);
+    }
+    if (registration.lifetime === "scoped" &amp;&amp; !this.parent) {
+      throw new Error(`Scoped ${token.name} cannot be resolved from the root container (path: ${this.path(token)})`);
+    }
+    if (this.cache.has(token)) {
+      return this.cache.get(token) as T;
+    }
+    if (this.resolving.includes(token)) {
+      throw new Error(`Circular dependency: ${this.path(token)}`);
+    }
+    this.resolving.push(token);
+    try {
+      const instance = registration.factory(this) as T;
+      if (registration.lifetime !== "transient") {
+        this.cache.set(token, instance);
+      }
+      return instance;
+    } finally {
+      this.resolving.pop();
+    }
+  }
+
+  private ownerOf(token: Key&lt;unknown&gt;): Container | undefined {
+    return this.registry.has(token) ? this : this.parent?.ownerOf(token);
+  }
+
+  private path(token: Key&lt;unknown&gt;): string {
+    return [...this.resolving, token].map((step) =&gt; step.name).join(" -&gt; ");
+  }
+}
+</code></pre>
+<pre data-file="domain.ts"><code class="language-typescript">import { Token, inject, injectable } from "./container.js";
+
+export interface OrderRepository {
+  save(entry: string): void;
+  count(): number;
+}
+
+export const ORDER_REPOSITORY = new Token&lt;OrderRepository&gt;("ORDER_REPOSITORY");
+
+export class InMemoryOrderRepository implements OrderRepository {
+  private readonly entries: string[] = [];
+
+  save(entry: string): void {
+    this.entries.push(entry);
+  }
+  count(): number {
+    return this.entries.length;
+  }
+}
+
+export class RequestContext {
+  readonly user: string;
+
+  constructor(user: string) {
+    console.log(`new RequestContext(${user})`);
+    this.user = user;
+  }
+}
+
+@injectable()
+export class AuditLog {
+  private readonly context: RequestContext;
+
+  constructor(context: RequestContext) {
+    this.context = context;
+  }
+
+  record(action: string): void {
+    console.log(`audit: ${this.context.user} ${action}`);
+  }
+}
+
+@injectable()
+export class OrderService {
+  private readonly repository: OrderRepository;
+  private readonly audit: AuditLog;
+  private readonly context: RequestContext;
+
+  constructor(@inject(ORDER_REPOSITORY) repository: OrderRepository, audit: AuditLog, context: RequestContext) {
+    this.repository = repository;
+    this.audit = audit;
+    this.context = context;
+  }
+
+  place(total: number): void {
+    this.repository.save(`${this.context.user}: ${total}`);
+    this.audit.record(`placed an order of ${total}`);
+  }
+}
+</code></pre>
+<pre data-file="main.ts"><code class="language-typescript">import { Container, autowire } from "./container.js";
+import {
+  AuditLog,
+  InMemoryOrderRepository,
+  ORDER_REPOSITORY,
+  OrderService,
+  RequestContext,
+} from "./domain.js";
+
+const root = new Container();
+root.register(ORDER_REPOSITORY, () =&gt; new InMemoryOrderRepository(), "singleton");
+root.register(AuditLog, autowire(AuditLog), "scoped");
+root.register(OrderService, autowire(OrderService), "scoped");
+
+function handleRequest(user: string, total: number): void {
+  const scope = root.createScope();
+  scope.register(RequestContext, () =&gt; new RequestContext(user), "scoped");
+  scope.resolve(OrderService).place(total);
+  console.log("orders stored:", scope.resolve(ORDER_REPOSITORY).count());
+}
+
+handleRequest("lina", 120);
+handleRequest("omar", 80);
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ grep -A4 "OrderService = __decorate" dist/domain.js
+OrderService = __decorate([
+    injectable(),
+    __param(0, inject(ORDER_REPOSITORY)),
+    __metadata("design:paramtypes", [Object, AuditLog, RequestContext])
+], OrderService);
+$ node dist/main.js
+new RequestContext(lina)
+audit: lina placed an order of 120
+orders stored: 1
+new RequestContext(omar)
+audit: omar placed an order of 80
+orders stored: 2
+</code></pre>
+<p>ابدأ بالأسطر الستة الأخيرة: هي ناتج <a href="lesson-05.html">المثال الثاني في الدرس السابق</a> سطراً بسطر. سياق واحد لكل طلب، ومستودع واحد للطلبين. والذي تغيّر هو <code>main.ts</code>: لا <code>c.resolve</code> فيه، والمصنعان اللذان كتبتهما هناك للخدمة ولسجل التدقيق صارا <code>autowire(OrderService)</code> و<code>autowire(AuditLog)</code>.</p>
+<p>وأسطر <code>grep</code> تعرض ما قرأته <code>autowire</code> عن <code>OrderService</code>. السطر <code>__param(0, inject(ORDER_REPOSITORY))</code> هو زخرفة المعامل: استُدعيت <code>inject</code> برقم المعامل 0، فحفظت المفتاح تحت هذا الرقم في خريطة اسمها عندنا <code>container:inject</code>. والسطر الذي بعده قائمة المترجم: <code>Object</code> مكان الواجهة، ثم الصنفان. تدمج <code>autowire</code> الاثنتين، فتخرج المفاتيح <code>ORDER_REPOSITORY</code> ثم <code>AuditLog</code> ثم <code>RequestContext</code>. هي الثلاثة التي كان مصنعك يطلبها، وبالترتيب نفسه. والنوع <code>Class&lt;T&gt;</code> في أعلى الملف يصف أي صنف يُستدعى بـ <code>new</code> ويعيد <code>T</code>، وفيه <code>any[]</code> لأن معاملات المُنشئ تختلف من صنف إلى آخر.</p>
+<p>والمصانع المكتوبة باليد لم تختفِ: المستودع له مصنع من سطر، و<code>RequestContext</code> يحتاج <code>user</code>، وهذه قيمة لا يصفها نوع ولا يعرفها إلا الطلب. النوعان يعيشان في سجل واحد لأن كليهما مصنع. واختفت ثلاثة مفاتيح كانت في الدرس السابق، <code>AUDIT_LOG</code> و<code>ORDER_SERVICE</code> و<code>REQUEST_CONTEXT</code>، وحلّت الأصناف مكانها. وبقي <code>ORDER_REPOSITORY</code>، لأن الواجهة لا تصلح مفتاحاً.</p>
+<p>والثمن ظاهر في <code>domain.ts</code>. سطره الأول يستورد من <code>container.js</code>، وهذا يضمن أيضاً أن <code>reflect-metadata</code> حُمّلت قبل أن يُزخرف أي صنف. والمفتاح <code>ORDER_REPOSITORY</code> انتقل إليه لأن الزخرفة تحتاجه. وترتيب الأصناف في الملف صار له معنى: <code>AuditLog</code> معرَّف قبل <code>OrderService</code>، لأن القائمة تُحسب عند تعريف الصنف وفيها <code>AuditLog</code> قيمةً. لو عكست الترتيب لتوقف Node عند تحميل الملف بالخطأ <code>ReferenceError: Cannot access 'AuditLog' before initialization</code>.</p>
+<h2 id="example-3">مثال: ثلاثة أخطاء يسكت عنها المترجم</h2>
+<p>في المجلد نفسه ملفان جديدان، و<code>container.ts</code> كما هو. في <code>services.ts</code> ثلاث خدمات، وفي كل واحدة خطأ ربط: <code>ReportService</code> بلا <code>@injectable()</code>، و<code>SignupService</code> معاملها واجهة بلا <code>@inject</code>، و<code>WelcomeService</code> تطلب بالمفتاح <code>CLOCK</code> معاملاً نوعه <code>Mailer</code>. و<code>main.ts</code> يسجّل الثلاث بـ <code>autowire</code>، والدالة <code>attempt</code> تطبع رسالة الخطأ بدل أن يتوقف البرنامج.</p>
+<pre data-file="services.ts"><code class="language-typescript">import { Token, inject, injectable } from "./container.js";
+
+export interface Mailer {
+  send(to: string, subject: string): void;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export class SmtpMailer implements Mailer {
+  send(to: string, subject: string): void {
+    console.log(`SMTP: to=${to} subject="${subject}"`);
+  }
+}
+
+export class FixedClock implements Clock {
+  now(): Date {
+    return new Date("2026-01-15T09:00:00Z");
+  }
+}
+
+export const MAILER = new Token&lt;Mailer&gt;("MAILER");
+export const CLOCK = new Token&lt;Clock&gt;("CLOCK");
+
+export class ReportService {
+  private readonly mailer: SmtpMailer;
+
+  constructor(mailer: SmtpMailer) {
+    this.mailer = mailer;
+  }
+
+  send(email: string): void {
+    this.mailer.send(email, "Monthly report");
+  }
+}
+
+@injectable()
+export class SignupService {
+  private readonly mailer: Mailer;
+
+  constructor(mailer: Mailer) {
+    this.mailer = mailer;
+  }
+
+  signUp(email: string): void {
+    this.mailer.send(email, "Account created");
+  }
+}
+
+@injectable()
+export class WelcomeService {
+  private readonly mailer: Mailer;
+
+  constructor(@inject(CLOCK) mailer: Mailer) {
+    this.mailer = mailer;
+  }
+
+  welcome(email: string): void {
+    this.mailer.send(email, "Welcome");
+  }
+}
+</code></pre>
+<pre data-file="main.ts"><code class="language-typescript">import { Container, autowire } from "./container.js";
+import {
+  CLOCK,
+  FixedClock,
+  MAILER,
+  ReportService,
+  SignupService,
+  SmtpMailer,
+  WelcomeService,
+} from "./services.js";
+
+function attempt(label: string, action: () =&gt; void): void {
+  try {
+    action();
+    console.log(`${label}: ok`);
+  } catch (error) {
+    console.log(`${label}: ${(error as Error).message}`);
+  }
+}
+
+const container = new Container();
+container.register(MAILER, () =&gt; new SmtpMailer(), "singleton");
+container.register(CLOCK, () =&gt; new FixedClock(), "singleton");
+
+attempt("no decorator", () =&gt; container.register(ReportService, autowire(ReportService)));
+attempt("no inject", () =&gt; container.register(SignupService, autowire(SignupService)));
+attempt("wrong token, register", () =&gt; container.register(WelcomeService, autowire(WelcomeService)));
+attempt("wrong token, resolve", () =&gt; container.resolve(WelcomeService));
+attempt("wrong token, use", () =&gt; container.resolve(WelcomeService).welcome("lina@example.com"));
+</code></pre>
+<pre class="terminal"><code>$ npx tsc
+$ node dist/main.js
+no decorator: Cannot autowire ReportService: no constructor metadata, add @injectable()
+no inject: Cannot autowire SignupService: the type of parameter 0 was erased, add @inject(token)
+wrong token, register: ok
+wrong token, resolve: ok
+wrong token, use: this.mailer.send is not a function
+</code></pre>
+<p>لم يطبع <code>npx tsc</code> شيئاً: الأخطاء الثلاثة سليمة الأنواع. ثم خمسة أسطر، والمهم فيها متى ظهر كل خطأ:</p>
+<ul><li><code>no decorator</code>: للمُنشئ معامل ولا قائمة للصنف، فرفضت <code>autowire</code> أن تخمّن. كان <code>ReportService</code> في المثال الأول هكذا، وقرأنا قائمته <code>undefined</code>.</li><li><code>no inject</code>: القائمة موجودة، وعنصرها الأول <code>Object</code>. الرسالة تسمّي الصنف ورقم المعامل، والعدّ من 0.</li><li><code>wrong token, register</code> و<code>wrong token, resolve</code> انتهيا بـ <code>ok</code>. المفتاح <code>CLOCK</code> مسجّل وله مزوّد، فطلبته الحاوية وسلّمت <code>FixedClock</code> إلى مُنشئ ينتظر <code>Mailer</code>. وJavaScript لا يفحص نوع الوسيط عند الاستدعاء.</li><li><code>wrong token, use</code>: ظهر الخطأ عند أول إرسال، ورسالته <code>this.mailer.send is not a function</code> لا تذكر حاوية ولا مفتاحاً ولا مساراً.</li></ul>
+<p>الخطآن الأولان وقعا داخل <code>autowire</code>، أي عند التسجيل وقبل أي <code>resolve</code>: برنامج فيه أحدهما لا يبدأ. والثالث عبر التسجيل والبناء، وكان سيبقى ساكناً في خدمة لا يستدعيها أحد إلا نادراً. ولو كتبت مصنعه بيدك، <code>(c) =&gt; new WelcomeService(c.resolve(CLOCK))</code>، لرفضه المترجم بالخطأ <code>TS2741</code> الذي رأيته في <a href="lesson-01.html">الدرس الأول</a>. هذا هو الفحص الذي تنازلت عنه.</p>
+<p>بهذا تكتمل الحاوية: سجل، وحل للشجرة، وأعمار، وكشف دورات، ونطاقات، وربط تلقائي، في نحو مئة سطر. المكتبات التي تستعملها في <a href="../05/lesson-02.html">المرحلة القادمة</a> تقوم على هذه القطع نفسها. فحين تطبع إحداها رسالة عن مفتاح بلا مزوّد أو عن <code>Object</code> لا تعرف كيف تبنيه، تعرف من أي سطر في حاوية كهذه خرجت.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>كتابة معامل نوعه واجهة بلا <code>@inject</code> لأن اسم الواجهة ظاهر في المُنشئ.</strong> الواجهة تُحذف، ويكتب المترجم <code>Object</code> مكانها، فلا تعرف الحاوية أي واجهة قصدت. ضع <code>@inject(token)</code> أمام كل معامل نوعه واجهة، وأمام كل قيمة أولية مثل <code>string</code>.</li><li><strong>الاطمئنان إلى أن مفتاح <code>@inject</code> يطابق نوع المعامل لأن <code>npx tsc</code> خرج صامتاً.</strong> المترجم لا يقارن نوع المفتاح بنوع المعامل الذي زُخرف به. اكتب اختباراً يطلب كل جذر ويستعمله، وراجع أسطر <code>@inject</code> مراجعة كود لا يفحصه غيرك.</li><li><strong>استيراد صنف الاعتمادية بـ <code>import type</code> لأنه لا يظهر في الملف إلا نوعاً لمعامل.</strong> المترجم يحتاج الصنف قيمةً ليكتبه في القائمة. مع <code>import type</code> يكتب <code>Function</code> مكانه، فتظهر عند الطلب رسالة <code>No provider registered for Function</code>. استورد الصنف استيراداً عادياً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى مُنشئ <code>OrderService</code> في المثال الثاني معاملاً رابعاً <code>currency: string</code> وشغّل. اقرأ في رسالة الخطأ اسم المفتاح والمسار. ثم عرّف في <code>domain.ts</code> مفتاحاً <code>CURRENCY</code> نوعه <code>Token&lt;string&gt;</code>، وضع <code>@inject(CURRENCY)</code> أمام المعامل، وسجّل له في الجذر مصنعاً يعيد <code>"USD"</code>.</li><li>أضف إلى آخر <code>main.ts</code> في المثال الثالث تسجيلاً يدوياً فيه خطأ <code>WelcomeService</code> نفسه: <code>container.register(WelcomeService, (c) =&gt; new WelcomeService(c.resolve(CLOCK)));</code>. شغّل <code>npx tsc</code> واقرأ الخطأ، ثم احذف السطر.</li><li>أصلح الخدمات الثلاث في <code>services.ts</code> دون تغيير <code>main.ts</code>، حتى تنتهي المحاولات الخمس بـ <code>ok</code> ويظهر سطر <code>SMTP</code> قبل السطر الأخير.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.typescriptlang.org/tsconfig/#emitDecoratorMetadata">TypeScript: emitDecoratorMetadata</a></li><li><a href="https://www.typescriptlang.org/docs/handbook/decorators.html">TypeScript Handbook: Decorators</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="dependency-injection/04/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، لماذا طُبع \u003ccode>ReportService: undefined\u003c/code> ومعامل مُنشئه صنف؟","options":["لأن \u003ccode>CardGateway\u003c/code> لا يطبّق واجهة","لأن القائمة لا تُكتب لمُنشئ فيه معامل واحد","لأن \u003ccode>reflect-metadata\u003c/code> استُوردت بعد تعريف الصنف، فضاعت القائمة التي كتبها المترجم عنه","لأن الصنف بلا زخرفة، والمترجم يكتب القائمة \u003ccode>design:paramtypes\u003c/code> للأصناف المزخرفة وحدها"],"answer":3,"why":"الخيار \u003ccode>emitDecoratorMetadata\u003c/code> يعمل حيث توجد زخرفة. \u003ccode>OrderService\u003c/code> في الملف نفسه مزخرف، فكُتبت قائمته."},{"q":"في المثال الثاني، كيف عرفت \u003ccode>autowire\u003c/code> أن المعامل الأول لـ \u003ccode>OrderService\u003c/code> يُطلب بالمفتاح \u003ccode>ORDER_REPOSITORY\u003c/code>؟","options":["من \u003ccode>@inject(ORDER_REPOSITORY)\u003c/code> التي حفظت المفتاح تحت الرقم 0، لأن قائمة المترجم فيها \u003ccode>Object\u003c/code> في هذا الموضع","من اسم الواجهة \u003ccode>OrderRepository\u003c/code> الذي كتبه المترجم في \u003ccode>design:paramtypes\u003c/code>، وطابقته \u003ccode>autowire\u003c/code> مع اسم المفتاح","من اسم المعامل \u003ccode>repository\u003c/code>","من ترتيب التسجيلات في \u003ccode>main.ts\u003c/code>"],"answer":0,"why":"الواجهة تُحذف فلا يبقى منها في القائمة غير \u003ccode>Object\u003c/code>. المفتاح يصل من زخرفة المعامل، وتقدّمه \u003ccode>autowire\u003c/code> على ما كتبه المترجم."},{"q":"في المثال الثالث، لماذا لم يعترض المترجم على \u003ccode>@inject(CLOCK) mailer: Mailer\u003c/code>؟","options":["لأن \u003ccode>emitDecoratorMetadata\u003c/code> يعطّل فحص الأنواع داخل كل صنف عليه زخرفة، فيمر منه أي خطأ في مُنشئه","لأن \u003ccode>autowire\u003c/code> تحوّل الساعة إلى مرسل عند البناء","لأن \u003ccode>Clock\u003c/code> و\u003ccode>Mailer\u003c/code> متطابقتان في البنية","لأن زخرفة المعامل يصلها الصنف ورقم المعامل لا نوعه، فلا شيء يربط نوع المفتاح بنوع المعامل"],"answer":3,"why":"المصنع المكتوب باليد يضع \u003ccode>c.resolve(CLOCK)\u003c/code> وسيطاً في \u003ccode>new\u003c/code>، فيطابقه المترجم مع المعامل. الزخرفة تسجّل مفتاحاً بجانب رقم، والمطابقة تحدث وقت التشغيل أو لا تحدث."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../dependency-injection/04/lesson-05.html">السابق · النطاقات scopes والحاويات الفرعية</a><a href="../../dependency-injection/05/lesson-01.html">التالي · لماذا نحتاج tokens: الواجهات تُمحى</a></nav></main>
+</div></div>
+</body></html>

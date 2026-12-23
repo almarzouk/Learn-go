@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol والحقن عبر المُنشئ في Python · مسار حقن الاعتماديات · الأكاديمية</title>
+<meta name="description" content="في مراحل TypeScript كتبت interface Mailer أولاً، ورفض المترجم كل صنف لا يطابقها. Python لا تطلب منك شيئاً من ذلك. تمرر أي كائن إلى المُنشئ، وتعمل الخد">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../dependency-injection/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="dependency-injection">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Dependency Injection</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="48" data-lesson="dependency-injection/06/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">DI في Python وFastAPI</a></nav>
+<h1>Protocol والحقن عبر المُنشئ في Python</h1><p class="term" lang="en" dir="ltr">Protocol and constructor injection</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حقن بلا عقد مكتوب</a></li><li><a href="#example-2">مثال: Protocol يكتب العقد وmypy يفحصه</a></li><li><a href="#example-3">مثال: اختبار ببدائل مكتوبة باليد</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في مراحل TypeScript كتبت <code>interface Mailer</code> أولاً، ورفض المترجم كل صنف لا يطابقها. Python لا تطلب منك شيئاً من ذلك. تمرر أي كائن إلى المُنشئ، وتعمل الخدمة ما دام الكائن يملك الدوال التي تُستدعى عليه. يسمى هذا «نمط البطة» duck typing: المفسّر لا يسأل عن نوع الكائن، يسأل هل عنده <code>send</code> لحظة استدعائها.</p>
+<p>هذه الحرية تجعل الحقن في Python خفيفاً: لا واجهة ولا رمز token ولا حاوية. وثمنها أن العقد غير مكتوب في أي مكان. الكائن الخاطئ يُقبل عند البناء، ولا ينكشف إلا حين تُستدعى الدالة الناقصة، وقد يحدث ذلك بعد أن حُفظ نصف العمل. <code>typing.Protocol</code> يكتب العقد، وأداة الفحص mypy تتحقق منه قبل التشغيل.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحقن اعتماديات صنف Python عبر <code>__init__</code> دون أي مكتبة.</li><li>تكتب العقد بـ <code>Protocol</code> وتقرأ رسالة mypy حين لا يطابقه صنف.</li><li>تختبر الخدمة ببدائل تكتبها بيدك، دون <code>mock.patch</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الحقن عبر المُنشئ في Python هو ما تعرفه من المرحلة الثانية: <code>__init__</code> يستقبل الاعتمادية ويحفظها في <code>self</code>، ولا يصنعها. لا توجد كلمة <code>new</code> هنا، فالاعتمادية المخفية تأخذ شكل استدعاء صنف داخل الدالة مثل <code>SmtpMailer()</code>، أو استيراد كائن جاهز من وحدة أخرى. والبناء كله يبقى في موضع واحد، في <code>main</code> أو ما يقابلها، وهو جذر التركيب نفسه.</p>
+<p><code>Protocol</code> صنف تكتب فيه تواقيع الدوال التي تحتاجها الخدمة، وجسم كل دالة <code>...</code>. المطابقة <strong>بنيوية</strong> structural كما في واجهات TypeScript: كل صنف له <code>send</code> بالتوقيع نفسه يطابق <code>Mailer</code>، دون أن يرث منه ودون أن يستورده. الأصناف المجردة <code>abc.ABC</code> تعمل بالعكس: تشترط الوراثة، فيجب أن يعرف <code>SmtpMailer</code> بوجود الصنف المجرد. مع <code>Protocol</code> لا يعرف <code>SmtpMailer</code> شيئاً عن الخدمة ولا عن عقدها، ولذلك يوضع البروتوكول بجانب من يستهلكه، وهذا هو <a href="../02/lesson-05.html">المنفذ</a> الذي عرفته.</p>
+<p>الفرق المهم عن TypeScript أن الفحص اختياري. المفسّر يتجاهل تلميحات الأنواع type hints وقت التشغيل؛ من يقرؤها هو <a href="../../python/06/lesson-04.html">mypy</a> حين تشغّله أنت أو يشغّله خط البناء. من لا يشغّل mypy لا يأخذ من البروتوكول إلا التوثيق.</p>
+<p>وهناك عادة خاصة بـ Python يجب أن تعرف موقعها. اللغة تسمح بتبديل أي اسم في أي وحدة وقت التشغيل، فيختبر كثيرون الكود ذا الاعتماديات المخفية بـ <code>unittest.mock.patch("signup.SmtpMailer")</code>. هذا يعمل، لكنه يربط الاختبار باسم الوحدة التي يُبحث فيها عن الصنف، لا بسلوك الخدمة: انقل الاستيراد إلى ملف آخر فينكسر الاختبار والسلوك لم يتغير. مع الحقن عبر المُنشئ يصير الاختبار كوداً عادياً: تبني الخدمة ببديل، وتفحص ما حدث. والاختبارات في هذه المرحلة مكتوبة بـ <a href="../../python/06/lesson-05.html">pytest</a>.</p>
+<h2 id="example-1">مثال: حقن بلا عقد مكتوب</h2>
+<p>المُنشئ يقبل <code>mailer</code> بلا نوع. نبني خدمة بـ <code>SmtpMailer</code> وأخرى بـ <code>SmsSender</code> الذي لا يملك <code>send</code>. راقب متى يظهر الخطأ، وما الذي طُبع قبله.</p>
+<p class="aside">أمثلة هذه المرحلة بلغة Python، وتعمل في بيئة افتراضية كما في <a href="../../python/05/lesson-03.html">البيئات الافتراضية وpip</a> بعد تثبيت الحزم بالأمر <code>python -m pip install "fastapi[standard]" pytest mypy dependency-injector</code>.</p>
+<pre data-file="main.py"><code class="language-python">class SmtpMailer:
+    def send(self, to: str, subject: str) -&gt; None:
+        print(f"SMTP: to={to} subject={subject}")
+
+
+class SmsSender:
+    def send_sms(self, phone: str, text: str) -&gt; None:
+        print(f"SMS: to={phone} text={text}")
+
+
+class SignupService:
+    def __init__(self, mailer):
+        self.mailer = mailer
+        self.users: list[str] = []
+
+    def signup(self, email: str) -&gt; None:
+        self.users.append(email)
+        print(f"saved {email}")
+        self.mailer.send(email, "Welcome")
+
+
+service = SignupService(SmtpMailer())
+service.signup("lina@example.com")
+
+broken = SignupService(SmsSender())
+print("built without complaint")
+broken.signup("omar@example.com")
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+saved lina@example.com
+SMTP: to=lina@example.com subject=Welcome
+built without complaint
+saved omar@example.com
+Traceback (most recent call last):
+  File "~/work/main.py", line 27, in &lt;module&gt;
+    broken.signup("omar@example.com")
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "~/work/main.py", line 19, in signup
+    self.mailer.send(email, "Welcome")
+    ^^^^^^^^^^^^^^^^
+AttributeError: 'SmsSender' object has no attribute 'send'
+</code></pre>
+<p>الخدمة الأولى عملت: الحقن في Python لا يحتاج أكثر من معامل في <code>__init__</code>. الخدمة الثانية بُنيت أيضاً «بلا شكوى»، لأن المُنشئ يحفظ الكائن ولا يسأل عنه.</p>
+<p>الخطأ ظهر في السطر الأخير من <code>signup</code>، بعد أن طُبع <code>saved omar@example.com</code>. المستخدم حُفظ ولم تصله رسالة، والاستثناء <code>AttributeError</code> يشير إلى سطر داخل الخدمة مع أن الخلل في موضع البناء. هذا ثمن غياب العقد: الخطأ بعيد عن سببه في المكان والزمان.</p>
+<h2 id="example-2">مثال: Protocol يكتب العقد وmypy يفحصه</h2>
+<p>نضيف <code>Mailer</code> بروتوكولاً ونكتبه نوعاً للمعامل. <code>SmsSender</code> لا يملك <code>send</code>، و<code>ShortMailer</code> يملكها بتوقيع ناقص. نشغّل mypy ثم البرنامج نفسه.</p>
+<pre data-file="main.py"><code class="language-python">from typing import Protocol
+
+
+class Mailer(Protocol):
+    def send(self, to: str, subject: str) -&gt; None: ...
+
+
+class SmtpMailer:
+    def send(self, to: str, subject: str) -&gt; None:
+        print(f"SMTP: to={to} subject={subject}")
+
+
+class SmsSender:
+    def send_sms(self, phone: str, text: str) -&gt; None:
+        print(f"SMS: to={phone} text={text}")
+
+
+class ShortMailer:
+    def send(self, to: str) -&gt; None:
+        print(f"SHORT: to={to}")
+
+
+class SignupService:
+    def __init__(self, mailer: Mailer) -&gt; None:
+        self.mailer = mailer
+        self.users: list[str] = []
+
+    def signup(self, email: str) -&gt; None:
+        self.users.append(email)
+        self.mailer.send(email, "Welcome")
+
+
+SignupService(SmtpMailer()).signup("lina@example.com")
+SignupService(SmsSender())
+SignupService(ShortMailer())
+print("python built all three")
+</code></pre>
+<pre class="terminal"><code>$ mypy main.py
+main.py:34: error: Argument 1 to "SignupService" has incompatible type "SmsSender"; expected "Mailer"  [arg-type]
+main.py:35: error: Argument 1 to "SignupService" has incompatible type "ShortMailer"; expected "Mailer"  [arg-type]
+main.py:35: note: Following member(s) of "ShortMailer" have conflicts:
+main.py:35: note:     Expected:
+main.py:35: note:         def send(self, to: str, subject: str) -&gt; None
+main.py:35: note:     Got:
+main.py:35: note:         def send(self, to: str) -&gt; None
+Found 2 errors in 1 file (checked 1 source file)
+$ python main.py
+SMTP: to=lina@example.com subject=Welcome
+python built all three
+</code></pre>
+<p>mypy أبلغ عن خطأين، وكلاهما في سطر البناء لا داخل الخدمة. الأول يقول إن <code>SmsSender</code> ليس <code>Mailer</code>. الثاني أدق: <code>ShortMailer</code> يملك <code>send</code>، لكن mypy يعرض التوقيع المتوقع تحت <code>Expected</code> والموجود تحت <code>Got</code>، والفرق هو المعامل <code>subject</code>. العقد إذن أسماء وتواقيع معاً. ولاحظ أن <code>SmtpMailer</code> قُبل وهو لا يرث من <code>Mailer</code> ولا يذكره.</p>
+<p>الأمر الثاني يثبت أن الفحص خارج المفسّر: <code>python main.py</code> بنى الخدمات الثلاث وطبع <code>python built all three</code>. لم ينكسر شيء لأن <code>signup</code> لم تُستدعَ على الخدمتين الخاطئتين. لو استُدعيت لعاد خطأ المثال الأول كما هو.</p>
+<h2 id="example-3">مثال: اختبار ببدائل مكتوبة باليد</h2>
+<p>الخدمة تطلب <code>Mailer</code> و<code>Clock</code>. الاختبار يكتب صنفين صغيرين يطابقان البروتوكولين ويمررهما إلى المُنشئ. لا يوجد <code>patch</code> ولا مكتبة بدائل. الأمر <code>pytest</code> يشغّل كل دالة يبدأ اسمها بـ <code>test_</code>.</p>
+<pre data-file="test_signup.py"><code class="language-python">from datetime import datetime
+
+import pytest
+
+from signup import SignupService
+
+
+class FakeMailer:
+    def __init__(self) -&gt; None:
+        self.sent: list[tuple[str, str]] = []
+
+    def send(self, to: str, subject: str) -&gt; None:
+        self.sent.append((to, subject))
+
+
+class FixedClock:
+    def now(self) -&gt; datetime:
+        return datetime(2026, 1, 15, 9, 30)
+
+
+def test_signup_sends_one_welcome_mail() -&gt; None:
+    mailer = FakeMailer()
+    service = SignupService(mailer, FixedClock())
+
+    service.signup("lina@example.com")
+
+    assert mailer.sent == [("lina@example.com", "Welcome")]
+    assert service.users["lina@example.com"] == datetime(2026, 1, 15, 9, 30)
+
+
+def test_duplicate_email_sends_nothing() -&gt; None:
+    mailer = FakeMailer()
+    service = SignupService(mailer, FixedClock())
+    service.signup("lina@example.com")
+
+    with pytest.raises(ValueError):
+        service.signup("lina@example.com")
+
+    assert len(mailer.sent) == 1
+</code></pre>
+<pre data-file="signup.py"><code class="language-python">from datetime import datetime
+from typing import Protocol
+
+
+class Mailer(Protocol):
+    def send(self, to: str, subject: str) -&gt; None: ...
+
+
+class Clock(Protocol):
+    def now(self) -&gt; datetime: ...
+
+
+class SignupService:
+    def __init__(self, mailer: Mailer, clock: Clock) -&gt; None:
+        self.mailer = mailer
+        self.clock = clock
+        self.users: dict[str, datetime] = {}
+
+    def signup(self, email: str) -&gt; None:
+        if email in self.users:
+            raise ValueError(f"{email} already registered")
+        self.users[email] = self.clock.now()
+        self.mailer.send(email, "Welcome")
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+..                                                                       [100%]
+2 passed in 0.01s
+</code></pre>
+<p>نجح الاختباران. <code>FakeMailer</code> يسجّل ما أُرسل في قائمة، و<code>FixedClock</code> يعيد لحظة ثابتة، فيستطيع الاختبار الأول أن يقارن وقت التسجيل بقيمة معروفة. لو كانت الخدمة تستدعي <code>datetime.now()</code> بنفسها لما أمكنت هذه المقارنة. والاختبار الثاني يستخدم <code>pytest.raises</code>: الكتلة تنجح إن رُفع داخلها <code>ValueError</code>، ثم يتأكد السطر الأخير أن المحاولة المرفوضة لم ترسل رسالة ثانية.</p>
+<p>الملف <code>signup.py</code> لا يستورد أي صنف ينفّذ البروتوكولين، وملف الاختبار لا يأخذ من المشروع إلا <code>SignupService</code>. البديلان لا يرثان من البروتوكولين ولا يستوردانهما، والمطابقة البنيوية تكفي. وكل اختبار يبني خدمته، فلا حالة مشتركة بين الاختبارين.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>كتابة كائن جاهز قيمةً افتراضية: <code>def __init__(self, mailer: Mailer = SmtpMailer())</code>.</strong> القيمة الافتراضية تُحسب مرة واحدة عند تعريف الدالة، فيُبنى <code>SmtpMailer</code> لحظة استيراد الوحدة ويتشاركه كل من لم يمرر بديلاً. اجعل المعامل إلزامياً وابنِ الكائن في جذر التركيب.</li><li><strong>الاطمئنان إلى البروتوكول دون تشغيل mypy.</strong> المفسّر لا يفحص التلميحات، والمثال الثاني بنى خدمتين بكائنين خاطئين. اجعل <code>mypy</code> خطوة في خط البناء، وإلا بقي العقد توثيقاً.</li><li><strong>اختبار كل شيء بـ <code>mock.patch</code> لأن Python تسمح به.</strong> <code>patch</code> يبدّل اسماً في وحدة بعينها، فيتعلق الاختبار بمكان الاستيراد. احقن الاعتمادية عبر المُنشئ ومرر بديلاً، واترك <code>patch</code> لكود لا تملك تغييره.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثاني أضف المعامل <code>subject: str</code> إلى <code>ShortMailer.send</code> وشغّل <code>mypy main.py</code>. يجب أن يبقى خطأ واحد.</li><li>في المثال الثاني أضف إلى <code>Mailer</code> الدالة <code>close(self) -&gt; None</code> دون تعديل <code>SmtpMailer</code>، وشغّل mypy. اقرأ الملاحظة التي تسمّي العضو الناقص، ولاحظ أن السطر المذكور هو سطر البناء.</li><li>في المثال الثالث اكتب <code>FailingMailer</code> ترفع دالته <code>send</code> الاستثناء <code>ConnectionError</code>، واختبر: هل يبقى البريد في <code>service.users</code> بعد فشل الإرسال؟ ثم قرر هل تقبل هذا السلوك.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.python.org/3/library/typing.html#typing.Protocol"><code>typing.Protocol</code> في وثائق Python</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="dependency-injection/06/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، متى انكشف أن \u003ccode>SmsSender\u003c/code> لا يصلح؟","options":["لم ينكشف، وأكمل البرنامج بنجاح","عند استدعاء \u003ccode>self.mailer.send\u003c/code> داخل \u003ccode>signup\u003c/code>، بعد حفظ المستخدم","عند تنفيذ \u003ccode>SignupService(SmsSender())\u003c/code>","عند تحميل الملف، قبل تنفيذ أي سطر"],"answer":1,"why":"المُنشئ يحفظ الكائن ولا يفحصه، والمفسّر يبحث عن \u003ccode>send\u003c/code> لحظة استدعائها، وقد طُبع \u003ccode>saved omar@example.com\u003c/code> قبلها."},{"q":"\u003ccode>SmtpMailer\u003c/code> لا يرث من \u003ccode>Mailer\u003c/code> ولا يذكره. لماذا قبله mypy؟","options":["لأن mypy لا يفحص وسائط المُنشئ","لأن اسم الصنف ينتهي بالكلمة Mailer","لأن مطابقة البروتوكول بنيوية: يكفي أن تتطابق أسماء الدوال وتواقيعها","لأن كل صنف يطابق أي بروتوكول ما لم يُكتب عكس ذلك"],"answer":2,"why":"\u003ccode>Protocol\u003c/code> يقارن الشكل لا النسب، ولذلك رُفض \u003ccode>ShortMailer\u003c/code> أيضاً مع أن عنده \u003ccode>send\u003c/code>: توقيعها مختلف."},{"q":"في المثال الثاني طبع \u003ccode>python main.py\u003c/code> السطر \u003ccode>python built all three\u003c/code> مع أن mypy وجد خطأين. ما التفسير؟","options":["المفسّر لا يفحص تلميحات الأنواع، ولم تُستدعَ \u003ccode>signup\u003c/code> على الخدمتين الخاطئتين","mypy أخطأ في الفحص والأصناف الثلاثة صحيحة","\u003ccode>Protocol\u003c/code> يصلح الأصناف الناقصة وقت التشغيل","المفسّر يفحص البروتوكول عند أول استيراد لاحق للوحدة"],"answer":0,"why":"التلميحات يقرؤها mypy وحده. وقت التشغيل يبقى نمط البطة كما هو، والخطأ ينتظر أول استدعاء للدالة الناقصة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../dependency-injection/05/lesson-06.html">السابق · الاختبار باستبدال المزوّد</a><a href="../../dependency-injection/06/lesson-02.html">التالي · Depends: نظام الحقن في FastAPI</a></nav></main>
+</div></div>
+</body></html>
