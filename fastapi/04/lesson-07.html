@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQLAlchemy غير المتزامن · مسار إطار FastAPI · الأكاديمية</title>
+<meta name="description" content="كل ما كتبته في هذه المرحلة متزامن: دالة المسار def ، والجلسة تنتظر القاعدة والخيط واقف معها. FastAPI يشغّل هذه الدوال في مجمع خيوط، فتعمل جيداً، وهذا ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../fastapi/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="fastapi">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>FastAPI</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="49" data-lesson="fastapi/04/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قاعدة البيانات</a></nav>
+<h1>SQLAlchemy غير المتزامن</h1><p class="term" lang="en" dir="ltr">Async SQLAlchemy</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: محرك وجلسة غير متزامنان</a></li><li><a href="#example-2">مثال: فخان: التحميل الكسول والقراءة بعد التثبيت</a></li><li><a href="#example-3">مثال: الواجهة غير المتزامنة</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل ما كتبته في هذه المرحلة متزامن: دالة المسار <code>def</code>، والجلسة تنتظر القاعدة والخيط واقف معها. FastAPI يشغّل هذه الدوال في مجمع خيوط، فتعمل جيداً، وهذا اختيار صحيح لتطبيقات كثيرة.</p>
+<p>الطريق الآخر <code>async def</code>: دالة المسار تعمل على حلقة الأحداث، وحين تنتظر القاعدة تترك الحلقة تخدم طلبات أخرى بلا خيط لكل طلب. لهذا الطريق شرط: أن يكون الوصول إلى القاعدة غير متزامن من أوله إلى آخره. جلسة متزامنة داخل <code>async def</code> توقف حلقة الأحداث مع كل استعلام، فيقف الخادم كله. SQLAlchemy تعطيك محركاً وجلسة غير متزامنين بالنماذج نفسها، ومعهما قاعدتان جديدتان عليك أن تعرفهما.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تنشئ محركاً وجلسة غير متزامنين، وتكتب <code>await</code> حيث يُرسل شيء إلى القاعدة.</li><li>تفسّر الخطأ <code>MissingGreenlet</code>، وتتجنبه بالتحميل المسبق و<code>expire_on_commit=False</code>.</li><li>تكتب اعتمادية جلسة غير متزامنة ومسارات <code>async def</code> تستعملها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>النماذج و<code>select()</code> لا تتغير. يتغير المحرك والجلسة. <code>create_async_engine("sqlite+aiosqlite:///app.db")</code> تبني محركاً غير متزامن، والرابط يسمّي مشغّلاً غير متزامن: <code>aiosqlite</code> مع SQLite، ومع PostgreSQL يصير الرابط <code>postgresql+asyncpg://user:password@localhost/tasks</code>، أو يبقى <code>postgresql+psycopg://</code> كما هو لأن المشغّل psycopg يعمل بالطريقتين. و<code>async_sessionmaker(engine, expire_on_commit=False)</code> مصنع: كل استدعاء له يعطي جلسة <code>AsyncSession</code> بالإعدادات نفسها، وتفتحها بـ <code>async with</code>.</p>
+<p>القاعدة الأولى: كل ما يرسل شيئاً إلى القاعدة يُسبق بـ <code>await</code>. <code>await session.scalars(...)</code>، و<code>await session.get(...)</code>، و<code>await session.commit()</code>، و<code>await session.delete(...)</code>. أما <code>session.add(...)</code> فبلا <code>await</code> لأنها تسجّل الكائن في الذاكرة ولا ترسل شيئاً. وإن كانت <code>await</code> جديدة عليك فراجع <a href="../../python/07/lesson-04.html">asyncio: حلقة الأحداث وawait</a>. ولإنشاء الجداول تكتب <code>await conn.run_sync(Base.metadata.create_all)</code> داخل <code>async with engine.begin() as conn</code>، لأن <code>create_all</code> كود متزامن و<code>run_sync</code> تشغّله فوق الاتصال غير المتزامن.</p>
+<p>القاعدة الثانية: الجلسة غير المتزامنة لا ترسل استعلاماً لم تطلبه أنت بـ <code>await</code>. قراءة خاصية ليست <code>await</code>، فلا مكان فيها للانتظار. لذلك تنكسر عادتان من الكود المتزامن. الأولى التحميل الكسول: قراءة <code>user.tasks</code> وهي غير محمّلة. والثانية القراءة بعد التثبيت: الجلسة تعدّ الخصائص منتهية الصلاحية بعد <code>commit()</code> وتعيد تحميلها عند أول قراءة، كما رأيت في سجل درس CRUD. في الحالتين يُرفع خطأ في أول نصه <code>MissingGreenlet</code>. والعلاج: حمّل العلاقات في الاستعلام بـ <code>selectinload</code> أو <code>joinedload</code>، فهذا هنا شرط وليس تحسيناً. وأنشئ المصنع بـ <code>expire_on_commit=False</code> لتبقى قيم الكائنات بعد التثبيت.</p>
+<p>في FastAPI تصير الاعتمادية <code>async def get_session()</code> فيها <code>async with</code> و<code>yield</code>، ونوع الجلسة <code>AsyncSession</code>، ودوال المسار <code>async def</code>. لا تخلط الطريقين: جلسة متزامنة مع <code>def</code>، أو جلسة غير متزامنة مع <code>async def</code>. ولـ Alembic قالب جاهز لهذا الطريق: <code>alembic init --template async migrations</code>.</p>
+<h2 id="example-1">مثال: محرك وجلسة غير متزامنان</h2>
+<p>نماذج درس العلاقات كما هي في <code>models.py</code>. في <code>basics.py</code> ننشئ الجداول، ونحفظ مستخدماً ومهمتيه، ثم نقرأ المهام ونعدّل واحدة. تتبّع مواضع <code>await</code>.</p>
+<pre data-file="basics.py"><code class="language-python">import asyncio
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from models import Base, Task, User
+
+engine = create_async_engine("sqlite+aiosqlite:///app.db")
+SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def main() -&gt; None:
+    print(engine.dialect.name, engine.driver)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    async with SessionLocal() as session:
+        lina = User(name="Lina", tasks=[Task(title="Write report"), Task(title="Book flight")])
+        session.add(lina)
+        await session.commit()
+        print("saved user", lina.id)
+
+    async with SessionLocal() as session:
+        result = await session.scalars(select(Task).order_by(Task.id))
+        print([task.title for task in result])
+        task = await session.get_one(Task, 2)
+        task.done = True
+        await session.commit()
+        print(task.title, task.done)
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+</code></pre>
+<pre data-file="models.py"><code class="language-python">from sqlalchemy import ForeignKey, String
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(50))
+    tasks: Mapped[list["Task"]] = relationship(back_populates="owner")
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(100))
+    done: Mapped[bool] = mapped_column(default=False)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    owner: Mapped[User] = relationship(back_populates="tasks")
+</code></pre>
+<pre class="terminal"><code>$ python basics.py
+sqlite aiosqlite
+saved user 1
+['Write report', 'Book flight']
+Book flight True
+</code></pre>
+<p>السطر الأول يعرض المشغّل <code>aiosqlite</code> بدل <code>pysqlite</code> الذي رأيته في أول درس من هذه المرحلة. و<code>models.py</code> لم يتغير فيه حرف: النماذج لا تعرف هل ستُستعمل مع جلسة متزامنة أو غير متزامنة.</p>
+<p>عدّ مواضع <code>await</code> في الجلسة الثانية: قبل <code>session.scalars</code>، وقبل <code>session.get_one</code>، وقبل <code>session.commit</code>. الثلاثة ترسل شيئاً إلى القاعدة. أما المرور على <code>result</code> في الحلقة، وإسناد <code>task.done = True</code>، و<code>session.add</code> في الجلسة الأولى، فبلا <code>await</code>: كلها تعمل في الذاكرة.</p>
+<p><code>asyncio.run(main())</code> تشغّل حلقة الأحداث لهذا البرنامج. في FastAPI لن تكتبها، فالخادم يشغّل الحلقة. و<code>await engine.dispose()</code> يغلق اتصالات المجمع قبل انتهاء البرنامج.</p>
+<h2 id="example-2">مثال: فخان: التحميل الكسول والقراءة بعد التثبيت</h2>
+<p>في المجلد نفسه. مصنع جلسات بالإعدادات الافتراضية، ثم أربع تجارب: قراءة <code>user.tasks</code> وهي غير محمّلة، ثم تحميلها بـ <code>selectinload</code>، ثم قراءة خاصية بعد <code>commit()</code>، ثم الشيء نفسه بمصنع فيه <code>expire_on_commit=False</code>. نطبع السطر الأول من كل خطأ. و<code>2&gt;/dev/null</code> يخفي تحذيراً جانبياً يطبعه Python مع هذا الخطأ.</p>
+<pre data-file="traps.py"><code class="language-python">import asyncio
+
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.orm import selectinload
+
+from models import User
+
+engine = create_async_engine("sqlite+aiosqlite:///app.db")
+
+
+def first_line(error: Exception) -&gt; str:
+    return str(error).splitlines()[0]
+
+
+async def main() -&gt; None:
+    SessionLocal = async_sessionmaker(engine)
+
+    async with SessionLocal() as session:
+        user = await session.get_one(User, 1)
+        try:
+            print(len(user.tasks))
+        except SQLAlchemyError as error:
+            print("lazy load:", first_line(error))
+
+    async with SessionLocal() as session:
+        user = await session.get_one(User, 1, options=[selectinload(User.tasks)])
+        print("selectinload:", [task.title for task in user.tasks])
+
+    async with SessionLocal() as session:
+        omar = User(name="Omar")
+        session.add(omar)
+        await session.commit()
+        try:
+            print(omar.name)
+        except SQLAlchemyError as error:
+            print("after commit:", first_line(error))
+
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        sara = User(name="Sara")
+        session.add(sara)
+        await session.commit()
+        print("expire_on_commit=False:", sara.id, sara.name)
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python traps.py 2&gt;/dev/null
+lazy load: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+selectinload: ['Write report', 'Book flight']
+after commit: (sqlalchemy.exc.MissingGreenlet) greenlet_spawn has not been called; can't call await_() here. Was IO attempted in an unexpected place?
+expire_on_commit=False: 3 Sara
+</code></pre>
+<p>السطر الأول هو الخطأ الذي سيقابلك أكثر من غيره مع الجلسة غير المتزامنة. اقرأ آخره: <code>Was IO attempted in an unexpected place?</code>. قراءة <code>user.tasks</code> احتاجت استعلاماً، والقراءة ليست <code>await</code>، فلا تستطيع الجلسة أن ترسله. في الجلسة المتزامنة كان هذا الموضع نفسه يرسل <code>SELECT</code> بصمت.</p>
+<p>السطر الثاني العلاج: <code>selectinload</code> حمّلت المهام مع المستخدم داخل <code>await session.get_one(...)</code>، فقراءة القائمة بعدها من الذاكرة.</p>
+<p>السطر الثالث الفخ الآخر، وليس فيه علاقات أصلاً. حفظنا عمر وثبّتنا، ثم قرأنا <code>omar.name</code>. المصنع الافتراضي جعل خصائص الكائن منتهية الصلاحية بعد <code>commit()</code>، فاحتاجت القراءة إلى استعلام، والنتيجة الخطأ نفسه. في السطر الرابع المصنع فيه <code>expire_on_commit=False</code>، فبقيت قيم سارة في الكائن وقُرئت بلا استعلام. لذلك ترى هذا الإعداد في كل مشروع يستعمل <code>AsyncSession</code>.</p>
+<h2 id="example-3">مثال: الواجهة غير المتزامنة</h2>
+<p>في المجلد نفسه، وفي القاعدة ثلاثة مستخدمين من المثالين السابقين. الاعتمادية <code>get_session</code> صارت <code>async def</code>، ومثلها دوال المسار. مسار يقرأ مستخدماً مع مهامه، ومسار ينشئ مهمة لمستخدم.</p>
+<pre data-file="main.py"><code class="language-python">from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import selectinload
+
+from models import Task, User
+
+engine = create_async_engine("sqlite+aiosqlite:///app.db")
+SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -&gt; AsyncIterator[None]:
+    yield
+    await engine.dispose()
+
+
+async def get_session() -&gt; AsyncIterator[AsyncSession]:
+    async with SessionLocal() as session:
+        yield session
+
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+app = FastAPI(lifespan=lifespan)
+
+
+class TaskIn(BaseModel):
+    title: str
+
+
+class TaskOut(BaseModel):
+    id: int
+    title: str
+    done: bool
+
+
+class UserOut(BaseModel):
+    id: int
+    name: str
+    tasks: list[TaskOut]
+
+
+@app.get("/users/{user_id}", response_model=UserOut)
+async def read_user(user_id: int, session: SessionDep):
+    user = await session.get(User, user_id, options=[selectinload(User.tasks)])
+    if user is None:
+        raise HTTPException(status_code=404, detail="user not found")
+    return user
+
+
+@app.post("/users/{user_id}/tasks", status_code=201, response_model=TaskOut)
+async def create_task(user_id: int, data: TaskIn, session: SessionDep):
+    if await session.get(User, user_id) is None:
+        raise HTTPException(status_code=404, detail="user not found")
+    task = Task(title=data.title, owner_id=user_id)
+    session.add(task)
+    await session.commit()
+    return task
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s localhost:8000/users/1
+{"id":1,"name":"Lina","tasks":[{"id":1,"title":"Write report","done":false},{"id":2,"title":"Book flight","done":true}]}
+$ curl -s -X POST localhost:8000/users/2/tasks -H 'Content-Type: application/json' -d '{"title": "Call Sara"}'
+{"id":3,"title":"Call Sara","done":false}
+$ curl -s localhost:8000/users/2
+{"id":2,"name":"Omar","tasks":[{"id":3,"title":"Call Sara","done":false}]}
+$ curl -si localhost:8000/users/99 | head -1
+HTTP/1.1 404 Not Found
+</code></pre>
+<p>من جهة العميل لا فرق: الطلبات والردود كما في درس العلاقات. الفرق كله داخل الخادم.</p>
+<p>قارن <code>get_session</code> بنسختها المتزامنة: <code>async def</code> بدل <code>def</code>، و<code>async with</code> بدل <code>with</code>، و<code>AsyncIterator[AsyncSession]</code> بدل <code>Iterator[Session]</code>. وFastAPI يعامل الاعتمادية غير المتزامنة كما يعامل المتزامنة: يفتحها قبل دالة المسار ويكملها بعد الرد.</p>
+<p>في <code>read_user</code> الخيار <code>selectinload(User.tasks)</code> ضروري. نموذج الرد <code>UserOut</code> يقرأ <code>user.tasks</code>، ولو لم تكن محمّلة لوقع خطأ المثال السابق أثناء بناء الرد، وعاد 500. وفي <code>create_task</code> تعيد الدالة المهمة بعد <code>commit()</code>، ويقرأ FastAPI خصائصها ليبني الرد. هذا يعمل لأن المصنع فيه <code>expire_on_commit=False</code>، والرقم <code>id</code> وصل إلى الكائن عند الدفع.</p>
+<p>والدالة <code>lifespan</code> هنا لا تنشئ جداول، فهي موجودة. عملها بعد <code>yield</code>: <code>await engine.dispose()</code> يغلق اتصالات المجمع عند إيقاف الخادم.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استعمال الجلسة المتزامنة <code>Session</code> داخل دالة مسار <code>async def</code>.</strong> كل استعلام يوقف حلقة الأحداث إلى أن يعود، فتنتظر كل الطلبات الأخرى. استعمل <code>AsyncSession</code> مع <code>async def</code>، أو أبقِ الدالة <code>def</code> مع <code>Session</code>.</li><li><strong>قراءة علاقة غير محمّلة، أو خاصية بعد <code>commit()</code>، مع جلسة غير متزامنة.</strong> لا استعلام بلا <code>await</code>، فيُرفع خطأ <code>MissingGreenlet</code>. حمّل العلاقات في الاستعلام بـ <code>selectinload</code>، وأنشئ المصنع بـ <code>expire_on_commit=False</code>.</li><li><strong>نسيان <code>await</code> قبل <code>session.commit()</code> أو <code>session.scalars(...)</code>.</strong> الاستدعاء بلا <code>await</code> لا ينفّذ شيئاً، فلا يُحفظ التعديل، ويطبع Python التحذير <code>coroutine ... was never awaited</code>. شغّل mypy: يلتقط هذا السطر بالخطأ <code>unused-coroutine</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في <code>basics.py</code> احذف <code>await</code> من آخر <code>await session.commit()</code> وشغّل الملف واقرأ التحذير. ثم شغّل <code>mypy basics.py</code> واقرأ رسالته.</li><li>في <code>traps.py</code> اكتب بدل <code>selectinload</code> سطراً بعد تحميل المستخدم: <code>await session.refresh(user, ["tasks"])</code>، وتأكد أن عناوين المهام تُطبع.</li><li>أضف إلى التطبيق المسار <code>GET /users</code> يعيد كل المستخدمين مع مهامهم. ابنِ الاستعلام بـ <code>select(User).order_by(User.id).options(selectinload(User.tasks))</code> ونفّذه بـ <code>await session.scalars(...)</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html">SQLAlchemy: Asynchronous I/O (asyncio)</a></li><li><a href="https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html#preventing-implicit-io-when-using-asyncsession">SQLAlchemy: Preventing Implicit IO when Using AsyncSession</a></li><li><a href="https://fastapi.tiangolo.com/async/">FastAPI: Concurrency and async / await</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="fastapi/04/lesson-07.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا يُكتب \u003ccode>await session.commit()\u003c/code> ولا يُكتب \u003ccode>await\u003c/code> قبل \u003ccode>session.add(task)\u003c/code>؟","options":["لأن \u003ccode>add\u003c/code> أسرع من أن تحتاج إلى انتظار","لأن \u003ccode>add\u003c/code> تعمل في خيط مستقل","لأن \u003ccode>await\u003c/code> لا تصح إلا مرة واحدة في الدالة","لأن \u003ccode>commit\u003c/code> ترسل إلى القاعدة وتنتظر ردها، و\u003ccode>add\u003c/code> تسجّل الكائن في الذاكرة وحدها"],"answer":3,"why":"\u003ccode>await\u003c/code> تلزم حيث يوجد انتظار لعملية خارجية. تسجيل كائن في الجلسة لا يلمس القاعدة، والإرسال يحدث عند الدفع داخل \u003ccode>commit\u003c/code>."},{"q":"في المثال الثاني فشلت قراءة \u003ccode>user.tasks\u003c/code> في الجلسة الأولى. ما السبب؟","options":["المستخدم 1 ليست له مهام","الجلسة أُغلقت قبل القراءة","\u003ccode>aiosqlite\u003c/code> لا يدعم العلاقات","العلاقة غير محمّلة، وتحميلها يحتاج استعلاماً، وقراءة الخاصية ليست \u003ccode>await\u003c/code> فلا تستطيع الجلسة إرساله"],"answer":3,"why":"الجلسة غير المتزامنة لا تنفّذ التحميل الكسول عند قراءة خاصية. بعد \u003ccode>selectinload\u003c/code> قُرئت القائمة نفسها بلا خطأ."},{"q":"ماذا يغيّر \u003ccode>expire_on_commit=False\u003c/code> في مصنع الجلسات؟","options":["يثبّت كل جملة فور تنفيذها","يلغي الحاجة إلى \u003ccode>await\u003c/code> قبل \u003ccode>commit()\u003c/code>","يمنع إغلاق الجلسة عند نهاية الطلب","تبقى قيم الكائنات محمّلة بعد \u003ccode>commit()\u003c/code>، فلا تحتاج قراءتها إلى استعلام جديد"],"answer":3,"why":"الافتراضي أن تنتهي صلاحية الخصائص بعد التثبيت وتُحمَّل عند أول قراءة. هذا التحميل استعلام بلا \u003ccode>await\u003c/code>، وهو ما فشل في السطر \u003ccode>after commit\u003c/code>."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../fastapi/04/lesson-06.html">السابق · الترحيلات بـ Alembic</a><a href="../../fastapi/05/lesson-01.html">التالي · تجزئة كلمات المرور</a></nav></main>
+</div></div>
+</body></html>

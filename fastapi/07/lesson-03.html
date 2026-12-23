@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قاعدة اختبار معزولة · مسار إطار FastAPI · الأكاديمية</title>
+<meta name="description" content="اختبار يطلب POST /tasks يكتب صفاً في قاعدة البيانات. إن كانت هذه قاعدة التطبيق نفسها فالصف يبقى فيها بعد الاختبار: يفسد التشغيل التالي، ويظهر لاختبارا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../fastapi/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="fastapi">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>FastAPI</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="49" data-lesson="fastapi/07/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار</a></nav>
+<h1>قاعدة اختبار معزولة</h1><p class="term" lang="en" dir="ltr">Isolated test database</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: اختبار يكتب في قاعدة التطبيق</a></li><li><a href="#example-2">مثال: قاعدة جديدة في الذاكرة لكل اختبار</a></li><li><a href="#example-3">مثال: الخطأ حين ينقص StaticPool</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>اختبار يطلب <code>POST /tasks</code> يكتب صفاً في قاعدة البيانات. إن كانت هذه قاعدة التطبيق نفسها فالصف يبقى فيها بعد الاختبار: يفسد التشغيل التالي، ويظهر لاختبارات أخرى، ويختلط ببياناتك أنت. والنتيجة اختبارات تنجح مرة وتفشل مرة دون أن يتغير الكود.</p>
+<p>المطلوب أن يبدأ كل اختبار بقاعدة فيها الجداول ولا صف فيها، وألا يلمس أي اختبار ملف <code>app.db</code>. المسارات تأخذ جلستها من الاعتمادية <code>get_session</code>، فيكفي أن تبدّلها بجلسة على قاعدة أخرى.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفسّر لماذا يفشل اختبار في تشغيله الثاني حين يكتب في قاعدة التطبيق.</li><li>تكتب fixture تنشئ لكل اختبار قاعدة SQLite جديدة في الذاكرة وتبدّل <code>get_session</code> لتستخدمها.</li><li>تجهّز صفوفاً قبل الطلب وتفحص القاعدة بعده بجلسة مباشرة من الاختبار.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الحل من ثلاث خطوات تتكرر لكل اختبار، ومكانها fixture. تنشئ محركاً جديداً لقاعدة الاختبار. تنشئ فيها الجداول بـ <code>Base.metadata.create_all(engine)</code>. ثم تضع في <code>app.dependency_overrides</code> مكان <code>get_session</code> دالة تفتح جلساتها على هذا المحرك. كود المسارات لا يتغير: يطلب <a href="../04/lesson-03.html">جلسة لكل طلب</a> كما كان، ويستلمها من قاعدة أخرى.</p>
+<p>العنوان <code>sqlite://</code> بلا مسار ملف يعني قاعدة في الذاكرة: لا ملف على القرص، وتزول حين يُغلق اتصالها. وهي تتبع الاتصال، فكل اتصال جديد يفتح قاعدة فارغة أخرى. وهنا موضع الخلل المعتاد: مع قاعدة الذاكرة يعطي المحرك كل خيط اتصالاً خاصاً به، وFastAPI يشغّل المسارات والاعتماديات المكتوبة بـ <code>def</code> في خيط غير خيط الاختبار. فتنشأ الجداول في اتصال، ويبحث عنها المسار في اتصال آخر فلا يجدها.</p>
+<p>لذلك يُنشأ محرك الاختبار بوسيطين. <code>poolclass=StaticPool</code> يجعل المحرك يحتفظ باتصال واحد يعطيه لكل من يطلب، فيرى الجميع القاعدة نفسها. و<code>connect_args={"check_same_thread": False}</code> يجعل مكتبة <code>sqlite3</code> تقبل استخدام هذا الاتصال من خيط غير الذي أنشأه، وهي ترفض ذلك إن لم تكتبه.</p>
+<p>والاختبار نفسه يستطيع أن يفتح جلسة على محرك الاختبار: ليضع صفوفاً قبل الطلب، أو ليتأكد بعده أن الصف حُفظ فعلاً ولم يكتفِ المسار بإعادته في الرد. وإن كان الإنتاج على PostgreSQL فالتبديل نفسه يعمل مع قاعدة PostgreSQL مخصصة للاختبار، وهو أصدق من SQLite لأنهما تختلفان في الأنواع والقيود.</p>
+<h2 id="example-1">مثال: اختبار يكتب في قاعدة التطبيق</h2>
+<p>واجهة مهام على <code>sqlite:///app.db</code> واختبار ينشئ مهمة ثم يقرأ القائمة. الأمر الأول ينشئ الجداول، ويقوم هنا مقام الترحيلات. ثم نشغّل الاختبار نفسه مرتين.</p>
+<pre data-file="main.py"><code class="language-python">from collections.abc import Iterator
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+engine = create_engine("sqlite:///app.db")
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]
+
+
+def get_session() -&gt; Iterator[Session]:
+    with Session(engine) as session:
+        yield session
+
+
+SessionDep = Annotated[Session, Depends(get_session)]
+app = FastAPI()
+
+
+class TaskIn(BaseModel):
+    title: str
+
+
+@app.post("/tasks", status_code=201)
+def create_task(data: TaskIn, session: SessionDep) -&gt; dict[str, int | str]:
+    task = Task(title=data.title)
+    session.add(task)
+    session.commit()
+    return {"id": task.id, "title": task.title}
+
+
+@app.get("/tasks")
+def list_tasks(session: SessionDep) -&gt; list[str]:
+    return list(session.scalars(select(Task.title).order_by(Task.id)))
+</code></pre>
+<pre data-file="test_main.py"><code class="language-python">from fastapi.testclient import TestClient
+
+from main import app
+
+client = TestClient(app)
+
+
+def test_create_then_list() -&gt; None:
+    response = client.post("/tasks", json={"title": "pay rent"})
+    assert response.status_code == 201
+    assert client.get("/tasks").json() == ["pay rent"]
+</code></pre>
+<pre class="terminal"><code>$ python -c "import main; main.Base.metadata.create_all(main.engine)"
+$ pytest -q
+.                                                                        [100%]
+1 passed in 0.36s
+$ pytest -q
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________________ test_create_then_list _____________________________
+
+    def test_create_then_list() -&gt; None:
+        response = client.post("/tasks", json={"title": "pay rent"})
+        assert response.status_code == 201
+&gt;       assert client.get("/tasks").json() == ["pay rent"]
+E       AssertionError: assert ['pay rent', 'pay rent'] == ['pay rent']
+E
+E         Left contains one more item: 'pay rent'
+E         Use -v to get more diff
+
+test_main.py:11: AssertionError
+=========================== short test summary info ============================
+FAILED test_main.py::test_create_then_list - AssertionError: assert ['pay ren...
+1 failed in 0.35s
+</code></pre>
+<p>التشغيل الأول نجح، والثاني فشل، ولم يتغير بينهما حرف. تقرير الفشل يعرض <code>['pay rent', 'pay rent'] == ['pay rent']</code>: الصف الذي كتبه التشغيل الأول ما زال في <code>app.db</code>، فأضاف التشغيل الثاني صفاً ثانياً ووجد في القائمة اثنين. وكل تشغيل بعده يزيد صفاً. الاختبار صحيح والمسار صحيح، والخلل أن الاختبار يستخدم قاعدة تحتفظ بما سبق.</p>
+<p>وهذه القاعدة هي التي يقرؤها الخادم حين تشغّله. لو كانت فيها مهامك لظهرت مهمة <code>pay rent</code> بينها بعد كل تشغيل للاختبارات.</p>
+<h2 id="example-2">مثال: قاعدة جديدة في الذاكرة لكل اختبار</h2>
+<p>في مجلد المثال السابق نضيف <code>conftest.py</code> فيه fixture للمحرك وأخرى للعميل، ونكتب الاختبارات من جديد لتطلبهما. ملف <code>app.db</code> ما زال في المجلد وفيه صفّا المثال السابق: نعدّ صفوفه بعد تشغيل الاختبارات مرتين.</p>
+<pre data-file="conftest.py"><code class="language-python">from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from main import Base, app, get_session
+
+
+@pytest.fixture
+def engine() -&gt; Iterator[Engine]:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def client(engine: Engine) -&gt; Iterator[TestClient]:
+    def get_test_session() -&gt; Iterator[Session]:
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_test_session
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+</code></pre>
+<pre data-file="test_main.py"><code class="language-python">from fastapi.testclient import TestClient
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
+
+from main import Task
+
+
+def test_create_saves_a_row(client: TestClient, engine: Engine) -&gt; None:
+    response = client.post("/tasks", json={"title": "pay rent"})
+    assert response.status_code == 201
+    with Session(engine) as session:
+        assert session.scalars(select(Task.title)).all() == ["pay rent"]
+
+
+def test_list_returns_saved_rows(client: TestClient, engine: Engine) -&gt; None:
+    with Session(engine) as session:
+        session.add_all([Task(title="buy milk"), Task(title="call Omar")])
+        session.commit()
+    assert client.get("/tasks").json() == ["buy milk", "call Omar"]
+
+
+def test_list_starts_empty(client: TestClient) -&gt; None:
+    assert client.get("/tasks").json() == []
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+...                                                                      [100%]
+3 passed in 0.04s
+$ pytest -q
+...                                                                      [100%]
+3 passed in 0.04s
+$ python -c "import sqlite3; print(sqlite3.connect('app.db').execute('select count(*) from tasks').fetchone())"
+(2,)
+</code></pre>
+<p>ثلاثة اختبارات ناجحة في التشغيلين. والسطر الأخير <code>(2,)</code>: في <code>app.db</code> الصفان اللذان تركهما المثال السابق، ولم يزد عليهما شيء بعد ستة اختبارات. لم يلمس أي اختبار قاعدة التطبيق.</p>
+<p>الـ fixture <code>engine</code> تعمل قبل كل اختبار: محرك جديد، وقاعدة جديدة في الذاكرة، وجداول فارغة. والـ fixture <code>client</code> تطلب <code>engine</code> وتبدّل <code>get_session</code> بدالة تفتح جلسة على هذا المحرك لكل طلب، وتفتح العميل بـ <code>with</code> كما في درس <a href="lesson-01.html">TestClient</a>، ثم تنظّف التبديل. الاختبار الثالث هو دليل العزل: يعمل بعد اختبارين كتبا ثلاثة صفوف، ويجد القائمة فارغة.</p>
+<p>الاختبار الأول لا يكتفي بالرد 201: يفتح جلسة على المحرك نفسه ويقرأ الجدول، فيتأكد أن الصف حُفظ بعد أن انتهت جلسة الطلب. والثاني يفعل العكس: يكتب صفين مباشرة ثم يطلب المسار. بهذا تختبر القراءة دون أن تعتمد على مسار الإنشاء.</p>
+<h2 id="example-3">مثال: الخطأ حين ينقص StaticPool</h2>
+<p>في المجلد نفسه نكتب <code>conftest.py</code> من جديد بمحرك <code>sqlite://</code> بلا <code>StaticPool</code> ولا <code>connect_args</code>، ونشغّل أبسط الاختبارات. الخيار <code>--tb=line</code> يختصر تقرير الفشل.</p>
+<pre data-file="conftest.py"><code class="language-python">from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
+
+from main import Base, app, get_session
+
+
+@pytest.fixture
+def engine() -&gt; Iterator[Engine]:
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def client(engine: Engine) -&gt; Iterator[TestClient]:
+    def get_test_session() -&gt; Iterator[Session]:
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = get_test_session
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --tb=line -k starts_empty
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   sqlite3.OperationalError: no such table: tasks
+
+The above exception was the direct cause of the following exception:
+E   sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such table: tasks
+    [SQL: SELECT tasks.title
+    FROM tasks ORDER BY tasks.id]
+    (Background on this error at: https://sqlalche.me/e/21/e3q8)
+~/work/.venv/lib/python3.14/site-packages/sqlalchemy/engine/default.py:1192: sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such table: tasks
+=========================== short test summary info ============================
+FAILED test_main.py::test_list_starts_empty - sqlalchemy.exc.OperationalError...
+1 failed, 2 deselected in 0.02s
+</code></pre>
+<p>الخطأ <code>no such table: tasks</code>، مع أن الـ fixture أنشأت الجداول قبل الاختبار بسطر <code>create_all</code>. أنشأتها في اتصال خيط الاختبار. ثم طلب المسار جلسته من خيط آخر، ففتح المحرك له اتصالاً جديداً، والاتصال الجديد بقاعدة الذاكرة قاعدة فارغة لا جداول فيها. وظهر الاستثناء في تقرير pytest لأن <code>TestClient</code> يعيد رفع استثناءات التطبيق داخل الاختبار.</p>
+<p>حين ترى هذه الرسالة في اختبار على <code>sqlite://</code> فابحث أولاً عن <code>poolclass=StaticPool</code>. وإن أضفته وحده دون <code>check_same_thread</code> ظهر خطأ آخر من <code>sqlite3</code> نصه يبدأ بـ <code>SQLite objects created in a thread can only be used in that same thread</code>.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إنشاء محرك <code>sqlite://</code> للاختبار بلا <code>poolclass=StaticPool</code>.</strong> قاعدة الذاكرة تتبع الاتصال، والمسار يعمل في خيط آخر باتصال آخر، فيظهر <code>no such table</code>. اكتب الوسيطين معاً: <code>poolclass=StaticPool</code> و<code>connect_args={"check_same_thread": False}</code>.</li><li><strong>إنشاء محرك الاختبار وجداوله مرة واحدة في أعلى <code>conftest.py</code>.</strong> تتشارك الاختبارات كلها قاعدة واحدة، ويعود اعتماد كل اختبار على ما تركه غيره. أنشئ المحرك داخل fixture تعمل لكل اختبار.</li><li><strong>كتابة <code>client = TestClient(app)</code> في ملف اختبار بدل طلب الـ fixture <code>client</code>.</strong> التبديل تضعه الـ fixture، والاختبار الذي لا يطلبها يعمل بلا تبديل، فتذهب طلباته إلى <code>app.db</code>. اجعل الـ fixture الطريق الوحيد للحصول على العميل.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في <code>create_task</code> اكتب <code>session.flush()</code> مكان <code>session.commit()</code> وشغّل اختبارات المثال الثاني: أي اختبار يكشف الخلل، وماذا يعرض تقريره؟</li><li>غيّر الـ fixture <code>engine</code> لتأخذ <code>tmp_path</code> وتنشئ المحرك بـ <code>create_engine(f"sqlite:///{tmp_path / 'test.db'}")</code> بلا <code>StaticPool</code> ولا <code>connect_args</code>، وتأكد أن الاختبارات الثلاثة تنجح. ثم فسّر لماذا لم تعد تحتاج إلى الوسيطين.</li><li>أضف مسار <code>DELETE /tasks/{task_id}</code> برمز الحالة 204، واكتب اختباراً يضع صفاً بجلسة مباشرة، ثم يحذفه بالطلب، ثم يتأكد من الجدول أنه اختفى.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://fastapi.tiangolo.com/how-to/testing-database/">اختبار قاعدة البيانات في وثائق FastAPI</a></li><li><a href="https://docs.sqlalchemy.org/en/21/dialects/sqlite.html#threading-pooling-behavior">قواعد SQLite في الذاكرة والخيوط في وثائق SQLAlchemy</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="fastapi/07/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا فشل التشغيل الثاني في المثال الأول؟","options":["لأن \u003ccode>TestClient\u003c/code> لا يُستخدم أكثر من مرة","لأن \u003ccode>create_all\u003c/code> حذفت الجدول وأنشأته من جديد","لأن التشغيل الأول ترك صفاً في \u003ccode>app.db\u003c/code> فوجد الاختبار في القائمة صفين","لأن pytest تحفظ نتائج التشغيل السابق وتقارن بها"],"answer":2,"why":"الاختبار يكتب في قاعدة التطبيق، وهي ملف يبقى بين التشغيلات، فكل تشغيل يبدأ بما تركه السابق."},{"q":"ما الذي يجعل \u003ccode>test_list_starts_empty\u003c/code> يجد القائمة فارغة بعد اختبارين كتبا صفوفاً؟","options":["السطر \u003ccode>app.dependency_overrides.clear()\u003c/code> يحذف الصفوف","الجلسة تتراجع عن كل \u003ccode>commit\u003c/code> عند إغلاقها","pytest تشغّل هذا الاختبار أولاً لأنه الأقصر","الـ fixture \u003ccode>engine\u003c/code> تعمل لكل اختبار فتنشئ قاعدة جديدة في الذاكرة"],"answer":3,"why":"كل اختبار يستلم محركاً جديداً وقاعدة فارغة، والقاعدة السابقة زالت مع إغلاق اتصالها في \u003ccode>engine.dispose()\u003c/code>."},{"q":"ما وظيفة \u003ccode>poolclass=StaticPool\u003c/code> في محرك الاختبار؟","options":["يجعل القاعدة تُحفظ في ملف مؤقت بدل الذاكرة","يشغّل كل اختبار داخل معاملة ثم يتراجع عنها","يجعل المحرك يستخدم اتصالاً واحداً، فيرى الاختبار والمسار القاعدة نفسها","يمنع الاختبارات من الكتابة في القاعدة"],"answer":2,"why":"قاعدة \u003ccode>sqlite://\u003c/code> تخص اتصالها. من دون \u003ccode>StaticPool\u003c/code> يحصل خيط المسار على اتصال جديد بقاعدة فارغة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../fastapi/07/lesson-02.html">السابق · تبديل الاعتماديات dependency_overrides</a><a href="../../fastapi/07/lesson-04.html">التالي · اختبارات async</a></nav></main>
+</div></div>
+</body></html>

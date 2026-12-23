@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البث: StreamingResponse وSSE · مسار إطار FastAPI · الأكاديمية</title>
+<meta name="description" content="كل مسار كتبته حتى الآن يبني الرد كاملاً في الذاكرة ثم يرسله دفعة واحدة. حالتان لا يناسبهما هذا. الأولى رد كبير، مثل تصدير مئة ألف مهمة إلى CSV: الذاكر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../fastapi/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="fastapi">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>FastAPI</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="49" data-lesson="fastapi/06/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">async والأداء</a></nav>
+<h1>البث: StreamingResponse وSSE</h1><p class="term" lang="en" dir="ltr">Streaming: StreamingResponse and SSE</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: تصدير CSV سطراً سطراً</a></li><li><a href="#example-2">مثال: أحداث SSE على لوحة المهام</a></li><li><a href="#example-3">مثال: العميل يغادر والمولّد يتوقف</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل مسار كتبته حتى الآن يبني الرد كاملاً في الذاكرة ثم يرسله دفعة واحدة. حالتان لا يناسبهما هذا. الأولى رد كبير، مثل تصدير مئة ألف مهمة إلى CSV: الذاكرة تمتلئ، والعميل لا يرى بايتاً واحداً حتى ينتهي البناء كله. والثانية نتائج تأتي مع الوقت، مثل تقدم عملية طويلة أو تغييرات على لوحة المهام: العميل يريد كل جزء لحظة جهوزه، لا في النهاية.</p>
+<p><strong>البث</strong> streaming يحل الحالتين: الخادم يرسل الرد قطعة قطعة على اتصال واحد مفتوح. تتعلم هنا الشكل العام <code>StreamingResponse</code>، ثم صيغة مبنية عليه لإرسال الأحداث إلى المتصفح اسمها SSE.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبث رداً قطعة قطعة بـ <code>StreamingResponse</code> ومولّد، وتثبت أن القطع تصل في أوقاتها.</li><li>ترسل أحداثاً بصيغة SSE عبر <code>EventSourceResponse</code> و<code>yield</code>، وتقرأ الصيغة كما تسير على الاتصال.</li><li>تنظف موارد البث حين يقطع العميل الاتصال، بـ <code>try</code> و<code>finally</code> داخل المولّد.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>StreamingResponse</code> تأخذ <a href="../../python/03/lesson-06.html">مولّداً</a> يعطي نصوصاً أو بايتات، وترسل كل قطعة إلى العميل لحظة خروجها من <code>yield</code>. طول الرد غير معروف حين تخرج الترويسات، فلا ترويسة <code>content-length</code> فيه، وتحل محلها <code>transfer-encoding: chunked</code>: كل قطعة تحمل طولها. ورمز الحالة يخرج مع الترويسات قبل أول قطعة، فما يفشل بعد ذلك لا يستطيع أن يغيّره.</p>
+<p>نوع المولّد يحدد مكان تنفيذه، على قاعدة هذه المرحلة. المولّد غير المتزامن، أي <code>async def</code> فيها <code>yield</code>، يعمل على حلقة الأحداث، فكل انتظار داخله يجب أن يكون بـ <code>await</code>. والمولّد العادي تسحب Starlette قطعه في خيط عامل، فيصلح لقراءة ملف أو لمكتبة حاظرة.</p>
+<p><strong>SSE</strong> اختصار Server-Sent Events: صيغة نصية فوق رد مبثوث نوع محتواه <code>text/event-stream</code>. الحدث أسطر بالشكل <code>field: value</code>، وينتهي بسطر فارغ. الحقول أربعة: <code>data</code> للحمولة، و<code>event</code> لاسم الحدث، و<code>id</code> لرقمه، و<code>retry</code> لمهلة إعادة الاتصال. يقرؤها المتصفح بالكائن <code>EventSource</code>، وهو يعيد الاتصال وحده إن انقطع ويرسل آخر <code>id</code> استلمه في الترويسة <code>Last-Event-ID</code>. الاتجاه واحد: من الخادم إلى العميل.</p>
+<p>في FastAPI تعلن <code>response_class=EventSourceResponse</code> من <code>fastapi.sse</code>، وتكتب <code>yield</code> في دالة المسار نفسها. كل قيمة تخرج من <code>yield</code> تُحوَّل إلى JSON وتوضع في <code>data</code>، وإن أردت بقية الحقول فأخرج كائن <code>ServerSentEvent</code>. وإن مرّت 15 ثانية بلا حدث أرسل FastAPI تعليقاً <code>: ping</code> ليبقى الاتصال حياً. وحين يقطع العميل الاتصال يُلغى المولّد عند نقطة انتظاره، وتُنفَّذ كتلة <code>finally</code> إن وُجدت. وإن كتبت <code>yield</code> في دالة المسار دون <code>response_class</code>، بُثت القيم بصيغة JSON Lines: كائن JSON في كل سطر.</p>
+<h2 id="example-1">مثال: تصدير CSV سطراً سطراً</h2>
+<p>المولّد <code>csv_rows</code> يعطي سطر العناوين، ثم سطراً لكل مهمة بعد انتظار ثانية تمثل جلب الصف من قاعدة البيانات. نطلب المسار بـ <code>curl -si</code> لنرى الترويسات، ثم بالعميل <code>watch.py</code> الذي يطبع أمام كل سطر وقت وصوله بالثواني.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+app = FastAPI()
+
+TASKS = [
+    {"id": 1, "title": "Write report", "done": True},
+    {"id": 2, "title": "Call Omar", "done": False},
+    {"id": 3, "title": "Book flight", "done": False},
+]
+
+
+async def csv_rows():
+    yield "id,title,done\n"
+    for task in TASKS:
+        await asyncio.sleep(1)  # waiting for the next row
+        yield f"{task['id']},{task['title']},{task['done']}\n"
+
+
+@app.get("/tasks/export")
+async def export_tasks():
+    return StreamingResponse(csv_rows(), media_type="text/csv")
+</code></pre>
+<pre data-file="watch.py"><code class="language-python">import sys
+import time
+
+import httpx
+
+start = time.perf_counter()
+with httpx.stream("GET", "http://127.0.0.1:8000" + sys.argv[1], timeout=30) as response:
+    for line in response.iter_lines():
+        print(f"{time.perf_counter() - start:.0f}s  {line}")
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -si http://127.0.0.1:8000/tasks/export
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 17:32:07 GMT
+server: uvicorn
+content-type: text/csv; charset=utf-8
+transfer-encoding: chunked
+
+id,title,done
+1,Write report,True
+2,Call Omar,False
+3,Book flight,False
+$ python watch.py /tasks/export
+0s  id,title,done
+1s  1,Write report,True
+2s  2,Call Omar,False
+3s  3,Book flight,False
+</code></pre>
+<p>في ترويسات الرد <code>transfer-encoding: chunked</code> ولا أثر لـ <code>content-length</code>: الخادم أرسل الترويسات وهو لا يعرف بعد كم سطراً سيتبعها.</p>
+<p>ناتج <code>watch.py</code> يثبت البث. سطر العناوين وصل عند <code>0s</code>، ثم سطر كل ثانية، وآخرها عند <code>3s</code>. لو بُني الرد كاملاً قبل إرساله لوصلت الأسطر الأربعة معاً عند <code>3s</code>. الدالة <code>httpx.stream</code> هي ما يسمح للعميل بقراءة الجسم وهو يصل، و<code>iter_lines</code> تعطيه سطراً سطراً.</p>
+<h2 id="example-2">مثال: أحداث SSE على لوحة المهام</h2>
+<p>المسار يبث ثلاثة تغييرات وقعت على المهام، بينها نصف ثانية. كل حدث له اسم ورقم وحمولة. الخيار <code>-N</code> يجعل <code>curl</code> يطبع ما يصله فوراً دون تجميع.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+from collections.abc import AsyncIterable
+
+from fastapi import FastAPI
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+
+app = FastAPI()
+
+FEED = [
+    ("created", {"id": 4, "title": "Review budget"}),
+    ("done", {"id": 2}),
+    ("deleted", {"id": 3}),
+]
+
+
+@app.get("/tasks/events", response_class=EventSourceResponse)
+async def task_events() -&gt; AsyncIterable[ServerSentEvent]:
+    for number, (name, payload) in enumerate(FEED, start=1):
+        await asyncio.sleep(0.5)  # waiting for the next change
+        yield ServerSentEvent(data=payload, event=name, id=str(number))
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -siN http://127.0.0.1:8000/tasks/events
+HTTP/1.1 200 OK
+date: Wed, 23 Dec 2026 17:32:14 GMT
+server: uvicorn
+content-type: text/event-stream; charset=utf-8
+cache-control: no-cache
+x-accel-buffering: no
+transfer-encoding: chunked
+
+event: created
+data: {"id": 4, "title": "Review budget"}
+id: 1
+
+event: done
+data: {"id": 2}
+id: 2
+
+event: deleted
+data: {"id": 3}
+id: 3
+</code></pre>
+<p>نوع المحتوى <code>text/event-stream</code>، ومعه <code>cache-control: no-cache</code> كي لا يخزّن وسيط البث، و<code>x-accel-buffering: no</code> كي لا يجمّع الخادم الوسيط nginx الأحداث قبل تمريرها. ثم ثلاثة أحداث يفصل بينها سطر فارغ. في كل حدث السطر <code>event</code> يحمل الاسم الذي أعطيته، و<code>data</code> يحمل القاموس بعد تحويله إلى JSON، و<code>id</code> يحمل الرقم.</p>
+<p>في المتصفح يكتب المبرمج <code>new EventSource("/tasks/events")</code> ويسجّل مستمعاً لكل اسم حدث، مثل <code>created</code>. وإن انقطع الاتصال بعد الحدث الثاني أعاد المتصفح الطلب ومعه الترويسة <code>Last-Event-ID: 2</code>، وعلى الخادم أن يقرأها ليكمل من الحدث الثالث.</p>
+<h2 id="example-3">مثال: العميل يغادر والمولّد يتوقف</h2>
+<p>بث لا ينتهي: حدث كل ثانية ما دام العميل متصلاً. الخيار <code>--max-time 2.5</code> يجعل <code>curl</code> يقطع الاتصال بعد ثانيتين ونصف، كما يفعل مستخدم أغلق الصفحة، و<code>|| true</code> تتجاوز رمز الخروج الذي يعيده <code>curl</code> حين تنتهي مهلته. راقب ما يطبعه الخادم.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+from fastapi import FastAPI
+from fastapi.sse import EventSourceResponse
+
+app = FastAPI()
+
+
+@app.get("/tasks/events", response_class=EventSourceResponse)
+async def task_events():
+    sent = 0
+    print("stream: opened")
+    try:
+        while True:
+            sent += 1
+            yield {"change": sent}
+            await asyncio.sleep(1)  # waiting for the next change
+    finally:
+        print(f"stream: closed after {sent} events")
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -sN --max-time 2.5 http://127.0.0.1:8000/tasks/events || true
+data: {"change": 1}
+
+data: {"change": 2}
+
+data: {"change": 3}
+</code></pre>
+<p class="aside">وما طبعه الخادم في نافذته:</p><pre class="terminal"><code>INFO:     Started server process [17021]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+stream: opened
+INFO:     127.0.0.1:36176 - "GET /tasks/events HTTP/1.1" 200 OK
+stream: closed after 3 events
+</code></pre>
+<p>وصلت ثلاثة أحداث ثم قطع <code>curl</code> الاتصال. في سجل الخادم سطر <code>stream: closed after 3 events</code>: الحلقة <code>while True</code> لم تنتهِ من نفسها، بل ألغى FastAPI المولّد وهو ينتظر داخل <code>asyncio.sleep</code>، فنُفذت <code>finally</code>. في تطبيق حقيقي تضع في هذه الكتلة ما يجب أن يُغلق مع البث: إلغاء اشتراك، أو إعادة اتصال إلى مجمّعه.</p>
+<p>هنا أخرجنا قاموساً من <code>yield</code> مباشرة دون <code>ServerSentEvent</code>، فظهر في السطر <code>data</code> وحده بلا <code>event</code> ولا <code>id</code>.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>بناء المحتوى كله في قائمة أو نص، ثم تسليمه إلى <code>StreamingResponse</code>.</strong> لم يتغير شيء: الذاكرة امتلأت والعميل انتظر. المولّد يجب أن ينتج كل قطعة حين يُطلب منه، كصف يُقرأ من قاعدة البيانات ثم يُرسل.</li><li><strong>استدعاء حاظر داخل مولّد <code>async def</code>، مثل <code>time.sleep</code> أو قراءة ملف كبير.</strong> المولّد غير المتزامن يعمل على حلقة الأحداث، فيوقف الخادم بين القطعة والقطعة. استعمل <code>await</code>، أو اكتب مولّداً عادياً بـ <code>def</code> فتسحبه Starlette في خيط عامل.</li><li><strong>انتظار أن يتحول استثناء وسط البث إلى رد 500.</strong> رمز الحالة 200 خرج مع الترويسات قبل أول قطعة. العميل يستلم رداً مبتوراً، و<code>curl</code> ينتهي برمز الخروج 18. تحقق مما قد يفشل قبل أن تبدأ البث، وفي SSE أرسل الخطأ حدثاً باسم خاص.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول حوّل <code>csv_rows</code> إلى مولّد عادي <code>def</code> ينام بـ <code>time.sleep(1)</code>، وتأكد بـ <code>watch.py</code> أن الأوقات لم تتغير. اطبع اسم الخيط داخله لترى أين يعمل.</li><li>في المثال الثاني احذف <code>response_class</code> ونوع الإرجاع، وأخرج <code>payload</code> وحده من <code>yield</code>. اطلب المسار بـ <code>curl -si</code> وانظر إلى <code>content-type</code> وشكل الأسطر.</li><li>في المثال الثالث أخرج <code>ServerSentEvent</code> برقم <code>id</code>، واقرأ الترويسة <code>Last-Event-ID</code> بمعامل <code>Header</code> قيمته الافتراضية 0، وابدأ العدّ بعدها. جرّب بـ <code>curl -sN -H 'Last-Event-ID: 7'</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://fastapi.tiangolo.com/advanced/custom-response/">Custom Response: StreamingResponse</a></li><li><a href="https://html.spec.whatwg.org/multipage/server-sent-events.html">Server-sent events (HTML Standard)</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="fastapi/06/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا يخلو رد المثال الأول من ترويسة \u003ccode>content-length\u003c/code>؟","options":["لأن uvicorn يحذف هذه الترويسة من كل الردود التي يرسلها","لأن \u003ccode>curl -si\u003c/code> يعرض ترويسات الرد كلها إلا ترويسة الطول","لأن الترويسات تخرج قبل أن تُنتَج الأسطر، فطول الرد غير معروف لحظة إرسالها","لأن نوع المحتوى \u003ccode>text/csv\u003c/code> لا يُرسل معه طول في HTTP"],"answer":2,"why":"المولّد ينتج الأسطر بعد إرسال الترويسات. في البث المقطّع تحمل كل قطعة طولها، فلا حاجة إلى طول كلي."},{"q":"في ناتج المثال الثاني، كيف يعرف العميل أين ينتهي حدث ويبدأ الذي بعده؟","options":["بالسطر الفارغ بعد كل حدث","بإغلاق الاتصال وفتحه بين كل حدثين","بالحقل \u003ccode>id\u003c/code> الذي يجب أن يكون آخر سطر","بترويسة \u003ccode>content-length\u003c/code> لكل حدث"],"answer":0,"why":"صيغة SSE أسطر \u003ccode>field: value\u003c/code>، والسطر الفارغ نهاية الحدث. ترتيب الحقول داخل الحدث لا يهم، والاتصال يبقى مفتوحاً."},{"q":"في المثال الثالث، ما الذي جعل الخادم يطبع \u003ccode>stream: closed after 3 events\u003c/code>؟","options":["قطع \u003ccode>curl\u003c/code> الاتصال، فأُلغي المولّد عند نقطة انتظاره ونُفذت \u003ccode>finally\u003c/code>","انتهت الحلقة \u003ccode>while True\u003c/code> بعد ثلاثة أحداث","الخادم يغلق كل بث بعد ثانيتين ونصف","كتلة \u003ccode>finally\u003c/code> تُنفَّذ بعد كل \u003ccode>yield\u003c/code>"],"answer":0,"why":"المهلة مهلة العميل لا الخادم. \u003ccode>finally\u003c/code> تُنفَّذ مرة واحدة حين يخرج التنفيذ من \u003ccode>try\u003c/code>، وهنا خرج بالإلغاء."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../fastapi/06/lesson-03.html">السابق · المهام الخلفية BackgroundTasks</a><a href="../../fastapi/06/lesson-05.html">التالي · WebSocket</a></nav></main>
+</div></div>
+</body></html>

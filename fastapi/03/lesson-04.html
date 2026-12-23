@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lifespan: بداية التطبيق ونهايته · مسار إطار FastAPI · الأكاديمية</title>
+<meta name="description" content="بعض العمل لا يصح أن يتكرر مع كل طلب: قراءة ملف بيانات، أو فتح مجمع اتصالات بقاعدة البيانات، أو تحميل نموذج كبير. الاعتمادية العادية تُستدعى في كل طلب،">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../fastapi/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="fastapi">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>FastAPI</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="49" data-lesson="fastapi/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">بنية التطبيق</a></nav>
+<h1>lifespan: بداية التطبيق ونهايته</h1><p class="term" lang="en" dir="ltr">Lifespan</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مرة عند البدء ومرة عند الإيقاف</a></li><li><a href="#example-2">مثال: بدء فاشل: الخادم لا يعمل</a></li><li><a href="#example-3">مثال: اعتمادية بعمر التطبيق</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بعض العمل لا يصح أن يتكرر مع كل طلب: قراءة ملف بيانات، أو فتح مجمع اتصالات بقاعدة البيانات، أو تحميل نموذج كبير. الاعتمادية العادية تُستدعى في كل طلب، فلو وضعت هذا العمل فيها دفع كل عميل ثمنه. ولو وضعته في أعلى الملف نُفذ عند كل استيراد، حتى في اختبار لا يحتاجه، ولم تجد مكاناً تغلق فيه ما فتحته.</p>
+<p><code>lifespan</code> يعطي التطبيق لحظتين محددتين: واحدة قبل أن يستقبل أول طلب، وواحدة بعد أن يتوقف عن استقبال الطلبات.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب دالة <code>lifespan</code> تجهّز مورداً قبل أول طلب وتحرره عند إيقاف الخادم.</li><li>توصل ما جهّزته إلى دوال المسارات عبر <code>app.state</code> واعتمادية.</li><li>تجعل اعتمادية <code>yield</code> تعيش بعمر التطبيق بالخيار <code>scope="lifespan"</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><code>lifespan</code> دالة <code>async</code> فيها <code>yield</code> واحدة، عليها المزخرف <code>@asynccontextmanager</code> من الوحدة <code>contextlib</code>، وتمررها عند إنشاء التطبيق: <code>FastAPI(lifespan=lifespan)</code>. المزخرف يحوّلها إلى مدير سياق: ما قبل <code>yield</code> دخول، وما بعده خروج. معاملها الوحيد هو التطبيق نفسه، ونوع إرجاعها يُكتب <code>AsyncIterator[None]</code> لأن <code>yield</code> فيها بلا قيمة. الخادم ينفذ ما قبل <code>yield</code> قبل أن يستقبل أي طلب، ثم يخدم الطلبات، وحين يأتيه أمر الإيقاف ينفذ ما بعد <code>yield</code>. تُكتب <code>async def</code> لأن الخادم ينتظرها بـ <code>await</code>، وتفصيل ذلك في <a href="../06/lesson-01.html">المرحلة السادسة</a>.</p>
+<p>ما تجهّزه يحتاج مكاناً تصل إليه المسارات. <code>app.state</code> كائن فارغ تضع عليه ما تشاء: <code>app.state.tasks = ...</code>. وداخل الطلب تصل إليه من كائن الطلب: كل دالة مسار أو اعتمادية تعلن معاملاً نوعه <code>Request</code> تستلم الطلب الحالي، و<code>request.app</code> هو التطبيق. اكتب هذا الوصول في اعتمادية صغيرة، فتبقى دوال المسارات تطلب قائمة المهام ولا تعرف من أين جاءت.</p>
+<p>إن رُفع استثناء قبل <code>yield</code> فشل بدء التطبيق كله: يطبع الخادم الخطأ ويخرج دون أن يستقبل طلباً واحداً. هذا في صالحك، فالإعداد الناقص يظهر لحظة التشغيل وليس عند أول عميل.</p>
+<p>وللحالة الشائعة، مورد يُفتح مرة ويتشاركه كل الطلبات، طريق أقصر: اعتمادية <code>yield</code> كالتي كتبتها في الدرس السابق، تطلبها بـ <code>Depends(get_pool, scope="lifespan")</code>. الإطار يستدعيها مرة عند البدء، ويعطي كل الطلبات القيمة نفسها، وينفذ ما بعد <code>yield</code> عند الإيقاف. أما <code>@app.on_event("startup")</code> التي تراها في كود قديم فمهجورة، ولا تُكتب في كود جديد.</p>
+<h2 id="example-1">مثال: مرة عند البدء ومرة عند الإيقاف</h2>
+<p>الملف <code>tasks.json</code> فيه ثلاث مهام. الدالة <code>lifespan</code> تقرؤه وتضع القائمة في <code>app.state</code>. لنرى دورة الحياة كاملة في نافذة واحدة، نشغّل الخادم في الخلفية ونوجّه ما يطبعه إلى <code>server.log</code>، ثم نرسل طلبين، ثم نوقفه بـ <code>kill</code> ونقرأ السجل. و<code>flush=True</code> في <code>print</code> يكتب السطر في لحظته: حين يوجَّه الخرج إلى ملف يؤجل Python الكتابة، فيختل ترتيب الأسطر في السجل.</p>
+<pre data-file="main.py"><code class="language-python">import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, Request
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -&gt; AsyncIterator[None]:
+    app.state.tasks = json.loads(Path("tasks.json").read_text())
+    print("startup: loaded", len(app.state.tasks), "tasks", flush=True)
+    yield
+    print("shutdown: releasing resources", flush=True)
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+def get_tasks(request: Request) -&gt; list[dict[str, str]]:
+    return request.app.state.tasks
+
+
+TasksDep = Annotated[list[dict[str, str]], Depends(get_tasks)]
+
+
+@app.get("/tasks/count")
+def count_tasks(tasks: TasksDep) -&gt; dict[str, int]:
+    return {"count": len(tasks)}
+
+
+@app.get("/tasks/titles")
+def task_titles(tasks: TasksDep) -&gt; list[str]:
+    return [task["title"] for task in tasks]
+</code></pre>
+<pre data-file="tasks.json"><code class="language-json">[
+  {"title": "Write report", "owner": "Lina"},
+  {"title": "Call Omar", "owner": "Sara"},
+  {"title": "Book flight", "owner": "Lina"}
+]
+</code></pre>
+<pre class="terminal"><code>$ uvicorn main:app --port 8000 &gt; server.log 2&gt;&amp;1 &amp;
+$ sleep 2
+$ curl -s localhost:8000/tasks/count
+{"count":3}
+$ curl -s localhost:8000/tasks/titles
+["Write report","Call Omar","Book flight"]
+$ kill $!
+$ wait
+$ cat server.log
+INFO:     Started server process [18617]
+INFO:     Waiting for application startup.
+startup: loaded 3 tasks
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:52690 - "GET /tasks/count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52702 - "GET /tasks/titles HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+shutdown: releasing resources
+INFO:     Application shutdown complete.
+INFO:     Finished server process [18617]
+</code></pre>
+<p>اقرأ <code>server.log</code> من أعلى إلى أسفل. السطر <code>startup: loaded 3 tasks</code> جاء بين <code>Waiting for application startup</code> و<code>Application startup complete</code>، أي قبل أن يبدأ الخادم الاستماع. بعده طلبان لم يطبع أي منهما سطر تحميل: الملف قُرئ مرة واحدة، والطلبان قرآ القائمة من <code>app.state</code>.</p>
+<p>في الجلسة يمهل <code>sleep 2</code> الخادم ثانيتين حتى يبدأ. والأمر <code>kill $!</code> يرسل إشارة الإنهاء إلى آخر عملية شُغّلت في الخلفية، وهي الخادم، ثم ينتظر <code>wait</code> حتى تنتهي. والخادم يتعامل مع هذه الإشارة كما يتعامل مع Ctrl+C: يتوقف عن استقبال الطلبات ثم ينفذ ما بعد <code>yield</code>. لهذا ظهر <code>shutdown: releasing resources</code> بين <code>Waiting for application shutdown</code> و<code>Application shutdown complete</code>.</p>
+<h2 id="example-2">مثال: بدء فاشل: الخادم لا يعمل</h2>
+<p>المجلد باقٍ من المثال السابق. نغيّر اسم <code>tasks.json</code> ثم نشغّل الخادم، فيفشل ما قبل <code>yield</code>.</p>
+<pre class="terminal"><code>$ mv tasks.json tasks.bak
+$ uvicorn main:app --port 8000
+INFO:     Started server process [18723]
+INFO:     Waiting for application startup.
+ERROR:    Traceback (most recent call last):
+  File "~/work/.venv/lib/python3.14/site-packages/starlette/routing.py", line 675, in lifespan
+    async with self.lifespan_context(app) as maybe_state:
+               ~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "/usr/local/lib/python3.14/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "~/work/.venv/lib/python3.14/site-packages/fastapi/routing.py", line 265, in merged_lifespan
+    async with nested_context(app) as maybe_nested_state:
+               ~~~~~~~~~~~~~~^^^^^
+  File "/usr/local/lib/python3.14/contextlib.py", line 214, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "~/work/main.py", line 12, in lifespan
+    app.state.tasks = json.loads(Path("tasks.json").read_text())
+                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.14/pathlib/__init__.py", line 787, in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.14/pathlib/__init__.py", line 771, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'tasks.json'
+
+ERROR:    Application startup failed. Exiting.
+</code></pre>
+<p>الاستثناء <code>FileNotFoundError</code> رُفع داخل <code>lifespan</code>، فطبع الخادم سلسلة الاستدعاءات traceback ثم <code>Application startup failed. Exiting.</code> وخرج. لا يوجد سطر <code>Uvicorn running</code>، فالخادم لم يستقبل أي طلب.</p>
+<p>قارن هذا بتحميل الملف داخل دالة مسار: كان الخادم سيبدأ كأن كل شيء سليم، ثم يرد 500 على أول عميل. مع <code>lifespan</code> يظهر الخطأ عندك لحظة التشغيل.</p>
+<h2 id="example-3">مثال: اعتمادية بعمر التطبيق</h2>
+<p>الصنف <code>Pool</code> يقلّد مجمع اتصالات ويعدّ الاستعلامات. الاعتمادية <code>get_pool</code> مكتوبة كأي اعتمادية <code>yield</code>، والجديد هو <code>scope="lifespan"</code> في <code>Depends</code>. لا توجد هنا دالة <code>lifespan</code> ولا <code>app.state</code>. و<code>flush=True</code> هنا للسبب المذكور في المثال الأول. راقب العدّاد في الردود الثلاثة وسطرَي <code>pool</code> في السجل.</p>
+<pre data-file="main.py"><code class="language-python">from collections.abc import Iterator
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
+
+
+class Pool:
+    def __init__(self) -&gt; None:
+        self.queries = 0
+        print("pool: opened", flush=True)
+
+    def count_tasks(self) -&gt; int:
+        self.queries += 1
+        return 3
+
+    def close(self) -&gt; None:
+        print("pool: closed after", self.queries, "queries", flush=True)
+
+
+def get_pool() -&gt; Iterator[Pool]:
+    pool = Pool()
+    try:
+        yield pool
+    finally:
+        pool.close()
+
+
+PoolDep = Annotated[Pool, Depends(get_pool, scope="lifespan")]
+
+app = FastAPI()
+
+
+@app.get("/tasks/count")
+def count_tasks(pool: PoolDep) -&gt; dict[str, int]:
+    return {"count": pool.count_tasks(), "queries": pool.queries}
+</code></pre>
+<pre class="terminal"><code>$ uvicorn main:app --port 8000 &gt; server.log 2&gt;&amp;1 &amp;
+$ sleep 2
+$ curl -s localhost:8000/tasks/count
+{"count":3,"queries":1}
+$ curl -s localhost:8000/tasks/count
+{"count":3,"queries":2}
+$ curl -s localhost:8000/tasks/count
+{"count":3,"queries":3}
+$ kill $!
+$ wait
+$ cat server.log
+INFO:     Started server process [18727]
+INFO:     Waiting for application startup.
+pool: opened
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:51082 - "GET /tasks/count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51088 - "GET /tasks/count HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51104 - "GET /tasks/count HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+pool: closed after 3 queries
+INFO:     Application shutdown complete.
+INFO:     Finished server process [18727]
+</code></pre>
+<p>العدّاد <code>queries</code> ارتفع من 1 إلى 3 عبر ثلاثة طلبات، فالطلبات كلها استلمت كائن <code>Pool</code> نفسه. في السجل سطر <code>pool: opened</code> واحد قبل <code>Application startup complete</code>، وسطر <code>pool: closed after 3 queries</code> عند الإيقاف. لو حذفت <code>scope="lifespan"</code> لفُتح مجمع جديد وأُغلق مع كل طلب، ولبقي العدّاد عند 1.</p>
+<p>اعتمادية بهذا النطاق تعمل قبل وجود أي طلب، فلا تستطيع قراءة شيء منه. معاملاتها يجب أن تكون اعتماديات <code>scope="lifespan"</code> أيضاً. إن أعطيتها معامل استعلام مثلاً رفض الإطار تسجيل المسار بخطأ <code>DependencyScopeError</code>.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>كتابة الدالة <code>lifespan</code> ونسيان تمريرها: <code>FastAPI()</code> بدل <code>FastAPI(lifespan=lifespan)</code>.</strong> الخادم يبدأ بلا شكوى، ثم يرد 500 على أول طلب لأن <code>app.state.tasks</code> غير موجودة: <code>AttributeError: 'State' object has no attribute 'tasks'</code>.</li><li><strong>وضع تحميل الملف أو فتح المجمع في اعتمادية عادية.</strong> الاعتمادية العادية تُستدعى في كل طلب، فيتكرر العمل الثقيل مع كل عميل. ما يُجهَّز مرة مكانه <code>lifespan</code> أو اعتمادية <code>scope="lifespan"</code>.</li><li><strong>استخدام <code>app.state</code> مخزناً لبيانات تتغير مع الطلبات، كأنها قاعدة بيانات.</strong> هي ذاكرة العملية: تضيع عند إعادة التشغيل، وكل عملية خادم لها نسختها. ضع فيها الموارد المشتركة مثل المجمع والإعدادات، واحفظ البيانات في قاعدة بيانات.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>شغّل المثال الأول، وأضف مهمة رابعة إلى <code>tasks.json</code> والخادم يعمل، ثم اطلب <code>/tasks/count</code>. فسّر الرقم، ثم أعد تشغيل الخادم واطلب مرة أخرى.</li><li>في المثال الأول اجعل <code>lifespan</code> ترفع <code>RuntimeError("tasks.json is empty")</code> إن كانت القائمة فارغة، وجرّب بملف محتواه <code>[]</code>، وتأكد أن الخادم لا يبدأ.</li><li>في المثال الثالث أضف مساراً ثانياً يطلب <code>PoolDep</code>، واطلب المسارين، وتحقق من السجل أن <code>pool: opened</code> طُبع مرة واحدة.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://fastapi.tiangolo.com/advanced/lifespan/">lifespan في وثائق FastAPI</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="fastapi/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، متى قُرئ الملف \u003ccode>tasks.json\u003c/code>؟","options":["مرة واحدة عند بدء الخادم، قبل أن يستقبل أي طلب","مرة واحدة عند الطلب الأول، ثم حُفظت النتيجة لما بعده","ثلاث مرات: عند البدء ومع كل طلب","مرتين، مرة مع كل طلب"],"answer":0,"why":"ما قبل \u003ccode>yield\u003c/code> في \u003ccode>lifespan\u003c/code> يعمل مرة قبل استقبال الطلبات، والسجل فيه سطر \u003ccode>startup\u003c/code> واحد يسبق سطر \u003ccode>Uvicorn running\u003c/code> والطلبين."},{"q":"ماذا يفعل الخادم حين يُرفع استثناء في \u003ccode>lifespan\u003c/code> قبل \u003ccode>yield\u003c/code>؟","options":["يطبع الخطأ ويخرج دون أن يستقبل أي طلب","يبدأ ويرد 500 على كل طلب","يتجاهل الخطأ ويكمل البدء","يعيد محاولة البدء حتى ينجح"],"answer":0,"why":"المثال الثاني انتهى بـ \u003ccode>Application startup failed. Exiting.\u003c/code> ولم يظهر فيه سطر \u003ccode>Uvicorn running\u003c/code>."},{"q":"ما الذي يتغير حين تطلب اعتمادية \u003ccode>yield\u003c/code> بـ \u003ccode>scope=\"lifespan\"\u003c/code> بدل النطاق الافتراضي؟","options":["تُستدعى مرة عند البدء وتتشارك الطلبات قيمتها، ويعمل ما بعد \u003ccode>yield\u003c/code> عند الإيقاف","تُستدعى في كل طلب لكن يعمل ما بعد \u003ccode>yield\u003c/code> قبل إرسال الرد","تُستدعى مرة لكل عميل وتُغلق حين يقطع اتصاله","لا تُستدعى إلا إذا كتبت دالة \u003ccode>lifespan\u003c/code> تستدعيها"],"answer":0,"why":"في المثال الثالث طُبع \u003ccode>pool: opened\u003c/code> مرة واحدة والعدّاد ارتفع عبر الطلبات، ثم أُغلق المجمع عند إيقاف الخادم."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../fastapi/03/lesson-03.html">السابق · اعتماديات yield والتنظيف</a><a href="../../fastapi/03/lesson-05.html">التالي · الوسائط middleware</a></nav></main>
+</div></div>
+</body></html>
