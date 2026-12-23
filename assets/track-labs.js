@@ -65,11 +65,25 @@
     const {x, y} = craftSpot(column);
     hub[id] = {kind: 'tile', x, y: y - 14, w: 104, d: 14, top, topSize: 17, name, info, href: id + '/index.html'};
   });
+  /* Six more tracks stand on two platforms in front of the staircase: languages and frameworks, and design concepts. */
+  const platforms = [
+    {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
+    {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]}
+  ];
+  for (const platform of platforms) {
+    const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
+    hub[platform.id + 'Step'] = {kind: 'slab', ...place(1), a: A / 2, b: A * 1.5, d: 20};
+    hub[platform.id + 'Level'] = {kind: 'text', x: platform.lx, y: platform.ly, text: platform.label, anchor: 'end', tcls: 't-big t-muted'};
+    platform.tracks.forEach(([id, top, name, info], column) => {
+      const {x, y} = place(column);
+      hub[id] = {kind: 'tile', x, y: y - 14, w: 104, d: 14, top, topSize: top.length > 6 ? 14 : top.length > 4 ? 17 : 21, name, info, href: id + '/index.html'};
+    });
+  }
   const at = (id, lift = 34) => ({x: hub[id].x, y: hub[id].y - lift});
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
-    view: [44, 4, 700, 488],
-    label: 'خمسة عشر مساراً: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة',
+    view: [44, 4, 700, 610],
+    label: 'واحد وعشرون مساراً: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -275,6 +289,124 @@
   });
 
   /* ---------- Capstone: the parts of the bookshop ---------- */
+  /* stack:typescript:scene:begin */
+  /* TypeScript: a value with the wrong shape is stopped by tsc before the program runs; the fixed value passes. */
+  S.typescript = mini({
+  e1: edge('file', 'tsc'), e2: edge('tsc', 'node'),
+  file: tile(62, 104, '.ts', {w: 88}), tsc: tile(180, 104, 'tsc', {w: 88}), node: tile(298, 104, 'node', {w: 88}),
+  p: {kind: 'token', x: 62, y: 66, w: 98, r: 14, text: 'price: "20"', hide: true}
+  }, async scene => {
+  await scene.set({p: {hide: false}, file: {cls: 'on'}}, 0);
+  await scene.set({p: {x: 180}, e1: {cls: 'flow'}}, 800);
+  await scene.set({tsc: {cls: 'bad', pulse: true}, p: {cls: 'bad'}, node: {dim: true}}, 0); await wait(1000);
+  await scene.set({p: {hide: true}}, 0); await wait(450);
+  await scene.set({p: {x: 62, text: 'price: 20', cls: '', w: 86, hide: false}, tsc: {cls: ''}}, 0); await wait(350);
+  await scene.set({p: {x: 180}}, 800);
+  await scene.set({tsc: {cls: 'ok', pulse: true}, e2: {cls: 'flow'}, node: {dim: false}}, 0); await wait(300);
+  await scene.set({p: {x: 298}}, 800);
+  await scene.set({node: {cls: 'ok', pulse: true}, p: {cls: 'ok'}}, 0); await wait(900);
+  await scene.set({p: {hide: true}}, 0);
+  });
+  /* stack:typescript:scene:end */
+  /* stack:python:scene:begin */
+  /* Python: two names on one list. A change through b shows at a, then b moves to a list of its own.
+   An edge is redrawn only when its own props change, so each arrow is shown after its name tag has stopped moving,
+   and the round puts b back itself before the loop resets the scene. */
+  S['python'] = mini({
+  ea: edge('a', 'l1', {arrow: true, cls: ''}), eb: edge('b', 'l1', {arrow: true, cls: 'teal'}), en: edge('b', 'l2', {arrow: true, cls: 'teal', hide: true}),
+  l1: {kind: 'box', x: 240, y: 70, w: 160, h: 44, text: '[1, 2]'},
+  l2: {kind: 'box', x: 240, y: 156, w: 160, h: 44, text: '[1, 2, 3, 4]', hide: true},
+  a: {kind: 'box', x: 56, y: 46, w: 52, h: 32, text: 'a', cls: 'on', shadow: false},
+  b: {kind: 'box', x: 56, y: 94, w: 52, h: 32, text: 'b', cls: 'teal', shadow: false},
+  v: {kind: 'token', x: 98, y: 89, r: 12, text: '3', cls: 'teal', hide: true}
+  }, async scene => {
+  await scene.set({v: {hide: false}, b: {pulse: true}}, 0); await wait(300);
+  await scene.set({v: {x: 267, y: 70}}, 700);
+  await scene.set({v: {hide: true}, l1: {text: '[1, 2, 3]', cls: 'warn', pulse: true}, a: {pulse: true}}, 0); await wait(1000);
+  await scene.set({l1: {cls: ''}, l2: {hide: false, pulse: true}}, 0); await wait(400);
+  await scene.set({b: {y: 156}, eb: {hide: true}}, 600);
+  await scene.set({en: {hide: false}}, 0); await wait(1400);
+  await scene.set({en: {hide: true}, l2: {hide: true}}, 0);
+  await scene.set({b: {y: 94}}, 450);
+  await scene.set({eb: {hide: false}, l1: {text: '[1, 2]'}}, 0);
+  });
+  /* stack:python:scene:end */
+  /* stack:fastapi:scene:begin */
+  S.fastapi = mini({
+  e1: edge('c', 'g'), e2: edge('g', 'f'),
+  c: tile(54, 108, 'curl', {w: 84}),
+  g: {kind: 'box', x: 180, y: 112, w: 92, h: 44, text: 'TaskIn', sub: 'priority: int', cls: 'teal'},
+  f: tile(306, 108, 'def', {w: 84}),
+  p: {kind: 'token', x: 54, y: 72, w: 66, r: 13, text: '"high"', hide: true}
+  }, async scene => {
+  await scene.set({p: {hide: false}, c: {cls: 'on'}}, 0);
+  await scene.set({p: {x: 180}, e1: {cls: 'flow'}}, 700);
+  await scene.set({g: {cls: 'bad', pulse: true}, p: {text: '422', cls: 'bad'}}, 0); await wait(400);
+  await scene.set({p: {x: 54}}, 700); await wait(450);
+  await scene.set({p: {text: '"3"', cls: ''}, g: {cls: 'teal'}}, 0); await wait(250);
+  await scene.set({p: {x: 180}}, 700);
+  await scene.set({g: {cls: 'ok', pulse: true}, p: {text: '3'}}, 0); await wait(350);
+  await scene.set({p: {x: 306}, e2: {cls: 'flow'}}, 700);
+  await scene.set({f: {cls: 'on', pulse: true}, p: {text: '201', cls: 'ok'}}, 0); await wait(350);
+  await scene.set({p: {x: 54}}, 1000);
+  await scene.set({c: {cls: 'ok', pulse: true}}, 0);
+  });
+  /* stack:fastapi:scene:end */
+  /* stack:dependency-injection:scene:begin */
+  /* The mailer starts inside the class, moves out and is injected, then a fake of another colour takes its place. */
+  S['dependency-injection'] = mini({
+  cls: {kind: 'zone', x: 14, y: 22, w: 170, h: 156},
+  name: {kind: 'text', x: 99, y: 50, text: 'class Signup', tcls: 't-small t-mono t-muted'},
+  inj: edge('smtp', 'slot', {arrow: true, cls: '', hide: true}),
+  slot: {kind: 'box', x: 99, y: 112, w: 116, h: 42, text: 'Mailer', size: 'small', shadow: false, hide: true},
+  smtp: {kind: 'box', x: 99, y: 112, w: 116, h: 42, text: 'SmtpMailer', size: 'small', cls: 'on'},
+  fake: {kind: 'box', x: 284, y: 168, w: 116, h: 42, text: 'FakeMailer', size: 'small', cls: 'teal', hide: true}
+  }, async scene => {
+  await wait(800);
+  await scene.set({smtp: {x: 284}, slot: {hide: false}}, 800);
+  await scene.set({inj: {hide: false, cls: 'flow'}, slot: {cls: 'on', pulse: true}}, 0); await wait(1100);
+  await scene.set({inj: {hide: true}, slot: {cls: ''}, smtp: {y: 50, dim: true}, fake: {hide: false, y: 112}}, 600);
+  await scene.set({inj: {from: 'fake', hide: false, cls: 'teal flow'}, slot: {cls: 'teal', pulse: true}}, 0);
+  });
+  /* stack:dependency-injection:scene:end */
+  /* stack:database-design:scene:begin */
+  /* Database design: two wide rows repeat the customer. The repeated cells merge into one row, and both orders point to it.
+   An edge is redrawn only when its own props change, so the arrows are shown after the boxes have stopped,
+   and the round hides them and puts the boxes back itself before the loop resets the scene. */
+  const ddMiniRow = [66, 134];
+  const ddMiniBox = (x, row, text, more = {}) => ({kind: 'box', x, y: ddMiniRow[row], w: 112, h: 40, text, ...more});
+  S['database-design'] = mini({
+  e0: edge('o0', 'c0', {arrow: true, cls: 'teal', hide: true}), e1: edge('o1', 'c0', {arrow: true, cls: 'teal', hide: true}),
+  o0: ddMiniBox(122, 0, 'laptop'), o1: ddMiniBox(122, 1, 'screen'),
+  c1: ddMiniBox(238, 1, 'Lina', {cls: 'warn'}), c0: ddMiniBox(238, 0, 'Lina', {cls: 'warn'})
+  }, async scene => {
+  await wait(500);
+  await scene.set({c0: {pulse: true}, c1: {pulse: true}}, 0); await wait(900);
+  await scene.set({o0: {x: 78}, o1: {x: 78}, c0: {x: 276, y: 100}, c1: {x: 276, y: 100}}, 800);
+  await scene.set({c1: {hide: true}, c0: {cls: 'ok', pulse: true}}, 0); await wait(350);
+  await scene.set({e0: {hide: false}, e1: {hide: false}}, 0); await wait(1900);
+  await scene.set({e0: {hide: true}, e1: {hide: true}}, 0); await wait(300);
+  await scene.set({c1: {hide: false}, c0: {cls: 'warn'}}, 0);
+  await scene.set({o0: {x: 122}, o1: {x: 122}, c0: {x: 238, y: ddMiniRow[0]}, c1: {x: 238, y: ddMiniRow[1]}}, 500);
+  });
+  /* stack:database-design:scene:end */
+  /* stack:api-design:scene:begin */
+  /* API design: a page window that counts positions. A new item pushes in, and the next window repeats one (labelled «مكرر»). */
+  const adMiniX = i => 40 + i * 56;
+  const adMiniWin = from => ({x1: adMiniX(from) - 27, x2: adMiniX(from + 2) + 27});
+  S['api-design'] = mini({
+  win: {kind: 'span', ...adMiniWin(0), y: 146, text: 'offset=0'},
+  ...Object.fromEntries([5, 4, 3, 2, 1].map((id, i) => ['n' + id, {kind: 'box', x: adMiniX(i), y: 104, w: 44, h: 42, text: String(id), title: ''}])),
+  n6: {kind: 'box', x: adMiniX(0), y: 42, w: 44, h: 42, text: '6', cls: 'on', hide: true}
+  }, async scene => {
+  await scene.set({n5: {cls: 'teal'}, n4: {cls: 'teal'}, n3: {cls: 'teal'}}, 0); await wait(800);
+  await scene.set({n6: {hide: false, pulse: true}}, 0); await wait(450);
+  await scene.set(Object.fromEntries([5, 4, 3, 2, 1].map((id, i) => ['n' + id, {x: adMiniX(i + 1)}])), 600);
+  await scene.set({n6: {y: 104}}, 350); await wait(350);
+  await scene.set({win: {...adMiniWin(3), text: 'offset=3'}}, 800);
+  await scene.set({n3: {cls: 'bad', pulse: true, title: 'مكرر'}, n2: {cls: 'teal'}, n1: {cls: 'teal'}}, 0); await wait(500);
+  });
+  /* stack:api-design:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -619,4 +751,440 @@
       {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>أضف النوع <code>Drone</code> إلى القائمة في <code>main</code> وتأكد أن السطر الرابع يطبع 13500 دون أي تعديل على <code>checkout</code>.</p>', language: 'go', file: 'main.go', command: 'go run main.go', output: 'main.Standard: 12500\nmain.Express: 13200\nmain.Pickup: 12000', code: 'package main\n\nimport "fmt"\n\ntype Shipper interface {\n\tCost(grams int) int\n}\n\ntype Standard struct{}\n\nfunc (Standard) Cost(grams int) int { return 500 }\n\ntype Express struct{}\n\nfunc (Express) Cost(grams int) int { return 900 + grams/100*20 }\n\ntype Pickup struct{}\n\nfunc (Pickup) Cost(grams int) int { return 0 }\n\nfunc checkout(items int, grams int, s Shipper) int {\n\treturn items + s.Cost(grams)\n}\n\nfunc main() {\n\tfor _, s := range []Shipper{Standard{}, Express{}, Pickup{}} {\n\t\tfmt.Printf("%T: %d\\n", s, checkout(12000, 1500, s))\n\t}\n}'}
     ]
   });
+  /* stack:typescript:lab:begin */
+  /* TypeScript: the same cart total, first as JavaScript that prints 1020, then typed so that tsc stops the mistake.
+   Every output below was copied from real runs (Node 22.24, TypeScript 7.1.2). */
+  const tsJs = ['function total(items) {', '  let sum = 0;', '  for (const item of items) {', '    sum += item.price;', '  }', '  return sum;', '}', '', 'const cart = [', '  { name: "book", price: 10 },', '  { name: "pen", price: "20" },', '];', 'console.log("total:", total(cart));'];
+  const tsBad = ['type Item = {', '  name: string;', '  price: number;', '};', '', 'function total(items: Item[]): number {', '  let sum = 0;', '  for (const item of items) {', '    sum += item.price;', '  }', '  return sum;', '}', '', 'const cart: Item[] = [', '  { name: "book", price: 10 },', '  { name: "pen", price: "20" },', '];', 'console.log("total:", total(cart));'];
+  const tsGood = tsBad.map(line => line.replace('"20"', '20'));
+  const tsError = ['main.ts(16,18): error TS2322:', "Type 'string' is not assignable to type 'number'."];
+  /* The two prices leave from where they are written, stop above the type at the gate, and end in the sum. */
+  const tsHome = {t1: {x: 151, y: 77}, t2: {x: 351, y: 77}};
+  const tsGate = {t1: {x: 174, y: 140}, t2: {x: 307, y: 140}};
+  const tsSum = {x: 220, y: 264};
+  const tsLabel = 't-small t-mono t-muted', tsLabelOn = 't-small t-mono t-accent';
+  L.typescript = std({
+  title: 'الخطأ يظهر قبل التشغيل',
+  items: {
+    cart: {kind: 'zone', x: 20, y: 10, w: 400, h: 94}, cartT: {kind: 'text', x: 220, y: 32, text: 'cart', tcls: tsLabel},
+    fn: {kind: 'zone', x: 20, y: 206, w: 400, h: 92}, fnT: {kind: 'text', x: 220, y: 228, text: 'total(items)', tcls: tsLabel},
+    i1: {kind: 'box', x: 120, y: 68, w: 170, h: 46, text: 'name: "book"\nprice: 10'},
+    i2: {kind: 'box', x: 320, y: 68, w: 170, h: 46, text: 'name: "pen"\nprice: "20"'},
+    shape: {kind: 'box', x: 220, y: 172, w: 400, h: 32, text: 'شكل البيانات: غير مكتوب', cls: 'ghost', shadow: false},
+    tsc: {kind: 'token', x: 46, y: 172, w: 48, r: 14, text: 'tsc', hide: true},
+    sum: {kind: 'box', ...tsSum, w: 230, h: 40, text: 'sum = 0'},
+    t1: {kind: 'token', ...tsHome.t1, w: 40, r: 13, text: '10', hide: true},
+    t2: {kind: 'token', ...tsHome.t2, w: 48, r: 13, text: '"20"', hide: true},
+    out: {kind: 'term', x: 20, y: 314, w: 400, h: 97, lines: ['$'], title: 'terminal'},
+    src: src(tsJs, 'main.js', 18)
+  },
+  steps: [
+    {title: 'دالة تجمع الأسعار', learn: 'ما تتوقعه الدالة غير مكتوب', body: '<p>تجمع الدالة <code>total</code> أسعار السلة. هي تتوقع أن يكون كل <code>price</code> عدداً، لكن لا شيء في الملف يقول ذلك. وسعر القلم كُتب نصاً: <code>"20"</code>.</p>', insight: 'ما تتوقعه الدالة من بياناتها موجود في رأس من كتبها فقط. JavaScript لا تعرفه.', caption: ['price: "20"', 'نص بين علامتي تنصيص، لا عدد.'], frames: [
+      {set: {src: {hl: 4}, sum: {pulse: true}}, ms: 0, wait: 600},
+      {set: {shape: {pulse: true}}, ms: 0, wait: 600},
+      {set: {src: {hl: 11}, i2: {cls: 'warn', pulse: true}}}
+    ]},
+    {title: 'JavaScript لا تعترض', tag: 'تحذير', tagClass: 'warn', learn: 'خطأ يمر بلا رسالة', body: '<p>شغّل الملف بالأمر <code>node main.js</code>. حين يصل الجمع إلى النص <code>"20"</code> تحوّل JavaScript العدد 10 إلى نص وتلصقهما: <code>"1020"</code>. يطبع البرنامج 1020 بدل 30.</p>', insight: 'لم يتوقف البرنامج ولم يحذّر، فأول من يرى الخطأ هو المستخدم أمام فاتورته.', caption: ['total: 1020', 'المتوقع 30، ولا رسالة خطأ.'], frames: [
+      {set: {src: {hl: 13}, out: {lines: []}}, ms: 0, wait: 0},
+      {set: {out: {lines: ['$ node main.js']}, t1: {hide: false}}, ms: 0, wait: 450},
+      {set: {src: {hl: 4}, t1: tsSum}, ms: 650, wait: 80},
+      {set: {t1: {hide: true}, sum: {text: '0 + 10 = 10', pulse: true}}, ms: 0, wait: 450},
+      {set: {t2: {hide: false}}, ms: 0, wait: 300},
+      {set: {t2: tsSum}, ms: 650, wait: 80},
+      {set: {t2: {hide: true}, sum: {text: '10 + "20" = "1020"', cls: 'bad', pulse: true}}, ms: 0, wait: 450},
+      {set: {src: {hl: 13}, out: {lines: ['$ node main.js', 'total: 1020']}}}
+    ]},
+    {title: 'صف شكل البيانات', tag: 'حركة', learn: 'النوع يصف الشكل', body: '<p>غيّر امتداد الملف إلى <code>.ts</code> واكتب الوصف: النوع <code>Item</code> يقول إن <code>price</code> عدد. ثم اكتب بعد <code>items</code> و<code>cart</code> نقطتين والنوع <code>Item[]</code>، أي مصفوفة عناصرها بهذا الشكل. أما <code>: number</code> بعد قوسي الدالة فهو نوع ما تعيده.</p>', insight: 'لم يتغير سطر واحد من منطق الدالة. أضفنا وصفاً فقط، وهذا ما تضيفه TypeScript إلى JavaScript.', caption: ['type Item', 'السعر يجب أن يكون عدداً.'], frames: [
+      {set: {src: {lines: tsBad, title: 'main.ts', hl: 3}, out: {lines: ['$']}, sum: {text: 'sum = 0', cls: ''}, ...tsHome, shape: {text: 'type Item = { name: string; price: number }', size: 'small', cls: 'teal', pulse: true}}, ms: 0, wait: 800},
+      {set: {src: {hl: 6}, fn: {cls: 'on'}, fnT: {text: 'total(items: Item[]): number', tcls: tsLabelOn}}, ms: 0, wait: 800},
+      {set: {src: {hl: 14}, fn: {cls: ''}, fnT: {tcls: tsLabel}, cart: {cls: 'on'}, cartT: {text: 'cart: Item[]', tcls: tsLabelOn}}}
+    ]},
+    {title: 'tsc يوقف الخطأ', tag: 'حركة', learn: 'قراءة رسالة المترجم', body: '<p>الأمر <code>npx tsc</code> يقرأ الملف ويقارن كل قيمة بوصفها، ولا يشغّل شيئاً. الكتاب يطابق الوصف، والقلم لا يطابقه: الخطأ TS2322 في السطر 16 والعمود 18، حيث كُتب <code>price</code>.</p>', insight: 'اقرأ الرسالة من اليسار: اسم الملف، ثم السطر والعمود بين قوسين، ثم رمز الخطأ، ثم السبب. في طرفية تعرض الألوان يكتب tsc الموضع بصيغة <code>main.ts:16:18</code> ويعرض تحته السطر نفسه.', caption: ['TS2322', 'نص في موضع عدد، ولم يعمل أي سطر.'], frames: [
+      {set: {src: {hl: 14}, cart: {cls: ''}, cartT: {tcls: tsLabel}, out: {lines: []}, shape: {x: 249, w: 342}}, ms: 350, wait: 0},
+      {set: {tsc: {hide: false, pulse: true}, out: {lines: ['$ npx tsc']}}, ms: 0, wait: 350},
+      {set: {t1: {hide: false, ...tsGate.t1}, t2: {hide: false, ...tsGate.t2}}, ms: 650, wait: 150},
+      {set: {src: {hl: 15}, t1: {cls: 'ok'}, i1: {cls: 'ok'}}, ms: 0, wait: 400},
+      {set: {src: {hl: 16}, t2: {cls: 'bad'}, i2: {cls: 'bad', pulse: true}, tsc: {cls: 'bad', pulse: true}, fn: {dim: true}, fnT: {dim: true}, sum: {dim: true}, out: {lines: ['$ npx tsc', ...tsError]}}}
+    ]},
+    {title: 'أصلح ثم شغّل', tag: 'نتيجة', tagClass: 'ok', learn: 'الفحص أولاً ثم التشغيل', body: '<p>احذف علامتي التنصيص ليصير السعر <code>20</code>. الآن لا يطبع <code>npx tsc</code> شيئاً، وصمته يعني أن الفحص نجح. بعدها يحذف Node الأنواع ويشغّل ما بقي، فيطبع <code>node main.ts</code> المجموع الصحيح 30.</p>', insight: 'Node لا يفحص الأنواع: لو شغّلت الملف الخاطئ بالأمر <code>node main.ts</code> لطبع 1020 من جديد.', caption: ['total: 30', 'فحص صامت، ثم تشغيل صحيح.'], frames: [
+      {set: {src: {lines: tsGood, hl: 16}, i2: {text: 'name: "pen"\nprice: 20', cls: 'ok', pulse: true}, t2: {text: '20', cls: 'ok', w: 40}, tsc: {cls: ''}, out: {lines: []}}, ms: 0, wait: 450},
+      {set: {out: {lines: ['$ npx tsc']}}, ms: 0, wait: 500},
+      {set: {tsc: {cls: 'ok', pulse: true}, fn: {dim: false}, fnT: {dim: false}, sum: {dim: false}}, ms: 0, wait: 450},
+      {set: {src: {hl: 18}, out: {lines: ['$ npx tsc', '$ node main.ts']}, shape: {dim: true}, cartT: {text: 'cart'}, fnT: {text: 'total(items)'}, t1: tsSum}, ms: 650, wait: 80},
+      {set: {t1: {hide: true}, sum: {text: '0 + 10 = 10', pulse: true}}, ms: 0, wait: 350},
+      {set: {t2: tsSum}, ms: 650, wait: 80},
+      {set: {t2: {hide: true}, sum: {text: '10 + 20 = 30', cls: 'ok', pulse: true}, out: {lines: ['$ npx tsc', '$ node main.ts', 'total: 30']}}}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>في مجلد جديد نفّذ <code>npm install -D typescript</code> واحفظ البرنامج باسم <code>main.ts</code>، ثم نفّذ الأمر. تشغيل ملف <code>.ts</code> مباشرة يحتاج Node 22.18 أو أحدث. أعد علامتي التنصيص حول 20 لترى الخطأ بنفسك.</p>', insight: 'الخيار <code>--noEmit</code> يعني: افحص ولا تكتب ملفات. في دروس المسار نضعه في ملف <code>tsconfig.json</code>، فيكفي <code>npx tsc</code> وحده كما في الخطوات السابقة.', language: 'typescript', file: 'main.ts', command: 'npx tsc --noEmit main.ts && node main.ts', output: 'total: 30', code: tsGood.join('\n')}
+  ]
+  });
+  /* stack:typescript:lab:end */
+  /* stack:python:lab:begin */
+  /* Python: names are labels on objects. Every output line below was copied from a run of labels.py on Python 3.14.6.
+   An edge is redrawn only when its own props change, so each arrow is shown after its name tag has stopped moving.
+   The two zone titles are text items, because a zone's own title inherits the dashed stroke of the zone. */
+  const pyFile = ['a = [1, 2]', 'b = a', 'print("a is b:", a is b)', '', 'b.append(3)', 'print("a:", a)', '', 'b = b + [4]', 'print("a:", a, "b:", b)', 'print("a is b:", a is b)', '', 'c = a.copy()', 'print("a == c:", a == c)', 'print("a is c:", a is c)', '', 'c.append(99)', 'print("a:", a, "c:", c)'];
+  const pyRow = [92, 170, 248];
+  const pyName = (text, y, cls) => ({kind: 'box', x: 74, y, w: 54, h: 34, text, cls, shadow: false, hide: true});
+  const pyList = (text, y, more = {}) => ({kind: 'box', x: 290, y, w: 190, h: 44, text, title: 'list', hide: true, ...more});
+  L['python'] = std({
+  title: 'الاسم ملصق وليس صندوقاً',
+  items: {
+    names: {kind: 'zone', x: 18, y: 14, w: 112, h: 282}, objects: {kind: 'zone', x: 150, y: 14, w: 278, h: 282},
+    tn: {kind: 'text', x: 74, y: 36, text: 'الأسماء', tcls: 'zone-title'}, to: {kind: 'text', x: 289, y: 36, text: 'الكائنات', tcls: 'zone-title'},
+    ea: {kind: 'edge', from: 'a', to: 'l1', hide: true}, eb: {kind: 'edge', from: 'b', to: 'l1', cls: 'teal', hide: true}, en: {kind: 'edge', from: 'b', to: 'l2', cls: 'teal', hide: true}, ec: {kind: 'edge', from: 'c', to: 'l3', hide: true},
+    l1: pyList('[1, 2]', pyRow[0]), ghost: pyList('[1, 2]', pyRow[1], {title: 'نسخة؟', cls: 'ghost'}), l2: pyList('[1, 2, 3, 4]', pyRow[1]), l3: pyList('[1, 2, 3]', pyRow[0]),
+    a: pyName('a', pyRow[0], 'on'), b: pyName('b', pyRow[1], 'teal'), c: pyName('c', pyRow[2], 'ok'),
+    v: {kind: 'token', x: 118, y: 127, r: 13, text: '3', cls: 'teal', hide: true},
+    out: {kind: 'term', x: 20, y: 316, w: 410, h: 97, lines: [], title: 'python labels.py', hide: true},
+    src: src(pyFile, 'labels.py', 28)
+  },
+  steps: [
+    {title: 'كائن ثم اسم', learn: 'الاسم يشير إلى كائن', body: '<p>يحسب Python الطرف الأيمن أولاً، فينشئ في الذاكرة كائناً من النوع <code>list</code>. بعدها يلصق عليه الاسم <code>a</code>. الاسم لا يحتوي القائمة، بل يشير إليها.</p>', insight: 'لو كان المتغير صندوقاً لكانت قيمته له وحده، لكنه ملصق، والكائن الواحد يقبل أكثر من ملصق.', caption: ['a = [1, 2]', 'أولاً ينشأ الكائن.'], frames: [{set: {src: {hl: 1}, l1: {hide: false, pulse: true}}, ms: 0, wait: 800}, {set: {a: {hide: false, pulse: true}, ea: {hide: false}}, caption: ['a = [1, 2]', 'قائمة واحدة وعليها ملصق واحد.']}]},
+    {title: 'اسم ثانٍ لا نسخة', tag: 'حركة', learn: 'الإسناد لا ينسخ', body: '<p>قد تتوقع أن ينشئ <code>b = a</code> قائمة ثانية. لا يحدث ذلك: الإسناد يلصق الاسم <code>b</code> على الكائن الذي يشير إليه <code>a</code>. لذلك تعطي <code>a is b</code> القيمة <code>True</code>.</p>', insight: 'العامل <code>is</code> يسأل هل هذان كائن واحد، أما <code>==</code> فيسأل هل المحتوى متساوٍ.', caption: ['b = a', 'هل تظهر قائمة ثانية؟'], frames: [{set: {src: {hl: 2}, b: {hide: false, pulse: true}, ghost: {hide: false}}, ms: 0, wait: 1000}, {set: {ghost: {hide: true}, b: {y: 136}}, ms: 600, wait: 100}, {set: {eb: {hide: false}, l1: {pulse: true}}, ms: 0, wait: 500, caption: ['b = a', 'لا نسخة: اسمان لكائن واحد.']}, {set: {src: {hl: 3}, out: {hide: false, lines: ['a is b: True']}}}]},
+    {title: 'تغيير يظهر عند الاسمين', tag: 'تحذير', tagClass: 'warn', learn: 'تغيير الكائن في مكانه', body: '<p>الاستدعاء <code>b.append(3)</code> لا يغيّر الاسم <code>b</code>، بل يغيّر الكائن الذي يشير إليه. والاسم <code>a</code> يشير إلى الكائن نفسه. لذلك يطبع السطر التالي القائمة وفيها 3، مع أننا لم نكتب <code>a.append</code>.</p>', insight: 'يحدث الأمر نفسه حين تمرّر قائمة إلى دالة: المعامل اسم آخر للكائن نفسه، وما تضيفه الدالة يظهر في قائمتك.', caption: ['b.append(3)', 'نضيف 3 عبر الاسم b.'], frames: [{set: {src: {hl: 5}, out: {lines: []}, v: {hide: false}, eb: {cls: 'teal flow'}}, ms: 0, wait: 350}, {set: {v: {x: 318, y: 92}}, ms: 700, wait: 0}, {set: {v: {hide: true}, l1: {text: '[1, 2, 3]', cls: 'warn', pulse: true}, eb: {cls: 'teal'}}, ms: 0, wait: 700}, {set: {src: {hl: 6}, a: {pulse: true}, ea: {cls: 'flow'}, out: {lines: ['a: [1, 2, 3]']}}, caption: ['print("a:", a)', 'ظهر 3 عند a أيضاً: الكائن واحد.']}]},
+    {title: 'الإسناد ينقل الملصق', tag: 'حركة', learn: 'إعادة الربط rebinding', body: '<p>التعبير <code>b + [4]</code> يبني قائمة <b>جديدة</b>، ثم ينقل الإسناد الملصق <code>b</code> إليها. القائمة الأولى لم تُمسّ، فيبقى <code>a</code> كما هو: <code>[1, 2, 3]</code>.</p>', insight: 'لو كتبت <code>b += [4]</code> لاختلف الناتج: مع القوائم يعدّل <code>+=</code> الكائن نفسه، فيظهر الرقم 4 عند <code>a</code> أيضاً وتعطي <code>a is b</code> القيمة <code>True</code>.', caption: ['b = b + [4]', 'الطرف الأيمن يبني قائمة جديدة.'], frames: [{set: {src: {hl: 8}, out: {lines: []}, l1: {cls: ''}, ea: {cls: ''}, l2: {hide: false, cls: 'teal', title: 'b + [4]', pulse: true}}, ms: 0, wait: 900}, {set: {b: {y: 170}, eb: {hide: true}}, ms: 700, wait: 100}, {set: {en: {hide: false}, b: {pulse: true}, l2: {title: 'list'}}, ms: 0, wait: 500, caption: ['b = b + [4]', 'انتقل b إليها، وبقي a في مكانه.']}, {set: {src: {hl: 9}, l2: {cls: ''}, out: {lines: ['a: [1, 2, 3] b: [1, 2, 3, 4]']}}, ms: 0, wait: 750}, {set: {src: {hl: 10}, out: {lines: ['a: [1, 2, 3] b: [1, 2, 3, 4]', 'a is b: False']}}}]},
+    {title: 'نسخة مستقلة حين تطلبها', tag: 'نتيجة', tagClass: 'ok', learn: 'النسخ والفرق بين == و is', body: '<p>ينشئ <code>a.copy()</code> قائمة جديدة فيها العناصر نفسها. المحتوى متساوٍ فتعطي <code>==</code> القيمة <code>True</code>، والكائنان مختلفان فتعطي <code>is</code> القيمة <code>False</code>. بعدها يغيّر <code>c.append(99)</code> النسخة وحدها.</p>', insight: 'ينسخ <code>list(a)</code> و<code>a[:]</code> بالطريقة نفسها، والنسخ سطحي: القوائم التي داخل القائمة تبقى مشتركة إلا إذا استخدمت <code>copy.deepcopy</code>.', caption: ['c = a.copy()', 'المحتوى نفسه في كائن جديد.'], frames: [{set: {src: {hl: 12}, out: {lines: []}, b: {dim: true}, l2: {dim: true}, en: {dim: true}, l3: {hide: false, cls: 'ok'}}, ms: 0, wait: 200}, {set: {l3: {y: 248}}, ms: 600, wait: 100}, {set: {c: {hide: false, pulse: true}, ec: {hide: false}}, ms: 0, wait: 250}, {set: {src: {hl: 13}, out: {lines: ['a == c: True']}}, ms: 0, wait: 500}, {set: {src: {hl: 14}, out: {lines: ['a == c: True', 'a is c: False']}}, ms: 0, wait: 600}, {set: {src: {hl: 16}, v: {hide: false, x: 118, y: 248, text: '99', cls: 'ok'}}, ms: 0, wait: 200, caption: ['c.append(99)', 'تغيّرت النسخة وحدها، وبقي a كما هو.']}, {set: {v: {x: 330}}, ms: 550, wait: 0}, {set: {src: {hl: 17}, v: {hide: true}, l3: {text: '[1, 2, 3, 99]', pulse: true}, out: {lines: ['a == c: True', 'a is c: False', 'a: [1, 2, 3] c: [1, 2, 3, 99]']}}}]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>احفظ الملف باسم <code>labels.py</code> وشغّله، وإن لم يجد نظامك الأمر <code>python</code> فاكتب <code>python3</code>. ثم غيّر السطر <code>b = b + [4]</code> إلى <code>b += [4]</code>، وتوقّع الناتج قبل أن تشغّله مرة ثانية.</p>', language: 'python', file: 'labels.py', command: 'python labels.py', output: 'a is b: True\na: [1, 2, 3]\na: [1, 2, 3] b: [1, 2, 3, 4]\na is b: False\na == c: True\na is c: False\na: [1, 2, 3] c: [1, 2, 3, 99]', code: pyFile.join('\n')}
+  ]
+  });
+  /* stack:python:lab:end */
+  /* stack:fastapi:lab:begin */
+  /* FastAPI: a bad request is answered with 422 before the function runs, and the response is shaped by a model too.
+   Every status, body and log line shown here was copied from real runs of the main.py in step 6
+   (Python 3.14, FastAPI 0.168, Pydantic 2.14, uvicorn 0.58, curl 8.5; the server ran as `uvicorn main:app` on port 8000
+   inside a private network namespace). The log panel on the stage is an excerpt of the server window: it leaves out the
+   four startup lines and the start of each access line ("INFO:     127.0.0.1:51284 - "), and marks that cut with three dots. */
+  const faHead = (x, y, text) => ({kind: 'text', x, y, text, tcls: 't-small t-mono', hide: true});
+  const faSlot = (x, y, w) => ({kind: 'box', x, y, w, h: 26, text: '', cls: 'ghost', shadow: false, hide: true});
+  const faChip = (x, y, text, w, more = {}) => ({kind: 'token', x, y, w, r: 12, text, hide: true, ...more});
+  const faAll = (ids, change) => Object.fromEntries(ids.map(id => [id, change]));
+  const faIn = ['class TaskIn(BaseModel):', '    title: str', '    priority: int = 1', '', '@app.post("/tasks", status_code=201,', '          response_model=TaskOut)', 'def add_task(task: TaskIn):', '    print("add_task called:", task)'];
+  const faOut = ['@app.post("/tasks", status_code=201,', '          response_model=TaskOut)', 'def add_task(task: TaskIn):', '    print("add_task called:", task)', '    row = {', '        "id": len(tasks) + 1,', '        "title": task.title,', '        "priority": task.priority,', '        "owner_token": "s3cr3t",', '    }', '    tasks.append(row)', '    return row'];
+  const faLog = ['$ uvicorn main:app', '... "POST /tasks HTTP/1.1" 422 Unprocessable Content', "add_task called: title='Buy milk' priority=3", '... "POST /tasks HTTP/1.1" 201 Created'];
+  const faBody = value => '"title": "Buy milk"\n"priority": ' + value;
+  const faFrom = {a1: {x: 134, y: 186}, a2: {x: 145, y: 209}};
+  const faCurl = value => "curl -i -X POST localhost:8000/tasks -H 'Content-Type: application/json' -d '{\"title\": \"Buy milk\", \"priority\": \"" + value + "\"}'";
+  L.fastapi = std({
+  title: 'طلب خاطئ لا يصل إلى دالتك',
+  mobileHide: ['src', 'out'],
+  items: {
+    zin: {kind: 'zone', x: 114, y: 16, w: 218, h: 92, title: 'TaskIn', hide: true},
+    zout: {kind: 'zone', x: 20, y: 152, w: 290, h: 92, title: 'TaskOut', hide: true},
+    e0: {kind: 'edge', from: 'client', to: 'fn', cls: 'muted', hide: true},
+    client: {kind: 'tile', x: 62, y: 62, w: 84, top: 'curl', label: 'العميل'},
+    fn: {kind: 'tile', x: 384, y: 62, w: 84, top: 'def', label: 'add_task', sub: 'دالتك'},
+    h1: faHead(170, 60, 'title: str'), h2: faHead(276, 60, 'priority: int'),
+    s1: faSlot(170, 82, 94), s2: faSlot(276, 82, 94),
+    req: {kind: 'box', x: 100, y: 197, w: 160, h: 46, title: 'POST /tasks', text: faBody('"high"'), size: 'small', hide: true},
+    resp: {kind: 'box', x: 318, y: 205, w: 212, h: 62, title: '422 Unprocessable Content', text: '"type":"int_parsing"\n"loc":["body","priority"]\n"input":"high"', size: 'small', cls: 'bad', hide: true},
+    o1: faHead(58, 196, 'id: int'), o2: faHead(146, 196, 'title: str'), o3: faHead(254, 196, 'priority: int'), o4: faHead(374, 196, 'owner_token'),
+    t1: faSlot(58, 218, 60), t2: faSlot(146, 218, 94), t3: faSlot(254, 218, 94),
+    log: {kind: 'term', x: 20, y: 288, w: 410, h: 116, lines: faLog.slice(0, 1), title: 'server'},
+    a1: faChip(134, 186, '"Buy milk"', 88), a2: faChip(145, 209, '"high"', 60),
+    b1: faChip(384, 62, '1', 34), b2: faChip(384, 62, '"Buy milk"', 88), b3: faChip(384, 62, '3', 34), b4: faChip(384, 62, '"s3cr3t"', 74),
+    tk: faChip(300, 36, 'task', 50, {cls: 'teal'}),
+    st: faChip(132, 36, '422', 50, {cls: 'bad'}),
+    src: src(faIn, 'main.py', 90),
+    out: {kind: 'code', x: 452, y: 298, w: 292, lines: ['HTTP/1.1 201 Created', '{"id":1,"title":"Buy milk","priority":3}'], title: 'response', hl: 0, hide: true}
+  },
+  steps: [
+    {title: 'طلب بقيمة خاطئة', learn: 'طلب POST وجسمه JSON', body: '<p>يرسل العميل <code>POST /tasks</code> ليضيف مهمة، ويضع بياناتها في جسم الطلب بصيغة JSON. الدالة <code>add_task</code> تنتظر الأولوية عدداً صحيحاً، لكن العميل أرسلها نصاً: <code>"high"</code>.</p>', insight: 'لو وصلت هذه القيمة إلى دالتك لكان عليك أن تفحصها بنفسك، في هذه الدالة وفي كل دالة تستقبل بيانات.', caption: ['POST /tasks', 'الأولوية في الجسم نص، والدالة تنتظر عدداً.'], frames: [
+      {set: {src: {hl: 5}, client: {cls: 'on', pulse: true}, req: {hide: false, pulse: true}}, ms: 0, wait: 600},
+      {set: {e0: {hide: false, cls: 'flow'}, fn: {pulse: true}}}
+    ]},
+    {title: 'FastAPI يقرأ تلميحات الأنواع', learn: 'تلميح النوع يحدد شكل الجسم', body: '<p>عند تشغيل الخادم يقرأ FastAPI توقيع الدالة. المعامل <code>task</code> نوعه <code>TaskIn</code>، وهو نموذج Pydantic، فيفهم الإطار أن جسم الطلب يجب أن يطابق هذا النموذج: <code>title</code> نص، و<code>priority</code> عدد صحيح.</p>', insight: 'لم تكتب سطراً يقرأ JSON أو يفحصه: وصفت الشكل بالأنواع، والإطار يتولى القراءة والتحقق.', caption: ['task: TaskIn', 'يقف النموذج بين الطلب ودالتك.'], frames: [
+      {set: {src: {hl: 7}, client: {cls: ''}, fn: {cls: 'teal', pulse: true}}, ms: 0, wait: 700},
+      {set: {src: {hl: 1}, e0: {hide: true}, zin: {hide: false, cls: 'on'}, ...faAll(['h1', 'h2', 's1', 's2'], {hide: false})}, ms: 0, wait: 600},
+      {set: {src: {hl: 2}, s1: {pulse: true}}, ms: 0, wait: 450},
+      {set: {src: {hl: 3}, s2: {pulse: true}}, ms: 0, wait: 450},
+      {set: {src: {hl: 7}, fn: {pulse: true}}}
+    ]},
+    {title: 'التحقق يوقف الطلب', tag: 'تحذير', tagClass: 'warn', learn: 'رد 422 يسمّي الحقل الخاطئ', body: '<p>يقارن Pydantic كل قيمة بنوع حقلها. قيمة <code>title</code> نص فتُقبل، أما <code>"high"</code> فلا تتحول إلى عدد صحيح. يرد FastAPI برمز الحالة <code>422</code>، وفي جسم الرد قائمة <code>detail</code> تحدد مكان الخطأ: <code>"loc":["body","priority"]</code>.</p>', insight: 'انظر إلى نافذة الخادم: فيها سطر 422 وليس فيها السطر الذي تطبعه <code>add_task</code>، فالدالة لم تُستدعَ.', caption: ['422 Unprocessable Content', 'رُدّ الطلب عند النموذج، ولم تُستدعَ الدالة.'], frames: [
+      {set: {src: {hl: 3}, fn: {cls: ''}, a1: {hide: false}, a2: {hide: false}}, ms: 0, wait: 300},
+      {set: {a1: {x: 170, y: 82}, a2: {x: 276, y: 82}}, ms: 700, wait: 200},
+      {set: {a1: {cls: 'ok', pulse: true}, s1: {cls: 'ok'}}, ms: 0, wait: 400},
+      {set: {a2: {cls: 'bad', pulse: true}, s2: {cls: 'bad'}}, ms: 0, wait: 500},
+      {set: {st: {hide: false}, fn: {dim: true}, log: {lines: faLog.slice(0, 2)}}, ms: 0, wait: 300},
+      {set: {st: {x: 62, y: 26}}, ms: 600, wait: 250},
+      {set: {client: {cls: 'bad', pulse: true}, resp: {hide: false, pulse: true}}}
+    ]},
+    {title: 'طلب صحيح يصل إلى الدالة', tag: 'حركة', learn: 'التحويل ثم استدعاء الدالة', body: '<p>يصحح العميل الطلب ويرسل <code>"priority": "3"</code>. القيمة ما زالت نصاً، لكنه نص رقمي، فيحوّله Pydantic إلى العدد <code>3</code>. الآن تُستدعى <code>add_task</code>، وتطبع في نافذة الخادم <code>priority=3</code> بلا علامتي تنصيص.</p>', insight: 'ما يصل إلى دالتك كائن <code>TaskIn</code> أنواعه مضمونة، وللتحويل حدود: النص <code>"3.5"</code> يُرفض برمز الحالة 422.', caption: ['"3" → 3', 'نص رقمي صار عدداً، ثم استُدعيت الدالة.'], frames: [
+      {set: {...faAll(['a1', 'a2', 'st', 'resp'], {hide: true}), client: {cls: ''}, fn: {dim: false}, s1: {cls: 'ghost'}, s2: {cls: 'ghost'}}, ms: 0, wait: 250},
+      {set: {a1: {...faFrom.a1, cls: ''}, a2: {...faFrom.a2, cls: '', text: '"3"', w: 44}, st: {x: 132, y: 36}, src: {hl: 5}, client: {cls: 'on', pulse: true}, req: {text: faBody('"3"'), pulse: true}}, ms: 0, wait: 400},
+      {set: {a1: {hide: false}, a2: {hide: false}}, ms: 0, wait: 200},
+      {set: {a1: {x: 170, y: 82}, a2: {x: 276, y: 82}}, ms: 600, wait: 150},
+      {set: {a1: {cls: 'ok', pulse: true}, s1: {cls: 'ok'}}, ms: 0, wait: 250},
+      {set: {src: {hl: 3}, a2: {text: '3', w: 34, cls: 'ok', pulse: true}, s2: {cls: 'ok'}}, ms: 300, wait: 400},
+      {set: {tk: {hide: false}, src: {hl: 7}}, ms: 0, wait: 200},
+      {set: {tk: {x: 384, y: 26}}, ms: 500, wait: 50},
+      {set: {src: {hl: 8}, fn: {cls: 'on', pulse: true}, log: {lines: faLog.slice(0, 3)}}}
+    ]},
+    {title: 'الرد يمرّ بنموذج أيضاً', tag: 'نتيجة', tagClass: 'ok', learn: 'response_model يحدد حقول الرد', body: '<p>تعيد الدالة قاموساً فيه أربعة مفاتيح، ورابعها <code>owner_token</code> يحمل قيمة داخلية. يمرّر FastAPI هذا القاموس على <code>response_model=TaskOut</code>، فيخرج في الرد ما أعلنه النموذج فقط: <code>id</code> و<code>title</code> و<code>priority</code>. أما رمز الحالة <code>201</code> فمصدره <code>status_code=201</code>.</p>', insight: 'حين حذفنا <code>response_model</code> وأعدنا الطلب ظهر <code>"owner_token":"s3cr3t"</code> في الرد، فالنموذج هو ما يمنع تسرّب الحقول الداخلية.', caption: ['201 Created', 'خرجت الحقول الثلاثة المعلنة، وبقي <code>owner_token</code> خارج الرد.'], frames: [
+      {set: {client: {cls: ''}, req: {hide: true}, tk: {hide: true}, zin: {dim: true, cls: ''}, ...faAll(['h1', 'h2', 's1', 's2', 'a1', 'a2'], {dim: true}), st: {text: '201', cls: 'ok', x: 40, y: 150}, src: {lines: faOut, y: 14, hl: 9}, zout: {hide: false, cls: 'on'}, ...faAll(['o1', 'o2', 'o3', 't1', 't2', 't3'], {hide: false})}, ms: 400, wait: 200},
+      {set: {...faAll(['b1', 'b2', 'b3', 'b4'], {hide: false}), fn: {pulse: true}}, ms: 0, wait: 300},
+      {set: {b1: {x: 58, y: 218}, b2: {x: 146, y: 218}, b3: {x: 254, y: 218}, b4: {x: 374, y: 218}}, ms: 700, wait: 150},
+      {set: {src: {hl: 2}, ...faAll(['b1', 'b2', 'b3'], {cls: 'ok', pulse: true}), ...faAll(['t1', 't2', 't3'], {cls: 'ok'})}, ms: 0, wait: 350},
+      {set: {b4: {cls: 'muted', pulse: true}, o4: {hide: false}}, ms: 0, wait: 350},
+      {set: {st: {hide: false}, fn: {cls: ''}}, ms: 0, wait: 150},
+      {set: {st: {x: 62, y: 26}}, ms: 600, wait: 50},
+      {set: {client: {cls: 'ok', pulse: true}, log: {lines: faLog}, out: {hide: false, hl: 1}}}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'الخادم كاملاً والطلبان وردّاهما', body: '<p>ثبّت الحزمتين بالأمر <code>pip install fastapi uvicorn</code>، واحفظ الملف باسم <code>main.py</code>، ثم شغّل الخادم في نافذة بالأمر <code>uvicorn main:app</code>. أرسل الطلبين من نافذة أخرى وراقب نافذة الخادم: يظهر سطر <code>add_task called</code> مع الطلب الثاني فقط. ثم افتح <code>localhost:8000/docs</code> في المتصفح لترى الوثائق التي بناها FastAPI من النموذجين.</p>', insight: 'جرّب طلباً بلا <code>title</code> فيعود 422 ومعه <code>"loc":["body","title"]</code> والرسالة <code>Field required</code>، وجرّب طلباً بلا <code>priority</code> فيُقبل وتأخذ الأولوية قيمتها الافتراضية 1.', language: 'python', file: 'main.py', session: [
+      {prompt: true, text: faCurl('high')},
+      {text: 'HTTP/1.1 422 Unprocessable Content'}, {text: 'date: Wed, 23 Dec 2026 02:30:52 GMT'}, {text: 'server: uvicorn'}, {text: 'content-length: 154'}, {text: 'content-type: application/json'}, {text: ''},
+      {text: '{"detail":[{"type":"int_parsing","loc":["body","priority"],"msg":"Input should be a valid integer, unable to parse string as an integer","input":"high"}]}'},
+      {prompt: true, text: faCurl('3')},
+      {text: 'HTTP/1.1 201 Created'}, {text: 'date: Wed, 23 Dec 2026 02:30:52 GMT'}, {text: 'server: uvicorn'}, {text: 'content-length: 40'}, {text: 'content-type: application/json'}, {text: ''},
+      {text: '{"id":1,"title":"Buy milk","priority":3}'}
+    ], code: 'from fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\ntasks = []\n\n\nclass TaskIn(BaseModel):\n    title: str\n    priority: int = 1\n\n\nclass TaskOut(BaseModel):\n    id: int\n    title: str\n    priority: int\n\n\n@app.post("/tasks", status_code=201,\n          response_model=TaskOut)\ndef add_task(task: TaskIn):\n    print("add_task called:", task)\n    row = {\n        "id": len(tasks) + 1,\n        "title": task.title,\n        "priority": task.priority,\n        "owner_token": "s3cr3t",\n    }\n    tasks.append(row)\n    return row'}
+  ]
+  });
+  /* stack:fastapi:lab:end */
+  /* stack:dependency-injection:lab:begin */
+  /* Dependency injection: Signup first builds its own mailer, so a test sends real mail and nobody can swap it; then it asks for a Mailer.
+   Outputs were copied from real runs (Node 22.24, TypeScript 7.1.2): `node main.ts` on the first and the last version, `npx tsc` for the two TS2554 errors. */
+  const diOwn = ['class Signup {', '  private mailer = new SmtpMailer();', '  register(email: string): void {', '    this.mailer.send(email);', '  }', '}', ''];
+  const diMain0 = ['function main(): void {', '  const signup = new Signup();', '  signup.register("lina@example.com");', '}'];
+  const diBefore = [...diOwn, ...diMain0, '', 'function test(): void {', '  const signup = new Signup();', '  signup.register("test@example.com");', '}'];
+  const diSwap = [...diOwn, ...diMain0, '', 'function test(): void {', '  const fake = new FakeMailer();', '  const signup = new Signup(fake);', '  signup.register("test@example.com");', '}'];
+  const diAsks = ['interface Mailer {', '  send(to: string): void;', '}', '', 'class Signup {', '  private mailer: Mailer;', '  constructor(mailer: Mailer) {', '    this.mailer = mailer;', '  }', '  register(email: string): void {', '    this.mailer.send(email);', '  }', '}', ''];
+  const diRoot = [...diAsks, 'function main(): void {', '  const mailer = new SmtpMailer();', '  const signup = new Signup(mailer);', '  signup.register("lina@example.com");', '}'];
+  const diTest = ['class FakeMailer implements Mailer {', '  sent: string[] = [];', '  send(to: string): void {', '    this.sent.push(to);', '  }', '}', '', 'function test(): void {', '  const fake = new FakeMailer();', '  const signup = new Signup(fake);', '  signup.register("test@example.com");', '  assert.deepEqual(fake.sent,', '    ["test@example.com"]);', '  console.log("fake.sent =", fake.sent);', '  console.log("test passed");', '}'];
+  const diRun = '$ node main.ts';
+  const diLina = 'SMTP: sending to lina@example.com';
+  const diBox = (x, y, text, more = {}) => ({kind: 'box', x, y, w: 156, h: y < 120 ? 38 : 52, text, size: 'small', ...more});
+  const diName = (x, text) => ({kind: 'text', x, y: 42, text, tcls: 't-small t-mono t-muted'});
+  const diHere = {tcls: 't-small t-mono t-accent'};
+  const diAway = {tcls: 't-small t-mono t-muted'};
+  L['dependency-injection'] = std({
+  title: 'من يصنع الاعتمادية؟',
+  items: {
+    cls: {kind: 'zone', x: 20, y: 18, w: 186, h: 238}, who: {kind: 'zone', x: 244, y: 18, w: 186, h: 238},
+    clsT: diName(113, 'class Signup'), whoT: diName(337, 'main()'),
+    e0: {kind: 'edge', from: 'call', to: 'reg', cls: 'muted'}, e1: {kind: 'edge', from: 'reg', to: 'mail', cls: 'muted'}, e2: {kind: 'edge', from: 'reg', to: 'slot', cls: 'muted', hide: true},
+    inj: {kind: 'edge', from: 'mail', to: 'slot', hide: true}, injf: {kind: 'edge', from: 'fake', to: 'slot', cls: 'teal', hide: true}, tryf: {kind: 'edge', from: 'fake', to: 'mail', cls: 'bad', hide: true},
+    reg: diBox(113, 88, 'register(email)'),
+    slot: diBox(113, 182, 'mailer: Mailer', {hide: true}),
+    mail: diBox(113, 182, 'private mailer =\nnew SmtpMailer()', {cls: 'on'}),
+    call: diBox(337, 88, 'new Signup()'),
+    fake: diBox(337, 182, 'const fake =\nnew FakeMailer()', {cls: 'teal', hide: true}),
+    t: {kind: 'token', x: 337, y: 132, w: 136, r: 13, text: 'lina@example.com', hide: true},
+    err: {kind: 'box', x: 225, y: 276, w: 400, h: 28, text: 'error TS2554: Expected 0 arguments, but got 1.', size: 'small', cls: 'bad', shadow: false, hide: true},
+    out: {kind: 'term', x: 20, y: 298, w: 410, h: 116, lines: [], title: 'terminal'},
+    src: src(diBefore, 'main.ts', 10)
+  },
+  steps: [
+    {title: 'الصنف يصنع مرسله بنفسه', learn: 'اعتمادية تُصنع في الداخل', body: '<p>يحتاج <code>Signup</code> إلى مرسل بريد، فيصنعه في داخله: <code>private mailer = new SmtpMailer()</code>. تستدعي <code>main</code> الدالة <code>register</code>، فيخرج بريد عبر SMTP. في مثالنا يطبع المرسل سطراً بدل أن يرسل فعلاً.</p>', insight: 'كلمة <code>new</code> هنا قرار: أي مرسل، وأي خادم بريد. اتخذه الصنف وحده، ولم يسأل أحداً.', caption: ['new SmtpMailer()', 'المرسل يُصنع داخل الصنف، والبريد يخرج.'], frames: [
+      {set: {src: {hl: 2}, cls: {cls: 'on'}, clsT: diHere, mail: {pulse: true}}, ms: 0, wait: 500},
+      {set: {src: {hl: 10}, call: {cls: 'on'}, t: {hide: false}, out: {lines: [diRun]}}, ms: 0, wait: 300},
+      {set: {t: {x: 113}, e0: flow}, ms: 600, wait: 100},
+      {set: {src: {hl: 4}, t: {y: 276}, e1: flow, reg: {pulse: true}}, ms: 600, wait: 0},
+      {set: {t: {hide: true}, mail: {pulse: true}, out: {lines: [diRun, diLina]}}}
+    ]},
+    {title: 'الاختبار يرسل بريداً حقيقياً', tag: 'تحذير', tagClass: 'warn', learn: 'اعتمادية مخفية لا تُستبدل', body: '<p>تريد <code>test</code> أن تفحص التسجيل وحده، لكن <code>Signup</code> يصنع مرسله، فيخرج بريد حقيقي إلى <code>test@example.com</code>. تحاول أن تمرر بديلاً لا يرسل: <code>new Signup(fake)</code>. يرفضه <code>npx tsc</code>، فالمُنشئ لا يقبل أي وسيط.</p>', insight: 'الاستدعاء <code>new Signup()</code> لا يذكر البريد أبداً. هذه اعتمادية مخفية: لا يراها إلا من يفتح الصنف ويقرؤه.', caption: ['test()', 'بريد حقيقي يخرج، ولا مدخل لمرسل بديل.'], frames: [
+      {set: {whoT: {text: 'test()'}, src: {hl: 15}, e0: mute, e1: mute, call: {pulse: true}, t: {x: 337, y: 132, text: 'test@example.com', hide: false}}, ms: 0, wait: 300},
+      {set: {t: {x: 113}, e0: flow}, ms: 600, wait: 100},
+      {set: {src: {hl: 4}, t: {y: 276}, e1: flow, reg: {pulse: true}}, ms: 600, wait: 0},
+      {set: {t: {hide: true}, mail: {cls: 'warn', pulse: true}, out: {lines: [diRun, diLina, 'SMTP: sending to test@example.com']}}, wait: 1000},
+      {set: {src: {lines: diSwap, hl: 15}, e0: mute, e1: mute, call: {text: 'new Signup(fake)', cls: ''}, fake: {hide: false, pulse: true}}, ms: 0, wait: 600},
+      {set: {tryf: {hide: false}, call: {cls: 'bad'}, err: {hide: false, pulse: true}}}
+    ]},
+    {title: 'اطلب ولا تصنع', tag: 'حركة', learn: 'الحقن عبر المُنشئ', body: '<p>نحذف <code>new SmtpMailer()</code> من الصنف. صار المُنشئ يطلب معاملاً من النوع <code>Mailer</code>، وهي واجهة فيها دالة واحدة: <code>send</code>. هذا هو حقن الاعتماديات عبر المُنشئ (constructor&nbsp;injection): اعتمادية تصل من الخارج عبر معامل، بلا مكتبة ولا حاوية.</p>', insight: 'انعكس الخطأ TS2554: يرفض <code>npx tsc</code> الآن <code>new Signup()</code> لأنها بلا مرسل. صارت الاعتمادية ظاهرة في توقيع المُنشئ، ومن نسيها أوقفه المترجم.', caption: ['mailer: Mailer', 'الصنف يطلب، ولا يصنع.'], frames: [
+      {set: {src: {lines: [...diAsks, ...diMain0], hl: 6}, err: {hide: true}, tryf: {hide: true}, fake: {hide: true}, e1: {hide: true}, whoT: {text: 'خارج الصنف', tcls: 't-small t-muted'}, call: {text: 'new Signup()', cls: ''}, mail: {cls: 'on'}, out: {lines: [], hide: true}}, ms: 0, wait: 500},
+      {set: {src: {hl: 7}, mail: {x: 337, text: 'new SmtpMailer()'}, slot: {hide: false}}, ms: 900, wait: 200},
+      {set: {cls: {cls: ''}, clsT: diAway, who: {cls: 'on'}, whoT: {tcls: 't-small t-accent'}, slot: {pulse: true}, e2: {hide: false}}, ms: 0, wait: 800},
+      {set: {src: {hl: 16}, call: {cls: 'bad', pulse: true}, mail: {dim: true}, err: {text: 'error TS2554: Expected 1 arguments, but got 0.', hide: false, pulse: true}}, caption: ['TS2554', 'لا يُنشأ Signup الآن دون مرسل.']}
+    ]},
+    {title: 'القرار ينتقل إلى main', tag: 'حركة', learn: 'جذر التركيب composition root', body: '<p>تلبّي <code>main</code> طلب الصنف: تنشئ <code>SmtpMailer</code> وتمرره إلى <code>new Signup(mailer)</code>. المكان الذي تُصنع فيه الكائنات وتُربط يسمى جذر التركيب (composition&nbsp;root). سلوك الإنتاج لم يتغير: يُطبع السطر نفسه.</p>', insight: 'القرار لم يختفِ، بل انتقل إلى مكان واحد تراه. إذا تغيّر خادم البريد عدّلت <code>main</code> وحدها.', caption: ['main()', 'تصنع المرسل وتحقنه، والناتج كما كان.'], frames: [
+      {set: {src: {lines: diRoot, hl: 16}, err: {hide: true}, whoT: {text: 'main()', ...diHere}, call: {text: 'new Signup(mailer)', cls: ''}, mail: {text: 'const mailer =\nnew SmtpMailer()', dim: false, pulse: true}}, ms: 0, wait: 450},
+      {set: {src: {hl: 17}, inj: {hide: false, cls: 'flow'}, slot: {cls: 'on', pulse: true}, call: {cls: 'on'}}, ms: 0, wait: 500},
+      {set: {src: {hl: 18}, inj: {cls: ''}, t: {x: 337, y: 132, text: 'lina@example.com', hide: false}, out: {hide: false, lines: [diRun]}}, ms: 0, wait: 150},
+      {set: {t: {x: 113}, e0: flow}, ms: 550, wait: 80},
+      {set: {src: {hl: 11}, t: {y: 182}, e2: flow}, ms: 350, wait: 80},
+      {set: {t: {x: 337}}, ms: 550, wait: 80},
+      {set: {t: {y: 276}}, ms: 350, wait: 0},
+      {set: {src: {hl: 17}, t: {hide: true}, mail: {pulse: true}, out: {lines: [diRun, diLina]}}}
+    ]},
+    {title: 'الاختبار يحقن بديلاً', tag: 'نتيجة', tagClass: 'ok', learn: 'بديل الاختبار FakeMailer', body: '<p>تمرر <code>test</code> كائناً من <code>FakeMailer</code>: يحقق الواجهة نفسها، ويحفظ كل عنوان في <code>sent</code> بدل أن يرسل. يفحص الاختبار <code>fake.sent</code> فيجد العنوان، ولا يخرج من الاختبار أي بريد.</p>', insight: 'لم يتغير حرف في <code>Signup</code> بين الإنتاج والاختبار. الذي تغيّر هو ما يُمرَّر إليه.', caption: ['fake.sent', 'سُجّل العنوان، ولم يُرسل شيء.'], frames: [
+      {set: {src: {lines: diTest, hl: 9}, whoT: {text: 'test()'}, inj: {hide: true}, mail: {hide: true}, slot: {cls: ''}, e0: mute, e2: mute, call: {text: 'new Signup(fake)', cls: ''}, fake: {hide: false, pulse: true}}, ms: 0, wait: 350},
+      {set: {src: {hl: 10}, injf: {hide: false, cls: 'teal flow'}, slot: {cls: 'teal', pulse: true}, call: {cls: 'on'}}, ms: 0, wait: 450},
+      {set: {src: {hl: 11}, injf: {cls: 'teal'}, t: {x: 337, y: 132, text: 'test@example.com', cls: '', hide: false}}, ms: 0, wait: 150},
+      {set: {t: {x: 113}, e0: flow}, ms: 550, wait: 80},
+      {set: {t: {y: 182}, e2: flow}, ms: 350, wait: 80},
+      {set: {t: {x: 337}}, ms: 550, wait: 80},
+      {set: {src: {hl: 4}, t: {y: 233, cls: 'ok'}, fake: {pulse: true}}, ms: 300, wait: 250},
+      {set: {src: {hl: 12}, out: {lines: [diRun, diLina, "fake.sent = [ 'test@example.com' ]", 'test passed']}}}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>احفظ الملف باسم <code>main.ts</code> وشغّله. السطر الأول من الناتج يأتي من <code>main</code>، والسطران بعده من <code>test</code>. ثم ضع <code>new SmtpMailer()</code> مكان <code>fake</code> في السطر 38: يظهر سطر SMTP ثانٍ، ويتوقف البرنامج بخطأ <code>AssertionError</code> لأن <code>fake.sent</code> بقيت فارغة.</p>', insight: 'تشغيل ملف <code>.ts</code> مباشرة يحتاج Node 22.18 أو أحدث. يحذف Node الأنواع ولا يفحصها، والفحص عمل <code>npx tsc</code>: هو الذي أخرج الخطأ TS2554 في الخطوتين الثانية والثالثة.', language: 'typescript', file: 'main.ts', command: 'node main.ts', output: 'SMTP: sending to lina@example.com\nfake.sent = [ \'test@example.com\' ]\ntest passed', code: 'import assert from "node:assert/strict";\n\ninterface Mailer {\n  send(to: string): void;\n}\n\nclass SmtpMailer implements Mailer {\n  send(to: string): void {\n    console.log("SMTP: sending to " + to);\n  }\n}\n\nclass FakeMailer implements Mailer {\n  sent: string[] = [];\n  send(to: string): void {\n    this.sent.push(to);\n  }\n}\n\nclass Signup {\n  private mailer: Mailer;\n  constructor(mailer: Mailer) {\n    this.mailer = mailer;\n  }\n  register(email: string): void {\n    this.mailer.send(email);\n  }\n}\n\nfunction main(): void {\n  const mailer = new SmtpMailer();\n  const signup = new Signup(mailer);\n  signup.register("lina@example.com");\n}\n\nfunction test(): void {\n  const fake = new FakeMailer();\n  const signup = new Signup(fake);\n  signup.register("test@example.com");\n  assert.deepEqual(fake.sent, ["test@example.com"]);\n  console.log("fake.sent =", fake.sent);\n  console.log("test passed");\n}\n\nmain();\ntest();'}
+  ]
+  });
+  /* stack:dependency-injection:lab:end */
+  /* stack:database-design:lab:begin */
+  /* Database design: one wide table and its three anomalies, then two tables joined by a foreign key.
+   Every psql reply shown here was copied from real runs on PostgreSQL 18.7; long error lines are wrapped, not reworded.
+   An edge is redrawn only when its own props change, so the key edges join cells that never move. */
+  const ddY = [74, 102, 130, 158];
+  const ddCell = (x, w, row, text, more = {}) => ({kind: 'box', x, y: ddY[row], w, h: 24, text, size: 'small', shadow: false, ...more});
+  const ddHead = (x, text, more = {}) => ({kind: 'text', x, y: 54, text, tcls: 't-small t-mono t-muted', ...more});
+  const ddRows = [['1', 'laptop', 'Lina', 'lina@old.example'], ['2', 'screen', 'Lina', 'lina@old.example'], ['3', 'mouse', 'Omar', 'omar@web.example']];
+  const ddSql = lines => ({text: lines.join('\n'), h: 10 + lines.length * 17, y: 187 + lines.length * 8.5});
+  const ddAsk = (lines, more = {}) => ({sql: {hide: false, cls: 'on', pulse: true, ...ddSql(lines)}, out: {hide: false, lines: []}, ...more});
+  const ddPaint = (ids, change) => Object.fromEntries(ids.map(id => [id, change]));
+  /* The terminal types new lines one by one and a frame's caption does not wait for it. A query's result table is shown at once
+   instead, as psql prints it: the frame that asks the query makes room with empty lines, and the next frame fills them. */
+  const ddRoom = n => ({out: {hide: false, lines: Array(n).fill('')}});
+  const ddQ = {
+  all: ['SELECT * FROM orders ORDER BY order_id;'],
+  update: ['UPDATE orders', "SET customer_email = 'lina@new.example'", 'WHERE order_id = 2;'],
+  lina: ['SELECT customer_email FROM orders', "WHERE customer_name = 'Lina' ORDER BY order_id;"],
+  remove: ['DELETE FROM orders WHERE order_id = 3;'],
+  omar: ['SELECT customer_email FROM orders', "WHERE customer_name = 'Omar';"],
+  sara: ['INSERT INTO orders (customer_name, customer_email)', "VALUES ('Sara', 'sara@web.example');"],
+  once: ["UPDATE customers SET email = 'lina@new.example'", 'WHERE customer_id = 1;'],
+  cable: ['INSERT INTO orders (product, customer_id)', "VALUES ('cable', 99);"]
+  };
+  const ddR = {
+  all: [' order_id | product | customer_name |  customer_email  ', '----------+---------+---------------+------------------', '        1 | laptop  | Lina          | lina@old.example', '        2 | screen  | Lina          | lina@old.example', '        3 | mouse   | Omar          | omar@web.example', '(3 rows)'],
+  lina: ['  customer_email  ', '------------------', ' lina@old.example', ' lina@new.example', '(2 rows)'],
+  omar: [' customer_email ', '----------------', '(0 rows)'],
+  notNull: ['ERROR:  null value in column "product" of relation', '"orders" violates not-null constraint', 'DETAIL:  Failing row contains', '(4, null, Sara, sara@web.example).'],
+  fk: ['ERROR:  insert or update on table "orders" violates', 'foreign key constraint "orders_customer_id_fkey"', 'DETAIL:  Key (customer_id)=(99) is not present in', 'table "customers".']
+  };
+  const ddWide = ['CREATE TABLE orders (', '  order_id bigint GENERATED ALWAYS', '    AS IDENTITY PRIMARY KEY,', '  product        text NOT NULL,', '  customer_name  text NOT NULL,', '  customer_email text NOT NULL', ');', 'INSERT INTO orders (product,', '  customer_name, customer_email)', 'VALUES', "('laptop', 'Lina', 'lina@old.example'),", "('screen', 'Lina', 'lina@old.example'),", "('mouse', 'Omar', 'omar@web.example');"];
+  const ddSplit = ['CREATE TABLE customers (', '  customer_id bigint GENERATED ALWAYS', '    AS IDENTITY PRIMARY KEY,', '  name  text NOT NULL,', '  email text NOT NULL UNIQUE', ');', 'CREATE TABLE orders (', '  order_id bigint GENERATED ALWAYS', '    AS IDENTITY PRIMARY KEY,', '  product text NOT NULL,', '  customer_id bigint NOT NULL', '    REFERENCES customers (customer_id)', ');'];
+  L['database-design'] = std({
+  title: 'جدول واحد وثلاثة عيوب',
+  items: {
+    e0: {kind: 'edge', from: 'k0', to: 'p0', cls: 'teal', hide: true}, e1: {kind: 'edge', from: 'k1', to: 'p0', cls: 'teal', hide: true}, e2: {kind: 'edge', from: 'k2', to: 'p1', cls: 'teal', hide: true},
+    ex: {kind: 'edge', from: 'xk', to: 'xp', cls: 'bad', hide: true},
+    key: {kind: 'span', x1: 164, x2: 232, y: 50, up: true, text: 'customer_id', hide: true},
+    so: {kind: 'span', x1: 20, x2: 146, y: 151, text: 'حقائق عن الطلب', hide: true}, sc: {kind: 'span', x1: 150, x2: 386, y: 151, text: 'حقائق عن العميل', hide: true},
+    to: {kind: 'text', x: 20, y: 28, text: 'orders', anchor: 'start', tcls: 't-big t-mono'}, tc: {kind: 'text', x: 218, y: 28, text: 'customers', anchor: 'start', tcls: 't-big t-mono', hide: true},
+    ha: ddHead(51, 'order_id'), hb: ddHead(116, 'product'), hc: ddHead(200, 'customer_name'), hd: ddHead(320, 'customer_email'),
+    ...Object.fromEntries(ddRows.flatMap(([id, product, name, email], i) => [['a' + i, ddCell(51, 62, i, id)], ['b' + i, ddCell(116, 60, i, product)], ['c' + i, ddCell(200, 100, i, name)], ['d' + i, ddCell(320, 132, i, email)]])),
+    na: ddCell(51, 62, 2, '4', {hide: true}), nb: ddCell(116, 60, 2, 'null', {hide: true}), nc: ddCell(200, 100, 2, 'Sara', {hide: true}), nd: ddCell(320, 132, 2, 'sara@web.example', {hide: true}),
+    k0: ddCell(164, 28, 0, '1', {cls: 'teal', hide: true}), k1: ddCell(164, 28, 1, '1', {cls: 'teal', hide: true}), k2: ddCell(164, 28, 2, '2', {cls: 'teal', hide: true}),
+    p0: ddCell(232, 28, 0, '1', {cls: 'teal', hide: true}), p1: ddCell(232, 28, 1, '2', {cls: 'teal', hide: true}), p2: ddCell(232, 28, 2, '3', {cls: 'teal', hide: true}),
+    xa: ddCell(51, 62, 3, '4', {hide: true}), xb: ddCell(116, 60, 3, 'cable', {hide: true}), xk: ddCell(164, 28, 3, '99', {hide: true}), xp: ddCell(232, 28, 3, '99', {cls: 'ghost', hide: true}),
+    sql: {kind: 'box', x: 225, w: 410, size: 'small', shadow: false, hide: true, ...ddSql(ddQ.all)},
+    out: {kind: 'term', x: 20, y: 252, w: 410, lines: ['', '', '', '', '', ''], title: 'psql', hide: true},
+    src: src(ddWide, 'shop.sql', 20)
+  },
+  steps: [
+    {title: 'جدول واحد يحمل كل شيء', learn: 'حقائق العميل مكررة في كل طلب', body: '<p>يحفظ المتجر كل شيء في جدول واحد اسمه <code>orders</code>. كل صف طلب، وفيه أيضاً اسم العميل وبريده. طلبت لينا مرتين، فكُتب بريدها في صفّين.</p>', insight: 'البريد حقيقة عن العميل لا عن الطلب. حين تُكتب حقيقة واحدة في صفّين، يستطيع كل صف أن يقول شيئاً مختلفاً.', caption: ['orders', 'ثلاثة طلبات في جدول واحد.'], frames: [
+      {set: {src: {hl: 1}, sql: {hide: false, cls: 'on', pulse: true}}, ms: 0, wait: 600},
+      {set: {out: {hide: false, lines: ddR.all}}, ms: 0, wait: 1500},
+      {set: {so: {hide: false}, sc: {hide: false}}, ms: 0, wait: 1800, caption: ['orders', 'في كل صف نوعان من الحقائق: الطلب والعميل.']},
+      {set: {src: {hl: 12}, ...ddPaint(['c0', 'd0', 'c1', 'd1'], {cls: 'warn', pulse: true})}, caption: ['Lina', 'عميلة واحدة، واسمها وبريدها مكتوبان مرتين.']}
+    ]},
+    {title: 'تحديث يصل إلى صف واحد', tag: 'تحذير', tagClass: 'warn', learn: 'شذوذ التحديث update anomaly', body: '<p>غيّرت لينا بريدها، فحدّث التطبيق الصف الذي أمامه: الطلب 2. ردّ PostgreSQL بـ <code>UPDATE 1</code> ولم يعترض، فالأمر صحيح. لكن الطلب 1 ما زال يحمل البريد القديم، فصار للعميلة الواحدة بريدان.</p>', insight: 'هذا شذوذ التحديث update anomaly. القاعدة لا تعرف أن الصفّين يتحدثان عن شخص واحد، ولا أيّ البريدين هو الصحيح.', caption: ['UPDATE', 'لينا غيّرت بريدها، والتطبيق يحدّث الطلب 2.'], frames: [
+      {set: ddAsk(ddQ.update, {src: {hl: 6}, ...ddPaint(['c0', 'd0', 'c1'], {cls: ''}), d1: {cls: 'on'}}), ms: 0, wait: 1200},
+      {set: {d1: {text: 'lina@new.example', cls: 'ok', pulse: true}, out: {lines: ['UPDATE 1']}}, ms: 0, wait: 1300, caption: ['UPDATE 1', 'تغيّر صف واحد، والطلب 1 بقي على البريد القديم.']},
+      {set: ddAsk(ddQ.lina, ddRoom(ddR.lina.length)), ms: 0, wait: 800},
+      {set: {out: {lines: ddR.lina}, d0: {cls: 'bad', pulse: true}}, caption: ['(2 rows)', 'عميلة واحدة، وللقاعدة عنها بريدان.']}
+    ]},
+    {title: 'حذف طلب يمحو عميلاً', tag: 'تحذير', tagClass: 'warn', learn: 'شذوذ الحذف delete anomaly', body: '<p>ألغى عمر طلبه الوحيد، فحذف التطبيق الصف 3. اسم عمر وبريده لم يكونا مكتوبين في أي مكان آخر، فاختفيا مع الطلب. الاستعلام عن بريده يعود الآن بلا صفوف.</p>', insight: 'هذا شذوذ الحذف delete anomaly: أردت حذف حقيقة واحدة هي الطلب، فحذفت معها حقيقة لم تقصدها، وهي أن عمر عميل عندك.', caption: ['DELETE', 'عمر ألغى طلبه الوحيد: الطلب 3.'], frames: [
+      {set: ddAsk(ddQ.remove, {src: {hl: 13}, ...ddPaint(['d0', 'd1'], {cls: ''}), ...ddPaint(['a2', 'b2'], {cls: 'bad', pulse: true})}), ms: 0, wait: 1000},
+      {set: ddPaint(['c2', 'd2'], {cls: 'warn', pulse: true}), ms: 0, wait: 1500, caption: ['الصف 3', 'فيه الطلب، وفيه كل ما تعرفه القاعدة عن عمر.']},
+      {set: {...ddPaint(['a2', 'b2', 'c2', 'd2'], {hide: true}), out: {lines: ['DELETE 1']}}, ms: 0, wait: 1100, caption: ['DELETE 1', 'ذهب الطلب، وذهب معه اسم عمر وبريده.']},
+      {set: ddAsk(ddQ.omar, ddRoom(ddR.omar.length)), ms: 0, wait: 700},
+      {set: {out: {lines: ddR.omar}}, caption: ['(0 rows)', 'لم يبقَ في القاعدة أثر لبريد عمر.']}
+    ]},
+    {title: 'عميلة بلا طلب لا تُحفظ', tag: 'تحذير', tagClass: 'warn', learn: 'شذوذ الإدخال insert anomaly', body: '<p>سجّلت سارة حساباً ولم تطلب شيئاً بعد. الجدول لا يعرف العميل إلا داخل طلب، والعمود <code>product</code> لا يقبل <code>NULL</code>. يرفض PostgreSQL الصف كله، ولا تُحفظ سارة.</p>', insight: 'هذا شذوذ الإدخال insert anomaly. لو سمحت بـ <code>NULL</code> في <code>product</code> لقُبل الصف، ولصار في جدول الطلبات طلب رقمه 4 بلا منتج.', caption: ['INSERT', 'سارة سجّلت حساباً، ولم تطلب شيئاً بعد.'], frames: [
+      {set: ddAsk(ddQ.sara, {src: {hl: 4}}), ms: 0, wait: 1000},
+      {set: ddPaint(['na', 'nb', 'nc', 'nd'], {hide: false, pulse: true}), ms: 0, wait: 900, caption: ['product', 'لا قيمة له في هذا الصف.']},
+      {set: {nb: {cls: 'bad', pulse: true}, out: {lines: ddR.notNull}}, ms: 0, wait: 2300},
+      {set: ddPaint(['na', 'nb', 'nc', 'nd'], {dim: true}), caption: ['ERROR', 'الصف مرفوض، وسارة لم تُحفظ.']}
+    ]},
+    {title: 'جدولان ومفتاح أجنبي', tag: 'نتيجة', tagClass: 'ok', learn: 'كل حقيقة في مكان واحد', body: '<p>نقسم الجدول إلى جدولين: <code>customers</code> فيه صف لكل عميل، و<code>orders</code> يشير إليه بالمفتاح الأجنبي <code>customer_id</code>. بريد لينا الآن في خانة واحدة، فيصل تحديث واحد إلى طلبيها معاً. وإذا أشار طلب إلى العميل 99 رفضه PostgreSQL، لأن <code>customers</code> ليس فيه صف بهذا الرقم.</p>', insight: 'سارة محفوظة الآن بلا أي طلب، وحذف طلب عمر لا يمسّ صفّه في <code>customers</code>. اسم هذه الفكرة التطبيع normalization: تُكتب كل حقيقة مرة واحدة، وما عداها يشير إليها.', caption: ['من جديد', 'الصفوف الثلاثة كما كانت في البداية.'], frames: [
+      {set: {src: {hl: 0}, sql: {hide: true}, out: {hide: true, lines: []}, ...ddPaint(['na', 'nb'], {hide: true, dim: false}), nc: {hide: true, dim: false, x: 272, w: 44}, nd: {hide: true, dim: false, x: 364}, d1: {text: 'lina@old.example', cls: ''}, ...ddPaint(['a2', 'b2', 'c2', 'd2'], {hide: false, cls: ''})}, ms: 0, wait: 800},
+      {set: {so: {hide: true}, sc: {hide: true}, tc: {hide: false}, src: {lines: ddSplit, hl: 1}}, ms: 0, wait: 400, caption: ['customers', 'حقائق العميل تنتقل إلى جدولها، وصفّا لينا يصيران صفاً واحداً.']},
+      {set: {hc: {text: 'name', x: 272}, hd: {text: 'email', x: 364}, c0: {x: 272, w: 44}, d0: {x: 364}, c1: {x: 272, w: 44, y: ddY[0]}, d1: {x: 364, y: ddY[0]}, c2: {x: 272, w: 44, y: ddY[1]}, d2: {x: 364, y: ddY[1]}}, ms: 850, wait: 700},
+      {set: {...ddPaint(['c1', 'd1'], {hide: true}), ...ddPaint(['k0', 'k1', 'k2', 'p0', 'p1', 'key', 'e0', 'e1', 'e2'], {hide: false}), src: {hl: 12}}, ms: 0, wait: 1300, caption: ['customer_id', 'كل طلب يشير إلى صف عميله برقمه.']},
+      {set: ddPaint(['p2', 'nc', 'nd'], {hide: false, pulse: true}), ms: 0, wait: 1300, caption: ['Sara', 'عميلة بلا طلب، ولها صف في customers.']},
+      {set: {sql: {hide: false, cls: 'on', pulse: true, ...ddSql(ddQ.once)}, d0: {text: 'lina@new.example', cls: 'ok', pulse: true}, k0: {pulse: true}, k1: {pulse: true}, out: {hide: false, lines: ['UPDATE 1']}}, ms: 0, wait: 1500, caption: ['UPDATE 1', 'خانة واحدة تغيّرت، والطلبان يريان البريد الجديد.']},
+      {set: {sql: {pulse: true, ...ddSql(ddQ.cable)}, out: {lines: ['', '', '', '']}, ...ddPaint(['xa', 'xb', 'xk'], {hide: false, pulse: true})}, ms: 0, wait: 1200, caption: ['INSERT', 'طلب جديد يشير إلى العميل رقم 99.']},
+      {set: {xk: {cls: 'bad', pulse: true}, xp: {hide: false}, ex: {hide: false}, out: {lines: ddR.fk}}, ms: 0, wait: 500, caption: ['ERROR', 'لا عميل رقمه 99، فيرفض المفتاح الأجنبي الطلب.']},
+      {set: ddPaint(['xa', 'xb'], {dim: true})}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'الملف كاملاً وناتجه', body: '<p>أنشئ قاعدة فارغة بالأمر <code>createdb shop</code>، واحفظ الملف باسم <code>shop.sql</code> ثم شغّله. الخيار <code>-q</code> يخفي رسائل النجاح مثل <code>CREATE TABLE</code> و<code>UPDATE 1</code>، فيبقى الخطآن المتوقعان ونتيجتا الاستعلامين. في الجدول الأخير: للينا بريد واحد، وعمر وسارة محفوظان بلا طلبات.</p>', insight: 'بعد التشغيل افتح <code>psql -d shop</code> ونفّذ <code>DELETE FROM customers WHERE customer_id = 1;</code> وسترى أن المفتاح الأجنبي نفسه يرفضه، لأن طلبين ما زالا يشيران إلى لينا.', language: 'sql', file: 'shop.sql', command: 'psql -q -d shop -f shop.sql', output: "psql:shop.sql:17: ERROR:  null value in column \"product\" of relation \"orders\" violates not-null constraint\nDETAIL:  Failing row contains (4, null, Sara, sara@web.example).\n customer_name |  customer_email  \n---------------+------------------\n Lina          | lina@old.example\n Lina          | lina@new.example\n(2 rows)\n\npsql:shop.sql:42: ERROR:  insert or update on table \"orders\" violates foreign key constraint \"orders_customer_id_fkey\"\nDETAIL:  Key (customer_id)=(99) is not present in table \"customers\".\n name |      email       | orders \n------+------------------+--------\n Lina | lina@new.example |      2\n Omar | omar@web.example |      0\n Sara | sara@web.example |      0\n(3 rows)", code: "-- 1) One wide table: customer facts repeat in every order row.\nCREATE TABLE orders (\n  order_id       bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  product        text NOT NULL,\n  customer_name  text NOT NULL,\n  customer_email text NOT NULL\n);\nINSERT INTO orders (product, customer_name, customer_email) VALUES\n  ('laptop', 'Lina', 'lina@old.example'),\n  ('screen', 'Lina', 'lina@old.example'),\n  ('mouse',  'Omar', 'omar@web.example');\n\nUPDATE orders SET customer_email = 'lina@new.example'\nWHERE order_id = 2;\nDELETE FROM orders WHERE order_id = 3;\nINSERT INTO orders (customer_name, customer_email)\nVALUES ('Sara', 'sara@web.example');\nSELECT customer_name, customer_email FROM orders ORDER BY order_id;\n\n-- 2) Two tables: each fact is stored once, and a key points to it.\nDROP TABLE orders;\nCREATE TABLE customers (\n  customer_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  name        text NOT NULL,\n  email       text NOT NULL UNIQUE\n);\nCREATE TABLE orders (\n  order_id    bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,\n  product     text NOT NULL,\n  customer_id bigint NOT NULL REFERENCES customers (customer_id)\n);\nINSERT INTO customers (name, email) VALUES\n  ('Lina', 'lina@old.example'),\n  ('Omar', 'omar@web.example'),\n  ('Sara', 'sara@web.example');\nINSERT INTO orders (product, customer_id) VALUES\n  ('laptop', 1), ('screen', 1), ('mouse', 2);\n\nUPDATE customers SET email = 'lina@new.example'\nWHERE customer_id = 1;\nDELETE FROM orders WHERE order_id = 3;\nINSERT INTO orders (product, customer_id) VALUES ('cable', 99);\nSELECT name, email, count(order_id) AS orders\nFROM customers LEFT JOIN orders USING (customer_id)\nGROUP BY name, email ORDER BY name;"}
+  ]
+  });
+  /* stack:database-design:lab:end */
+  /* stack:api-design:lab:begin */
+  /* API design: offset pagination repeats an item after an insert, a cursor does not.
+   Every response shown here was copied from real runs of the main.py in step 6 (FastAPI 0.168, uvicorn, curl). */
+  const adSlot = i => 40 + i * 46;
+  const adIds = [10, 9, 8, 7, 6, 5, 4];
+  const adJoin = (...parts) => parts.reduce((all, part) => { for (const [id, change] of Object.entries(part)) all[id] = {...all[id], ...change}; return all; }, {});
+  const adShift = by => Object.fromEntries([...adIds.map((id, i) => ['p' + id, {x: adSlot(i + by)}]), ['more', {x: adSlot(7 + by)}]]);
+  const adMarks = on => Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['i' + i, {tcls: 't-small t-mono ' + (on.includes(i) ? 't-accent' : 't-muted')}]));
+  const adWin = from => ({x1: adSlot(from) - 22, x2: adSlot(from + 2) + 22});
+  const adCopies = (key, ids, slot, title) => Object.fromEntries(ids.map((id, i) => [key + i, {kind: 'box', x: adSlot(slot + i), y: 100, w: 40, h: 40, text: String(id), cls: 'teal', hide: true, ...(i === 1 ? {title} : {})}]));
+  const adLand = (key, x) => Object.fromEntries([0, 1, 2].map(i => [key + i, {hide: false, x: x + i * 46, y: 314}]));
+  const adPaint = (ids, change) => Object.fromEntries(ids.map(id => [id, change]));
+  const adReply = (request, ids, cursor) => [request, '{"items":[' + ids.map(id => '{"id":' + id + '}').join(',') + '],', '"next_cursor":' + cursor + '}'];
+  const adPost = ['POST /posts', 'HTTP/1.1 201 Created', '{"id":11}'];
+  const adCode = ['# GET /posts', 'if after is None:', '    rest = posts[offset:]', 'else:', '    rest = [p for p in posts', '            if p["id"] < after]', 'page = rest[:limit]', '', '# POST /posts', 'posts.insert(0, post)'];
+  L['api-design'] = std({
+  title: 'صفحة ثانية تكرر عنصراً',
+  mobileHide: ['src', 'res'],
+  items: {
+    zs: {kind: 'zone', x: 14, y: 8, w: 420, h: 176}, zst: {kind: 'text', x: 224, y: 30, text: 'القائمة في الخادم · الأحدث أولاً', tcls: 'zone-title'},
+    zc: {kind: 'zone', x: 14, y: 236, w: 420, h: 176}, zct: {kind: 'text', x: 224, y: 258, text: 'ما استلمه العميل', tcls: 'zone-title'},
+    win: {kind: 'span', ...adWin(0), y: 156, text: 'offset=0 · limit=3', hide: true},
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['i' + i, {kind: 'text', x: adSlot(i), y: 143, text: '[' + i + ']', tcls: 't-small t-mono t-muted'}])),
+    more: {kind: 'text', x: adSlot(7), y: 105, text: '…', tcls: 't-big t-muted'},
+    ...Object.fromEntries(adIds.map((id, i) => ['p' + id, {kind: 'box', x: adSlot(i), y: 100, w: 40, h: 40, text: String(id)}])),
+    p11: {kind: 'box', x: adSlot(0), y: 54, w: 40, h: 40, text: '11', title: 'جديد', cls: 'on', hide: true},
+    pin: {kind: 'token', x: adSlot(2), y: 62, w: 64, r: 11, text: 'after=8', cls: 'teal', hide: true},
+    req: {kind: 'box', x: 224, y: 210, w: 250, h: 30, text: 'GET /posts?limit=3&offset=0', size: 'small', shadow: false, hide: true},
+    ...adCopies('a', [10, 9, 8], 0, 'الصفحة 1'), ...adCopies('b', [8, 7, 6], 3, 'الصفحة 2'), ...adCopies('c', [7, 6, 5], 4, 'الصفحة 2'),
+    note: {kind: 'box', x: 224, y: 380, w: 230, h: 30, text: '', size: 'small', shadow: false, hide: true},
+    src: src(adCode, 'main.py', 20),
+    res: {kind: 'code', x: 452, y: 268, w: 292, lines: adReply('GET /posts?limit=3&offset=0', [10, 9, 8], 8), title: 'request / response', hl: 0, hide: true}
+  },
+  steps: [
+    {title: 'أحدث ثلاثة منشورات', learn: 'limit وoffset يقسمان القائمة', body: '<p>تعيد نقطة النهاية <code>GET /posts</code> المنشورات من الأحدث إلى الأقدم. الطلب <code>?limit=3&amp;offset=0</code> يقول للخادم: أعطني 3 عناصر، ولا تتخطَّ قبلها أي موضع. يستلم العميل العناصر 10 و9 و8.</p>', insight: 'الأرقام بين القوسين تحت العناصر مواضع في القائمة، وليست معرّفات. و<code>offset</code> يعدّ هذه المواضع.', caption: ['offset=0', 'المواضع 0 و1 و2 فيها العناصر 10 و9 و8.'], frames: [
+      {set: {req: {hide: false, cls: 'on', pulse: true}, src: {hl: 3}}, ms: 0, wait: 500},
+      {set: {win: {hide: false}, ...adMarks([0, 1, 2]), ...adPaint(['p10', 'p9', 'p8'], {cls: 'teal'})}, ms: 0, wait: 600},
+      {set: {...adLand('a', 86), res: {hide: false}}, ms: 800}
+    ]},
+    {title: 'منشور جديد في الأعلى', tag: 'حركة', learn: 'الإضافة تغيّر موضع كل عنصر', body: '<p>العميل ما زال يقرأ الصفحة الأولى، وفي هذه اللحظة ينشر مستخدم آخر منشوراً بالطلب <code>POST /posts</code>. يأخذ المنشور الجديد، وهو العنصر 11، الموضع 0، وينزاح كل ما بعده موضعاً واحداً: العنصر 8 كان في الموضع 2 وصار في الموضع 3.</p>', caption: ['POST /posts', 'العنصر 11 في الموضع 0، والبقية انزاحت موضعاً.'], frames: [
+      {set: {req: {dim: true, cls: ''}, src: {hl: 10}, res: {lines: adPost}, p11: {hide: false, pulse: true}}, ms: 0, wait: 700},
+      {set: adShift(1), ms: 700},
+      {set: {p11: {y: 100}}, ms: 400, wait: 300},
+      {set: {p8: {pulse: true}}, ms: 0}
+    ]},
+    {title: 'الصفحة الثانية تكرر 8', tag: 'تحذير', tagClass: 'warn', learn: 'offset يعدّ مواضع لا عناصر', body: '<p>يطلب العميل الصفحة التالية: <code>?limit=3&amp;offset=3</code>. يتخطى الخادم 3 مواضع كما طُلب منه، لكن الموضع 3 صار للعنصر 8. يعود الرد بالعناصر 8 و7 و6، فيستلم العميل العنصر 8 مرتين.</p>', insight: 'الحذف يعطي الخطأ المعاكس. لو حُذف العنصر 10 بين الصفحتين بدل إضافة العنصر 11 لعادت الصفحة الثانية بالعناصر 6 و5 و4، ولما رأى العميل العنصر 7 أبداً.', caption: ['offset=3', 'الرد 8 و7 و6: العنصر 8 وصل مرتين.'], frames: [
+      {set: {req: {dim: false, cls: 'on', text: 'GET /posts?limit=3&offset=3', pulse: true}, src: {hl: 3}, res: {hide: true}}, ms: 0, wait: 500},
+      {set: {win: {...adWin(3), text: 'offset=3 · limit=3'}, ...adMarks([3, 4, 5])}, ms: 800, wait: 300},
+      {set: {p8: {cls: 'bad', pulse: true}, p7: {cls: 'teal'}, p6: {cls: 'teal'}}, ms: 0, wait: 500},
+      {set: {...adJoin(adLand('b', 270), {b0: {cls: 'bad'}}), res: {hide: false, lines: adReply('GET /posts?limit=3&offset=3', [8, 7, 6], 6)}}, ms: 800},
+      {set: {a2: {cls: 'bad', pulse: true}, b0: {pulse: true}, note: {hide: false, text: 'العنصر 8 وصل مرتين', cls: 'bad', pulse: true}}}
+    ]},
+    {title: 'مؤشر يسمّي عنصراً', learn: 'المؤشر cursor: آخر عنصر استلمته', body: '<p>نعيد المشهد إلى ما بعد الصفحة الأولى ونطلب الصفحة الثانية بطريقة أخرى. في رد الصفحة الأولى حقل <code>next_cursor</code> وقيمته 8، وهي معرّف آخر عنصر استلمه العميل. هذه القيمة هي المؤشر cursor، ويعيدها العميل في طلبه التالي: <code>?limit=3&amp;after=8</code>، أي «أعطني 3 عناصر أقدم من العنصر 8».</p>', insight: 'العميل لا يحسب المؤشر ولا يفسّره: يأخذه من الرد ويعيده في الطلب التالي. لهذا ترسله واجهات كثيرة نصاً مرمّزاً لا يُفهم من شكله، ويسمى opaque cursor.', caption: ['after=8', 'المؤشر يسمّي العنصر 8 نفسه، لا موضعاً في القائمة.'], frames: [
+      {set: {...adPaint(['note', 'b0', 'b1', 'b2', 'p11', 'win', 'res'], {hide: true}), a2: {cls: 'teal'}, req: {dim: true, cls: ''}, src: {hl: 0}, ...adMarks([])}, ms: 0, wait: 550},
+      {set: adJoin(adShift(0), {p11: {y: 54}, p8: {cls: 'teal'}, p7: {cls: ''}, p6: {cls: ''}}), ms: 600, wait: 300},
+      {set: {pin: {hide: false, pulse: true}, p8: {pulse: true}, a2: {pulse: true}, note: {hide: false, text: 'next_cursor: 8', cls: 'teal', pulse: true}, res: {hide: false, lines: adReply('GET /posts?limit=3&offset=0', [10, 9, 8], 8), hl: 3}}, ms: 0, wait: 800},
+      {set: {req: {dim: false, cls: 'on', text: 'GET /posts?limit=3&after=8', pulse: true}, src: {hl: 6}, win: {hide: false, text: 'after=8 · limit=3'}}}
+    ]},
+    {title: 'الإضافة نفسها بلا تكرار', tag: 'نتيجة', tagClass: 'ok', learn: 'لماذا يصمد المؤشر أمام الإضافة', body: '<p>يُنشر العنصر 11 كما حدث من قبل، وتنزاح العناصر موضعاً واحداً. لكن الخادم لا يعدّ مواضع هذه المرة: يأخذ العناصر التي معرّفها أصغر من 8. يعود الرد بالعناصر 7 و6 و5، ومعه <code>next_cursor</code> بقيمة 5 للصفحة التالية.</p>', insight: 'للمؤشر ثمن: لا يقفز العميل إلى صفحة بعيدة مباشرة، بل يمشي صفحة بعد صفحة. إن كانت القائمة قليلة التغيّر وأردت أرقام صفحات، فقد يكون <code>offset</code> هو الخيار الأنسب.', caption: ['after=8', 'تحرّك المؤشر مع العنصر 8، فجاء الرد 7 و6 و5.'], frames: [
+      {set: {req: {dim: true, cls: ''}, src: {hl: 10}, res: {lines: adPost, hl: 0}, p11: {hide: false, pulse: true}}, ms: 0, wait: 700},
+      {set: {...adShift(1), pin: {x: adSlot(3)}, win: adWin(4)}, ms: 700},
+      {set: {p11: {y: 100}}, ms: 400, wait: 400},
+      {set: {req: {dim: false, cls: 'on', pulse: true}, src: {hl: 6}, ...adPaint(['p7', 'p6', 'p5'], {cls: 'teal'})}, ms: 0, wait: 500},
+      {set: {...adLand('c', 270), res: {lines: adReply('GET /posts?limit=3&after=8', [7, 6, 5], 5)}}, ms: 800},
+      {set: {...adPaint(['a0', 'a1', 'a2', 'c0', 'c1', 'c2'], {cls: 'ok', pulse: true}), note: {text: 'next_cursor: 5', cls: 'ok', pulse: true}, res: {hl: 3}}}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'الخادم كاملاً والطلبات وردودها', body: '<p>ثبّت المكتبتين بالأمر <code>pip install fastapi uvicorn</code>، واحفظ الملف باسم <code>main.py</code>، ثم شغّل الخادم في نافذة بالأمر <code>uvicorn main:app</code>. نفّذ الطلبات الأربعة من نافذة أخرى بهذا الترتيب.</p>', insight: 'أعد تشغيل الخادم وجرّب الحذف: اطلب الصفحة الأولى، ثم نفّذ <code>curl -X DELETE localhost:8000/posts/10</code>، ثم اطلب <code>offset=3</code>. سترى 6 و5 و4 وقد سقط العنصر 7، أما <code>after=8</code> فيعيد 7 و6 و5.', language: 'python', file: 'main.py', session: [
+      {prompt: true, text: "curl -s 'localhost:8000/posts?limit=3&offset=0'"}, {text: '{"items":[{"id":10},{"id":9},{"id":8}],"next_cursor":8}'},
+      {prompt: true, text: 'curl -s -X POST localhost:8000/posts'}, {text: '{"id":11}'},
+      {prompt: true, text: "curl -s 'localhost:8000/posts?limit=3&offset=3'"}, {text: '{"items":[{"id":8},{"id":7},{"id":6}],"next_cursor":6}'},
+      {prompt: true, text: "curl -s 'localhost:8000/posts?limit=3&after=8'"}, {text: '{"items":[{"id":7},{"id":6},{"id":5}],"next_cursor":5}'}
+    ], code: 'from itertools import count\n\nfrom fastapi import FastAPI\n\napp = FastAPI()\nposts = [{"id": n} for n in range(10, 0, -1)]  # newest first\nnew_ids = count(11)\n\n\n@app.get("/posts")\ndef list_posts(\n    limit: int = 3, offset: int = 0, after: int | None = None\n):\n    if after is None:\n        rest = posts[offset:]  # offset: skip N positions\n    else:  # cursor: only the posts older than this id\n        rest = [p for p in posts if p["id"] < after]\n    page = rest[:limit]\n    cursor = None\n    if page and len(rest) > limit:  # older posts remain\n        cursor = page[-1]["id"]  # the last id on this page\n    return {"items": page, "next_cursor": cursor}\n\n\n@app.post("/posts", status_code=201)\ndef create_post():\n    post = {"id": next(new_ids)}\n    posts.insert(0, post)  # the new post takes position 0\n    return post\n\n\n@app.delete("/posts/{post_id}", status_code=204)\ndef delete_post(post_id: int):\n    posts[:] = [p for p in posts if p["id"] != post_id]'}
+  ]
+  });
+  /* stack:api-design:lab:end */
 })();
