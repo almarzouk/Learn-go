@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آلة الحالات في القاعدة · مسار تصميم قواعد البيانات · الأكاديمية</title>
+<meta name="description" content="الطلب في المتجر يمر بحالات: pending ثم paid ثم shipped ثم delivered ، ويمكن إلغاؤه قبل الشحن. تعرف كيف تضمن أن عمود الحالة لا يحمل إلا قيمة من هذه الق">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../database-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="database-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Database Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="53" data-lesson="database-design/05/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أنماط النمذجة</a></nav>
+<h1>آلة الحالات في القاعدة</h1><p class="term" lang="en" dir="ltr">State machines in the database</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: CHECK يحرس القيمة لا الانتقال</a></li><li><a href="#example-2">مثال: جدول انتقالات ومشغّل يفرضه</a></li><li><a href="#example-3">مثال: جلستان تتسابقان على الطلب نفسه</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الطلب في المتجر يمر بحالات: <code>pending</code> ثم <code>paid</code> ثم <code>shipped</code> ثم <code>delivered</code>، ويمكن إلغاؤه قبل الشحن. تعرف كيف تضمن أن عمود الحالة لا يحمل إلا قيمة من هذه القائمة: <code>CHECK</code> أو جدول مرجعي. لكن القائمة نصف المطلوب. <code>delivered</code> قيمة صحيحة، ولا تصح إلا بعد <code>shipped</code>. وطلب أُلغي لا يُشحن. هذه قواعد عن الانتقال من حالة إلى حالة، ومجموعها يسمى آلة الحالات state machine.</p>
+<p>إذا بقيت هذه القواعد في كود التطبيق وحده، فكل سكربت وكل خدمة أخرى تكتب في الجدول تتجاوزها. وجلستان تعدّلان الصف نفسه في اللحظة نفسها تمران كلتاهما من الفحص. قاعدة البيانات هي المكان الوحيد الذي يرى كل كتابة، وفيها تُفرض الآلة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تثبت أن <code>CHECK</code> على عمود الحالة يقبل انتقالاً ممنوعاً مثل شحن طلب ملغى.</li><li>تخزن الانتقالات المسموحة في جدول، وتفرضها بمشغّل يقارن الحالة القديمة بالجديدة.</li><li>تشغّل جلستين تتسابقان على الطلب نفسه، وتفسر لماذا رُفضت الثانية.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>آلة الحالات ثلاثة أشياء: الحالات، والحالة التي يبدأ منها كل صف جديد، والانتقالات المسموحة بينها. قيد <code>CHECK</code> يحرس الأول وحده، لأنه يفحص الصف كما سيُكتب ولا يرى ما كان عليه قبل التعديل. والانتقال علاقة بين قيمتين: القديمة والجديدة.</p>
+<p>الانتقالات المسموحة بيانات، ومكانها جدول: <code>order_transitions (from_status, to_status)</code>، كل صف فيه انتقال مسموح. الحالة التي لا يخرج منها صف حالة نهائية. والذي يفرض الجدول مشغّل trigger: دالة تستدعيها قاعدة البيانات نفسها قبل كل <code>INSERT</code> أو <code>UPDATE</code> على الصف. عند التحديث تصلها نسختان من الصف: <code>OLD</code> كما هو مخزن، و<code>NEW</code> كما سيصير. إن أنهت الدالة عملها بـ <code>RETURN NEW</code> مرّ التعديل، وإن نفذت <code>RAISE EXCEPTION</code> أُلغيت العبارة كلها. دالتنا تبحث عن الزوج <code>(OLD.status, NEW.status)</code> في جدول الانتقالات.</p>
+<p>للمشغّل ميزة لا يملكها فحص في التطبيق: التوقيت. حين تعدّل معاملة صفاً، تنتظر كل معاملة أخرى تريد تعديله حتى تنتهي الأولى. والمشغّل يعمل بعد هذا الانتظار، فيرى في <code>OLD</code> الصف بعد أن غيّرته المعاملة الأولى، لا القيمة التي قرأها التطبيق قبل لحظات.</p>
+<p>ومع المشغّل اكتب في التطبيق الحالة التي تتوقعها في شرط التحديث: <code>UPDATE orders SET status = 'paid' WHERE id = 5 AND status = 'pending'</code>. إن سبقتك جلسة أخرى عاد التحديث بصفر صفوف، فتعرف دون خطأ. المشغّل يحرس الجدول من كل من يكتب، والشرط يُعلم التطبيق بما حدث دون استثناء.</p>
+<h2 id="example-1">مثال: CHECK يحرس القيمة لا الانتقال</h2>
+<p>عمود الحالة عليه <code>CHECK</code> بقائمة القيم. نجرّب قيمة خارج القائمة، ثم ثلاثة أشياء لا يسمح بها المتجر: تسليم طلب لم يُدفع، وشحن طلب ملغى، وإدخال طلب جديد حالته <code>delivered</code>.</p>
+<p class="aside">كل مثال في هذا المسار شُغّل على قاعدة بيانات فارغة في PostgreSQL 18، والأمر <code>psql</code> متصل بها بدور له صلاحيات المشرف superuser. لتكرّر مثالاً عندك أنشئ قاعدة جديدة قبله بالأمرين <code>dropdb --if-exists shop</code> ثم <code>createdb shop</code>، واضبط <code>export PGDATABASE=shop</code> مرة واحدة في الطرفية.</p>
+<pre data-file="orders.sql"><code class="language-sql">CREATE TABLE orders (
+    id     integer PRIMARY KEY,
+    status text NOT NULL DEFAULT 'pending'
+           CHECK (status IN ('pending', 'paid', 'shipped', 'delivered', 'cancelled'))
+);
+
+INSERT INTO orders (id) VALUES (1), (2), (3);
+
+UPDATE orders SET status = 'refunded' WHERE id = 1;
+
+UPDATE orders SET status = 'delivered' WHERE id = 2;
+UPDATE orders SET status = 'cancelled' WHERE id = 3;
+UPDATE orders SET status = 'shipped' WHERE id = 3;
+INSERT INTO orders (id, status) VALUES (4, 'delivered');
+
+SELECT id, status FROM orders ORDER BY id;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f orders.sql
+psql:orders.sql:9: ERROR:  new row for relation "orders" violates check constraint "orders_status_check"
+DETAIL:  Failing row contains (1, refunded).
+ id |  status
+----+-----------
+  1 | pending
+  2 | delivered
+  3 | shipped
+  4 | delivered
+(4 rows)
+</code></pre>
+<p>القيمة <code>refunded</code> رُفضت لأنها ليست في القائمة. وكل ما بعدها قُبل، لأن كل قيمة فيه صحيحة إذا نُظر إليها وحدها. الطلب 2 صار <code>delivered</code> ولم يُدفع ولم يُشحن. الطلب 3 شُحن بعد إلغائه. والطلب 4 وُلد مسلَّماً. القيد يرى الصف الجديد، ولا يرى الطريق الذي وصل منه.</p>
+<h2 id="example-2">مثال: جدول انتقالات ومشغّل يفرضه</h2>
+<p>الملف <code>machine.txt</code> يرسم الآلة. الحالات في جدول مرجعي، والانتقالات في <code>order_transitions</code>. الدالة <code>check_order_status</code> تعمل قبل كل إدخال وكل تعديل للحالة: تفرض <code>pending</code> بداية، وتبحث عن الانتقال في الجدول. نمشي بالطلب 1 في المسار الصحيح، ثم نعيد محاولات المثال السابق.</p>
+<pre data-file="orders.sql"><code class="language-sql">CREATE TABLE order_statuses (
+    status text PRIMARY KEY
+);
+CREATE TABLE order_transitions (
+    from_status text NOT NULL REFERENCES order_statuses,
+    to_status   text NOT NULL REFERENCES order_statuses,
+    PRIMARY KEY (from_status, to_status)
+);
+CREATE TABLE orders (
+    id     integer PRIMARY KEY,
+    status text NOT NULL DEFAULT 'pending' REFERENCES order_statuses
+);
+
+INSERT INTO order_statuses VALUES
+    ('pending'), ('paid'), ('shipped'), ('delivered'), ('cancelled');
+INSERT INTO order_transitions VALUES
+    ('pending', 'paid'),
+    ('pending', 'cancelled'),
+    ('paid', 'shipped'),
+    ('paid', 'cancelled'),
+    ('shipped', 'delivered');
+
+CREATE FUNCTION check_order_status() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.status &lt;&gt; 'pending' THEN
+            RAISE EXCEPTION 'order %: a new order starts as pending, not %',
+                NEW.id, NEW.status;
+        END IF;
+    ELSIF NEW.status &lt;&gt; OLD.status AND NOT EXISTS (
+        SELECT 1 FROM order_transitions
+        WHERE from_status = OLD.status AND to_status = NEW.status
+    ) THEN
+        RAISE EXCEPTION 'order %: cannot go from % to %',
+            OLD.id, OLD.status, NEW.status;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER orders_status_transition
+    BEFORE INSERT OR UPDATE OF status ON orders
+    FOR EACH ROW EXECUTE FUNCTION check_order_status();
+
+INSERT INTO orders (id) VALUES (1), (2), (3);
+
+UPDATE orders SET status = 'paid' WHERE id = 1;
+UPDATE orders SET status = 'shipped' WHERE id = 1;
+UPDATE orders SET status = 'delivered' WHERE id = 1;
+UPDATE orders SET status = 'pending' WHERE id = 1;
+
+UPDATE orders SET status = 'delivered' WHERE id = 2;
+UPDATE orders SET status = 'cancelled' WHERE id = 3;
+UPDATE orders SET status = 'shipped' WHERE id = 3;
+INSERT INTO orders (id, status) VALUES (4, 'delivered');
+
+SELECT id, status FROM orders ORDER BY id;
+
+SELECT s.status,
+       coalesce(string_agg(t.to_status, ', ' ORDER BY t.to_status), '(final)') AS can_go_to
+FROM order_statuses s
+LEFT JOIN order_transitions t ON t.from_status = s.status
+GROUP BY s.status
+ORDER BY s.status;
+</code></pre>
+<pre data-file="machine.txt"><code class="language-text">pending ───&gt; paid ───&gt; shipped ───&gt; delivered
+   │           │
+   └───────────┴───&gt; cancelled
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f orders.sql
+psql:orders.sql:51: ERROR:  order 1: cannot go from delivered to pending
+CONTEXT:  PL/pgSQL function check_order_status() line 12 at RAISE
+psql:orders.sql:53: ERROR:  order 2: cannot go from pending to delivered
+CONTEXT:  PL/pgSQL function check_order_status() line 12 at RAISE
+psql:orders.sql:55: ERROR:  order 3: cannot go from cancelled to shipped
+CONTEXT:  PL/pgSQL function check_order_status() line 12 at RAISE
+psql:orders.sql:56: ERROR:  order 4: a new order starts as pending, not delivered
+CONTEXT:  PL/pgSQL function check_order_status() line 5 at RAISE
+ id |  status
+----+-----------
+  1 | delivered
+  2 | pending
+  3 | cancelled
+(3 rows)
+
+  status   |     can_go_to
+-----------+--------------------
+ cancelled | (final)
+ delivered | (final)
+ paid      | cancelled, shipped
+ pending   | cancelled, paid
+ shipped   | delivered
+(5 rows)
+</code></pre>
+<p>الطلب 1 مشى ثلاث خطوات مسموحة حتى <code>delivered</code>، ثم رُفض رجوعه إلى <code>pending</code>. الطلب 2 بقي <code>pending</code>، لأن القفز إلى <code>delivered</code> ليس صفاً في جدول الانتقالات. الطلب 3 أُلغي ثم رُفض شحنه. والطلب 4 لم يدخل الجدول. كل رسالة تذكر رقم الطلب وسبب الرفض، وسطر <code>CONTEXT</code> يدل على الدالة التي رفضت وعلى السطر فيها.</p>
+<p>الدالة مكتوبة بـ PL/pgSQL، وهي لغة الإجراءات المدمجة في PostgreSQL، وجسمها نص بين علامتي <code>$$</code>. المتغير <code>TG_OP</code> فيها يحمل نوع العملية، وكل <code>%</code> في رسالة <code>RAISE</code> موضع لإحدى القيم التي تليها. وفي تعريف المشغّل تعني <code>UPDATE OF status</code> أنه لا يعمل عند التحديث إلا إذا ذكرت عبارة <code>UPDATE</code> هذا العمود.</p>
+<p>والنتيجة الأخيرة تقرأ الآلة من بياناتها: <code>cancelled</code> و<code>delivered</code> نهائيتان لأن لا صف يخرج منهما. وتعديل القواعد صار إدخال صف في <code>order_transitions</code> أو حذفه، والدالة لا تتغير.</p>
+<h2 id="example-3">مثال: جلستان تتسابقان على الطلب نفسه</h2>
+<p>نكمل على قاعدة المثال السابق. الطلب 5 حالته <code>pending</code>. الجلسة A تلغيه وتبقي معاملتها مفتوحة ثانيتين. الجلسة B تبدأ بعدها بثانية وتحاول تسجيله مدفوعاً. كل جلسة تقرأ الحالة أولاً كما يفعل التطبيق. الخيار <code>-At</code> يطبع القيم بلا ترويسة، و<code>\gset</code> يمنع طباعة ناتج <code>pg_sleep</code> الفارغ، والانتظار الأخير في <code>cancel.sql</code> يبقي A حتى تنتهي B.</p>
+<pre data-file="cancel.sql"><code class="language-sql">BEGIN;
+SELECT 'A reads ' || status FROM orders WHERE id = 5;
+UPDATE orders SET status = 'cancelled' WHERE id = 5;
+SELECT pg_sleep(2) \gset
+COMMIT;
+SELECT pg_sleep(1) \gset
+</code></pre>
+<pre data-file="pay.sql"><code class="language-sql">SELECT 'B reads ' || status FROM orders WHERE id = 5;
+UPDATE orders SET status = 'paid' WHERE id = 5;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -c "INSERT INTO orders (id) VALUES (5)"
+$ (sleep 1; psql -qAt -f pay.sql) &amp;
+$ psql -qAt -f cancel.sql
+A reads pending
+B reads pending
+psql:pay.sql:2: ERROR:  order 5: cannot go from cancelled to paid
+CONTEXT:  PL/pgSQL function check_order_status() line 12 at RAISE
+$ wait
+$ psql -c "SELECT id, status FROM orders WHERE id = 5"
+ id |  status
+----+-----------
+  5 | cancelled
+(1 row)
+</code></pre>
+<p>الجلستان قرأتا <code>pending</code>. الجلسة B قرأت بعد أن عدّلت A الصف، لكن A لم تكن قد نفذت <code>COMMIT</code>، فرأت B القيمة القديمة. فحص في كود التطبيق كان سيسمح للاثنتين بالمتابعة.</p>
+<p>تحديث B انتظر حتى نفذت A <code>COMMIT</code>، ثم عمل المشغّل على الصف كما صار: <code>OLD.status</code> فيه <code>cancelled</code>، والانتقال من <code>cancelled</code> إلى <code>paid</code> ليس في الجدول، فرُفض. والطلب بقي ملغى. من دون المشغّل ينجح تحديث B ويكتب <code>paid</code> فوق <code>cancelled</code>: عميل ألغى طلبه ووصله التأكيد، ثم ظهر الطلب مدفوعاً.</p>
+<p>هذا السلوك في مستوى العزل isolation level الافتراضي Read Committed، وفيه ترى كل عبارة ما أُنهي بـ <code>COMMIT</code> قبل أن تبدأ، والتحديث الذي انتظر صفاً يعيد قراءة أحدث نسخة منه بعد الانتظار. في مستوى Repeatable Read ينتهي تحديث B بالخطأ <code>could not serialize access due to concurrent update</code>، والطلب يبقى ملغى أيضاً.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاكتفاء بـ <code>CHECK</code> أو <code>enum</code> على عمود الحالة.</strong> هذا يضمن أن القيمة معروفة، ولا يضمن أن الانتقال إليها مسموح. اكتب الانتقالات في جدول وافرضها بمشغّل.</li><li><strong>قراءة الحالة في التطبيق وفحصها، ثم تحديث بشرط على <code>id</code> وحده.</strong> بين القراءة والكتابة قد تغيّر جلسة أخرى الحالة. اكتب الحالة المتوقعة في <code>WHERE</code> وافحص عدد الصفوف المحدَّثة، والمشغّل يبقى الحارس الأخير.</li><li><strong>مشغّل على <code>UPDATE</code> وحده ونسيان حالة البداية.</strong> من دون فحص الإدخال يولد طلب حالته <code>delivered</code>. اجعل المشغّل يعمل على <code>INSERT</code> أيضاً ويفرض الحالة الأولى.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الثاني الحالة <code>returned</code> والانتقال إليها من <code>delivered</code> بإدخال صفين، دون أن تلمس الدالة، ثم انقل الطلب 1 إليها.</li><li>أدخل الطلب 6، وغيّر الرقم 5 إلى 6 في الملفين، وأضف <code>AND status = 'pending'</code> إلى شرط التحديث في <code>pay.sql</code>. أعد السباق وشغّل <code>pay.sql</code> دون <code>-q</code>، واقرأ السطر <code>UPDATE 0</code>.</li><li>احذف المشغّل بـ <code>DROP TRIGGER orders_status_transition ON orders</code>، وأدخل الطلب 7، وأعد السباق عليه بالملفين كما كانا في المثال مع تغيير الرقم إلى 7، ثم اقرأ حالته الأخيرة.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/plpgsql-trigger.html">PostgreSQL: Trigger Functions</a></li><li><a href="https://www.postgresql.org/docs/18/sql-createtrigger.html">PostgreSQL: CREATE TRIGGER</a></li><li><a href="https://www.postgresql.org/docs/18/transaction-iso.html">PostgreSQL: Transaction Isolation</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="database-design/05/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لا يستطيع \u003ccode>CHECK\u003c/code> أن يمنع شحن طلب ملغى؟","options":["لأن \u003ccode>CHECK\u003c/code> يعمل مع \u003ccode>INSERT\u003c/code> وحده ولا يُفحص عند تنفيذ \u003ccode>UPDATE\u003c/code>","لأن القيد يُفحص عند نهاية المعاملة بعد أن يكون الصف قد كُتب","لأنه يفحص الصف الجديد وحده ولا يرى الحالة التي كانت قبله","لأن عمود الحالة نصي، والقيد على الانتقال يحتاج نوع \u003ccode>enum\u003c/code>"],"answer":2,"why":"الانتقال علاقة بين القيمة القديمة والجديدة، و\u003ccode>CHECK\u003c/code> لا يصله إلا الصف كما سيُكتب."},{"q":"في المثال الثالث قرأت B الحالة \u003ccode>pending\u003c/code>. لماذا وجد المشغّل \u003ccode>cancelled\u003c/code> في \u003ccode>OLD.status\u003c/code>؟","options":["لأن المشغّل يقرأ الحالة من جدول \u003ccode>order_transitions\u003c/code> لا من الصف نفسه","لأن الخيار \u003ccode>-At\u003c/code> جعل \u003ccode>psql\u003c/code> يعرض قيمة قديمة كانت محفوظة عنده","لأن الجلسة B أعادت تنفيذ عبارة \u003ccode>SELECT\u003c/code> من تلقاء نفسها قبل التحديث","لأن تحديث B انتظر \u003ccode>COMMIT\u003c/code> في A، فعمل المشغّل على الصف المعدَّل"],"answer":3,"why":"القراءة سبقت \u003ccode>COMMIT\u003c/code> في A فرأت القديم. التحديث انتظر القفل، والمشغّل يعمل بعد الانتظار على أحدث نسخة من الصف."},{"q":"خدمة ثانية بدأت تكتب في \u003ccode>orders\u003c/code> مباشرة. أي تصميم يبقي قواعد الانتقال مفروضة عليها دون أي تغيير؟","options":["جدول الانتقالات مع المشغّل، لأن الفحص في قاعدة البيانات","قيد \u003ccode>CHECK\u003c/code> بقائمة القيم، لأنه يعمل على كل من يكتب في الجدول","وثيقة بالانتقالات المسموحة يقرؤها فريق الخدمة الجديدة قبل الكتابة","دالة فحص في كود التطبيق الأول، لأنها أسهل في الاختبار والتعديل"],"answer":0,"why":"المشغّل يعمل على كل عبارة تصل إلى الجدول مهما كان مصدرها. و\u003ccode>CHECK\u003c/code> يعمل على الجميع أيضاً لكنه لا يعرف الانتقالات."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../database-design/05/lesson-04.html">السابق · الارتباط متعدد الأشكال ولماذا يؤذي</a><a href="../../database-design/06/lesson-01.html">التالي · الحذف الناعم soft delete</a></nav></main>
+</div></div>
+</body></html>

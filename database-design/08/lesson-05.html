@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعبئة البيانات على دفعات backfill · مسار تصميم قواعد البيانات · الأكاديمية</title>
+<meta name="description" content="العمود الجديد يولد فارغاً في الصفوف القديمة. التعبئة backfill هي كتابة قيمته في تلك الصفوف. على جدول صغير تكفي عبارة UPDATE واحدة. على جدول كبير تصير ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../database-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="database-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Database Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="53" data-lesson="database-design/08/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تطور المخطط</a></nav>
+<h1>تعبئة البيانات على دفعات backfill</h1><p class="term" lang="en" dir="ltr">Batched backfill</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عبارة واحدة تقفل كل الصفوف</a></li><li><a href="#example-2">مثال: كل دفعة معاملة مستقلة</a></li><li><a href="#example-3">مثال: استئناف ثم تحقق ثم قيد</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>العمود الجديد يولد فارغاً في الصفوف القديمة. التعبئة backfill هي كتابة قيمته في تلك الصفوف. على جدول صغير تكفي عبارة <code>UPDATE</code> واحدة. على جدول كبير تصير العبارة نفسها معاملة تدوم ساعة: تقفل كل صف تمر به إلى أن تنتهي، وتُبقي في الجدول نسختين من كل صف، وإن انقطعت قرب نهايتها ضاع عملها كله.</p>
+<p>الحل دفعات صغيرة. كل دفعة معاملة مستقلة، تقفل صفوفاً قليلة وتنتهي سريعاً، وتسجّل أين وصلت ليُستأنف العمل بعد أي انقطاع.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى عبارة <code>UPDATE</code> واحدة تُفشل دفع طلب وتزيد حجم الجدول على الضعف.</li><li>تكتب إجراءً procedure يعبّئ على دفعات بنطاقات من المفتاح الأساسي، ويثبّت كل دفعة مع سجل تقدمها.</li><li>تستأنف تعبئة انقطعت، وتتحقق من اكتمالها، ثم تثبّت النتيجة بقيد.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>عبارة <code>UPDATE</code> تقفل كل صف تعدّله، ويبقى القفل إلى نهاية المعاملة. فمن يريد تعديل صف منها ينتظر العبارة كلها. وPostgreSQL لا يعدّل الصف في مكانه: يكتب نسخة جديدة منه ويترك القديمة إلى أن ينظفها <code>VACUUM</code>، كما يشرح <a href="../../databases/05/lesson-03.html">درس MVCC</a>. والنسخ القديمة لا تُنظَّف ما دامت المعاملة التي أنتجتها لم تنته، فيحمل الجدول نسختين من كل صف. وتكتب العبارة فوق ذلك كمّاً كبيراً في سجل التغييرات WAL مرة واحدة، فتتأخر عنه النسخ المتماثلة replicas، أي الخوادم التي تنسخ القاعدة أولاً بأول.</p>
+<p>الدفعة نطاق من المفتاح الأساسي: <code>id &gt; a AND id &lt;= a + n</code>. فهرس المفتاح الأساسي يوصل إلى النطاق مباشرة، فكلفة الدفعة ثابتة مهما كبر الجدول. والشرط <code>public_id IS NULL</code> يجعل إعادة الدفعة بلا ضرر، فما عُبّئ لا يُعبَّأ ثانية. ثم <code>COMMIT</code> بعد كل دفعة. الدالة في PostgreSQL تعمل داخل معاملة من استدعاها، أما الإجراء procedure الذي يُستدعى بـ <code>CALL</code> فيستطيع أن يثبّت في منتصف عمله، بشرط ألا يُستدعى من داخل معاملة مفتوحة: مع <code>psql -1</code> يفشل <code>COMMIT</code> فيه بالرسالة <code>invalid transaction termination</code>. ويمكن أن تكون الحلقة خارج القاعدة في سكربت أو في التطبيق، والفكرة واحدة.</p>
+<p>سجل التقدم جدول صغير يحفظ آخر <code>id</code> أُنجز، ويُحدَّث في معاملة الدفعة نفسها، فلا يختلف السجل عن الواقع. والتوقف القصير بين الدفعات يترك للنسخ المتماثلة ولـ <code>VACUUM</code> وقتاً للحاق.</p>
+<p>للعمل كله ترتيب لا يتغير: الكتابات الجديدة أولاً، بقيمة افتراضية أو بمشغّل أو بكود يكتب العمود، ثم تعبئة القديم، ثم التحقق من أن لا صف فارغاً، ثم القيد. وإن كانت القيمة مشتقة من أعمدة تتغير، فالمطابقة التي في الدرس الثاني يجب أن تعمل قبل أن تبدأ التعبئة.</p>
+<h2 id="example-1">مثال: عبارة واحدة تقفل كل الصفوف</h2>
+<p>مئة ألف طلب. العمود <code>public_id</code> أُضيف بالطريق الآمن من الدرس الثالث: يقبل <code>NULL</code>، وقيمته الافتراضية تسري على الصفوف الجديدة وحدها. نعبّئ القديم بعبارة واحدة، ونُبقي معاملتها مفتوحة ثلاث ثوان تقوم مقام زمنها على جدول كبير. وبعد ثانية يحاول عميل دفع الطلب 7.</p>
+<p class="aside">كل مثال في هذا المسار شُغّل على قاعدة بيانات فارغة في PostgreSQL 18، والأمر <code>psql</code> متصل بها بدور له صلاحيات المشرف superuser. لتكرّر مثالاً عندك أنشئ قاعدة جديدة قبله بالأمرين <code>dropdb --if-exists shop</code> ثم <code>createdb shop</code>، واضبط <code>export PGDATABASE=shop</code> مرة واحدة في الطرفية.</p>
+<pre data-file="base.sql"><code class="language-sql">CREATE TABLE orders (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id bigint NOT NULL,
+    total       numeric(10,2) NOT NULL,
+    status      text NOT NULL DEFAULT 'pending'
+);
+INSERT INTO orders (customer_id, total)
+SELECT 1 + n % 5000, 10 + n % 490 FROM generate_series(1, 100000) AS n;
+
+ALTER TABLE orders ADD COLUMN public_id uuid;
+ALTER TABLE orders ALTER COLUMN public_id SET DEFAULT gen_random_uuid();
+</code></pre>
+<pre data-file="one_shot.sql"><code class="language-sql">SELECT pg_size_pretty(pg_relation_size('orders')) AS size_before;
+BEGIN;
+UPDATE orders SET public_id = gen_random_uuid() WHERE public_id IS NULL;
+SELECT 'update finished' AS one_transaction FROM pg_sleep(3);
+COMMIT;
+SELECT pg_size_pretty(pg_relation_size('orders')) AS size_after;
+</code></pre>
+<pre data-file="checkout.sql"><code class="language-sql">SET lock_timeout = '1s';
+UPDATE orders SET status = 'paid' WHERE id = 7 RETURNING id, status;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f base.sql
+$ (sleep 1; psql -q -f checkout.sql) &amp;
+$ psql -q -f one_shot.sql
+ size_before
+-------------
+ 5888 kB
+(1 row)
+
+psql:checkout.sql:2: ERROR:  canceling statement due to lock timeout
+CONTEXT:  while updating tuple (0,7) in relation "orders"
+ one_transaction
+-----------------
+ update finished
+(1 row)
+
+ size_after
+------------
+ 13 MB
+(1 row)
+$ wait
+</code></pre>
+<p>الدفع لا يمس <code>public_id</code>، ومع ذلك فشل. عبارة التعبئة عدّلت الصف 7 مع بقية الصفوف، وقفله مأخوذ إلى <code>COMMIT</code>. سطر <code>CONTEXT</code> يقول ذلك: الجلسة كانت تنتظر تعديل صف في <code>orders</code>. كل عميل يحاول الدفع أو تعديل طلبه أثناء التعبئة ينتظر مثله، وعلى جدول كبير يدوم ذلك زمن العبارة كله.</p>
+<p>قارن <code>size_before</code> و<code>size_after</code>: الجدول زاد على الضعف. قليل من الزيادة سببه العمود الجديد، وأكثرها أن الملف يحمل الآن النسخ القديمة من مئة ألف صف بجانب الجديدة. وهي باقية إلى أن ينظفها <code>VACUUM</code> فتُستعمل مساحتها من جديد.</p>
+<h2 id="example-2">مثال: كل دفعة معاملة مستقلة</h2>
+<p>الإجراء <code>backfill_public_id</code> يعبّئ 25000 صف، ويسجّل أين وصل، ويثبّت، ثم يتوقف ثانيتين. بعد ثانية من بدئه يصل دفع الطلب 7. ونقطع التشغيل عمداً بعد ثلاث ثوان بـ <code>statement_timeout</code>، كما يقطعه نشر جديد أو انقطاع اتصال، ثم نسأل القاعدة عمّا أُنجز.</p>
+<pre data-file="base.sql"><code class="language-sql">CREATE TABLE orders (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id bigint NOT NULL,
+    total       numeric(10,2) NOT NULL,
+    status      text NOT NULL DEFAULT 'pending'
+);
+INSERT INTO orders (customer_id, total)
+SELECT 1 + n % 5000, 10 + n % 490 FROM generate_series(1, 100000) AS n;
+
+ALTER TABLE orders ADD COLUMN public_id uuid;
+ALTER TABLE orders ALTER COLUMN public_id SET DEFAULT gen_random_uuid();
+</code></pre>
+<pre data-file="backfill.sql"><code class="language-sql">CREATE TABLE backfill_progress (
+    job     text PRIMARY KEY,
+    last_id bigint NOT NULL
+);
+
+CREATE PROCEDURE backfill_public_id(batch_size int, pause numeric)
+LANGUAGE plpgsql AS $$
+DECLARE
+    from_id bigint;
+    max_id  bigint;
+    filled  bigint;
+BEGIN
+    INSERT INTO backfill_progress VALUES ('orders.public_id', 0)
+    ON CONFLICT (job) DO NOTHING;
+    SELECT last_id INTO from_id FROM backfill_progress WHERE job = 'orders.public_id';
+    SELECT max(id) INTO max_id FROM orders;
+
+    WHILE from_id &lt; max_id LOOP
+        UPDATE orders SET public_id = gen_random_uuid()
+        WHERE id &gt; from_id AND id &lt;= from_id + batch_size AND public_id IS NULL;
+        GET DIAGNOSTICS filled = ROW_COUNT;
+        from_id := from_id + batch_size;
+        UPDATE backfill_progress SET last_id = from_id WHERE job = 'orders.public_id';
+        COMMIT;
+        RAISE NOTICE 'ids up to %: % rows filled', from_id, filled;
+        PERFORM pg_sleep(pause);
+    END LOOP;
+END $$;
+</code></pre>
+<pre data-file="checkout.sql"><code class="language-sql">SET lock_timeout = '1s';
+UPDATE orders SET status = 'paid' WHERE id = 7 RETURNING id, status;
+</code></pre>
+<pre data-file="status.sql"><code class="language-sql">SELECT last_id FROM backfill_progress;
+SELECT count(*) FILTER (WHERE public_id IS NULL) AS still_null,
+       count(public_id) AS filled
+FROM orders;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f base.sql
+$ psql -q -f backfill.sql
+$ (sleep 1; psql -q -f checkout.sql) &amp;
+$ psql -q -c "SET statement_timeout = '3s'" -c "CALL backfill_public_id(25000, 2)"
+NOTICE:  ids up to 25000: 25000 rows filled
+ id | status
+----+--------
+  7 | paid
+(1 row)
+
+NOTICE:  ids up to 50000: 25000 rows filled
+ERROR:  canceling statement due to statement timeout
+CONTEXT:  SQL statement "SELECT pg_sleep(pause)"
+PL/pgSQL function backfill_public_id(integer,numeric) line 20 at PERFORM
+$ wait
+$ psql -q -f status.sql
+ last_id
+---------
+   50000
+(1 row)
+
+ still_null | filled
+------------+--------
+      50000 |  50000
+(1 row)
+</code></pre>
+<p>كل سطر <code>NOTICE</code> دفعة ثُبّتت. عبارة دفع الطلب 7 وصلت بعد الدفعة الأولى ونجحت فوراً: الصف 7 عُبّئ في تلك الدفعة، وقفله تحرر عند <code>COMMIT</code> الذي أنهاها. ولو وصلت والدفعة التي فيها صفها جارية لانتظرت نهايتها وحدها، لا نهاية الجدول كله.</p>
+<p>بعد ثلاث ثوان أُلغي الاستدعاء بالرسالة <code>canceling statement due to statement timeout</code>. الإلغاء يمس المعاملة الجارية وحدها، وكان الإجراء وقتها في التوقف بين دفعتين. الدفعتان المثبّتتان بقيتا: <code>last_id</code> يساوي 50000، ونصف الصفوف معبأ. لم يضع شيء من العمل.</p>
+<p>داخل الحلقة، عبارة التعبئة وعبارة تحديث <code>backfill_progress</code> تسبقان <code>COMMIT</code> واحداً، فهما معاً أو لا شيء. و<code>GET DIAGNOSTICS</code> تقرأ عدد الصفوف التي عدّلتها العبارة السابقة.</p>
+<h2 id="example-3">مثال: استئناف ثم تحقق ثم قيد</h2>
+<p>نتابع في القاعدة نفسها. نستدعي الإجراء من جديد بلا توقف بين الدفعات، فيبدأ من حيث سجّل. ثم نتحقق من أن لا صف فارغاً، ونثبّت ذلك بقيد <code>NOT NULL</code> وبقيد فريد، ونحذف أدوات التعبئة.</p>
+<pre data-file="finish.sql"><code class="language-sql">CALL backfill_public_id(25000, 0);
+SELECT count(*) AS still_null FROM orders WHERE public_id IS NULL;
+
+SET lock_timeout = '2s';
+ALTER TABLE orders ADD CONSTRAINT orders_public_id_not_null
+    NOT NULL public_id NOT VALID;
+ALTER TABLE orders VALIDATE CONSTRAINT orders_public_id_not_null;
+
+CREATE UNIQUE INDEX CONCURRENTLY orders_public_id_key ON orders (public_id);
+ALTER TABLE orders ADD CONSTRAINT orders_public_id_key
+    UNIQUE USING INDEX orders_public_id_key;
+
+DROP PROCEDURE backfill_public_id;
+DROP TABLE backfill_progress;
+\d orders
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f finish.sql
+psql:finish.sql:1: NOTICE:  ids up to 75000: 25000 rows filled
+psql:finish.sql:1: NOTICE:  ids up to 100000: 25000 rows filled
+ still_null
+------------
+          0
+(1 row)
+
+                               Table "public.orders"
+   Column    |     Type      | Collation | Nullable |           Default
+-------------+---------------+-----------+----------+------------------------------
+ id          | bigint        |           | not null | generated always as identity
+ customer_id | bigint        |           | not null |
+ total       | numeric(10,2) |           | not null |
+ status      | text          |           | not null | 'pending'::text
+ public_id   | uuid          |           | not null | gen_random_uuid()
+Indexes:
+    "orders_pkey" PRIMARY KEY, btree (id)
+    "orders_public_id_key" UNIQUE CONSTRAINT, btree (public_id)
+</code></pre>
+<p>الاستدعاء الثاني طبع دفعتين لا أربعاً: بدأ من 50000 كما سجّل ولم يمر على النصف الأول. والعدّ بعده أعاد 0، وهو شرط الخطوة التالية.</p>
+<p>القيد <code>NOT NULL</code> أُضيف على مرحلتين كما في الدرس الثالث. والقيد الفريد بُني فهرسه بـ <code>CONCURRENTLY</code>، أي دون منع الكتابة أثناء البناء، ثم رُبط بالقيد في عبارة لحظية. ناتج <code>\d orders</code> يعرض العمود <code>not null</code> والفهرس <code>UNIQUE CONSTRAINT</code>. الإجراء وجدول التقدم حُذفا: أدوات التعبئة مؤقتة مثل مشغّل المطابقة، وبقاؤها بعد انتهاء العمل يربك من يقرأ المخطط.</p>
+<p>أزمنة هذا المثال على مئة ألف صف. على جدول حقيقي تختار حجم الدفعة بالقياس، حتى تنتهي الدفعة في جزء من الثانية.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تعبئة جدول كبير بعبارة <code>UPDATE</code> واحدة لأنها مرت في التجربة.</strong> على الإنتاج تقفل كل الصفوف إلى نهايتها وتضاعف حجم الجدول، وانقطاعها يضيّع العمل كله. قسّمها دفعات، لكل دفعة معاملتها.</li><li><strong>اختيار صفوف كل دفعة باستعلام <code>SELECT id ... WHERE col IS NULL LIMIT n</code> دون فهرس يخدم الشرط.</strong> كل دفعة تبدأ المسح من أول الجدول، وتمر بصفحات كل ما عُبّئ قبلها لتصل إلى أول صف فارغ، فتبطؤ الدفعات كلما تقدم العمل. استعمل نطاقات المفتاح الأساسي.</li><li><strong>بدء التعبئة قبل أن تُكتب القيمة في الصفوف الجديدة.</strong> كل صف يدخل أثناء التعبئة أو بعدها يبقى فارغاً، فلا تكتمل أبداً ويفشل القيد. اجعل للعمود قيمة افتراضية أو مشغّلاً أولاً، ثم عبّئ القديم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر حجم الدفعة في المثال الثاني إلى 10000، وتوقّع قيمة <code>last_id</code> بعد القطع قبل أن تشغّل <code>status.sql</code>.</li><li>بعد المثال الثاني نفّذ <code>VACUUM orders</code> قبل الاستئناف، وأضف إلى آخر <code>finish.sql</code> استعلاماً عن <code>pg_size_pretty(pg_relation_size('orders'))</code>. قارن الحجم بقيمة <code>size_after</code> في المثال الأول وفسّر الفرق.</li><li>قبل حذف الإجراء في <code>finish.sql</code> احذف صف التقدم بـ <code>DELETE FROM backfill_progress</code> واستدعِ الإجراء مرة أخرى. اقرأ عدد الصفوف في كل سطر <code>NOTICE</code> وفسّره.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/plpgsql-transactions.html">إدارة المعاملات داخل PL/pgSQL</a></li><li><a href="https://www.postgresql.org/docs/18/sql-createindex.html">CREATE INDEX CONCURRENTLY</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="database-design/08/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، لماذا فشل دفع الطلب 7 مع أنه لا يكتب في \u003ccode>public_id\u003c/code>؟","options":["لأن مهلة القفل تُحسب من بدء عبارة التعبئة لا من بدء عبارة الدفع","لأن عبارة التعبئة عدّلت الصف 7 فقفلته، ومعاملتها لم تنته بعد","لأن \u003ccode>UPDATE\u003c/code> الطويلة تقفل الجدول كله فتمنع كل قراءة وكتابة فيه","لأن العمود \u003ccode>status\u003c/code> لا يُعدَّل ما دام في الصف عمود قيمته \u003ccode>NULL\u003c/code>"],"answer":1,"why":"القفل على الصف لا على العمود، ويبقى إلى نهاية المعاملة التي عدّلته. الدفع أراد الصف نفسه فانتظر ثم استسلم."},{"q":"في المثال الثاني، لماذا بقي 50000 صف معبأً بعد إلغاء الاستدعاء؟","options":["لأن \u003ccode>statement_timeout\u003c/code> لا يلغي عبارات \u003ccode>UPDATE\u003c/code>","لأن كل دفعة ثُبّتت بـ \u003ccode>COMMIT\u003c/code> قبل الإلغاء","لأن \u003ccode>RAISE NOTICE\u003c/code> تحفظ الصفوف قبل طباعة الرسالة","لأن الإجراء أعاد تنفيذ الدفعتين بعد الإلغاء من سجل التقدم"],"answer":1,"why":"الإلغاء يُبطل المعاملة الجارية وحدها. ما سبقه من دفعات صار معاملات منتهية لا يمسها شيء."},{"q":"لماذا يُحدَّث \u003ccode>backfill_progress\u003c/code> قبل \u003ccode>COMMIT\u003c/code> الدفعة لا بعده؟","options":["لأن تحديثه بعد \u003ccode>COMMIT\u003c/code> يقفل صفوف الدفعة في \u003ccode>orders\u003c/code> مرة ثانية","لأن الإجراء لا يُسمح له بأي عبارة كتابة بعد أول \u003ccode>COMMIT\u003c/code> فيه","لأن \u003ccode>COMMIT\u003c/code> يمحو قيم متغيرات الإجراء، فتضيع قيمة \u003ccode>from_id\u003c/code> بعده","كي يُثبَّت السجل والدفعة معاً، فلا يختلفان عند انقطاع"],"answer":3,"why":"لو ثُبّت السجل في معاملة أخرى وانقطع العمل بين المعاملتين، لاختلف السجل عما أُنجز فعلاً. معاملة واحدة تجعلهما حقيقة واحدة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../database-design/08/lesson-04.html">السابق · إعادة التسمية وتغيير النوع</a><a href="../../database-design/09/lesson-01.html">التالي · متجر: الطلب ولقطة السعر</a></nav></main>
+</div></div>
+</body></html>
