@@ -72,7 +72,7 @@ def create_order(client: Annotated[str, Depends(api_key("orders:write"))]):
 <p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
 <pre class="terminal"><code>$ curl -si localhost:8000/orders
 HTTP/1.1 401 Unauthorized
-date: Thu, 24 Dec 2026 09:43:38 GMT
+date: Thu, 24 Dec 2026 09:51:53 GMT
 server: uvicorn
 www-authenticate: Bearer
 content-length: 39
@@ -83,7 +83,7 @@ $ curl -s localhost:8000/orders -H "Authorization: Bearer ordk_Qm3vX9aLr2Hd7s"
 {"data":[{"id":"ord_1","total":"45.00"}],"client":"reports-job"}
 $ curl -si -X POST localhost:8000/orders -H "Authorization: Bearer ordk_Qm3vX9aLr2Hd7s"
 HTTP/1.1 403 Forbidden
-date: Thu, 24 Dec 2026 09:43:38 GMT
+date: Thu, 24 Dec 2026 09:51:53 GMT
 server: uvicorn
 content-length: 58
 content-type: application/json
@@ -172,7 +172,7 @@ HTTP/1.1 401 Unauthorized
 www-authenticate: Bearer error="invalid_token"
 </code></pre>
 <p>بيانات عميل خاطئة عند مسار الرمز: الجسم <code>{"error":"invalid_client"}</code>. هذا الشكل تحدده RFC 6749 لمسار الرمز بالذات، ومكتبات OAuth الجاهزة تقرؤه، فلا تستبدله بشكل أخطاء واجهتك. الرد الناجح فيه أربعة حقول أسماؤها من المعيار أيضاً: الرمز، ونوعه، وعمره بالثواني في <code>expires_in</code>، ونطاقه. عرضنا طول الرمز بدل نصه لأنه يتغير مع كل تشغيل. والمعيار يطلب مع هذا الرد <code>Cache-Control: no-store</code> حتى لا يحفظه وسيط، وهذا ما يفعله السطر الأخير في <code>issue</code>.</p>
-<p>بهذا الرمز قرأ العميل قائمة الطلبات. وحين جرّب به الإنشاء جاء 403 وفي الترويسة <code>error="insufficient_scope"</code> واسم النطاق الناقص، وهذه صيغة RFC 6750. العميل الثاني عمر رمزه ثانية، وبعد ثانيتين صار الرد 401 مع <code>error="invalid_token"</code>. بهذا يتصرف برنامج العميل دون قراءة أي نص: 401 مع <code>invalid_token</code> معناها اطلب رمزاً جديداً وأعد المحاولة مرة، و403 معناها أن رمزاً جديداً بالنطاق نفسه لن يغيّر شيئاً.</p>
+<p>بهذا الرمز قرأ العميل قائمة الطلبيات. وحين جرّب به الإنشاء جاء 403 وفي الترويسة <code>error="insufficient_scope"</code> واسم النطاق الناقص، وهذه صيغة RFC 6750. العميل الثاني عمر رمزه ثانية، وبعد ثانيتين صار الرد 401 مع <code>error="invalid_token"</code>. بهذا يتصرف برنامج العميل دون قراءة أي نص: 401 مع <code>invalid_token</code> معناها اطلب رمزاً جديداً وأعد المحاولة مرة، و403 معناها أن رمزاً جديداً بالنطاق نفسه لن يغيّر شيئاً.</p>
 <h2 id="example-3">مثال: الرمز المعتم وJWT: ما يُقرأ وما يُلغى</h2>
 <p>برنامج بلا خادم يقارن الشكلين بمكتبة <code>pyjwt</code>. ينشئ رمزاً معتماً محفوظاً في قاموس ورمز JWT موقَّعاً بالبيانات نفسها، ثم يقرأ JWT دون مفتاح، ويجرّب رمزاً مزوَّراً، ويلغي الاثنين، ويجرّب رمزاً انتهى عمره.</p>
 <pre data-file="main.py"><code class="language-python">import secrets
@@ -230,7 +230,7 @@ jwt past exp: ExpiredSignatureError - Signature has expired
 <p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
 </article>
 <section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
-<div class="quiz" data-quiz="api-design/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"تطبيق طرف ثالث يريد قراءة طلبات مستخدميك بموافقة كل واحد منهم. ما الخيار المناسب؟","options":["OAuth 2.0 بتدفق authorization code مع PKCE ورمز محدود النطاق","رمز JWT يوقّعه التطبيق بمفتاح من عنده ويحدد فيه نطاقه بنفسه","تدفق password grant، فيكتب المستخدم كلمة مروره داخل التطبيق","مفتاح API واحد للتطبيق يقرأ به طلبات المستخدمين كلهم دون سؤالهم"],"answer":0,"why":"التوكيل هو ما صُمم له OAuth: المستخدم يوافق عند خادم التفويض، والتطبيق يحصل على رمز محدود دون أن يرى كلمة المرور."},{"q":"في المثال الثاني، بماذا رد الخادم على \u003ccode>POST /orders\u003c/code> برمز نطاقه \u003ccode>orders:read\u003c/code>؟","options":["401 مع \u003ccode>error=\"invalid_token\"\u003c/code> لأن الرمز لا يصلح لهذا المسار","404 حتى لا يعرف العميل أن مسار الإنشاء موجود","403 مع \u003ccode>error=\"insufficient_scope\"\u003c/code> واسم النطاق الناقص","400 مع \u003ccode>{\"error\":\"invalid_client\"}\u003c/code> كما يرد مسار الرمز"],"answer":2,"why":"الرمز صالح وصاحبه معروف، والناقص هو الصلاحية. هذه حالة 403، وRFC 6750 تسمّي خطأها \u003ccode>insufficient_scope\u003c/code>."},{"q":"لماذا بقي رمز JWT مقبولاً في المثال الثالث بعد الإلغاء؟","options":["لأن قبوله يعتمد على التوقيع و\u003ccode>exp\u003c/code> وحدهما، ولا مخزن يُحذف منه","لأن الحذف من القاموس لا يسري إلا بعد إعادة تشغيل البرنامج","لأن خوارزمية HS256 لا تدعم الإلغاء، بخلاف RS256 التي تدعمه","لأن مكتبة \u003ccode>pyjwt\u003c/code> تحفظ الرموز الصادرة في ذاكرتها خمس دقائق"],"answer":0,"why":"التحقق من JWT عملية حسابية على الرمز نفسه. ما دام التوقيع صحيحاً والعمر لم ينتهِ فهو مقبول، ولا يعرف الخادم أنك أردت إلغاءه."}]</script></section>
+<div class="quiz" data-quiz="api-design/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"تطبيق طرف ثالث يريد قراءة طلبيات مستخدميك بموافقة كل واحد منهم. ما الخيار المناسب؟","options":["OAuth 2.0 بتدفق authorization code مع PKCE ورمز محدود النطاق","رمز JWT يوقّعه التطبيق بمفتاح من عنده ويحدد فيه نطاقه بنفسه","تدفق password grant، فيكتب المستخدم كلمة مروره داخل التطبيق","مفتاح API واحد للتطبيق يقرأ به طلبيات المستخدمين كلهم دون سؤالهم"],"answer":0,"why":"التوكيل هو ما صُمم له OAuth: المستخدم يوافق عند خادم التفويض، والتطبيق يحصل على رمز محدود دون أن يرى كلمة المرور."},{"q":"في المثال الثاني، بماذا رد الخادم على \u003ccode>POST /orders\u003c/code> برمز نطاقه \u003ccode>orders:read\u003c/code>؟","options":["401 مع \u003ccode>error=\"invalid_token\"\u003c/code> لأن الرمز لا يصلح لهذا المسار","404 حتى لا يعرف العميل أن مسار الإنشاء موجود","403 مع \u003ccode>error=\"insufficient_scope\"\u003c/code> واسم النطاق الناقص","400 مع \u003ccode>{\"error\":\"invalid_client\"}\u003c/code> كما يرد مسار الرمز"],"answer":2,"why":"الرمز صالح وصاحبه معروف، والناقص هو الصلاحية. هذه حالة 403، وRFC 6750 تسمّي خطأها \u003ccode>insufficient_scope\u003c/code>."},{"q":"لماذا بقي رمز JWT مقبولاً في المثال الثالث بعد الإلغاء؟","options":["لأن قبوله يعتمد على التوقيع و\u003ccode>exp\u003c/code> وحدهما، ولا مخزن يُحذف منه","لأن الحذف من القاموس لا يسري إلا بعد إعادة تشغيل البرنامج","لأن خوارزمية HS256 لا تدعم الإلغاء، بخلاف RS256 التي تدعمه","لأن مكتبة \u003ccode>pyjwt\u003c/code> تحفظ الرموز الصادرة في ذاكرتها خمس دقائق"],"answer":0,"why":"التحقق من JWT عملية حسابية على الرمز نفسه. ما دام التوقيع صحيحاً والعمر لم ينتهِ فهو مقبول، ولا يعرف الخادم أنك أردت إلغاءه."}]</script></section>
 <section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
 <nav class="lesson-nav"><a href="../../api-design/07/lesson-05.html">السابق · كشف الكسر آلياً</a><a href="../../api-design/08/lesson-02.html">التالي · التفويض على مستوى الكائن BOLA</a></nav></main>
 </div></div>

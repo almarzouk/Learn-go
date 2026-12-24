@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>المخططات JSON Schema والأمثلة · مسار تصميم واجهات API · الأكاديمية</title>
-<meta name="description" content="العقد في الدرس السابق قال إن POST /tasks يأخذ كائناً اسمه TaskCreate فيه حقل نصي واحد. هذا نصف الجواب. في واجهة لطلبات الشراء يريد كاتب العميل أن يعرف">
+<meta name="description" content="العقد في الدرس السابق قال إن POST /tasks يأخذ كائناً اسمه TaskCreate فيه حقل نصي واحد. هذا نصف الجواب. في واجهة لطلبيات الشراء يريد كاتب العميل أن يعر">
 <link rel="stylesheet" href="../../assets/site.css">
 <script defer src="../../api-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
 </head>
@@ -16,7 +16,7 @@
 <h1>المخططات JSON Schema والأمثلة</h1><p class="term" lang="en" dir="ltr">JSON Schema and examples</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: القيود في المخطط والخادم يفرضها</a></li><li><a href="#example-2">مثال: مطلوب، اختياري، يقبل null</a></li><li><a href="#example-3">مثال: مثال يخالف مخططه</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
 <article>
 <h2 id="introduction">الفكرة</h2>
-<p>العقد في الدرس السابق قال إن <code>POST /tasks</code> يأخذ كائناً اسمه <code>TaskCreate</code> فيه حقل نصي واحد. هذا نصف الجواب. في واجهة لطلبات الشراء يريد كاتب العميل أن يعرف قبل أن يرسل: هل الكمية صفر مقبولة؟ ما العملات المسموحة؟ هل يرسل <code>null</code> أم يحذف الحقل؟ إن سكت المخطط أجابه الخادم برد 422 بعد كل محاولة، سؤالاً سؤالاً.</p>
+<p>العقد في الدرس السابق قال إن <code>POST /tasks</code> يأخذ كائناً اسمه <code>TaskCreate</code> فيه حقل نصي واحد. هذا نصف الجواب. في واجهة لطلبيات الشراء يريد كاتب العميل أن يعرف قبل أن يرسل: هل الكمية صفر مقبولة؟ ما العملات المسموحة؟ هل يرسل <code>null</code> أم يحذف الحقل؟ إن سكت المخطط أجابه الخادم برد 422 بعد كل محاولة، سؤالاً سؤالاً.</p>
 <p>JSON Schema لغة تصف قيمة JSON: نوعها وحقولها وحدودها، ومخططات OpenAPI مكتوبة بها. في هذا الدرس ثلاثة قرارات: كم تقول في المخطط، وهل تقبل حقولاً لا تعرفها، وكيف تضمن أن المثال المكتوب في العقد لا يخالفه.</p>
 <h2 id="goals">أهداف الدرس</h2>
 <ul><li>تقرأ مخططاً وتستخرج قيوده: <code>required</code> و<code>enum</code> و<code>minimum</code> و<code>pattern</code> و<code>format</code>.</li><li>تميّز في المخطط بين حقل مطلوب، وحقل اختياري، وحقل يقبل <code>null</code>.</li><li>تكتب أمثلة داخل العقد وتتحقق آلياً من أنها تطابق مخططها.</li></ul>
@@ -26,7 +26,7 @@
 <p><strong>هل تقبل حقولاً لا تعرفها؟</strong> <code>additionalProperties: false</code> يغلق الكائن. التجاهل الصامت أسهل على الخادم، لكن العميل الذي كتب <code>quantitiy</code> بدل <code>quantity</code> يظن أنه حدد الكمية والخادم أخذ القيمة الافتراضية. الرفض يكشف الخطأ من أول طلب. التوصية لأجسام الطلبات: ارفض. أما مخططات الردود فقصتها مختلفة، وتأتي في مرحلة التطور.</p>
 <p><strong>مطلوب أم يقبل null؟</strong> هذان سؤالان منفصلان في المخطط: <code>required</code> يسأل هل المفتاح موجود، ونوع <code>null</code> يسأل هل قيمته قد تكون فارغة. القرار نفسه ناقشه درس <a href="../02/lesson-03.html">null أم غياب الحقل</a>، وهنا ترى كيف يُكتب. وأخيراً الأمثلة: الكلمة <code>examples</code> قائمة قيم كاملة توضع مع المخطط، وهي أول ما ينسخه قارئ الوثائق. لا شيء يتحقق منها ما لم تتحقق أنت.</p>
 <h2 id="example-1">مثال: القيود في المخطط والخادم يفرضها</h2>
-<p>نموذج طلب بأربعة حقول. <code>Field(...)</code> يضيف قيوداً إلى الخاصية يفرضها Pydantic ويكتبها في المخطط، و<code>Literal[...]</code> يحصر القيم، والنوع <code>date</code> يقبل تاريخاً بصيغة ISO، و<code>ConfigDict(extra="forbid")</code> يرفض الحقول غير المعرّفة. نطبع كل خاصية في سطر، ثم نرسل طلباً يخالف كل قيد، ثم طلباً سليماً.</p>
+<p>نموذج طلبية بأربعة حقول. <code>Field(...)</code> يضيف قيوداً إلى الخاصية يفرضها Pydantic ويكتبها في المخطط، و<code>Literal[...]</code> يحصر القيم، والنوع <code>date</code> يقبل تاريخاً بصيغة ISO، و<code>ConfigDict(extra="forbid")</code> يرفض الحقول غير المعرّفة. نطبع كل خاصية في سطر، ثم نرسل طلباً يخالف كل قيد، ثم طلباً سليماً.</p>
 <pre data-file="main.py"><code class="language-python">from datetime import date
 from typing import Literal
 

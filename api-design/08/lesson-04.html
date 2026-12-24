@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REST أم GraphQL أم gRPC · مسار تصميم واجهات API · الأكاديمية</title>
-<meta name="description" content="شاشة «تفاصيل الطلب» في تطبيق الجوال تعرض حالة الطلب واسم صاحبه. بواجهة REST هذان طلبان، وفي كل رد حقول لا تعرضها الشاشة. وفي جهة أخرى خدمتان داخليتان ">
+<meta name="description" content="شاشة «تفاصيل الطلبية» في تطبيق الجوال تعرض حالة الطلبية واسم صاحبها. بواجهة REST هذان طلبان، وفي كل رد حقول لا تعرضها الشاشة. وفي جهة أخرى خدمتان داخل">
 <link rel="stylesheet" href="../../assets/site.css">
 <script defer src="../../api-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
 </head>
@@ -16,7 +16,7 @@
 <h1>REST أم GraphQL أم gRPC</h1><p class="term" lang="en" dir="ltr">REST, GraphQL or gRPC</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: REST: طلبان لشاشة واحدة</a></li><li><a href="#example-2">مثال: GraphQL: استعلام واحد، والخطأ داخل 200</a></li><li><a href="#example-3">مثال: gRPC: العقد ملف، والنداء دالة</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
 <article>
 <h2 id="introduction">الفكرة</h2>
-<p>شاشة «تفاصيل الطلب» في تطبيق الجوال تعرض حالة الطلب واسم صاحبه. بواجهة REST هذان طلبان، وفي كل رد حقول لا تعرضها الشاشة. وفي جهة أخرى خدمتان داخليتان تتبادلان آلاف النداءات في الثانية، وتدفعان في كل نداء ثمن كتابة JSON وتحليله. REST لا تخدم الحالتين بالقدر نفسه.</p>
+<p>شاشة «تفاصيل الطلبية» في تطبيق الجوال تعرض حالة الطلبية واسم صاحبها. بواجهة REST هذان طلبان، وفي كل رد حقول لا تعرضها الشاشة. وفي جهة أخرى خدمتان داخليتان تتبادلان آلاف النداءات في الثانية، وتدفعان في كل نداء ثمن كتابة JSON وتحليله. REST لا تخدم الحالتين بالقدر نفسه.</p>
 <p>البديلان الأشهر GraphQL وgRPC. كل منهما يحل مشكلة بعينها، ويأخذ مقابلها شيئاً مما تعطيه HTTP جاهزاً. والقرار لا يبدأ من التقنية. يبدأ من المستهلك: من سيستعمل الواجهة، وهل تتحكم أنت في برنامجه؟</p>
 <h2 id="goals">أهداف الدرس</h2>
 <ul><li>تسمّي ما تأخذه REST من HTTP جاهزاً: عنوان لكل مورد، ورموز حالة، وتخزين مؤقت.</li><li>ترسل استعلام GraphQL يختار حقوله، وترى أين ذهبت رموز الحالة وحدود المدخلات.</li><li>تقرأ عقد gRPC في ملف <code>.proto</code>، وتختار بين الأساليب الثلاثة حسب المستهلك.</li></ul>
@@ -26,7 +26,7 @@
 <p><strong>gRPC</strong> نداء دوال بين برنامجين. العقد ملف <code>.proto</code> يُكتب أولاً، ومنه يولَّد كود العميل والخادم بأنواع ثابتة. الرسائل ثنائية بصيغة Protocol Buffers فوق HTTP/2، والبث streaming والمهلة deadline من البروتوكول نفسه. يناسب خدماتك الداخلية حين يكون الطرفان من كتابتك. ثمنه أنك لا تقرأ الرسائل بالعين ولا تجرّبها بـ curl، وأن المتصفح لا يناديه مباشرة بل عبر gRPC-Web ووسيط يترجم، وأن كل مستهلك يحتاج الكود المولَّد بلغته.</p>
 <p>التوصية بحسب المستهلك. واجهة عامة لأطراف لا تعرفهم: REST، لأنها لا تطلب منهم إلا عميل HTTP. تطبيقاتك أنت، وشاشاتها كثيرة وحاجاتها تتغير: GraphQL، إن كان عندك من يضبط كلفة الاستعلامات. خدمة تنادي خدمة داخل نظامك: gRPC. والثلاثة تجتمع في نظام واحد: gRPC في الداخل، وREST أو GraphQL على الحافة. بناء خدمة بـ gRPC وأخرى بـ GraphQL في <a href="../../rest-api/08/lesson-01.html">مرحلة «بدائل ومكملات» من مسار واجهات REST</a>.</p>
 <h2 id="example-1">مثال: REST: طلبان لشاشة واحدة</h2>
-<p>خادم فيه طلبات وعملاء. شاشة تفاصيل الطلب تحتاج قيمتين: حالة الطلب واسم العميل. نجلبهما كما يفعل التطبيق، ثم نعدّ البايتات التي وصلت في الردين، ثم نسأل عن طلب غير موجود.</p>
+<p>خادم فيه طلبيات وزبائن. شاشة تفاصيل الطلبية تحتاج قيمتين: حالة الطلبية واسم الزبون. نجلبهما كما يفعل التطبيق، ثم نعدّ البايتات التي وصلت في الردين، ثم نسأل عن طلبية غير موجودة.</p>
 <pre data-file="main.py"><code class="language-python">from fastapi import FastAPI, HTTPException
 
 CUSTOMERS = {7: {"id": 7, "name": "Lina", "email": "lina@example.com"}}
@@ -59,9 +59,9 @@ $ curl -si localhost:8000/orders/99 | head -1
 HTTP/1.1 404 Not Found
 </code></pre>
 <p>طلبان متتاليان، والثاني لا يبدأ قبل أن يعود الأول لأن <code>customer_id</code> فيه. وصل 143 بايتاً، والشاشة تحتاج منها <code>paid</code> و<code>Lina</code>. هذا ثمن REST على هذا العميل.</p>
-<p>وما تعطيه في المقابل ظاهر أيضاً. لكل مورد عنوان يُحفظ رده مؤقتاً ويُراقَب وحده، والطلب المفقود رده 404 يفهمه أي وسيط دون أن يقرأ الجسم.</p>
+<p>وما تعطيه في المقابل ظاهر أيضاً. لكل مورد عنوان يُحفظ رده مؤقتاً ويُراقَب وحده، والطلبية المفقودة ردها 404 يفهمه أي وسيط دون أن يقرأ الجسم.</p>
 <h2 id="example-2">مثال: GraphQL: استعلام واحد، والخطأ داخل 200</h2>
-<p>البيانات نفسها خلف مخطط GraphQL بمكتبة Strawberry، وتُثبَّت بـ <code>pip install strawberry-graphql</code>. كل صنف عليه <code>@strawberry.type</code> نوع في المخطط، وكل دالة عليها <code>@strawberry.field</code> حقل يُحسب حين يُطلب، و<code>strawberry.Private</code> يخفي الحقل عن المخطط. <code>QueryDepthLimiter</code> يرفض الاستعلام الأعمق من أربعة مستويات. نرسل استعلام الشاشة، ثم اسم حقل خاطئاً، ثم طلباً غير موجود، ثم استعلاماً يدور بين العميل وطلباته.</p>
+<p>البيانات نفسها خلف مخطط GraphQL بمكتبة Strawberry، وتُثبَّت بـ <code>pip install strawberry-graphql</code>. كل صنف عليه <code>@strawberry.type</code> نوع في المخطط، وكل دالة عليها <code>@strawberry.field</code> حقل يُحسب حين يُطلب، و<code>strawberry.Private</code> يخفي الحقل عن المخطط. <code>QueryDepthLimiter</code> يرفض الاستعلام الأعمق من أربعة مستويات. نرسل استعلام الشاشة، ثم اسم حقل خاطئاً، ثم رقم طلبية غير موجودة، ثم استعلاماً يدور بين الزبون وطلبياته.</p>
 <pre data-file="main.py"><code class="language-python">import strawberry
 from fastapi import FastAPI
 from strawberry.extensions import QueryDepthLimiter
@@ -124,7 +124,7 @@ $ curl -s localhost:8000/graphql -H 'Content-Type: application/json' -d '{"query
 {"data":{"__type":{"fields":[{"name":"id"},{"name":"status"},{"name":"totalCents"},{"name":"placedAt"},{"name":"customer"}]}}}
 </code></pre>
 <p>الاستعلام الأول أعاد القيمتين وحدهما في طلب واحد، والرد له شكل الاستعلام. لو احتاجت الشاشة غداً البريد أيضاً لأضاف العميل كلمة <code>email</code> إلى استعلامه، دون مسار جديد ولا إصدار جديد.</p>
-<p>ثم الثمن. اسم الحقل الخاطئ عاد برمز 200 والخطأ في <code>errors</code>. والطلب المفقود 200 أيضاً وقيمته <code>null</code>. فمن يراقب رموز الحالة لا يرى هنا خطأ، وبرنامج العميل يفحص <code>errors</code> و<code>null</code> في كل رد. الاستعلام الرابع يدور: العميل ثم طلباته ثم عميل كل طلب ثم طلباته. للعميلة هنا طلبان، فكل دورة تضاعف العمل، ولولا حد العمق لنفّذه الخادم كله. هذا امتداد <a href="lesson-03.html">درس حدود المدخلات</a>: الاستعلام مدخل، وحدّه العمق والكلفة.</p>
+<p>ثم الثمن. اسم الحقل الخاطئ عاد برمز 200 والخطأ في <code>errors</code>. والطلبية المفقودة 200 أيضاً وقيمتها <code>null</code>. فمن يراقب رموز الحالة لا يرى هنا خطأ، وبرنامج العميل يفحص <code>errors</code> و<code>null</code> في كل رد. الاستعلام الرابع يدور: الزبون ثم طلبياته ثم زبون كل طلبية ثم طلبياته. للزبونة هنا طلبيتان، فكل دورة تضاعف العمل، ولولا حد العمق لنفّذه الخادم كله. هذا امتداد <a href="lesson-03.html">درس حدود المدخلات</a>: الاستعلام مدخل، وحدّه العمق والكلفة.</p>
 <p>السطر الأخير يسأل المخطط عن نفسه، وهذا ما تبني عليه الأدوات توثيقها. لاحظ <code>totalCents</code>: المكتبة حوّلت الأسماء إلى camelCase، وهو اصطلاح GraphQL. مواصفة GraphQL، وآخر طبعاتها September 2026، لا تحدد النقل ولا رموز الحالة، ومواصفة GraphQL over HTTP ما زالت مسودة، فاكتب في توثيقك ما يفعله خادمك.</p>
 <h2 id="example-3">مثال: gRPC: العقد ملف، والنداء دالة</h2>
 <p>العقد <code>orders.proto</code> يعرّف خدمة فيها دالة واحدة ورسالتان، ولكل حقل رقم. الأمر الأول يولّد منه ملفين: أنواع الرسائل، وكود العميل والخادم. <code>main.py</code> يشغّل الخادم ويناديه في العملية نفسها ليبقى المثال قصيراً. تحتاج <code>pip install grpcio grpcio-tools</code>.</p>
@@ -203,7 +203,7 @@ wrong field: Protocol message GetOrderRequest has no "order_id" field.
 <h2 id="mistakes">أخطاء شائعة</h2>
 <ul class="mistakes"><li><strong>اختيار GraphQL لواجهة عامة لأن العميل «يأخذ ما يريد».</strong> أنت من يضبط كلفة كل استعلام يكتبه غريب، وتخسر التخزين المؤقت بالعنوان. للأطراف الخارجية ابدأ بـ REST مع <code>fields</code> و<code>expand</code>.</li><li><strong>مراقبة واجهة GraphQL برموز الحالة وحدها.</strong> الخطأ يأتي داخل رد 200 كما في المثال الثاني. راقب وجود <code>errors</code> في الجسم، واطلب من العملاء فحصه قبل قراءة <code>data</code>.</li><li><strong>اختيار gRPC لواجهة يستهلكها متصفح أو أطراف خارجية.</strong> المتصفح يحتاج gRPC-Web ووسيطاً، والغريب يحتاج كوداً مولَّداً بلغته. أبقِ gRPC بين خدماتك، وضع على الحافة واجهة HTTP عادية.</li></ul>
 <h2 id="exercises">تمارين</h2>
-<ol><li>في المثال الثاني أضف إلى استعلام الشاشة <code>totalCents</code> وبريد العميل <code>email</code> دون أن تلمس الخادم. ثم اطلب <code>total_cents</code> واقرأ الخطأ.</li><li>احذف <code>extensions=[...]</code> من المثال الثاني وأرسل الاستعلام الرابع، وعدّ مرات ظهور <code>"id"</code> في الرد بـ <code>grep -o '"id"' | wc -l</code>. أضف دورة <code>customer { orders { ... } }</code> أخرى وعدّ ثانية.</li><li>أضف إلى <code>orders.proto</code> الحقل <code>string currency = 5;</code> وأعد التوليد، واملأه في الخادم واطبعه في العميل. لماذا الرقم 5 وليس 2؟</li></ol>
+<ol><li>في المثال الثاني أضف إلى استعلام الشاشة <code>totalCents</code> وبريد الزبون <code>email</code> دون أن تلمس الخادم. ثم اطلب <code>total_cents</code> واقرأ الخطأ.</li><li>احذف <code>extensions=[...]</code> من المثال الثاني وأرسل الاستعلام الرابع، وعدّ مرات ظهور <code>"id"</code> في الرد بـ <code>grep -o '"id"' | wc -l</code>. أضف دورة <code>customer { orders { ... } }</code> أخرى وعدّ ثانية.</li><li>أضف إلى <code>orders.proto</code> الحقل <code>string currency = 5;</code> وأعد التوليد، واملأه في الخادم واطبعه في العميل. لماذا الرقم 5 وليس 2؟</li></ol>
 <h2 id="reference">مراجع وقائمة الإتقان</h2>
 <ul><li><a href="https://spec.graphql.org/">مواصفة GraphQL</a></li><li><a href="https://grpc.io/docs/what-is-grpc/core-concepts/">gRPC: Core concepts</a></li><li><a href="https://protobuf.dev/programming-guides/proto3/">Protocol Buffers: Language Guide (proto 3)</a></li></ul>
 <ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
