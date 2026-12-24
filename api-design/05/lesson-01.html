@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مفتاح منع التكرار Idempotency-Key · مسار تصميم واجهات API · الأكاديمية</title>
+<meta name="description" content="يرسل العميل POST /payments ثم ينقطع الاتصال قبل أن يصله الرد. هو لا يعرف أي الأمرين حدث: هل ضاع الطلب في الطريق، أم نُفّذ وضاع الرد؟ إن أعاد الإرسال ف">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../api-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="api-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>API Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="46" data-lesson="api-design/05/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الموثوقية</a></nav>
+<h1>مفتاح منع التكرار Idempotency-Key</h1><p class="term" lang="en" dir="ltr">Idempotency-Key</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: رد ضاع وإعادة محاولة: دفعتان</a></li><li><a href="#example-2">مثال: المفتاح نفسه في كل إعادة: دفعة واحدة</a></li><li><a href="#example-3">مثال: حالتان يرفضهما الخادم: مفتاح غائب ومفتاح بجسم آخر</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>يرسل العميل <code>POST /payments</code> ثم ينقطع الاتصال قبل أن يصله الرد. هو لا يعرف أي الأمرين حدث: هل ضاع الطلب في الطريق، أم نُفّذ وضاع الرد؟ إن أعاد الإرسال فقد يُخصم المبلغ مرتين، وإن لم يُعد فقد لا يُخصم أصلاً. كلا الخيارين تخمين.</p>
+<p>الطرق GET وPUT وDELETE متكررة النتيجة idempotent بتعريفها كما مر في <a href="../01/lesson-05.html">درس الطرق ودلالاتها</a>، فإعادتها آمنة. POST ليست كذلك. ترويسة <code>Idempotency-Key</code> تعطي POST هذه الصفة: العميل يسمّي العملية بمفتاح فريد، والخادم ينفذها مرة واحدة مهما تكرر الطلب.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشرح لماذا لا يستطيع العميل إعادة <code>POST</code> بأمان ما لم يساعده العقد.</li><li>تصمم ردود الخادم للحالات الأربع: مفتاح جديد، وإعادة بعد الاكتمال، وإعادة أثناء التنفيذ، ومفتاح قديم بجسم مختلف.</li><li>تقارن المفتاح ببديليه: معرّف يولّده العميل مع <code>PUT</code>، وقيد فريد على مفتاح طبيعي.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القرار: كيف يعيد العميل طلب إنشاء دون أن يتكرر أثره؟ أمامك ثلاثة خيارات. الأول أن يولّد العميل المعرّف ويرسل <code>PUT /payments/{id}</code>، فالإعادة استبدال للمورد نفسه. ثمنه أن العميل صار يتحكم في المعرّفات، وأنه لا يصلح حين يجب أن يولّدها الخادم. الثاني قيد فريد على مفتاح طبيعي، مثل «دفعة واحدة لكل طلب شراء»، فالإعادة ترجع 409. ثمنه أن على العميل أن يفهم أن 409 هنا تعني «نُفّذت من قبل» ثم يجلب النتيجة بطلب آخر، وأنه لا يصلح إلا إن كانت القاعدة موجودة في العمل أصلاً. الثالث ترويسة <code>Idempotency-Key</code>: تصلح لأي <code>POST</code>، وثمنها عندك أنت: تخزين المفاتيح وردودها، ومدة لحفظها، ومعالجة طلبين متزامنين بالمفتاح نفسه.</p>
+<p>التوصية: اطلب المفتاح في كل <code>POST</code> له أثر لا يُمحى بسهولة: خصم مال، إرسال رسالة، إنشاء طلب شراء. واجعله إلزامياً هناك، لأن المفتاح الاختياري ينساه العميل الذي يحتاج إليه.</p>
+<p>الآلية: العميل يولّد قيمة عشوائية، عادةً UUID، <strong>مرة واحدة لكل عملية</strong> لا لكل محاولة، ويحفظها قبل الإرسال، ويرسلها نفسها في كل إعادة. الخادم يحفظ مع المفتاح بصمة fingerprint للطلب (الجسم نفسه أو تجزئة له) والرد الذي أرجعه. ثم أربع حالات. مفتاح جديد: ينفّذ ويحفظ. مفتاح معروف اكتمل طلبه: يرجع الرد المحفوظ دون تنفيذ. مفتاح معروف ما زال طلبه الأول يُنفَّذ: يرد 409. مفتاح معروف بجسم مختلف: يرد 422. وغياب المفتاح حيث هو مطلوب يرد 400.</p>
+<p>هذه الرموز هي ما توصي به مسودة IETF «The Idempotency-Key HTTP Header Field». المسودة من عمل مجموعة httpapi، وصدرت نسختها 09 في نوفمبر 2026، وهي حتى ديسمبر 2026 مسودة Internet-Draft لا RFC، فقد تتغير. تعرّف المسودة القيمة نصاً من «الحقول المهيكلة» RFC 9651، أي بين علامتي اقتباس: <code>Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"</code>، وواجهات كثيرة سبقت المسودة تقبلها بلا اقتباس، فاختر شكلاً واحداً ووثّقه. وتترك لك المسودة أمرين توثّقهما أيضاً: مدة حفظ المفاتيح، ونطاقها. اربط المفتاح بحساب العميل، فلا يتصادم عميلان اختارا القيمة نفسها. تجد تطبيقاً بـ Go وقاعدة بيانات في <a href="../../rest-api/04/lesson-03.html">درس مفاتيح منع التكرار من مسار واجهات REST</a>.</p>
+<h2 id="example-1">مثال: رد ضاع وإعادة محاولة: دفعتان</h2>
+<p>خادم دفعات بلا أي حماية. أول طلب يُحفظ ثم يتأخر رده ثانيتين. نعطي <code>curl</code> مهلة ثانية واحدة بالخيار <code>--max-time 1</code> فيستسلم قبل وصول الرد، ثم نعيد الطلب نفسه كما يفعل أي عميل. جسم الطلب في <code>pay.json</code>.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+payments = []
+
+
+class PaymentIn(BaseModel):
+    order_id: str
+    amount: int
+
+
+@app.post("/payments", status_code=201)
+async def create_payment(body: PaymentIn):
+    payment = {"id": f"pay_{len(payments) + 1}", **body.model_dump()}
+    payments.append(payment)
+    if len(payments) == 1:
+        await asyncio.sleep(2)  # the first answer is slow: the client gives up
+    return payment
+
+
+@app.get("/payments")
+def list_payments():
+    return payments
+</code></pre>
+<pre data-file="pay.json"><code class="language-json">{"order_id": "ord_7", "amount": 5000}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s --max-time 1 -X POST localhost:8000/payments -H 'Content-Type: application/json' -d @pay.json || echo "no response"
+no response
+$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Content-Type: application/json' -d @pay.json
+{"id":"pay_2","order_id":"ord_7","amount":5000} [201]
+$ curl -s localhost:8000/payments | jq -c '.[]'
+{"id":"pay_1","order_id":"ord_7","amount":5000}
+{"id":"pay_2","order_id":"ord_7","amount":5000}
+</code></pre>
+<p>الأمر الأول لم يستلم رداً: انتهت مهلة <code>curl</code>، والخادم كان قد حفظ <code>pay_1</code> قبل أن يتأخر. الإعادة أنشأت <code>pay_2</code> ورجعت 201 (الخيار <code>-w</code> يطبع رمز الحالة بعد الجسم)، والعميل يظن أنها الدفعة الوحيدة. القائمة تكشف ما حدث: دفعتان للطلب <code>ord_7</code>. العميل تصرف تصرفاً معقولاً والخادم نفّذ ما طُلب منه. النقص في العقد: لا وسيلة فيه ليقول العميل «هذه هي العملية نفسها».</p>
+<h2 id="example-2">مثال: المفتاح نفسه في كل إعادة: دفعة واحدة</h2>
+<p>الخادم نفسه مع المفتاح. القاموس <code>seen</code> يحفظ لكل مفتاح جسم الطلب الأول ورده. <code>Header</code> تجعل FastAPI يقرأ ترويسة <code>Idempotency-Key</code> إلى المعامل <code>idempotency_key</code>، و<code>JSONResponse</code> ترجع رداً نحدد نحن رمز حالته ونوع محتواه. نكرر التجربة السابقة بالمفتاح نفسه في المحاولات الثلاث.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+from fastapi import FastAPI, Header
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+app = FastAPI()
+payments = []
+seen = {}  # key -&gt; {"body": first request body, "response": saved response}
+
+
+class PaymentIn(BaseModel):
+    order_id: str
+    amount: int
+
+
+def problem(status: int, slug: str, title: str):
+    body = {"type": f"https://api.example.com/problems/{slug}", "title": title, "status": status}
+    return JSONResponse(body, status, media_type="application/problem+json")
+
+
+@app.post("/payments", status_code=201)
+async def create_payment(body: PaymentIn, idempotency_key: str | None = Header(default=None)):
+    if idempotency_key is None:
+        return problem(400, "key-missing", "Idempotency-Key is missing")
+    entry = seen.get(idempotency_key)
+    if entry and entry["body"] != body:
+        return problem(422, "key-reused", "Idempotency-Key is already used")
+    if entry and entry["response"] is None:
+        return problem(409, "key-in-progress", "A request is outstanding for this Idempotency-Key")
+    if entry:
+        return entry["response"]
+    seen[idempotency_key] = entry = {"body": body, "response": None}
+    payment = {"id": f"pay_{len(payments) + 1}", **body.model_dump()}
+    payments.append(payment)
+    if len(payments) == 1:
+        await asyncio.sleep(2)  # the first answer is slow: the client gives up
+    entry["response"] = payment
+    return payment
+
+
+@app.get("/payments")
+def list_payments():
+    return payments
+</code></pre>
+<pre data-file="pay.json"><code class="language-json">{"order_id": "ord_7", "amount": 5000}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s --max-time 1 -X POST localhost:8000/payments -H 'Idempotency-Key: "3f2a9c1e"' -H 'Content-Type: application/json' -d @pay.json || echo "no response"
+no response
+$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Idempotency-Key: "3f2a9c1e"' -H 'Content-Type: application/json' -d @pay.json
+{"type":"https://api.example.com/problems/key-in-progress","title":"A request is outstanding for this Idempotency-Key","status":409} [409]
+$ sleep 2
+$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Idempotency-Key: "3f2a9c1e"' -H 'Content-Type: application/json' -d @pay.json
+{"id":"pay_1","order_id":"ord_7","amount":5000} [201]
+$ curl -s localhost:8000/payments | jq -c '.[]'
+{"id":"pay_1","order_id":"ord_7","amount":5000}
+</code></pre>
+<p>المحاولة الأولى انتهت مهلتها كما في المثال السابق. الإعادة الفورية وصلت والطلب الأول ما زال يُنفَّذ، فردّ الخادم 409 ولم ينفّذ شيئاً، والعميل يفهم منها أن ينتظر ثم يعيد. بعد ثانيتين رجعت الإعادة 201 ومعها <code>pay_1</code> نفسها: هذا هو الرد المحفوظ لا تنفيذ جديد، والقائمة فيها دفعة واحدة. المفتاح هنا قصير ليسهل قراءة الأمر، والعميل الحقيقي يرسل UUID كاملاً.</p>
+<h2 id="example-3">مثال: حالتان يرفضهما الخادم: مفتاح غائب ومفتاح بجسم آخر</h2>
+<p>نشغّل الخادم السابق من جديد بذاكرة فارغة. طلب بلا مفتاح، ثم دفعة سليمة بمفتاح (ردها يتأخر ثانيتين كما سبق)، ثم المفتاح نفسه مع مبلغ مختلف في <code>other.json</code>.</p>
+<pre data-file="other.json"><code class="language-json">{"order_id": "ord_7", "amount": 9000}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Content-Type: application/json' -d @pay.json
+{"type":"https://api.example.com/problems/key-missing","title":"Idempotency-Key is missing","status":400} [400]
+$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Idempotency-Key: "3f2a9c1e"' -H 'Content-Type: application/json' -d @pay.json
+{"id":"pay_1","order_id":"ord_7","amount":5000} [201]
+$ curl -s -w ' [%{http_code}]\n' -X POST localhost:8000/payments -H 'Idempotency-Key: "3f2a9c1e"' -H 'Content-Type: application/json' -d @other.json
+{"type":"https://api.example.com/problems/key-reused","title":"Idempotency-Key is already used","status":422} [422]
+$ curl -s localhost:8000/payments | jq -c '.[]'
+{"id":"pay_1","order_id":"ord_7","amount":5000}
+</code></pre>
+<p>الطلب بلا مفتاح رُفض بـ 400 قبل أن يُنفَّذ شيء، فالعميل الذي نسي الترويسة يكتشف ذلك في أول تجربة لا بعد أول خصم مكرر. والمفتاح نفسه مع مبلغ 9000 رُفض بـ 422: لو أرجع الخادم الرد المحفوظ لظن العميل أن دفعة الـ 9000 نجحت، وهي لم تُنشأ. القائمة تؤكد ذلك: دفعة واحدة بمبلغ 5000. أخطاء هذا العقد الثلاثة، 400 و409 و422، بشكل Problem Details، ولكل منها <code>type</code> خاص يقرؤه البرنامج.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>توليد مفتاح جديد في كل محاولة إرسال.</strong> المفتاح يسمّي العملية لا المحاولة. ولّده مرة واحدة، واحفظه قبل أول إرسال، وأرسله نفسه في كل إعادة، وإلا رأى الخادم كل إعادة عملية جديدة.</li><li><strong>حفظ المفتاح بعد تنفيذ العملية، أو في مخزن غير الذي فيه البيانات.</strong> إن تعطل الخادم بين الخطوتين بقيت العملية منفّذة والمفتاح مجهولاً، فتتكرر عند الإعادة. سجّل المفتاح والأثر في معاملة transaction واحدة.</li><li><strong>إرجاع الرد المحفوظ لأي طلب يحمل مفتاحاً معروفاً دون مقارنة الجسم.</strong> عميل أعاد استعمال المفتاح خطأً لعملية أخرى سيستلم نجاحاً لا يخص طلبه. قارن البصمة وردّ 422.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أرسل <code>pay.json</code> مرتين بمفتاحين مختلفين، واعرض القائمة. كم دفعة فيها؟ فسّر النتيجة: الخادم لا يستنتج التكرار من تشابه الجسم.</li><li>احفظ مع كل مفتاح وقت إنشائه بـ <code>time.monotonic()</code>، واحذف المفتاح إن مرّ عليه أكثر من 5 ثوانٍ قبل البحث عنه. أعد طلباً بعد 6 ثوانٍ ولاحظ أنه يُنفَّذ من جديد، ثم اكتب جملة التوثيق التي تخبر العميل بمدة الحفظ.</li><li>أضف إلى الرد المعاد ترويسة من اختيارك تميّزه عن الرد الأول، بتمرير <code>headers={...}</code> إلى <code>JSONResponse</code>، وتحقق منها بـ <code>curl -si</code>.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/">مسودة IETF: The Idempotency-Key HTTP Header Field</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-idempotent-methods">RFC 9110: الطرق متكررة النتيجة</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="api-design/05/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الثاني ردّ الخادم 409 على الإعادة الفورية. ماذا يفهم العميل منها؟","options":["المفتاح استُعمل من قبل مع جسم مختلف، فيولّد مفتاحاً جديداً ثم يعيد الإرسال","الخادم لا يعرف هذه الترويسة، فيحذفها ويرسل الطلب من دونها","الطلب الأول بهذا المفتاح ما زال يُنفَّذ، فينتظر ثم يعيد بالمفتاح نفسه","الدفعة رُفضت نهائياً، فيبلغ المستخدم بفشل العملية ولا يعيد"],"answer":2,"why":"409 في هذا العقد تعني أن طلباً بالمفتاح نفسه قيد التنفيذ. لا شيء يُصحَّح في الطلب، والمطلوب الانتظار ثم الإعادة."},{"q":"عميل يولّد UUID جديداً في كل محاولة إرسال. ماذا يحدث حين يضيع رد المحاولة الأولى؟","options":["الإعادة تصل بمفتاح لم يره الخادم، فتُنفَّذ عمليةً جديدة","الخادم يرد 422 لأن الجسم نفسه وصل من قبل بمفتاح آخر","الخادم يلاحظ تطابق الجسمين، فيرجع الرد المحفوظ للمحاولة الأولى","الخادم يرد 409 إلى أن تنتهي مدة حفظ المفتاح الأول"],"answer":0,"why":"المفتاح هو ما يعرّف العملية. مفتاحان مختلفان عمليتان مختلفتان ولو تطابق الجسمان."},{"q":"لماذا يقارن الخادم جسم الطلب بالجسم المحفوظ مع المفتاح؟","options":["ليكشف مفتاحاً أُعيد استعماله لعملية أخرى فلا يرجع لها رداً لا يخصها","ليمنع عميلين مختلفين من إنشاء دفعتين بالمبلغ نفسه للطلب نفسه في وقت واحد","ليعرف هل انتهت مدة حفظ المفتاح أم ما زال صالحاً للإعادة","ليستنتج قيمة المفتاح من الجسم حين ينسى العميل إرسال الترويسة"],"answer":0,"why":"الرد المحفوظ يخص الطلب الأول. إرجاعه لطلب مختلف يوهم العميل بنجاح عملية لم تُنفَّذ، فالرد الصحيح 422."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../api-design/04/lesson-06.html">السابق · البحث</a><a href="../../api-design/05/lesson-02.html">التالي · التزامن المتفائل: ETag وIf-Match</a></nav></main>
+</div></div>
+</body></html>
