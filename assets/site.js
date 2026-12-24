@@ -84,7 +84,7 @@ const tracks = [
   {id: 'algorithms', name: 'Algorithms', prefix: 'algorithms/', lessons: 45},
   {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 47},
   {id: 'databases', name: 'Databases', prefix: 'databases/', lessons: 48},
-  {id: 'devops', name: 'DevOps', prefix: 'devops/', lessons: 33},
+  {id: 'devops', name: 'DevOps', prefix: 'devops/', lessons: 38},
   {id: 'system-design', name: 'System Design'},
   {id: 'ai-engineering', name: 'AI Engineering'},
   {id: 'ai-automation', name: 'AI Automation'},
