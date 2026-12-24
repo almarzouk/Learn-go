@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التزامن المتفائل: ETag وIf-Match · مسار تصميم واجهات API · الأكاديمية</title>
+<meta name="description" content="لينا وعمر يفتحان المهمة نفسها في الوقت نفسه. لينا تعدّل العنوان وتحفظ. عمر يسند المهمة إلى نفسه ويحفظ بعدها بثوانٍ، ونسخته ما زالت تحمل العنوان القديم">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../api-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="api-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>API Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="46" data-lesson="api-design/05/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الموثوقية</a></nav>
+<h1>التزامن المتفائل: ETag وIf-Match</h1><p class="term" lang="en" dir="ltr">Optimistic concurrency</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: آخر كتابة تفوز: تعديل يختفي والرد 200</a></li><li><a href="#example-2">مثال: ETag وIf-Match: الكتابة الثانية تُرفض بـ 412</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>لينا وعمر يفتحان المهمة نفسها في الوقت نفسه. لينا تعدّل العنوان وتحفظ. عمر يسند المهمة إلى نفسه ويحفظ بعدها بثوانٍ، ونسخته ما زالت تحمل العنوان القديم. الخادم يقبل الطلبين بـ 200، وتعديل لينا يختفي دون أن يعلم أحد. هذا هو التحديث الضائع lost update.</p>
+<p>التزامن المتفائل optimistic concurrency لا يمنع أحداً من القراءة ولا من المحاولة. هو يجعل كل كتابة تقول «بنيتُ تعديلي على النسخة كذا»، فإن تغيّرت النسخة رفض الخادم الكتابة وأخبر صاحبها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج التحديث الضائع بطلبَي <code>PUT</code> من عميلين قرآ النسخة نفسها.</li><li>تصمم العقد: <code>ETag</code> في رد القراءة، و<code>If-Match</code> في طلب الكتابة، و412 عند الاختلاف، و428 عند الغياب.</li><li>تختار بين «آخر كتابة تفوز» والقفل والتزامن المتفائل، وتذكر ثمن كل خيار.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القرار: ماذا يحدث حين يقرأ عميلان النسخة نفسها من مورد ثم يكتب كل منهما تعديله؟ ثلاثة خيارات. <strong>آخر كتابة تفوز</strong>: لا تكلّفك شيئاً، وتضيّع بيانات بصمت، وتُقبل حين يكون للمورد كاتب واحد. <strong>القفل المتشائم</strong>: العميل يحجز المورد قبل التعديل. يمنع التعارض، وثمنه طلب إضافي، وأقفال ينساها أصحابها فتحتاج إلى مدة انتهاء وإلى من يفكّها. <strong>التزامن المتفائل</strong>: لا حجز، والخادم يرفض الكتابة المبنية على نسخة قديمة. ثمنه على العميل: يعالج الرفض بقراءة جديدة ثم دمج ثم إعادة. وهو التوصية حين يحرر المورد أكثر من طرف والتعارض قليل، وهذا حال أغلب الواجهات.</p>
+<p>الآلية جاهزة في HTTP ويعرّفها RFC 9110. الخادم يرسل مع المورد ترويسة <code>ETag</code>، وهي نص بين علامتي اقتباس يميّز النسخة الحالية ولا يفسّره العميل. العميل يعيدها في <code>If-Match</code> مع <code>PUT</code> أو <code>PATCH</code> أو <code>DELETE</code>، ومعناها: نفّذ إن كانت النسخة الحالية هي هذه. إن اختلفت ردّ الخادم 412 Precondition Failed ولم يغيّر شيئاً. وإن غابت الترويسة فالخيار لك: تقبل الطلب فتعود «آخر كتابة تفوز» لكل عميل لا يرسلها، أو ترفضه بـ 428 Precondition Required من RFC 6585. اطلبها بـ 428 في كل مورد يحرره أكثر من طرف.</p>
+<p>من أين تأتي قيمة <code>ETag</code>؟ عدّاد نسخة يزيد مع كل كتابة هو الأرخص والأدق. تجزئة hash للتمثيل تغني عن عمود إضافي وتكلّف حساباً في كل قراءة. وختم زمني بدقة الثانية خطأ، لأن كتابتين في الثانية نفسها تحملان القيمة نفسها. واجعل القيمة قوية: التي تبدأ بـ <code>W/</code> ضعيفة weak، و<code>If-Match</code> لا يطابق القيم الضعيفة أبداً. وفي قاعدة البيانات يكون الفحص والكتابة جملة واحدة مثل <code>UPDATE ... WHERE id = ? AND version = ?</code>، وإلا تسلل طلب آخر بينهما. <a href="../../rest-api/04/lesson-04.html">درس ETag في مسار واجهات REST</a> يبني ذلك بـ Go وقاعدة بيانات.</p>
+<p>البديل عن الترويسة حقل <code>version</code> في جسم المورد يعيده العميل مع التعديل، والرد عند الاختلاف 409. يصلح لعملاء لا يتحكمون في الترويسات بسهولة، لكنه اصطلاح خاص بواجهتك لا تفهمه أدوات HTTP العامة. و<code>ETag</code> نفسها تخدم التخزين المؤقت في الدرس التالي، فتأخذ فائدتين من قيمة واحدة.</p>
+<h2 id="example-1">مثال: آخر كتابة تفوز: تعديل يختفي والرد 200</h2>
+<p>مهمة واحدة و<code>PUT</code> يستبدلها كاملة. لينا وعمر قرآ المهمة قبل أي تعديل. لينا ترسل <code>lina.json</code> وفيه عنوان جديد، ثم يرسل عمر <code>omar.json</code> وفيه اسمه مكلَّفاً والعنوان كما قرأه أول مرة. <code>HTTPException(404)</code> تنهي الطلب برد 404.</p>
+<pre data-file="main.py"><code class="language-python">from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+tasks = {1: {"title": "Write report", "assignee": "Lina", "done": False}}
+
+
+class TaskIn(BaseModel):
+    title: str
+    assignee: str
+    done: bool
+
+
+@app.get("/tasks/{task_id}")
+def get_task(task_id: int):
+    if task_id not in tasks:
+        raise HTTPException(404)
+    return tasks[task_id]
+
+
+@app.put("/tasks/{task_id}")
+def replace_task(task_id: int, body: TaskIn):
+    tasks[task_id] = body.model_dump()
+    return tasks[task_id]
+</code></pre>
+<pre data-file="lina.json"><code class="language-json">{"title": "Write Q3 report", "assignee": "Lina", "done": false}
+</code></pre>
+<pre data-file="omar.json"><code class="language-json">{"title": "Write report", "assignee": "Omar", "done": false}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s localhost:8000/tasks/1
+{"title":"Write report","assignee":"Lina","done":false}
+$ curl -s -w ' [%{http_code}]\n' -X PUT localhost:8000/tasks/1 -H 'Content-Type: application/json' -d @lina.json
+{"title":"Write Q3 report","assignee":"Lina","done":false} [200]
+$ curl -s -w ' [%{http_code}]\n' -X PUT localhost:8000/tasks/1 -H 'Content-Type: application/json' -d @omar.json
+{"title":"Write report","assignee":"Omar","done":false} [200]
+</code></pre>
+<p>الطلبان رجعا 200. بعد طلب لينا كان العنوان <code>Write Q3 report</code>، وبعد طلب عمر عاد <code>Write report</code>، لأن عمر أرسل نسخته الكاملة وفيها العنوان القديم. لم يستلم أحد خطأ. <code>PATCH</code> بحقل <code>assignee</code> وحده كان سيحفظ العنوان هنا، لكنه لا يحل المشكلة: لو عدّل الاثنان الحقل نفسه، أو بنى أحدهما تعديله على قيمة غيّرها الآخر، لضاع تعديل دون إنذار كذلك.</p>
+<h2 id="example-2">مثال: ETag وIf-Match: الكتابة الثانية تُرفض بـ 412</h2>
+<p>الخادم نفسه مع عدّاد نسخة لكل مهمة يظهر في <code>ETag</code>. معامل من النوع <code>Response</code> يتيح إضافة ترويسات إلى الرد، و<code>Header</code> تقرأ ترويسة <code>If-Match</code> إلى المعامل <code>if_match</code>. الكتابة <code>%header{etag}</code> داخل <code>-w</code> تطبع ترويسة <code>ETag</code> من الرد. نكرر القصة، ثم يقرأ عمر المهمة من جديد ويرسل <code>merged.json</code>، وآخر طلب بلا <code>If-Match</code>.</p>
+<pre data-file="main.py"><code class="language-python">from fastapi import FastAPI, Header, HTTPException, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+app = FastAPI()
+tasks = {1: {"title": "Write report", "assignee": "Lina", "done": False}}
+versions = {1: 1}
+
+
+class TaskIn(BaseModel):
+    title: str
+    assignee: str
+    done: bool
+
+
+def etag(task_id: int) -&gt; str:
+    if task_id not in tasks:
+        raise HTTPException(404)
+    return f'"v{versions[task_id]}"'
+
+
+def problem(status: int, slug: str, title: str):
+    body = {"type": f"https://api.example.com/problems/{slug}", "title": title, "status": status}
+    return JSONResponse(body, status, media_type="application/problem+json")
+
+
+@app.get("/tasks/{task_id}")
+def get_task(task_id: int, response: Response):
+    response.headers["ETag"] = etag(task_id)
+    return tasks[task_id]
+
+
+@app.put("/tasks/{task_id}")
+def replace_task(task_id: int, body: TaskIn, response: Response, if_match: str | None = Header(default=None)):
+    current = etag(task_id)
+    if if_match is None:
+        return problem(428, "if-match-required", "If-Match is required to change a task")
+    if if_match != current:
+        return problem(412, "task-changed", "The task changed since you read it")
+    tasks[task_id] = body.model_dump()
+    versions[task_id] += 1
+    response.headers["ETag"] = etag(task_id)
+    return tasks[task_id]
+</code></pre>
+<pre data-file="lina.json"><code class="language-json">{"title": "Write Q3 report", "assignee": "Lina", "done": false}
+</code></pre>
+<pre data-file="omar.json"><code class="language-json">{"title": "Write report", "assignee": "Omar", "done": false}
+</code></pre>
+<pre data-file="merged.json"><code class="language-json">{"title": "Write Q3 report", "assignee": "Omar", "done": false}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>uvicorn main:app --port 8000</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -si localhost:8000/tasks/1
+HTTP/1.1 200 OK
+date: Thu, 24 Dec 2026 09:25:19 GMT
+server: uvicorn
+content-length: 55
+content-type: application/json
+etag: "v1"
+
+{"title":"Write report","assignee":"Lina","done":false}
+$ curl -s -w ' [%{http_code} %header{etag}]\n' -X PUT localhost:8000/tasks/1 -H 'If-Match: "v1"' -H 'Content-Type: application/json' -d @lina.json
+{"title":"Write Q3 report","assignee":"Lina","done":false} [200 "v2"]
+$ curl -s -w ' [%{http_code}]\n' -X PUT localhost:8000/tasks/1 -H 'If-Match: "v1"' -H 'Content-Type: application/json' -d @omar.json
+{"type":"https://api.example.com/problems/task-changed","title":"The task changed since you read it","status":412} [412]
+$ curl -s -w ' [%{http_code} %header{etag}]\n' localhost:8000/tasks/1
+{"title":"Write Q3 report","assignee":"Lina","done":false} [200 "v2"]
+$ curl -s -w ' [%{http_code} %header{etag}]\n' -X PUT localhost:8000/tasks/1 -H 'If-Match: "v2"' -H 'Content-Type: application/json' -d @merged.json
+{"title":"Write Q3 report","assignee":"Omar","done":false} [200 "v3"]
+$ curl -s -w ' [%{http_code}]\n' -X PUT localhost:8000/tasks/1 -H 'Content-Type: application/json' -d @omar.json
+{"type":"https://api.example.com/problems/if-match-required","title":"If-Match is required to change a task","status":428} [428]
+</code></pre>
+<p>القراءة الأولى تحمل <code>etag: "v1"</code>، وهي ما قرأه الاثنان (الخادم هنا يكتب أسماء الترويسات بحروف صغيرة، وأسماء الترويسات في HTTP لا تفرّق بين الحروف الكبيرة والصغيرة). طلب لينا بشرط <code>"v1"</code> نجح وصارت النسخة <code>"v2"</code>. طلب عمر بالشرط نفسه رُفض بـ 412 ولم يتغير شيء: الخادم أخبره أن ما بنى عليه تغيّر. قرأ عمر المهمة من جديد فرأى عنوان لينا و<code>"v2"</code>، فأرسل <code>merged.json</code> وفيه عنوانها واسمه، ونجح وصارت النسخة <code>"v3"</code>. والطلب الأخير بلا <code>If-Match</code> رُفض بـ 428 قبل أي مقارنة. المقارنة هنا نص بنص لتقصير المثال، والترويسة تقبل في المعيار قائمة قيم و<code>*</code> أيضاً.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>فحص النسخة ثم الكتابة في خطوتين منفصلتين.</strong> طلبان متزامنان يجتازان الفحص معاً ثم يكتبان كلاهما. اجعل الشرط جزءاً من جملة الكتابة نفسها، واعتبر «لم يتأثر أي صف» تعارضاً.</li><li><strong>عميل يستلم 412 فيجلب <code>ETag</code> الجديدة ويعيد جسمه القديم آلياً.</strong> هذه «آخر كتابة تفوز» بخطوات أكثر. بعد 412 اقرأ المورد، وادمج تعديلك في حالته الجديدة أو اعرض التعارض على المستخدم، ثم أرسل.</li><li><strong>قبول الكتابة بلا <code>If-Match</code> بصمت في مورد يحرره كثيرون.</strong> العميل الذي لا يرسلها يكتب فوق غيره ولا يدري. ارفض بـ 428، واذكر في الخطأ ما المطلوب.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف <code>DELETE /tasks/{task_id}</code> يشترط <code>If-Match</code> بالقواعد نفسها، وجرّب حذف مهمة عُدّلت بعد قراءتك لها.</li><li>بدّل العدّاد بتجزئة للمحتوى: <code>hashlib.sha256(json.dumps(tasks[task_id], sort_keys=True).encode()).hexdigest()[:8]</code>. أرسل <code>PUT</code> بمحتوى مطابق للحالي: هل تغيرت <code>ETag</code>؟ قارن ذلك بسلوك العدّاد.</li><li>أرسل <code>If-Match: *</code> ومعناها في المعيار «أي نسخة موجودة». الخادم يرد 412 لأنه يقارن نصاً بنص. أضف دعمها.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-if-match">RFC 9110: If-Match</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9110.html#name-etag">RFC 9110: ETag</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc6585.html#section-3">RFC 6585: 428 Precondition Required</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="api-design/05/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"استلم عمر 412 في المثال الثاني. ما الخطوة الصحيحة التالية لعميله؟","options":["يعيد الطلب نفسه بعد مهلة قصيرة، لأن التعارض يزول من نفسه حين ينتهي طلب العميل الآخر","يحذف ترويسة \u003ccode>If-Match\u003c/code> ويعيد الطلب، فيتجاوز الفحص ويُقبل تعديله","يعيد جسمه القديم نفسه مع القيمة الجديدة دون أن ينظر في ما تغيّر","يقرأ المهمة من جديد، ويدمج تعديله في حالتها الحالية، ثم يرسل بالقيمة الجديدة"],"answer":3,"why":"412 تعني أن المورد تغيّر بعد قراءتك. التعديل يجب أن يُبنى على الحالة الجديدة، وإلا محا ما كتبه غيرك."},{"q":"لماذا لا يصلح ختم زمني بدقة الثانية قيمةً لـ \u003ccode>ETag\u003c/code> مع \u003ccode>If-Match\u003c/code>؟","options":["العميل لا يستطيع إعادة إرسال تاريخ داخل ترويسة طلب، فيسقط الشرط قبل وصوله","RFC 9110 يشترط أن تكون القيمة تجزئة للمحتوى، ولا يقبل غيرها","كتابتان في الثانية نفسها تحملان القيمة نفسها، فتمر كتابة على نسخة قديمة","المقارنة تحتاج إلى معرفة المنطقة الزمنية للعميل، والخادم لا يعرفها"],"answer":2,"why":"القيمة يجب أن تتغير مع كل كتابة. دقة الثانية تجعل نسختين مختلفتين تبدوان نسخة واحدة."},{"q":"ما الفرق بين 412 و428 في هذا العقد؟","options":["412: جسم الطلب غير صالح. 428: الترويسة مكتوبة بصيغة لا تُقرأ","412: المورد غير موجود. 428: المورد محجوز الآن لعميل آخر يعدّله","412: أرسلتَ الشرط ولم يتحقق. 428: لم ترسل شرطاً والخادم يشترطه","412: أعد المحاولة لاحقاً. 428: تجاوزتَ عدد الطلبات المسموح به"],"answer":2,"why":"412 فشل شرط مسبق أرسله العميل. 428 تقول إن الطلب يجب أن يكون مشروطاً من الأصل."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../api-design/05/lesson-01.html">السابق · مفتاح منع التكرار Idempotency-Key</a><a href="../../api-design/05/lesson-03.html">التالي · التخزين المؤقت Cache-Control</a></nav></main>
+</div></div>
+</body></html>
