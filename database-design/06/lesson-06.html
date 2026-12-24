@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعدد المستأجرين multi-tenancy · مسار تصميم قواعد البيانات · الأكاديمية</title>
+<meta name="description" content="نجح برنامج المتجر، وصرت تبيعه منصةً لمتاجر أخرى: «Lina Books» و«Omar Sports» يعملان على النظام نفسه. كل متجر منهما مستأجر tenant، وكل مستأجر يجب أن ير">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../database-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="database-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Database Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="53" data-lesson="database-design/06/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أنماط الزمن والمرونة</a></nav>
+<h1>تعدد المستأجرين multi-tenancy</h1><p class="term" lang="en" dir="ltr">Multi-tenancy</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عمود tenant_id وحده لا يعزل</a></li><li><a href="#example-2">مثال: tenant_id في كل مفتاح</a></li><li><a href="#example-3">مثال: أمان الصفوف: القاعدة تضيف الشرط</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>نجح برنامج المتجر، وصرت تبيعه منصةً لمتاجر أخرى: «Lina Books» و«Omar Sports» يعملان على النظام نفسه. كل متجر منهما مستأجر tenant، وكل مستأجر يجب أن يرى بياناته وحدها. هذا هو تعدد المستأجرين multi-tenancy.</p>
+<p>أخطر خلل في نظام كهذا لا يظهر رسالة خطأ: متجر يرى طلبات متجر آخر. والسبب في العادة شرط <code>WHERE</code> نسيه أحدهم في استعلام من مئات. السؤال في هذا الدرس: كيف تجعل المخطط يمنع التسريب حتى حين ينسى الكود؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقارن أماكن العزل الثلاثة: قاعدة لكل مستأجر، ومخطط schema لكل مستأجر، وجداول مشتركة بعمود <code>tenant_id</code>.</li><li>تجعل <code>tenant_id</code> جزءاً من كل مفتاح، فيرفض المخطط صفاً يشير إلى صف مستأجر آخر.</li><li>تفعّل أمان الصفوف row-level security بسياسة تحصر كل جلسة في صفوف مستأجرها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>للعزل ثلاثة أماكن. قاعدة بيانات لكل مستأجر: أقوى عزل وأبسط استعلامات، لكن كل ترحيل يُنفَّذ بعدد المستأجرين، ولكل قاعدة اتصالاتها ونسخها الاحتياطية. مخطط schema لكل مستأجر داخل قاعدة واحدة: نسخة من الجداول لكل مستأجر يختارها <code>search_path</code>، والترحيل ما زال بعدد المستأجرين. جداول مشتركة فيها عمود <code>tenant_id</code>: مخطط واحد وترحيل واحد، والعزل صار مسؤوليتك في كل استعلام. الثالث هو الشائع حين يكثر المستأجرون وتصغر بياناتهم، وهو ما نبنيه هنا.</p>
+<p>الحارس الأول هو المفاتيح. ضع <code>tenant_id</code> في كل جدول وفي كل مفتاح: المفتاح الأساسي <code>(tenant_id, id)</code>، والفرادة داخل المستأجر <code>UNIQUE (tenant_id, email)</code>، والمفتاح الأجنبي المركب <code>(tenant_id, customer_id)</code>. بهذا لا يشير صف إلا إلى صف من مستأجره، لأن رقم المستأجر جزء من الإشارة نفسها. والفهارس تبدأ بـ <code>tenant_id</code>، وهو الشرط الموجود في كل استعلام.</p>
+<p>الحارس الثاني أمان الصفوف row-level security، ويُختصر RLS. تفعّله على الجدول بـ <code>ENABLE ROW LEVEL SECURITY</code>، ثم تكتب سياسة بـ <code>CREATE POLICY</code> وتضع شرطها في <code>USING</code>. القاعدة تضيف هذا الشرط إلى كل عبارة على الجدول: <code>SELECT</code> يرى الصفوف المطابقة وحدها، و<code>UPDATE</code> و<code>DELETE</code> لا يصلان إلى غيرها، والصف الجديد يُرفض إن لم يطابق. والشرط يقرأ رقم المستأجر من إعداد يعلنه التطبيق في أول كل معاملة بـ <code>SET LOCAL app.tenant_id</code>، بالطريقة التي أعلن بها الفاعل في <a href="lesson-03.html">سجل التدقيق</a>.</p>
+<p>السياسات لا تنطبق على الجميع. المستخدم الأعلى superuser يتجاوزها دائماً، ومثله كل دور له الخاصية <code>BYPASSRLS</code>. ومالك الجدول يتجاوزها ما لم تكتب <code>FORCE ROW LEVEL SECURITY</code>. لذلك يتصل التطبيق بدور ليس مالكاً للجداول ولا مستخدماً أعلى، وبهذا الدور تختبر. والجدول الذي فُعّل عليه الأمان بلا أي سياسة لا يعرض صفاً واحداً لغير مالكه.</p>
+<h2 id="example-1">مثال: عمود tenant_id وحده لا يعزل</h2>
+<p>التصميم الأول: عمود <code>tenant_id</code> في الجدولين، والباقي كما في متجر واحد. نجرّب تقريراً نسي الشرط، وعميلة تسجّل في المتجرين، وطلباً من المستأجر 1 يشير إلى عميل المستأجر 2.</p>
+<p class="aside">كل مثال في هذا المسار شُغّل على قاعدة بيانات فارغة في PostgreSQL 18، والأمر <code>psql</code> متصل بها بدور له صلاحيات المشرف superuser. لتكرّر مثالاً عندك أنشئ قاعدة جديدة قبله بالأمرين <code>dropdb --if-exists shop</code> ثم <code>createdb shop</code>، واضبط <code>export PGDATABASE=shop</code> مرة واحدة في الطرفية.</p>
+<pre data-file="a.sql"><code class="language-sql">CREATE TABLE tenants (id int PRIMARY KEY, name text NOT NULL);
+CREATE TABLE customers (
+  id        int PRIMARY KEY,
+  tenant_id int  NOT NULL REFERENCES tenants,
+  email     text NOT NULL UNIQUE,
+  name      text NOT NULL
+);
+CREATE TABLE orders (
+  id          int PRIMARY KEY,
+  tenant_id   int NOT NULL REFERENCES tenants,
+  customer_id int NOT NULL REFERENCES customers,
+  total_cents int NOT NULL
+);
+INSERT INTO tenants VALUES (1, 'Lina Books'), (2, 'Omar Sports');
+INSERT INTO customers VALUES (10, 1, 'sara@example.com', 'Sara'), (20, 2, 'noor@example.com', 'Noor');
+INSERT INTO orders VALUES (100, 1, 10, 4500), (200, 2, 20, 12000);
+
+\echo '-- 1: the sales report of tenant 1, written without the filter'
+SELECT sum(total_cents) AS sales FROM orders;
+
+\echo '-- 2: Sara also registers at tenant 2'
+INSERT INTO customers VALUES (21, 2, 'sara@example.com', 'Sara');
+
+\echo '-- 3: an order of tenant 1 that points to a customer of tenant 2'
+INSERT INTO orders VALUES (101, 1, 20, 900);
+SELECT o.id, o.tenant_id AS order_tenant, c.tenant_id AS customer_tenant, c.name
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE o.tenant_id = 1 ORDER BY o.id;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f a.sql
+-- 1: the sales report of tenant 1, written without the filter
+ sales
+-------
+ 16500
+(1 row)
+
+-- 2: Sara also registers at tenant 2
+psql:a.sql:22: ERROR:  duplicate key value violates unique constraint "customers_email_key"
+DETAIL:  Key (email)=(sara@example.com) already exists.
+-- 3: an order of tenant 1 that points to a customer of tenant 2
+ id  | order_tenant | customer_tenant | name
+-----+--------------+-----------------+------
+ 100 |            1 |               1 | Sara
+ 101 |            1 |               2 | Noor
+(2 rows)
+</code></pre>
+<p>التقرير أعاد 16500، وهو مجموع المتجرين. مبيعات «Lina Books» وحدها 4500. لا خطأ ولا تحذير.</p>
+<p>تسجيل Sara في المتجر الثاني رُفض، لأن <code>UNIQUE (email)</code> يشمل المنصة كلها. المتجران لا يعرف أحدهما الآخر، فلا معنى لأن يمنع عميلُ الأول التسجيلَ في الثاني. والرسالة نفسها تسريب: من يجرّب بريداً يعرف أنه مسجّل عند متجر آخر.</p>
+<p>الطلب 101 قُبل. المفتاح الأجنبي يسأل: هل العميل 20 موجود؟ وهو موجود، عند مستأجر آخر. والاستعلام الأخير صفّى بـ <code>tenant_id = 1</code> كما يجب، ومع ذلك عرض اسم Noor، عميلة المتجر الثاني، في طلبات المتجر الأول. العمود <code>customer_tenant</code> يكشف التناقض: طلب للمستأجر 1 وعميل للمستأجر 2.</p>
+<h2 id="example-2">مثال: tenant_id في كل مفتاح</h2>
+<p>التصميم الثاني: المفتاح الأساسي <code>(tenant_id, id)</code>، والفرادة <code>(tenant_id, email)</code>، والمفتاح الأجنبي مركب. نعيد تجربتَي التسجيل والطلب العابر، ثم التقرير بلا شرط.</p>
+<pre data-file="b.sql"><code class="language-sql">CREATE TABLE tenants (id int PRIMARY KEY, name text NOT NULL);
+CREATE TABLE customers (
+  tenant_id int  NOT NULL REFERENCES tenants,
+  id        int  NOT NULL,
+  email     text NOT NULL,
+  name      text NOT NULL,
+  PRIMARY KEY (tenant_id, id),
+  UNIQUE (tenant_id, email)
+);
+CREATE TABLE orders (
+  tenant_id   int NOT NULL REFERENCES tenants,
+  id          int NOT NULL,
+  customer_id int NOT NULL,
+  total_cents int NOT NULL,
+  PRIMARY KEY (tenant_id, id),
+  FOREIGN KEY (tenant_id, customer_id) REFERENCES customers (tenant_id, id)
+);
+INSERT INTO tenants VALUES (1, 'Lina Books'), (2, 'Omar Sports');
+INSERT INTO customers VALUES (1, 10, 'sara@example.com', 'Sara'), (2, 20, 'noor@example.com', 'Noor');
+INSERT INTO orders VALUES (1, 100, 10, 4500), (2, 200, 20, 12000);
+
+\echo '-- 1: Sara registers at tenant 2, then a second time'
+INSERT INTO customers VALUES (2, 21, 'sara@example.com', 'Sara');
+INSERT INTO customers VALUES (2, 22, 'sara@example.com', 'Sara B');
+
+\echo '-- 2: an order of tenant 1 that points to a customer of tenant 2'
+INSERT INTO orders VALUES (1, 101, 20, 900);
+
+\echo '-- 3: the forgotten filter is still a leak'
+SELECT sum(total_cents) AS sales FROM orders;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f b.sql
+-- 1: Sara registers at tenant 2, then a second time
+psql:b.sql:24: ERROR:  duplicate key value violates unique constraint "customers_tenant_id_email_key"
+DETAIL:  Key (tenant_id, email)=(2, sara@example.com) already exists.
+-- 2: an order of tenant 1 that points to a customer of tenant 2
+psql:b.sql:27: ERROR:  insert or update on table "orders" violates foreign key constraint "orders_tenant_id_customer_id_fkey"
+DETAIL:  Key (tenant_id, customer_id)=(1, 20) is not present in table "customers".
+-- 3: the forgotten filter is still a leak
+ sales
+-------
+ 16500
+(1 row)
+</code></pre>
+<p>التسجيل الأول لـ Sara في المتجر الثاني قُبل صامتاً، والثاني رُفض باسم القيد <code>customers_tenant_id_email_key</code>: البريد فريد داخل المتجر الواحد، وهذه هي القاعدة المطلوبة.</p>
+<p>الطلب العابر رُفض. اقرأ سطر <code>DETAIL</code>: المفتاح الأجنبي بحث عن الزوج <code>(1, 20)</code>، أي العميل 20 عند المستأجر 1، ولم يجده. العميل 20 موجود، لكنه مسجّل بالزوج <code>(2, 20)</code>. رقم المستأجر صار جزءاً من الإشارة، فلا تعبر إشارة حدود مستأجرها.</p>
+<p>بقي التقرير: ما زال يعيد 16500 حين يُنسى الشرط. المفاتيح تحرس الكتابة ولا تحرس القراءة. هذا عمل الحارس الثاني.</p>
+<h2 id="example-3">مثال: أمان الصفوف: القاعدة تضيف الشرط</h2>
+<p>نفعّل RLS على <code>orders</code> بسياسة تقرأ <code>app.tenant_id</code>، وننشئ دوراً <code>app</code> ليس مالكاً للجدول. كل الاستعلامات التالية بلا <code>WHERE tenant_id</code>. راقب ما تراه كل جلسة، ثم ما يراه المالك في آخر سطر.</p>
+<pre data-file="c.sql"><code class="language-sql">CREATE TABLE tenants (id int PRIMARY KEY, name text NOT NULL);
+CREATE TABLE orders (
+  tenant_id   int NOT NULL REFERENCES tenants,
+  id          int NOT NULL,
+  total_cents int NOT NULL,
+  PRIMARY KEY (tenant_id, id)
+);
+INSERT INTO tenants VALUES (1, 'Lina Books'), (2, 'Omar Sports');
+INSERT INTO orders VALUES (1, 100, 4500), (1, 101, 900), (2, 200, 12000);
+
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON orders
+  USING (tenant_id = current_setting('app.tenant_id')::int);
+
+CREATE ROLE app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON orders TO app;
+SET ROLE app;
+
+\echo '-- 1: a request that did not say which tenant it serves'
+SELECT sum(total_cents) AS sales FROM orders;
+
+\echo '-- 2: tenant 1: no WHERE anywhere'
+SET app.tenant_id = '1';
+SELECT sum(total_cents) AS sales FROM orders;
+UPDATE orders SET total_cents = 0 WHERE id = 200 RETURNING id;
+INSERT INTO orders VALUES (2, 201, 500);
+
+\echo '-- 3: tenant 2, then the table owner'
+SET app.tenant_id = '2';
+SELECT tenant_id, id, total_cents FROM orders ORDER BY id;
+RESET ROLE;
+SELECT count(*) AS rows_seen_by_owner FROM orders;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f c.sql
+-- 1: a request that did not say which tenant it serves
+psql:c.sql:20: ERROR:  unrecognized configuration parameter "app.tenant_id"
+-- 2: tenant 1: no WHERE anywhere
+ sales
+-------
+  5400
+(1 row)
+
+ id
+----
+(0 rows)
+
+psql:c.sql:26: ERROR:  new row violates row-level security policy for table "orders"
+-- 3: tenant 2, then the table owner
+ tenant_id | id  | total_cents
+-----------+-----+-------------
+         2 | 200 |       12000
+(1 row)
+
+ rows_seen_by_owner
+--------------------
+                  3
+(1 row)
+</code></pre>
+<p>الجلسة التي لم تعلن مستأجرها لم ترَ شيئاً. كتبنا <code>current_setting</code> في السياسة بلا الوسيط <code>true</code> الذي رأيته في سجل التدقيق، فغياب الإعداد خطأ، والخطأ هنا هو السلوك الآمن. النسيان يوقف الطلب ولا يسرّب.</p>
+<p>بعد <code>SET app.tenant_id = '1'</code> أعاد التقرير 5400، مجموع طلبَي المتجر الأول، والاستعلام لا يحتوي شرطاً. عبارة <code>UPDATE</code> على الطلب 200 أعادت صفراً من الصفوف: الطلب موجود، لكن السياسة تخفيه، فالعبارة لا تجده لتعدّله. ومحاولة إدراج طلب باسم المستأجر 2 رُفضت برسالة السياسة، لأن شرط <code>USING</code> يُفحص على الصفوف الجديدة أيضاً ما لم تكتب شرطاً مستقلاً في <code>WITH CHECK</code>.</p>
+<p>جلسة المستأجر 2 رأت طلبها الوحيد، وقيمته 12000 لم تُمس. ثم أعاد <code>RESET ROLE</code> الجلسة إلى الدور الذي أنشأ الجدول، فرأى الصفوف الثلاثة: السياسة لا تنطبق على المالك. استخدمنا <code>SET</code> للاختصار في ملف واحد. في التطبيق تكتب <code>SET LOCAL</code> داخل المعاملة، حتى لا يبقى رقم المستأجر على اتصال يأخذه طلب آخر.</p>
+<p>هذا الملف أيضاً يحتاج اتصال مستخدم أعلى لينشئ الدور ويتحول إليه. والأدوار مشتركة بين قواعد الخادم كلها: إن بقي عندك الدور <code>app</code> من درس سجل التدقيق فسترى في أول الناتج الخطأ <code>role "app" already exists</code>، ولا يتغير شيء مما بعده.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إضافة <code>tenant_id</code> مع ترك <code>UNIQUE (email)</code> والمفاتيح الأجنبية على <code>id</code> وحده.</strong> الفرادة تتسرب بين المستأجرين، والإشارة تعبر حدودهم. اجعل <code>tenant_id</code> جزءاً من كل مفتاح: أساسي وفريد وأجنبي.</li><li><strong>جعل شرط <code>WHERE tenant_id = ...</code> في كود التطبيق خط الدفاع الوحيد.</strong> استعلام واحد ينساه يعرض بيانات الجميع بلا خطأ. أضف سياسة RLS، فيصير النسيان خطأ أو نتيجة محصورة.</li><li><strong>اختبار السياسات بدور يملك الجداول أو بمستخدم أعلى.</strong> هذان يتجاوزان RLS فترى كل الصفوف وتظن السياسة معطلة، أو يتصل التطبيق بالمالك فلا تحميه. اتصل واختبر بدور عادي لا يملك الجداول.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الثاني جدول <code>order_items</code> بمفتاح أجنبي مركب <code>(tenant_id, order_id)</code> يشير إلى <code>orders</code>، وجرّب بنداً للمستأجر 1 يشير إلى الطلب 200.</li><li>في المثال الثالث أنشئ جدول <code>customers</code> فيه <code>tenant_id</code> وامنح <code>app</code> القراءة منه دون تفعيل RLS، واقرأه بالدور <code>app</code>. ثم فعّل RLS عليه بلا سياسة واقرأه ثانية. قارن عدد الصفوف في المرتين.</li><li>في المثال الثالث نفّذ بالدور <code>app</code> العبارة <code>SET app.tenant_id = 'abc'</code> ثم اقرأ <code>orders</code>. ما الخطأ؟ ولماذا هو أفضل من نتيجة فارغة؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/ddl-rowsecurity.html">Row Security Policies</a></li><li><a href="https://www.postgresql.org/docs/18/sql-createpolicy.html">CREATE POLICY</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="database-design/06/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول، ما الذي سمح للطلب 101 أن يشير إلى عميل مستأجر آخر؟","options":["العمود \u003ccode>tenant_id\u003c/code> في \u003ccode>orders\u003c/code> يقبل \u003ccode>NULL\u003c/code>، والقيمة الفارغة تتجاوز فحص المفتاح الأجنبي","المفتاح الأجنبي يفحص \u003ccode>customer_id\u003c/code> وحده، ولا يقارن رقم المستأجر في الجدولين","الطلب أُدخل قبل تفعيل أمان الصفوف على جدول \u003ccode>orders\u003c/code>","القيد \u003ccode>UNIQUE\u003c/code> على البريد أوقف فحص المفتاح الأجنبي بعد خطأ التسجيل السابق"],"answer":1,"why":"الإشارة \u003ccode>REFERENCES customers\u003c/code> لا تطلب إلا وجود العميل. المفتاح المركب \u003ccode>(tenant_id, customer_id)\u003c/code> هو ما يجعل المستأجر جزءاً من الإشارة."},{"q":"في المثال الثالث، لماذا أعادت \u003ccode>UPDATE ... WHERE id = 200\u003c/code> صفراً من الصفوف والطلب 200 موجود؟","options":["لأن المفتاح الأساسي مركب، والشرط على \u003ccode>id\u003c/code> وحده لا يطابق أي صف أبداً","لأن \u003ccode>RETURNING\u003c/code> لا يعيد الصفوف التي صارت قيمتها صفراً بعد التعديل","لأن الدور \u003ccode>app\u003c/code> لا يملك صلاحية \u003ccode>UPDATE\u003c/code> على الجدول فتجاهلت القاعدة العبارة","لأن السياسة تخفي صفوف المستأجر 2 عن جلسة المستأجر 1، فلا تجد العبارة ما تعدّله"],"answer":3,"why":"شرط السياسة يُضاف إلى العبارة، فكأنها كُتبت \u003ccode>WHERE id = 200 AND tenant_id = 1\u003c/code>. نقص الصلاحية كان سيعطي خطأ لا نتيجة فارغة."},{"q":"لماذا رأى الاستعلام الأخير في المثال الثالث 3 صفوف؟","options":["لأن الجلسة عادت إلى مالك الجدول، والسياسات لا تنطبق عليه افتراضياً","لأن \u003ccode>RESET ROLE\u003c/code> يحذف السياسة \u003ccode>tenant_isolation\u003c/code> من الجدول حتى نهاية الجلسة","لأن \u003ccode>count(*)\u003c/code> دالة تجميع، ودوال التجميع تُحسب قبل تطبيق شروط السياسات","لأن الإعداد \u003ccode>app.tenant_id\u003c/code> ما زال يحمل القيمة 2 فظهرت صفوف المستأجرين معاً"],"answer":0,"why":"المالك والمستخدم الأعلى يتجاوزان RLS. لهذا يتصل التطبيق بدور آخر، أو تُكتب \u003ccode>FORCE ROW LEVEL SECURITY\u003c/code> ليخضع المالك أيضاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../database-design/06/lesson-05.html">السابق · نمط EAV وبدائله</a><a href="../../database-design/07/lesson-01.html">التالي · ابدأ من أنماط الوصول</a></nav></main>
+</div></div>
+</body></html>
