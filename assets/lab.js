@@ -604,6 +604,8 @@
   }
 
   /* ---------------- Lab shell ---------------- */
+  /* The tile shown when a lesson's opening names no code: the lesson's own English term, if it fits on a tile. */
+  const lessonTerm = () => { const term = document.querySelector('.term')?.textContent.trim(); return term && term.length <= 24 ? term : document.body.dataset.track || 'go'; };
   class Lab {
     constructor({host, steps, scene, info, nextHref, nextLabel, minutes, barHost, onComplete}) {
       this.onComplete = onComplete;
@@ -795,7 +797,7 @@
       }
       if (step.kind === 'concepts') {
         this.setCaption(step.terms?.length ? ['', step.highlight ? 'تتبّع كل عنصر وهو يضيء، واقرأ دوره في بطاقة الخطوة.' : 'هذه أهم العناصر التي سيستخدمها الدرس.'] : null);
-        await this.runner.concepts(step.terms?.length ? step.terms : [document.body.dataset.track || 'go'], step.highlight ? term => this.setCaption(['', '<code>' + term.replace(/</g, '&lt;') + '</code>']) : null);
+        await this.runner.concepts(step.terms?.length ? step.terms : [lessonTerm()], step.highlight ? term => this.setCaption(['', '<code>' + term.replace(/</g, '&lt;') + '</code>']) : null);
       } else if (step.kind === 'code') {
         this.setCaption(['', step.session && !step.code ? 'يُكتب كل أمر ثم يظهر ناتجه كما سُجّل عند تشغيله.' : step.command || step.session ? 'يضيء كل سطر بترتيب قراءته، ثم يظهر أمر التشغيل والناتج كما في الدرس.' : 'يضيء كل سطر بترتيب قراءته.']);
         await this.runner.run(step);

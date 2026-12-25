@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRU أم LFU: من يخرج أولاً · مسار خارطة المفاهيم الهندسية · الأكاديمية</title>
+<meta name="description" content="كل ليلة في الثانية صباحاً تقرأ مهمة التقارير منتجات المتجر كلها مرة واحدة. وكل صباح تكون أول ساعة بطيئة، ونسبة الإصابة في الكاش هابطة، ثم تتعافى وحدها">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concepts/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concepts">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Engineering Concepts</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="15" data-lesson="concepts/01/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الكاش تحت الضغط</a></nav>
+<h1>LRU أم LFU: من يخرج أولاً</h1><p class="term" lang="en" dir="ltr">LRU vs LFU</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: تقرير واحد يفرغ الكاش</a></li><li><a href="#example-2">مثال: LFU، ثم LFU تنسى</a></li><li><a href="#example-3">مثال: سؤالان لكل سياسة</a></li><li><a href="#example-4">مثال: السياستان في Redis</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-lru-lfu" lang="en" dir="ltr">LRU / LFU</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل ليلة في الثانية صباحاً تقرأ مهمة التقارير منتجات المتجر كلها مرة واحدة. وكل صباح تكون أول ساعة بطيئة، ونسبة الإصابة في الكاش هابطة، ثم تتعافى وحدها. لم تتغير البيانات ولم يُعد تشغيل شيء.</p>
+<p>الذي حدث أن الكاش له سعة، وحين يمتلئ يجب أن يخرج أحد. سياسة LRU تُخرج من مضى على آخر استعمال له أطول وقت، والتقرير جعل المنتجات المشهورة كلها أقدم من آلاف المنتجات التي قُرئت مرة ولن تُطلب ثانية. وسياسة LFU تُخرج الأقل طلباً، فتنجو من التقرير وتقع في مشكلة أخرى: تتمسك بمشاهير الأمس.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج مسح واحد يفرغ كاش LRU من كل ما هو مطلوب.</li><li>تبني LFU بتقادم للعدّادات، وتقارن السياسات الثلاث على التسلسل نفسه.</li><li>تختبر <code>allkeys-lru</code> و<code>allkeys-lfu</code> في Redis بذاكرة صغيرة وتقرأ عدّاد مفتاح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السياسة تخمين: من سيُطلب قريباً؟ LRU تخمّن بالحداثة: ما طُلب قبل قليل سيُطلب ثانية. يصح هذا في أغلب الأوقات، وبناؤها رخيص، وقد بنيتها في <a href="../../algorithms/04/lesson-05.html">درس ذاكرة LRU</a>. نقطة ضعفها أن طلباً واحداً يكفي ليصير العنصر «الأحدث»، فمن قُرئ مرة قبل ثانية يسبق من قُرئ ألف مرة قبل دقيقة. أي مسح يمر على عناصر أكثر من السعة يطرد كل شيء.</p>
+<p>LFU تخمّن بالتكرار: ما طُلب كثيراً سيُطلب ثانية. عناصر التقرير عدّاد كل منها 1، فيطرد بعضها بعضاً ويبقى المشهور. لكن العدّاد لا ينسى. منتج طُلب آلاف المرات في الموسم الماضي يحمل عدداً لا يلحقه منتج جديد، والجديد يدخل بعدّاد 1 فيكون أول الخارجين قبل أن يجمع شيئاً.</p>
+<p>لذلك لا تُستعمل LFU وحدها، بل مع تقادم ageing: تنقص العدّادات مع الوقت، فمن توقف طلبه يفقد رصيده. وسرعة التقادم هي المقبض بين السياستين: تقادم سريع جداً يمحو التاريخ فتصير قريبة من LRU، وتقادم بطيء جداً يعيد مشكلة مشاهير الأمس.</p>
+<h2 id="example-1">مثال: تقرير واحد يفرغ الكاش</h2>
+<p>كاش سعته 100. تسعة طلبات من كل عشرة تذهب إلى 80 منتجاً مشهوراً، والعاشر إلى منتج عشوائي. ثم يقرأ تقرير 500 منتج مرة واحدة لكل منها. الدالة <code>kept</code> تعدّ المشهورين الباقين في الكاش.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+func main() {
+	c := NewCache(100, lru)
+	rng := rand.New(rand.NewPCG(1, 2))
+
+	play(c, shoppers(rng, 1, 5000))
+	fmt.Printf("shoppers:       hits %2d%%, popular in the cache: %d of 80\n", play(c, shoppers(rng, 1, 1000)), kept(c, 1))
+	fmt.Printf("nightly report: hits %2d%%, popular in the cache: %d of 80\n", play(c, report()), kept(c, 1))
+	fmt.Printf("next 100 views: hits %2d%%\n", play(c, shoppers(rng, 1, 100)))
+}
+</code></pre>
+<pre data-file="cache.go"><code class="language-go">package main
+
+type entry struct {
+	hits int // how many requests
+	used int // when the last one came
+}
+
+// Cache holds ids only. leaves reports whether a should leave before b.
+type Cache struct {
+	size    int
+	leaves  func(a, b entry) bool
+	entries map[int]*entry
+	clock   int
+}
+
+func NewCache(size int, leaves func(a, b entry) bool) *Cache {
+	return &amp;Cache{size: size, leaves: leaves, entries: map[int]*entry{}}
+}
+
+func lru(a, b entry) bool { return a.used &lt; b.used }
+
+// Get reports a hit. After a miss the id is stored, and one other id may leave.
+func (c *Cache) Get(id int) bool {
+	c.clock++
+	e, hit := c.entries[id]
+	if !hit {
+		if len(c.entries) == c.size {
+			c.evict()
+		}
+		e = &amp;entry{}
+		c.entries[id] = e
+	}
+	e.hits++
+	e.used = c.clock
+	return hit
+}
+
+// evict looks at every entry: simple, and good enough for 100 of them.
+func (c *Cache) evict() {
+	victim := -1
+	for id, e := range c.entries {
+		if victim == -1 || c.leaves(*e, *c.entries[victim]) {
+			victim = id
+		}
+	}
+	delete(c.entries, victim)
+}
+</code></pre>
+<pre data-file="trace.go"><code class="language-go">package main
+
+import "math/rand/v2"
+
+// shoppers returns n requests: 9 of 10 go to 80 popular ids that start at first.
+func shoppers(rng *rand.Rand, first, n int) []int {
+	ids := make([]int, n)
+	for i := range ids {
+		ids[i] = first + rng.IntN(80)
+		if rng.IntN(10) == 0 {
+			ids[i] = 10_000 + rng.IntN(50_000)
+		}
+	}
+	return ids
+}
+
+// report requests 500 products once each, as a nightly export does.
+func report() []int {
+	ids := make([]int, 500)
+	for i := range ids {
+		ids[i] = 100_000 + i
+	}
+	return ids
+}
+
+// play sends the requests and returns the hit ratio in percent.
+func play(c *Cache, ids []int) int {
+	hits := 0
+	for _, id := range ids {
+		if c.Get(id) {
+			hits++
+		}
+	}
+	return hits * 100 / len(ids)
+}
+
+// kept counts how many of the 80 popular ids are in the cache now.
+func kept(c *Cache, first int) (n int) {
+	for id := first; id &lt; first+80; id++ {
+		if c.entries[id] != nil {
+			n++
+		}
+	}
+	return n
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+shoppers:       hits 83%, popular in the cache: 73 of 80
+nightly report: hits  0%, popular in the cache: 0 of 80
+next 100 views: hits 41%
+</code></pre>
+<p>قبل التقرير كانت نسبة الإصابة 83%، وفي الكاش 73 من المشهورين الثمانين. الغائبون السبعة أخذ أماكنهم زوار عابرون، وهذا أول أثر صغير للمشكلة. وبعد التقرير لم يبق مشهور واحد: الكاش ممتلئ بمئة منتج لن يطلبها أحد.</p>
+<p>والتقرير نفسه لم يستفد شيئاً، نسبته 0% لأنه لا يقرأ المنتج مرتين. دفع الكاش محتواه كله مقابل لا شيء، ثم دفعت المئة زيارة التالية الثمن: أصابت أقل من نصفها.</p>
+<h2 id="example-2">مثال: LFU، ثم LFU تنسى</h2>
+<p><code>trace.go</code> كما هو. في <code>cache.go</code> أُضيفت الدالة <code>lfu</code>، والحقل <code>halve</code>: كل كم طلب تُقسم العدّادات كلها على 2، وقيمته هنا 500. نجري التسلسل نفسه على ثلاث سياسات، ثم يبدأ موسم جديد بثمانين منتجاً مشهوراً آخر، ونقيس الإصابة في ثلاث جولات من 1000 طلب.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+func main() {
+	fmt.Println("policy        popular left   new season, hits in three rounds")
+	for _, p := range []struct {
+		name   string
+		leaves func(a, b entry) bool
+		halve  int
+	}{{"LRU", lru, 0}, {"LFU", lfu, 0}, {"LFU + ageing", lfu, 500}} {
+		c := NewCache(100, p.leaves, p.halve)
+		rng := rand.New(rand.NewPCG(1, 2))
+		play(c, shoppers(rng, 1, 6000))
+		play(c, report())
+		fmt.Printf("%-13s %2d of 80      ", p.name, kept(c, 1))
+		for range 3 {
+			fmt.Printf("  %d%%", play(c, shoppers(rng, 201, 1000)))
+		}
+		fmt.Println()
+	}
+}
+</code></pre>
+<pre data-file="cache.go"><code class="language-go">package main
+
+type entry struct {
+	hits int // how many requests
+	used int // when the last one came
+}
+
+// Cache holds ids only. leaves reports whether a should leave before b.
+type Cache struct {
+	size    int
+	leaves  func(a, b entry) bool
+	halve   int // divide all counters by 2 every so many requests, 0 for never
+	entries map[int]*entry
+	clock   int
+}
+
+func NewCache(size int, leaves func(a, b entry) bool, halve int) *Cache {
+	return &amp;Cache{size: size, leaves: leaves, halve: halve, entries: map[int]*entry{}}
+}
+
+func lru(a, b entry) bool { return a.used &lt; b.used }
+
+// lfu: the least requested leaves, and the oldest of them when counters are equal.
+func lfu(a, b entry) bool {
+	return a.hits &lt; b.hits || a.hits == b.hits &amp;&amp; a.used &lt; b.used
+}
+
+// Get reports a hit. After a miss the id is stored, and one other id may leave.
+func (c *Cache) Get(id int) bool {
+	c.clock++
+	if c.halve &gt; 0 &amp;&amp; c.clock%c.halve == 0 {
+		for _, e := range c.entries {
+			e.hits /= 2
+		}
+	}
+	e, hit := c.entries[id]
+	if !hit {
+		if len(c.entries) == c.size {
+			c.evict()
+		}
+		e = &amp;entry{}
+		c.entries[id] = e
+	}
+	e.hits++
+	e.used = c.clock
+	return hit
+}
+
+// evict looks at every entry: simple, and good enough for 100 of them.
+func (c *Cache) evict() {
+	victim := -1
+	for id, e := range c.entries {
+		if victim == -1 || c.leaves(*e, *c.entries[victim]) {
+			victim = id
+		}
+	}
+	delete(c.entries, victim)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+policy        popular left   new season, hits in three rounds
+LRU            0 of 80        79%  83%  84%
+LFU           80 of 80        19%  20%  22%
+LFU + ageing  80 of 80        53%  89%  89%
+</code></pre>
+<p>في العمود الأول تنجح نسختا LFU: مرّ التقرير وبقي المشهورون كلهم. وفي بقية الأعمدة تنهار LFU بلا تقادم. ثمانون مكاناً محجوزة لمنتجات لم يعد يطلبها أحد، والموسم الجديد يتزاحم على العشرين الباقية، ولا يتحسن الوضع إلا ببطء شديد.</p>
+<p>مع التقادم كانت الجولة الأولى أضعف من LRU: 53% مقابل 79%، لأن رصيد القدامى يُقسم على 2 مرات عدة قبل أن يذوب. ثم سبقتها في الجولتين التاليتين، لأن الزائر العابر لا يطرد مشهوراً. هذا هو الاختيار كله: LRU أسرع تأقلماً، وLFU أثبت أمام العابرين.</p>
+<p>الدالة <code>evict</code> تفحص العناصر كلها، وهذا يكفي لمئة عنصر. المكتبات لا تفعل ذلك: إما قائمة لكل عدد، وإما عيّنة صغيرة كما يفعل Redis.</p>
+<h2 id="example-3">مثال: سؤالان لكل سياسة</h2>
+<p>الدالة <code>check</code> تسأل السياسة سؤالين: هل بقي المشهورون بعد التقرير؟ وهل دخل مشاهير الموسم الجديد بعد ألف طلب؟ التسلسل بمولّد عشوائي له بذرة ثابتة مختلفة عن السابقة.</p>
+<pre data-file="cache_test.go"><code class="language-go">package main
+
+import (
+	"math/rand/v2"
+	"testing"
+)
+
+// check asks two questions: does a scan hurt, and can new favourites enter?
+func check(t *testing.T, c *Cache) {
+	rng := rand.New(rand.NewPCG(7, 7))
+	play(c, shoppers(rng, 1, 6000))
+	play(c, report())
+	if kept(c, 1) &lt; 70 {
+		t.Fatal("the nightly report pushed the popular ids out")
+	}
+	play(c, shoppers(rng, 201, 1000))
+	if play(c, shoppers(rng, 201, 1000)) &lt; 70 {
+		t.Fatal("1000 requests into the new season, the old favourites still fill the cache")
+	}
+}
+
+func TestLRU(t *testing.T)    { check(t, NewCache(100, lru, 0)) }
+func TestLFU(t *testing.T)    { check(t, NewCache(100, lfu, 0)) }
+func TestAgeing(t *testing.T) { check(t, NewCache(100, lfu, 500)) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run LRU .
+--- FAIL: TestLRU (0.00s)
+    cache_test.go:14: the nightly report pushed the popular ids out
+FAIL
+FAIL	demo	0.006s
+FAIL
+$ go test -run LFU .
+--- FAIL: TestLFU (0.01s)
+    cache_test.go:18: 1000 requests into the new season, the old favourites still fill the cache
+FAIL
+FAIL	demo	0.014s
+FAIL
+$ go test -run Ageing .
+ok  	demo	0.009s
+</code></pre>
+<p>كل سياسة بسيطة تسقط عند سؤال مختلف: LRU عند الأول، وLFU عند الثاني. لو اكتفى الاختبار بالتقرير لنجحت LFU، ولظهرت مشكلتها بعد أشهر في أول تغيّر للموسم.</p>
+<p>الأهم أن الاختبار يقيس السياسة على تسلسل طلبات، لا على بنيتها الداخلية. ضع مكان <code>shoppers</code> و<code>report</code> سجل طلبات حقيقياً من خدمتك، وستعرف أي سياسة تناسبها قبل أن تغيّر إعداداً.</p>
+<h2 id="example-4">مثال: السياستان في Redis</h2>
+<p>نضبط <code>maxmemory</code> على 8 ميغابايت، ونجرّب السياستين: 100 مفتاح مشهور يُقرأ كل منها 100 مرة، ثم 20 ألف مفتاح تُكتب مرة واحدة. جرّب هذا على نسخة Redis فارغة للتجارب، فالبرنامج يمسح مفاتيحها كلها بـ <code>FLUSHDB</code>، والسياسة <code>allkeys</code> تطرد أي مفتاح. في النهاية يعيد <code>setConfig</code> القيم القديمة.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/redis/go-redis/v9"
+)
+
+var (
+	ctx  = context.Background()
+	rdb  = redis.NewClient(&amp;redis.Options{Addr: "127.0.0.1:6379"})
+	page = strings.Repeat("x", 1000)
+)
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+// setConfig changes a setting and returns a function that puts the old value back.
+func setConfig(name, value string) (restore func()) {
+	old := rdb.ConfigGet(ctx, name).Val()[name]
+	check(rdb.ConfigSet(ctx, name, value).Err())
+	return func() { check(rdb.ConfigSet(ctx, name, old).Err()) }
+}
+
+func popular(id int) string { return fmt.Sprintf("popular:%d", id) }
+
+// store writes n pages under one prefix, 100 in a round trip.
+func store(prefix string, n int) {
+	for from := 1; from &lt;= n; from += 100 {
+		_, err := rdb.Pipelined(ctx, func(p redis.Pipeliner) error {
+			for id := from; id &lt; from+100; id++ {
+				p.Set(ctx, fmt.Sprintf("%s:%d", prefix, id), page, 0)
+			}
+			return nil
+		})
+		check(err)
+	}
+}
+
+func try(policy string) {
+	defer setConfig("maxmemory-policy", policy)()
+	check(rdb.FlushDB(ctx).Err())
+
+	store("popular", 100)
+	for range 100 {
+		for id := 1; id &lt;= 100; id++ {
+			check(rdb.Get(ctx, popular(id)).Err())
+		}
+	}
+	time.Sleep(2 * time.Second) // the LRU clock of Redis counts seconds
+	store("report", 20_000)
+
+	left := 0
+	for id := 1; id &lt;= 100; id++ {
+		left += int(rdb.Exists(ctx, popular(id)).Val())
+	}
+	fmt.Printf("%s: %3d of 100 popular keys left, keys in Redis: %d\n", policy, left, rdb.DBSize(ctx).Val())
+	if policy == "allkeys-lfu" {
+		fmt.Println("frequency of a popular key:", rdb.ObjectFreq(ctx, popular(1)).Val(), "and of a report key:", rdb.ObjectFreq(ctx, "report:20000").Val())
+	}
+}
+
+func main() {
+	defer setConfig("maxmemory", "8mb")()
+	try("allkeys-lru")
+	try("allkeys-lfu")
+	check(rdb.FlushDB(ctx).Err())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+allkeys-lru:   0 of 100 popular keys left, keys in Redis: 6188
+allkeys-lfu: 100 of 100 popular keys left, keys in Redis: 6188
+frequency of a popular key: 10 and of a report key: 5
+$ redis-cli CONFIG GET maxmemory-policy
+maxmemory-policy
+noeviction
+</code></pre>
+<p>القصة نفسها في Redis حقيقي: التقرير أخرج المشهورين كلهم مع <code>allkeys-lru</code>، ولم يُخرج أحداً مع <code>allkeys-lfu</code>. وعدد المفاتيح متقارب في الحالتين، فالمساحة واحدة والاختلاف في من يسكنها.</p>
+<p>السطر الثالث يبيّن أن العدّاد ليس عدداً حقيقياً: قُرئ المفتاح 100 مرة وعدّاده رقم صغير حول 10، ويختلف من تشغيل إلى آخر. Redis يخصص له 8 بتات، فيزيده باحتمال يصغر كلما كبر. والمفتاح الجديد يبدأ من 5 لا من 1، حتى لا يخرج قبل أن يأخذ فرصته. والتقادم مدمج: ينقص العدّاد واحداً عن كل دقيقة بلا قراءة، وهذا معنى <code>lfu-decay-time 1</code>.</p>
+<p>ولا يفحص Redis المفاتيح كلها عند الإخلاء، بل عيّنة من 5 يحددها <code>maxmemory-samples</code>، فالنتيجة تقريبية في السياستين. والتوقف ثانيتين في البرنامج لأن ساعة LRU في Redis دقتها ثانية: مفتاحان استُعملا في الثانية نفسها متساويان عندها.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: زمن استجابة عالٍ في وقت ثابت من اليوم، بعد مهمة ليلية أو نسخ احتياطي أو زاحف محرك بحث يمر على كل الصفحات. ارسم نسبة الإصابة من عدّادي <code>INFO stats</code>: <code>keyspace_hits</code> مقسوماً على مجموعه مع <code>keyspace_misses</code>. إذا هبطت مع المهمة وبقيت هابطة بعد انتهائها، فالمشكلة ليست قراءات المهمة، بل ما طردته.</p>
+<p>العدّاد <code>evicted_keys</code> يحسم الأمر: يقفز أثناء المسح. وإذا كان يرتفع طوال اليوم فالكاش صغير على مجموعة العمل، وتغيير السياسة لن يغني عن الذاكرة. قارن <code>used_memory</code> بـ <code>maxmemory</code> في <code>INFO memory</code>، وتذكر أن السياسة الافتراضية <code>noeviction</code> لا تطرد شيئاً، بل تردّ الكتابة بخطأ يبدأ بـ <code>OOM command not allowed</code>.</p>
+<p>لترى من يسكن الكاش استعمل <code>redis-cli --hotkeys</code>، ويعمل مع سياسات LFU وحدها لأنه يقرأ عدّاداتها. و<code>OBJECT FREQ</code> يعطي عدّاد مفتاح واحد، و<code>OBJECT IDLETIME</code> يعطي ثواني خموله مع بقية السياسات. وقبل كل ذلك اسأل السؤال الأرخص: هل تحتاج المهمة الليلية أن تمر من الكاش أصلاً؟</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>المهمة الليلية تقرأ من القاعدة مباشرة ولا تكتب في الكاش</td><td>المسح معروف وتملك كوده</td><td>لا يحميك من زاحف أو مهمة لا تعرفها</td></tr><tr><td>LRU</td><td>الخيار الأول: الطلب يتبدل كثيراً ولا يوجد مسح كبير</td><td>مسح واحد أكبر من السعة يفرغ الكاش</td></tr><tr><td>LFU مع تقادم</td><td>شهرة ثابتة لأيام، وعابرون كثيرون</td><td>تأقلم أبطأ مع الجديد، وسرعة تقادم تحتاج ضبطاً</td></tr><tr><td>قبول مشروط مثل TinyLFU</td><td>كاش داخل البرنامج بمكتبة جاهزة</td><td>خوارزمية أعقد، وعنصر جديد قد يُرفض تخزينه أول مرة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اختيار السياسة بالاسم أو بمقال قرأته</strong> السياسة تخمين عن طلباتك أنت. شغّل تسلسلاً من سجلك على السياستين وقارن نسبة الإصابة.</li><li><strong>بناء LFU بعدّاد لا ينقص</strong> يمتلئ الكاش بمشاهير الموسم الماضي. اقسم العدّادات أو أنقصها مع الوقت، وراقب دخول الجديد.</li><li><strong>تكبير الذاكرة كلما هبطت نسبة الإصابة ليلاً</strong> مسح الكتالوج كله سيملأ أي سعة أصغر منه. امنع المسح من الكتابة في الكاش، أو غيّر السياسة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول ابحث عن أصغر سعة ينجو فيها المشهورون الثمانون كلهم من التقرير. قارنها بـ 80 مضافاً إليها 500، وفسّر الفرق.</li><li>في المثال الثاني غيّر <code>halve</code> إلى 50 ثم إلى 5000. أي سياسة تشبه كل نتيجة، ولماذا؟</li><li>في المثال الرابع اضبط <code>maxmemory-samples</code> على 1 في بداية <code>main</code> بـ <code>setConfig</code>. كم مفتاحاً مشهوراً يبقى مع <code>allkeys-lfu</code>، ولماذا لم تعد السياستان مختلفتين كثيراً؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تفضّل LFU على LRU، وما الذي تخسره؟</summary><div><p>أفضّلها حين تكون الشهرة ثابتة نسبياً وفي الطلبات عابرون كثيرون، مثل زاحف يمر على الكتالوج، لأن طلباً واحداً لا يكفي ليطرد عنصراً مشهوراً. أخسر سرعة التأقلم: العنصر الجديد يحتاج وقتاً حتى يجمع عدّاداً. ولهذا لا بد من تقادم للعدّادات، وسرعته هي ما أضبطه وأقيسه على تسلسل طلبات حقيقي.</p></div></details><details class="qa"><summary>نسبة الإصابة تهبط كل ليلة بعد مهمة تقارير. كيف تشخّص وماذا تفعل؟</summary><div><p>أقارن وقت المهمة بقفزة <code>evicted_keys</code> وهبوط نسبة الإصابة، المحسوبة من <code>keyspace_hits</code> و<code>keyspace_misses</code>: إذا بقي الهبوط بعد انتهاء المهمة فقد طردت المفاتيح المطلوبة. أول إصلاح أن تقرأ المهمة من نسخة تابعة للقاعدة ولا تكتب في الكاش. وإذا لم أملك مصدر المسح، مثل زاحف خارجي، أجرّب <code>allkeys-lfu</code> وأقارن نسبة الإصابة قبل التغيير وبعده.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://redis.io/docs/latest/develop/reference/eviction/">Redis: Key eviction</a></li><li><a href="https://redis.io/docs/latest/commands/object-freq/">Redis: OBJECT FREQ</a></li><li><a href="https://arxiv.org/abs/1512.00727">TinyLFU: A Highly Efficient Cache Admission Policy</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concepts/01/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لم يبق منتج مشهور واحد في كاش LRU بعد التقرير؟","options":["لأن الكاش يفرغ نفسه كاملاً حين تصل نسبة الإصابة إلى الصفر","لأن كل ما قرأه التقرير صار أحدث استعمالاً من المشهورين","لأن التقرير زاد عدّادات منتجاته فسبقت عدّادات المشهورين","لأن المنتجات المشهورة انتهت مدتها أثناء تشغيل التقرير"],"answer":1,"why":"LRU تنظر إلى آخر استعمال وحده، و500 قراءة جديدة في كاش سعته 100 تكفي لتجعل كل ما قبلها الأقدم."},{"q":"في الموسم الجديد أصابت LFU بلا تقادم نحو 20%. ما الذي يمنع المنتجات الجديدة؟","options":["سعة الكاش لا تتسع لثمانين منتجاً مشهوراً جديداً","الكاش يرفض تخزين منتج لم يُطلب في الموسم الماضي","المنتجات الجديدة تُطلب أقل مما كانت تُطلب القديمة","عدّاد كل منها صغير، فتُطرد قبل أن تجمع ما يكفي"],"answer":3,"why":"القدامى يحملون عدداً كبيراً لا ينقص، فيبقى الطرد محصوراً في الداخلين الجدد يخرج بعضهم بعضاً."},{"q":"قُرئ مفتاح في Redis مئة مرة، و\u003ccode>OBJECT FREQ\u003c/code> يعطي 10. ما التفسير؟","options":["فقد Redis تسعين قراءة لأن الذاكرة كانت ممتلئة","تسعون قراءة وصلت بعد أن طُرد المفتاح من الذاكرة","العدّاد يحسب القراءات التي جاءت من عملاء مختلفين","العدّاد تقريبي، ويزيد باحتمال يصغر كلما كبر"],"answer":3,"why":"العدّاد 8 بتات، فيكبر لوغاريتمياً حتى تتسع القيم الصغيرة لأعداد قراءات كبيرة جداً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concepts/01/lesson-04.html">السابق · انهيار الكاش: مفاتيح تنتهي معاً</a><a href="../../concepts/02/lesson-01.html">التالي · زمن الاستجابة ومعدل المعالجة: نقطة التشبع</a></nav></main>
+</div></div>
+</body></html>
