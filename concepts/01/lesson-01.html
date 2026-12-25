@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الكتابة عبر الكاش write-through · مسار خارطة المفاهيم الهندسية · الأكاديمية</title>
+<meta name="description" content="غيّر مدير المتجر سعر منتج، ثم فتح صفحته ليتأكد فرأى السعر القديم. صفحة المنتج تقرأ من Redis، والتعديل ذهب إلى PostgreSQL. الحل الذي يخطر أولاً أن يكتب">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concepts/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concepts">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Engineering Concepts</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="15" data-lesson="concepts/01/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الكاش تحت الضغط</a></nav>
+<h1>الكتابة عبر الكاش write-through</h1><p class="term" lang="en" dir="ltr">Write-through cache</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: نجحت الكتابة الأولى وفشلت الثانية</a></li><li><a href="#example-2">مثال: كاتبان، والأقدم يصل أخيراً</a></li><li><a href="#example-3">مثال: إصدار من القاعدة، ومهلة خاصة بخطوة الكاش</a></li><li><a href="#example-4">مثال: اختبار يقارن الصفحة بالقاعدة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-write-through" lang="en" dir="ltr">Write Through</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>غيّر مدير المتجر سعر منتج، ثم فتح صفحته ليتأكد فرأى السعر القديم. صفحة المنتج تقرأ من Redis، والتعديل ذهب إلى PostgreSQL. الحل الذي يخطر أولاً أن يكتب طلب التعديل في المكانين: القاعدة ثم الكاش. اسم هذا الأسلوب الكتابة عبر الكاش write-through، وميزته أن القراءة التي تلي الكتابة تجد القيمة الجديدة جاهزة.</p>
+<p>لكن الكتابة في مكانين ليست كتابة واحدة. قد تنجح الأولى وتفشل الثانية، وقد يغيّر اثنان السعر معاً فيصل ترتيبهما إلى الكاش معكوساً. في الحالتين تبقى الصفحة على سعر خاطئ، ولا يصححه شيء حتى تنتهي مدة المفتاح.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج حالتين يختلف فيهما الكاش عن القاعدة بعد كتابة عبره.</li><li>تمنع نسخة أقدم من استبدال نسخة أحدث، برقم إصدار تعطيه القاعدة.</li><li>تختار بين كتابة المفتاح وحذفه بعد التعديل، وتعرف ثمن كل منهما.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في <a href="../../design-patterns/08/lesson-06.html">نمط cache-aside</a> يكتب التعديل في القاعدة ثم يحذف المفتاح، فتدفع القراءة التالية ثمن استعلام. في write-through لا يُحذف المفتاح، بل تُكتب فيه القيمة الجديدة داخل الطلب نفسه. بعض الأنظمة تضع الكاش أمام المصدر وتجعله هو من يكتب فيه. أما Redis فلا يعرف PostgreSQL، فطبقة الكتابة في تطبيقك هي التي تنسّق الخطوتين.</p>
+<p>الترتيب ثابت: القاعدة أولاً. لو كتبت الكاش أولاً ثم رفضت القاعدة التعديل، لعرضت الصفحة سعراً لم يُحفظ قط. وبعد أن تعتمد القاعدة التعديل لا يوجد ما يربط الخطوة الثانية بالأولى: لا معاملة تشمل النظامين. قد يموت البرنامج بينهما، أو ينقطع الاتصال بـ Redis، أو يُلغى سياق الطلب لأن العميل أغلق صفحته.</p>
+<p>والترتيب بين كاتبين مشكلة ثانية. القاعدة ترتّب التعديلات على الصف بقفله، فالأخير فيها هو الصحيح. أما Redis فينفذ الأوامر بترتيب وصولها إليه، وبين الاعتماد والوصول زمن شبكة يختلف من طلب إلى آخر. ترتيبان لا يعرف أحدهما الآخر، فقد يصل السعر الأقدم أخيراً ويبقى. لينتقل الترتيب من القاعدة إلى الكاش يجب أن يسافر مع القيمة، وهذا عمل رقم الإصدار.</p>
+<h2 id="example-1">مثال: نجحت الكتابة الأولى وفشلت الثانية</h2>
+<p><code>SetPrice</code> تكتب في القاعدة ثم في Redis بسياق الطلب نفسه. في التعديل الثاني يغلق المدير الصفحة بين الكتابتين، فيُلغى السياق كما يفعل <code>net/http</code> حين يقطع العميل اتصاله. الحقل <code>reads</code> يعدّ استعلامات السعر التي تحتاجها الصفحة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0 github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+)
+
+// SetPrice is write-through: one request writes the database, then the cache.
+func SetPrice(ctx context.Context, s *Shop, id, price int, between func()) error {
+	if err := s.Save(ctx, id, price); err != nil {
+		return err
+	}
+	between() // time passes between the two writes
+	return s.Cache(ctx, id, price)
+}
+
+func main() {
+	s, ctx := NewShop(), context.Background()
+
+	err := SetPrice(ctx, s, 1, 4500, func() {})
+	fmt.Println("set 4500, error:", err)
+	fmt.Println("page:", s.Price(ctx, 1), s.Price(ctx, 1), s.Price(ctx, 1))
+	fmt.Println("price queries:", s.reads)
+
+	request, disconnect := context.WithCancel(ctx)
+	err = SetPrice(request, s, 1, 3900, disconnect)
+	fmt.Println("set 3900, error:", err)
+	fmt.Println("database:", s.Load(ctx, 1), "page:", s.Price(ctx, 1))
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE products (id int PRIMARY KEY, price int NOT NULL);
+INSERT INTO products VALUES (1, 5000);
+</code></pre>
+<pre data-file="shop.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type Shop struct {
+	db    *pgxpool.Pool
+	rdb   *redis.Client
+	reads int // price queries that reached the database
+}
+
+func NewShop() *Shop {
+	db, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	return &amp;Shop{db: db, rdb: redis.NewClient(&amp;redis.Options{Addr: "127.0.0.1:6379"})}
+}
+
+func key(id int) string { return fmt.Sprintf("price:%d", id) }
+
+func (s *Shop) Save(ctx context.Context, id, price int) error {
+	_, err := s.db.Exec(ctx, "UPDATE products SET price = $1 WHERE id = $2", price, id)
+	return err
+}
+
+func (s *Shop) Cache(ctx context.Context, id, price int) error {
+	return s.rdb.Set(ctx, key(id), price, 10*time.Minute).Err()
+}
+
+func (s *Shop) Load(ctx context.Context, id int) (price int) {
+	s.db.QueryRow(ctx, "SELECT price FROM products WHERE id = $1", id).Scan(&amp;price)
+	return price
+}
+
+// Price is what the product page shows: the cache first, then the database.
+func (s *Shop) Price(ctx context.Context, id int) int {
+	if price, err := s.rdb.Get(ctx, key(id)).Int(); err == nil {
+		return price
+	}
+	s.reads++
+	price := s.Load(ctx, id)
+	s.Cache(ctx, id, price)
+	return price
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ go run .
+set 4500, error: &lt;nil&gt;
+page: 4500 4500 4500
+price queries: 0
+set 3900, error: context canceled
+database: 3900 page: 4500
+</code></pre>
+<p>التعديل الأول يُظهر الفائدة: ثلاث قراءات بعد الكتابة ولم يصل إلى القاعدة استعلام واحد. مع حذف المفتاح كانت القراءة الأولى ستدفع استعلاماً.</p>
+<p>التعديل الثاني أعاد خطأً، والقاعدة فيها 3900 رغم ذلك. من يقرأ الخطأ يظن أن السعر لم يتغير، والصفحة تؤيده لأنها تعرض 4500. وسلة المشتريات، إذا كانت تقرأ من القاعدة، ستحسب 3900. يبقى هذا الاختلاف عشر دقائق، وهي مدة المفتاح.</p>
+<h2 id="example-2">مثال: كاتبان، والأقدم يصل أخيراً</h2>
+<p>في المجلد نفسه، استبدل <code>main.go</code>. تعتمد لينا السعر 4000 ثم يتأخر خادمها، ويعتمد عمر 3900 ويكتب في الكاش، ثم تصل خطوة لينا. نجري الترتيب نفسه مرتين: مرة تكتب الخطوة الثانية المفتاح، ومرة تحذفه. فحص الأخطاء محذوف هنا اختصاراً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"sync"
+)
+
+// race runs two price changes. Lina commits first, and her cache step runs last.
+func race(s *Shop, name string, cacheStep func(price int)) {
+	ctx := context.Background()
+	linaSaved, omarDone := make(chan struct{}), make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		s.Save(ctx, 1, 4000)
+		close(linaSaved)
+		&lt;-omarDone // Lina's server is slow here
+		cacheStep(4000)
+	})
+	&lt;-linaSaved
+	s.Save(ctx, 1, 3900)
+	cacheStep(3900)
+	close(omarDone)
+	wg.Wait()
+
+	s.reads = 0
+	page := s.Price(ctx, 1)
+	fmt.Printf("%-15s database %d, page %d, price queries %d\n", name, s.Load(ctx, 1), page, s.reads)
+}
+
+func main() {
+	s, ctx := NewShop(), context.Background()
+	race(s, "write the key:", func(price int) { s.Cache(ctx, 1, price) })
+	race(s, "delete the key:", func(int) { s.rdb.Del(ctx, key(1)) })
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+write the key:  database 3900, page 4000, price queries 0
+delete the key: database 3900, page 3900, price queries 1
+</code></pre>
+<p>لم يفشل شيء هنا. كل طلب كتب في المكانين بنجاح، والصفحة تعرض سعر لينا، وقد استبدله عمر في القاعدة قبل ذلك. القناتان <code>linaSaved</code> و<code>omarDone</code> تفرضان هذا الترتيب في كل تشغيل، وفي الإنتاج يكفي أن تتأخر رسالة واحدة على الشبكة.</p>
+<p>السطر الثاني يبيّن لماذا يُفضَّل الحذف عادة: حذفان بأي ترتيب يعطيان النتيجة نفسها، مفتاحاً غائباً. والثمن مكتوب في آخر السطر: استعلام واحد بعد كل تعديل. وللحذف سباق آخر، بين قارئ متأخر وكاتب، تجده في <a href="../../phases/05/lesson-27.html">درس إبطال الكاش</a>.</p>
+<h2 id="example-3">مثال: إصدار من القاعدة، ومهلة خاصة بخطوة الكاش</h2>
+<p>تغيّر شيئان في <code>shop.go</code>. <code>Save</code> تزيد <code>version</code> في الصف وتعيده، ونص Lua يرفض كل كتابة إصدارها ليس أحدث من المحفوظ. و<code>Cache</code> لا ترث إلغاء الطلب، ولها مهلة نصف ثانية. نعيد الحالتين السابقتين.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0 github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+)
+
+func main() {
+	s, ctx := NewShop(), context.Background()
+
+	request, disconnect := context.WithCancel(ctx)
+	version, _ := s.Save(request, 1, 3900)
+	disconnect()
+	stored, err := s.Cache(request, 1, 3900, version)
+	fmt.Println("client left, version", version, "stored:", stored, "error:", err)
+	fmt.Println("page:", s.Price(ctx, 1))
+
+	lina, _ := s.Save(ctx, 1, 4000)
+	omar, _ := s.Save(ctx, 1, 3800)
+	stored, _ = s.Cache(ctx, 1, 3800, omar)
+	fmt.Println("Omar, version", omar, "stored:", stored)
+	stored, _ = s.Cache(ctx, 1, 4000, lina) // Lina's cache step is late
+	fmt.Println("Lina, version", lina, "stored:", stored)
+
+	price, _ := s.Load(ctx, 1)
+	fmt.Println("database:", price, "page:", s.Price(ctx, 1))
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE products (id int PRIMARY KEY, price int NOT NULL, version int NOT NULL DEFAULT 0);
+INSERT INTO products SELECT id, 5000 FROM generate_series(1, 30) id;
+</code></pre>
+<pre data-file="shop.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+type Shop struct {
+	db  *pgxpool.Pool
+	rdb *redis.Client
+}
+
+func NewShop() *Shop {
+	db, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	return &amp;Shop{db: db, rdb: redis.NewClient(&amp;redis.Options{Addr: "127.0.0.1:6379"})}
+}
+
+func key(id int) string { return fmt.Sprintf("price:%d", id) }
+
+// storeNewer replaces the cached copy only when the given version is newer.
+var storeNewer = redis.NewScript(`
+local cached = tonumber(redis.call('HGET', KEYS[1], 'version') or -1)
+if tonumber(ARGV[1]) &lt;= cached then return 0 end
+redis.call('HSET', KEYS[1], 'version', ARGV[1], 'price', ARGV[2])
+redis.call('EXPIRE', KEYS[1], 600)
+return 1`)
+
+// Save returns the version that the database gave to this write.
+func (s *Shop) Save(ctx context.Context, id, price int) (version int, err error) {
+	err = s.db.QueryRow(ctx, `UPDATE products SET price = $1, version = version + 1
+		WHERE id = $2 RETURNING version`, price, id).Scan(&amp;version)
+	return version, err
+}
+
+// Cache has its own deadline: the row is committed, so a client that left must not stop it.
+func (s *Shop) Cache(ctx context.Context, id, price, version int) (stored bool, err error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 500*time.Millisecond)
+	defer cancel()
+	return storeNewer.Run(ctx, s.rdb, []string{key(id)}, version, price).Bool()
+}
+
+func (s *Shop) Load(ctx context.Context, id int) (price, version int) {
+	s.db.QueryRow(ctx, "SELECT price, version FROM products WHERE id = $1", id).Scan(&amp;price, &amp;version)
+	return price, version
+}
+
+func (s *Shop) Price(ctx context.Context, id int) int {
+	if price, err := s.rdb.HGet(ctx, key(id), "price").Int(); err == nil {
+		return price
+	}
+	price, version := s.Load(ctx, id)
+	s.Cache(ctx, id, price, version)
+	return price
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ go run .
+client left, version 1 stored: true error: &lt;nil&gt;
+page: 3900
+Omar, version 3 stored: true
+Lina, version 2 stored: false
+database: 3800 page: 3800
+</code></pre>
+<p>غادر العميل بعد اعتماد القاعدة، وكُتبت النسخة رغم ذلك: <code>context.WithoutCancel</code> تحتفظ بقيم السياق وتترك الإلغاء، و<code>WithTimeout</code> تعيد حداً زمنياً حتى لا ينتظر الطلب Redis معطلاً بلا نهاية.</p>
+<p>ثم وصلت خطوة لينا متأخرة بالإصدار 2 فوجدت الإصدار 3، فعادت <code>stored: false</code> وبقي سعر عمر. المقارنة والكتابة في نص Lua واحد، وRedis ينفذه دون أن يدخل بينهما أمر آخر. لو قرأت الإصدار من Go ثم كتبت، لعاد السباق بين الخطوتين. والفكرة هي نفسها في <a href="../../databases/05/lesson-06.html">القفل المتفائل</a>.</p>
+<p>بقي احتمالان لا يعالجهما هذا الكود. إذا كان Redis معطلاً بقي السعر القديم حتى نهاية مدته، فالمدة هي الحد الأعلى لعمر الخطأ، ولهذا لا تستغنِ عنها. وإذا انتهى المفتاح أو حُذف قبل وصول كتابة متأخرة، فلا إصدار يقارَن به وستُقبل. لهذا تكون مدة المفتاح أطول بكثير من مهلة الطلب.</p>
+<h2 id="example-4">مثال: اختبار يقارن الصفحة بالقاعدة</h2>
+<p>ثلاثون منتجاً، ولكل منتج عشرة كاتبين معاً، وبين كتابتي كل منهم توقف عشوائي قصير يمثّل الشبكة. <code>setBlind</code> تكتب المفتاح بلا مقارنة، و<code>setVersioned</code> تستعمل نص Lua. في النهاية يُقارن سعر كل صفحة بالقاعدة.</p>
+<pre data-file="shop_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"math/rand/v2"
+	"sync"
+	"testing"
+	"time"
+)
+
+type setter func(s *Shop, id, price int)
+
+func pause() { time.Sleep(rand.N(3 * time.Millisecond)) } // the network between the two writes
+
+func setBlind(s *Shop, id, price int) {
+	version, _ := s.Save(context.Background(), id, price)
+	pause()
+	s.rdb.HSet(context.Background(), key(id), "price", price, "version", version)
+}
+
+func setVersioned(s *Shop, id, price int) {
+	version, _ := s.Save(context.Background(), id, price)
+	pause()
+	s.Cache(context.Background(), id, price, version)
+}
+
+// check lets 10 writers change each of 30 prices, then compares the page with the database.
+func check(t *testing.T, set setter) {
+	s := NewShop()
+	var wg sync.WaitGroup
+	for id := 1; id &lt;= 30; id++ {
+		s.rdb.Del(context.Background(), key(id))
+		for n := range 10 {
+			wg.Go(func() { set(s, id, 3000+n) })
+		}
+	}
+	wg.Wait()
+	for id := 1; id &lt;= 30; id++ {
+		price, _ := s.Load(context.Background(), id)
+		if s.Price(context.Background(), id) != price {
+			t.Fatal("a page and the database show different prices")
+		}
+	}
+}
+
+func TestBlind(t *testing.T)     { check(t, setBlind) }
+func TestVersioned(t *testing.T) { check(t, setVersioned) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBlind .
+--- FAIL: TestBlind (0.03s)
+    shop_test.go:41: a page and the database show different prices
+FAIL
+FAIL	demo	0.041s
+FAIL
+$ go test -run TestVersioned -count=10 .
+ok  	demo	0.450s
+</code></pre>
+<p>أي سعر ينتهي به كل منتج يختلف من تشغيل إلى آخر، ولا يهم. القاعدة التي يفحصها الاختبار أن الصفحة والقاعدة تتفقان بعد أن يهدأ الجميع. مع ثلاثين منتجاً لا تكاد نسخة <code>setBlind</code> تنجو في تشغيل واحد، والنسخة المصلَحة مرّت عشر مرات متتالية.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: تصل شكوى من عميل رأى 40.00 في الصفحة ودفع 39.00 في السلة، أو العكس. لا خطأ في السجل، ومن يفتح الصفحة بعد ربع ساعة يجدها صحيحة لأن المفتاح انتهى. إذا تكررت الشكوى بعد حملات تعديل الأسعار فابحث عن كاتبين على المنتج نفسه، مثل مهمة استيراد ومدير يعدّل بيده.</p>
+<p>الدليل في المقارنة. مهمة كل بضع دقائق تأخذ عينة من المفاتيح وتقارن الإصدار في <code>HGET price:1 version</code> بالإصدار في الصف، وتعيد فحص المختلف بعد ثوانٍ لأن كتابة قد تكون في الطريق. ما يبقى مختلفاً يُسجَّل في عدّاد باسم مثل <code>cache_mismatch_total</code>، وقيمته الطبيعية صفر. والأمر <code>TTL price:1</code> يخبرك كم سيعيش الخطأ.</p>
+<p>وللحالة الأولى أثر في السجل. اجعل فشل خطوة الكاش سطراً مستقلاً عن فشل التعديل، لأن التعديل نجح. النص <code>context canceled</code> يعني أن الخطوة ورثت سياق الطلب، ويقابله في سجل nginx الرمز 499، أي أن العميل أغلق الاتصال قبل الرد. أما <code>context deadline exceeded</code> و<code>i/o timeout</code> فيعنيان أن Redis بطيء أو غائب.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حذف المفتاح بعد التعديل (cache-aside)</td><td>الخيار الأول لأغلب الصفحات: تعديل قليل وقراءة كثيرة</td><td>استعلام بعد كل تعديل، و<a href="../../concurrency/03/lesson-06.html">تدافع</a> من قراء كثيرين إذا كان المفتاح مطلوباً بشدة</td></tr><tr><td>كتابة المفتاح بلا إصدار</td><td>كاتب واحد لكل مفتاح، مثل مهمة استيراد وحيدة</td><td>مع كاتبين يبقى السعر الأقدم حتى تنتهي المدة</td></tr><tr><td>كتابة المفتاح برقم إصدار</td><td>قراءة مباشرة بعد الكتابة، وكاتبون متعددون</td><td>عمود في الجدول ونص Lua، وكل تعديل ينتظر Redis أيضاً</td></tr><tr><td>حدث في <a href="../../phases/08/lesson-19.html">صندوق صادر outbox</a> يحدّث الكاش</td><td>حين لا يُقبل أن يضيع تحديث مع موت البرنامج</td><td>مهمة إضافية، والكاش يتأخر لحظات عن القاعدة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة خطأ إلى المدير لأن خطوة الكاش فشلت</strong> السعر حُفظ في القاعدة، والخطأ يدفعه إلى إعادة التعديل أو الظن أنه لم يقع. سجّل فشل الكاش وعدّه، وأعد النجاح.</li><li><strong>كتابة الكاش قبل القاعدة حتى تتحدث الصفحة أسرع</strong> إذا رفضت القاعدة التعديل عرضت الصفحة سعراً لم يوجد قط. القاعدة أولاً، ثم النسخة.</li><li><strong>الاستغناء عن مدة الصلاحية لأن كل كتابة تحدّث الكاش</strong> كل كتابة ضائعة أو متأخرة تصير خطأً دائماً. المدة تحدّ عمر الأخطاء التي لم تتوقعها.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اعكس الخطوتين داخل <code>SetPrice</code>، وأضف إلى الجدول <code>CHECK (price &gt; 0)</code>، ثم اضبط السعر على <code>-1</code>. ماذا تعرض الصفحة وماذا في القاعدة؟</li><li>في المثال الثالث احذف المفتاح بـ <code>s.rdb.Del(ctx, key(1))</code> بعد كتابة عمر وقبل خطوة لينا. يجب أن ترى <code>stored: true</code> للإصدار 2. اشرح لماذا لا تكشفها المقارنة.</li><li>أضف إلى الاختبار دالة <code>setDelete</code> تحفظ السعر ثم تحذف المفتاح، وشغّلها عشر مرات. يجب أن تنجح، وعدّ كم استعلاماً دفعت الصفحات مقابل ذلك.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تختار write-through بدل cache-aside، وما الذي تخسره؟</summary><div><p>أختاره حين تأتي القراءة مباشرة بعد الكتابة وبكثرة، فلا أريد أن تدفع القراءة الأولى استعلاماً، مثل سعر يظهر لآلاف الزوار لحظة تغييره. الثمن أن كل كتابة تنتظر نظامين، وأن الكاش يمتلئ بقيم قد لا يقرؤها أحد. وعليّ أن أمنع كاتبين من أن يصل أقدمهما أخيراً، وهو ما لا يحتاجه الحذف.</p></div></details><details class="qa"><summary>كاتبان عدّلا السعر نفسه والكاش بقي على القيمة الأقدم. اشرح ما حدث وكيف تمنعه.</summary><div><p>القاعدة رتبت الكتابتين بقفل الصف، لكن كتابتي الكاش خرجتا من خادمين ووصلتا بترتيب آخر، فكانت القديمة هي الأخيرة. أمنعه بأن تعيد القاعدة رقم إصدار مع كل تعديل، وأن يرفض الكاش ذرياً ما ليس أحدث مما عنده، بنص Lua مثلاً. والبديل الأبسط حذف المفتاح، لأن ترتيب حذفين لا يهم، وثمنه استعلام بعد كل تعديل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://redis.io/docs/latest/develop/programmability/eval-intro/">Redis: Scripting with Lua</a></li><li><a href="https://pkg.go.dev/context#WithoutCancel">Go: context.WithoutCancel</a></li><li><a href="https://www.postgresql.org/docs/18/dml-returning.html">PostgreSQL: Returning Data from Modified Rows</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concepts/01/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول أعادت \u003ccode>SetPrice\u003c/code> خطأً. ما حالة السعر بعدها؟","options":["الجديد في القاعدة، والقديم في الكاش حتى تنتهي مدته","الجديد في المكانين، والخطأ يخص الرد إلى العميل وحده","الجديد في الكاش، والقديم في القاعدة حتى تعاد المحاولة","لم يتغير في أي مكان، لأن الخطأ يلغي الكتابتين معاً"],"answer":0,"why":"اعتمدت القاعدة التعديل قبل الإلغاء، ولا معاملة تشمل النظامين فتتراجع عنه."},{"q":"لماذا يعطي حذف المفتاح نتيجة صحيحة حين يصل حذف لينا بعد حذف عمر؟","options":["لأن الحذف لا يحمل قيمة، فالنتيجة واحدة بأي ترتيب يصل","لأن الحذف أسرع من الكتابة فيصل دائماً قبل الطلب التالي","لأن الحذف ينتظر حتى تنتهي كل المعاملات المفتوحة على الصف","لأن Redis يرتّب أوامر الحذف حسب وقت اعتماد القاعدة"],"answer":0,"why":"بعد الحذفين يغيب المفتاح، فتقرأ الصفحة التالية آخر سعر معتمد من القاعدة."},{"q":"لماذا تجري مقارنة الإصدار داخل نص Lua وليس في كود Go؟","options":["لأن النص يعمل داخل المعاملة نفسها التي فتحتها القاعدة","لأن النص يبقى محفوظاً في Redis فلا يضيع عند إعادة التشغيل","لأن المقارنة والكتابة يجب ألا يدخل بينهما كاتب آخر","لأن Go لا تستطيع قراءة رقم محفوظ داخل مفتاح من نوع hash"],"answer":2,"why":"لو قرأ Go الإصدار ثم كتب في أمر ثانٍ لأمكن أن يكتب آخر بينهما، أما النص فينفذه Redis وحدة واحدة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../index.html">صفحة المسار</a><a href="../../concepts/01/lesson-02.html">التالي · الكتابة المؤجلة write-behind</a></nav></main>
+</div></div>
+</body></html>

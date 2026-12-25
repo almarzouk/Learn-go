@@ -99,7 +99,7 @@ const tracks = [
   {id: 'api-design', name: 'API Design', ar: 'تصميم واجهات API', group: 'مفاهيم التصميم', icon: 'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5', prefix: 'api-design/', lessons: 46},
   {id: 'concurrency', name: 'Concurrency Engineering', ar: 'هندسة التزامن', group: 'هندسة الأنظمة', icon: 'M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5', prefix: 'concurrency/', lessons: 52},
   {id: 'distributed-systems', name: 'Distributed Systems', ar: 'الأنظمة الموزعة', group: 'هندسة الأنظمة', icon: 'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2'},
-  {id: 'concepts', name: 'Engineering Concepts', ar: 'خارطة المفاهيم الهندسية', group: 'هندسة الأنظمة', icon: 'M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2'}
+  {id: 'concepts', name: 'Engineering Concepts', ar: 'خارطة المفاهيم الهندسية', group: 'هندسة الأنظمة', icon: 'M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2', prefix: 'concepts/', lessons: 15}
   /* tracks:end */
 ];
 const trackId = document.body.dataset.track || 'go';
