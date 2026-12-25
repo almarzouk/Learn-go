@@ -1,0 +1,91 @@
+name: raff
+
+x-raff: &raff
+  image: raff:local
+  build: ./api
+  restart: unless-stopped
+
+x-database: &database
+  DATABASE_URL: postgres://raff:${DB_PASSWORD:?copy .env.example to .env first}@db:5432/raff
+
+services:
+  # Runs once and ends. The API and the worker start only when it has ended well.
+  migrate:
+    <<: *raff
+    restart: "no"
+    command: ["migrate"]
+    environment: *database
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *raff
+    command: ["serve"]
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      <<: *database
+      REDIS_URL: redis://cache:6379
+      LIMIT_PER_SECOND: ${LIMIT_PER_SECOND:-20} # for one address, 40 at once
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-default}
+    extra_hosts: ["host.docker.internal:host-gateway"] # for a model server on your machine
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+    stop_grace_period: 25s # longer than the 20 s that the program gives to open requests
+
+  worker:
+    <<: *raff
+    command: ["worker"]
+    environment:
+      <<: *database
+      SMTP_ADDRESS: mail:1025
+      RETRY_SECONDS: ${RETRY_SECONDS:-60} # then twice and four times as long
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:5432:5432"] # for the tests, the importer and psql
+    environment:
+      POSTGRES_USER: raff
+      POSTGRES_DB: raff
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?copy .env.example to .env first}
+    volumes: ["data:/var/lib/postgresql"]
+    healthcheck:
+      # Over TCP: during the first start the server answers on its socket before it is ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "raff"]
+      interval: 2s
+      retries: 30
+
+  cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Only a cache: nothing on disk, and the oldest entries leave when it is full.
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+
+  # Catches the mails of the worker: http://localhost:8025. In production, SMTP_ADDRESS is a real server.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro", "./ops/alerts.yml:/etc/prometheus/alerts.yml:ro"]
+
+  grafana:
+    image: grafana/grafana:13.4.1
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true" # it listens on this machine only
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/raff.json
+    volumes: ["./ops/grafana/provisioning:/etc/grafana/provisioning:ro", "./ops/grafana/dashboards:/dashboards:ro"]
+
+volumes:
+  data:
