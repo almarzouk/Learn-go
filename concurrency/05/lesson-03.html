@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Livelock: حركة بلا تقدم · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="بعد جمود الأسبوع الماضي كتب الفريق قاعدة مهذبة: إذا وجدت المقعد الثاني مأخوذاً فأعد الأول، ثم حاول من جديد. لا أحد ينتظر أحداً، فلا جمود. ثم وصلت لينا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/05/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التعثر</a></nav>
+<h1>Livelock: حركة بلا تقدم</h1><p class="term" lang="en" dir="ltr">Livelock</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مئة ألف تنازل</a></li><li><a href="#example-2">مثال: معالج خامل ومعالج مشغول</a></li><li><a href="#example-3">مثال: كسر التناظر بطريقتين</a></li><li><a href="#example-4">مثال: اختبار بساعة وهمية</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-livelock" lang="en" dir="ltr">Livelock</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بعد جمود الأسبوع الماضي كتب الفريق قاعدة مهذبة: إذا وجدت المقعد الثاني مأخوذاً فأعد الأول، ثم حاول من جديد. لا أحد ينتظر أحداً، فلا جمود. ثم وصلت لينا وعمر معاً، وكل منهما يعيد مقعده للآخر، ويحاول، ويعيده، مئة ألف مرة، ولم يحجز أحد.</p>
+<p>هذا Livelock: حركة بلا تقدم. مثل شخصين يلتقيان في ممر ضيق، يتنحى كل منهما في اللحظة نفسها وإلى الجهة نفسها. المهام حية وتعمل، والمعالج مشغول، والنتيجة صفر.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج مهمتين تتنازل كل منهما للأخرى بلا نهاية، وتعدّ محاولاتهما.</li><li>تفرّق في الإنتاج بين الجمود وLivelock من استهلاك المعالج وعداد المحاولات.</li><li>تكسر التناظر بتوقف عشوائي أو بأولوية ثابتة، وتثبت ذلك باختبار.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في <a href="lesson-01.html">الدرس الأول</a> كسرنا الجمود بالتنازل: مهمة لا تستطيع أن تتقدم تعيد ما تمسكه. نجح ذلك لأن طرفاً واحداً كان يتنازل. إذا تنازل الطرفان معاً، ثم عادا معاً، فكل منهما يجد ما وجده في المرة السابقة. لا يوجد انتظار دائري، بل محاولة دائرية.</p>
+<p>السبب هو التناظر. الطرفان يشغلان الكود نفسه، بالتوقف نفسه، على الترتيب المعكوس نفسه، فيقعان في الإيقاع نفسه. والخطأ لا يظهر في قراءة الكود، لأن كل طرف يتصرف بأدب وصواب من وجهة نظره. الشرط الناقص أن يكون بينهما فرق.</p>
+<p>لذلك فكل الحلول تصنع فرقاً. التوقف العشوائي يجعل أحدهما يعود قبل الآخر. والأولوية الثابتة تقرر مسبقاً من يتنازل ومن ينتظر. وترتيب الأقفال يزيل سبب التنازل أصلاً. وفي الواقع لا يدوم الإيقاع المشترك إلى الأبد دائماً، فاختلاف صغير في التوقيت قد يكسره بعد دقائق. لهذا يظهر Livelock في الإنتاج كثيراً على شكل بطء شديد ومحاولات كثيرة، لا توقف تام.</p>
+<h2 id="example-1">مثال: مئة ألف تنازل</h2>
+<p>لينا تريد A1 ثم A2، وعمر العكس، وكل منهما يستخدم <code>TryLock</code> ويعيد مقعده إن فشل. الدالة <code>meet</code> نقطة لقاء تجعل خطواتهما متزامنة تماماً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+const maxAttempts = 100_000
+
+// meet makes both customers reach the same point before either goes on.
+func meet(point chan struct{}) {
+	select {
+	case point &lt;- struct{}{}:
+	case &lt;-point:
+	}
+}
+
+// book holds the first seat, tries the second, and gives way if it is taken.
+func book(customer string, first, second *sync.Mutex, point chan struct{}) {
+	for attempt := range maxAttempts {
+		first.Lock()
+		meet(point) // both hold their first seat
+		ok := second.TryLock()
+		meet(point) // both have tried
+		if ok {
+			fmt.Println(customer, "booked")
+			return
+		}
+		first.Unlock() // after you
+		if attempt &lt; 2 {
+			fmt.Printf("attempt %d: %s gives way\n", attempt+1, customer)
+		}
+	}
+	fmt.Printf("%s gave way %d times, booked nothing\n", customer, maxAttempts)
+}
+
+func main() {
+	var a1, a2 sync.Mutex
+	point := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Go(func() { book("Lina", &amp;a1, &amp;a2, point) })
+	wg.Go(func() { book("Omar", &amp;a2, &amp;a1, point) })
+	wg.Wait()
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+attempt 1: Lina gives way
+attempt 1: Omar gives way
+attempt 2: Lina gives way
+attempt 2: Omar gives way
+Lina gave way 100000 times, booked nothing
+Omar gave way 100000 times, booked nothing
+</code></pre>
+<p>كل محاولة تشبه التي قبلها تماماً: يمسك كل منهما مقعده، ويجد الآخر مأخوذاً، ويعيد ما بيده. ترتيب اسمي لينا وعمر قد يختلف عندك بين تشغيل وآخر، والنتيجة لا تختلف. ووضعنا حداً للمحاولات حتى ينتهي البرنامج، وبدونه لا ينتهي.</p>
+<p>الدالة <code>meet</code> تمثّل الإيقاع المشترك: خادمان متطابقان، أو مؤقتان بالقيمة نفسها، أو طلبان أيقظهما الحدث نفسه. في الإنتاج يأتي هذا الإيقاع من التوقيت، ونصنعه هنا بقناة ليقع في كل تشغيل.</p>
+<h2 id="example-2">مثال: معالج خامل ومعالج مشغول</h2>
+<p>البرنامج نفسه بوضعين: <code>deadlock</code> ينتظر بـ <code>Lock</code>، و<code>livelock</code> يتنازل بـ <code>TryLock</code>. نقيس ثانية واحدة: الحجوزات، والمحاولات، ووقت المعالج الذي استهلكته العملية (على Linux وmacOS).</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+var (
+	a1, a2           sync.Mutex
+	point            = make(chan struct{})
+	attempts, booked atomic.Int64
+)
+
+func meet() {
+	select {
+	case point &lt;- struct{}{}:
+	case &lt;-point:
+	}
+}
+
+func waitForever(first, second *sync.Mutex) {
+	first.Lock()
+	meet()
+	attempts.Add(1)
+	second.Lock()
+	booked.Add(1)
+}
+
+func giveWay(first, second *sync.Mutex) {
+	for {
+		first.Lock()
+		meet()
+		attempts.Add(1)
+		ok := second.TryLock()
+		meet()
+		if ok {
+			booked.Add(1)
+			return
+		}
+		first.Unlock()
+	}
+}
+
+// cpu is the processor time this process has used so far.
+func cpu() time.Duration {
+	var u syscall.Rusage
+	syscall.Getrusage(syscall.RUSAGE_SELF, &amp;u)
+	return time.Duration(u.Utime.Nano() + u.Stime.Nano())
+}
+
+func main() {
+	book := waitForever
+	if os.Args[1] == "livelock" {
+		book = giveWay
+	}
+	go book(&amp;a1, &amp;a2)
+	go book(&amp;a2, &amp;a1)
+	time.Sleep(100 * time.Millisecond)
+
+	n, c := attempts.Load(), cpu()
+	time.Sleep(time.Second)
+	n, c = attempts.Load()-n, cpu()-c
+	fmt.Println("in one second:")
+	fmt.Println("  bookings:                    ", booked.Load())
+	fmt.Println("  more than 10000 attempts:    ", n &gt; 10_000)
+	fmt.Println("  more than half a core in use:", c &gt; 500*time.Millisecond)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go deadlock
+in one second:
+  bookings:                     0
+  more than 10000 attempts:     false
+  more than half a core in use: false
+$ go run main.go livelock
+in one second:
+  bookings:                     0
+  more than 10000 attempts:     true
+  more than half a core in use: true
+</code></pre>
+<p>السطر الأول متطابق في الحالتين: صفر حجوزات. من ينظر إلى النتيجة وحدها لا يفرّق بينهما. الفرق في السطرين التاليين: المهام المجمدة نائمة ولا تكلف المعالج شيئاً، والمهام المتنازلة تعمل بأقصى طاقتها ولا تنجز شيئاً.</p>
+<p>هنا التشخيص يتغير. في الجمود تسأل: ماذا ينتظر كل واحد؟ وفي Livelock لا أحد ينتظر، فتسأل: ما الذي يعيدونه؟ وإذا كان بين المحاولات توقف، كما في أغلب الأنظمة، يهبط استهلاك المعالج ويبقى عداد المحاولات هو الدليل.</p>
+<h2 id="example-3">مثال: كسر التناظر بطريقتين</h2>
+<p>ثلاثة تشغيلات، ولكل زبون عشر محاولات. <code>fixedPause</code> تنام المدة نفسها عند الاثنين، و<code>randomPause</code> تنام مدة عشوائية. وفي الثالث تكون للينا أولوية: تنتظر المقعد الثاني، ويتنازل عمر وحده.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"sync"
+	"time"
+)
+
+const maxAttempts = 10
+
+type customer struct {
+	name          string
+	first, second *sync.Mutex
+	hasPriority   bool
+}
+
+func work() { time.Sleep(10 * time.Millisecond) }
+
+func fixedPause()  { time.Sleep(20 * time.Millisecond) }
+func randomPause() { time.Sleep(rand.N(80 * time.Millisecond)) }
+
+// book holds the first seat and tries the second. If it is taken, the customer
+// gives way and pauses, unless this customer has priority and may wait for it.
+func book(c customer, pause func()) bool {
+	for range maxAttempts {
+		c.first.Lock()
+		work() // check the price
+		ok := c.hasPriority
+		if ok {
+			c.second.Lock() // the other customer gives way, so this wait ends
+		} else {
+			ok = c.second.TryLock()
+		}
+		if ok {
+			c.second.Unlock()
+			c.first.Unlock()
+			return true
+		}
+		work() // write a log line, the first seat is still held
+		c.first.Unlock()
+		pause()
+	}
+	return false
+}
+
+func run(name string, linaFirst bool, pause func()) {
+	var a1, a2 sync.Mutex
+	var lina, omar bool
+	var wg sync.WaitGroup
+	wg.Go(func() { lina = book(customer{"Lina", &amp;a1, &amp;a2, linaFirst}, pause) })
+	wg.Go(func() { omar = book(customer{"Omar", &amp;a2, &amp;a1, false}, pause) })
+	wg.Wait()
+	fmt.Printf("%-15s Lina booked: %-5t  Omar booked: %t\n", name, lina, omar)
+}
+
+func main() {
+	run("fixed pause", false, fixedPause)
+	run("random pause", false, randomPause)
+	run("fixed priority", true, fixedPause)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+fixed pause     Lina booked: false  Omar booked: false
+random pause    Lina booked: true   Omar booked: true
+fixed priority  Lina booked: true   Omar booked: true
+</code></pre>
+<p>السطر الأول هو الفخ: أضفنا توقفاً بين المحاولات، ولم يحجز أحد، لأن الاثنين ناما المدة نفسها وعادا معاً. والسطر الثاني لا يختلف عنه إلا في عشوائية المدة، وحجز الاثنان.</p>
+<p>مدى التوقف العشوائي هنا 80 جزءاً من الألف من الثانية، أي أربعة أضعاف مدة الإمساك بالمقعد. هذه النسبة هي المهمة: إذا كان المدى أقصر من مدة الإمساك عاد الاثنان متقاربين، وتصادما مرة بعد مرة رغم العشوائية.</p>
+<p>الأولوية نجحت مع التوقف الثابت نفسه، لأن الفرق جاء من القاعدة: لينا تحجز من المحاولة الأولى دائماً، وعمر يتنازل حتى تنتهي. لكن انتبه إلى ثمنها: لو جاء زبائن لهم أولوية بلا انقطاع فلن يأتي دور عمر أبداً. هذا التجويع، موضوع <a href="lesson-04.html">الدرس التالي</a>.</p>
+<h2 id="example-4">مثال: اختبار بساعة وهمية</h2>
+<p>داخل <code>synctest.Test</code> الوقت وهمي: يقفز حين تنام كل المهام، فتستيقظ مهمتان متطابقتان في اللحظة نفسها تماماً. ألف محاولة تنتهي في أجزاء من الثانية. نجرّب توقفاً ثابتاً وتوقفاً عشوائياً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="booking_test.go"><code class="language-go">package main
+
+import (
+	"math/rand/v2"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+func fixed() time.Duration  { return 10 * time.Millisecond }
+func random() time.Duration { return rand.N(20 * time.Millisecond) }
+
+// book tries 1000 times and reports whether it got both seats.
+func book(first, second *sync.Mutex, pause func() time.Duration) bool {
+	for range 1000 {
+		first.Lock()
+		time.Sleep(time.Millisecond) // check the price
+		ok := second.TryLock()
+		if ok {
+			second.Unlock()
+		} else {
+			time.Sleep(time.Millisecond) // write a log line
+		}
+		first.Unlock()
+		if ok {
+			return true
+		}
+		time.Sleep(pause())
+	}
+	return false
+}
+
+func bothBook(t *testing.T, pause func() time.Duration) {
+	synctest.Test(t, func(t *testing.T) {
+		var a1, a2 sync.Mutex
+		var lina, omar bool
+		var wg sync.WaitGroup
+		wg.Go(func() { lina = book(&amp;a1, &amp;a2, pause) })
+		wg.Go(func() { omar = book(&amp;a2, &amp;a1, pause) })
+		wg.Wait()
+		if !lina || !omar {
+			t.Fatalf("after 1000 attempts: Lina booked=%t, Omar booked=%t", lina, omar)
+		}
+	})
+}
+
+func TestFixedPause(t *testing.T)  { bothBook(t, fixed) }
+func TestRandomPause(t *testing.T) { bothBook(t, random) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestFixedPause .
+--- FAIL: TestFixedPause (0.01s)
+    booking_test.go:43: after 1000 attempts: Lina booked=false, Omar booked=false
+FAIL
+FAIL	demo	0.009s
+FAIL
+$ go test -run TestRandomPause -count=50 .
+ok  	demo	0.004s
+</code></pre>
+<p>التوقف الثابت 10 أجزاء من الألف يبدو معقولاً في مراجعة الكود، والاختبار يظهر أنه لا يصنع فرقاً: ينام الاثنان المدة نفسها ويعودان معاً. وفي الزمن الحقيقي قد ينجح هذا الاختبار نفسه بعد مئات المحاولات، لأن فروقاً صغيرة في التوقيت تتراكم بين المهمتين. الساعة الوهمية تزيل هذا الحظ، ولها درس كامل في <a href="../09/lesson-02.html">مرحلة الاختبار</a>.</p>
+<p>لاحظ ما يقيسه الاختبار: هل اكتمل العمل ضمن عدد محدد من المحاولات. موعد نهائي بالثواني يكشف التوقف أيضاً، لكن عدد المحاولات يقول لك إن المهام كانت تعمل ولم تكن نائمة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو: بعد عطل قصير في خدمة الدفع عادت الخدمات كلها، وبقي مسار الحجز لا ينجز شيئاً تقريباً. استهلاك المعالج أعلى من المعتاد، وعدد المهام <code>go_goroutines</code> ثابت، والسجل مليء بسطر <code>seat taken, retrying</code>. كل العمال فشلوا في اللحظة نفسها، وينتظرون المدة نفسها، ويعودون معاً ليصطدموا من جديد.</p>
+<p>الدليل نسبة بين عدادين. اجعل في خدمتك عداداً للمحاولات، مثل <code>booking_attempts_total</code>، وعداداً للنجاح مثل <code>bookings_total</code>. في الوضع السليم تقترب النسبة من 1. إذا ارتفعت المحاولات والنجاح ثابت فأنت أمام حركة بلا تقدم، وهذا التنبيه يسبق شكوى الزبائن. ولا يكفي تنبيه على المعالج وحده، لأن الحِمل السليم يرفعه أيضاً.</p>
+<p>ثم خذ ملف المعالج: <code>go tool pprof 'http://localhost:6060/debug/pprof/profile?seconds=5'</code>. في Livelock يتركز الوقت في حلقة المحاولة وما حولها من أقفال وجدولة، لا في عمل الحجز. والشكل نفسه موجود خارج الأقفال: معاملتان تلغي كل منهما الأخرى وتعيدان، أو عقد تترشح كلها للقيادة في اللحظة نفسها. لهذا تختار خوارزمية Raft مهلة الانتخاب عشوائياً لكل عقدة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>توقف عشوائي ينمو مع كل فشل</td><td>أطراف كثيرة لا يعرف بعضها بعضاً</td><td>زمن استجابة متفاوت، وانتظار ضائع حتى حين يكون المورد حراً</td></tr><tr><td>أولوية ثابتة: واحد ينتظر والآخر يتنازل</td><td>طرفان أو أنواع معروفة من العمل</td><td>صاحب الأولوية الدنيا قد لا يصل دوره</td></tr><tr><td>ترتيب الأقفال والانتظار بـ <code>Lock</code></td><td>تملك ترتيب الأقفال، وهو الحل الأول</td><td>يحتاج معرفة الأقفال قبل البدء</td></tr><tr><td>حد لعدد المحاولات ثم خطأ للمستخدم</td><td>مع أي حل من السابقة، شبكة أمان</td><td>طلب يفشل، لكنه يفشل في وقت معروف</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة المحاولة فوراً بلا توقف ظناً أنها أسرع</strong> الطرفان يشغلان المعالج ويبقيان في الإيقاع نفسه. توقف عشوائياً بعد كل فشل.</li><li><strong>توقف ثابت بين المحاولات</strong> ينام الجميع المدة نفسها ويعودون معاً. العشوائية هي ما يفرّقهم، لا طول التوقف.</li><li><strong>اعتبار الخدمة سليمة لأن المعالج مشغول ولا مهمة عالقة</strong> قس ما أُنجز. محاولات كثيرة بلا نجاح توقف كامل من وجهة نظر الزبون.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في مثال كسر التناظر اجعل توقف لينا ثابتاً عند 20 جزءاً من الألف وتوقف عمر ثابتاً عند 50، بلا عشوائية. هل يحجزان؟ ثم جرّب 20 و25، واطبع رقم المحاولة التي نجحت، وفسّر الفرق.</li><li>غيّر المدى العشوائي في الاختبار إلى جزء واحد من الألف، واطبع عدد المحاولات، وشغّله بالخيار <code>-v</code> لترى ما طبعته. قارنه بالمدى 20.</li><li>أضف توقفاً 10 أجزاء من الألف إلى <code>giveWay</code> في المثال الثاني بعد <code>first.Unlock()</code>. أي الأسطر الثلاثة تغير؟ اطبع عدد المحاولات نفسه، وقارنه بعدد محاولات الجمود.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين الجمود وLivelock، وكيف تميّزهما في خدمة تعمل؟</summary><div><p>في الجمود كل مهمة نائمة تنتظر الأخرى، وفي Livelock المهام تعمل وتتفاعل دون أن تتقدم. أميزهما من المعالج وتفريغ المكدسات: الجمود معالج خامل ومهام ثابتة في <code>sync.Mutex.Lock</code>، وLivelock معالج مشغول ومكدسات تتغير بين لقطة وأخرى مع عداد محاولات يصعد. مثاله مهمتان تستخدمان <code>TryLock</code> وتتنازل كل منهما للأخرى في كل مرة.</p></div></details><details class="qa"><summary>لماذا نضيف عشوائية إلى التوقف بين المحاولات؟</summary><div><p>لأن الأطراف التي فشلت معاً ستعود معاً إذا انتظرت المدة نفسها، فتصطدم من جديد. العشوائية تكسر هذا التناظر، ويجب أن يكون مداها أكبر من زمن العمل حتى يجد أحدها المورد حراً. الثمن زمن انتظار أقل قابلية للتوقع، لذلك أضع معها حداً أعلى لعدد المحاولات.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/sync#Mutex.TryLock">Go: الدالة Mutex.TryLock</a></li><li><a href="https://pkg.go.dev/testing/synctest">Go: الحزمة testing/synctest</a></li><li><a href="https://raft.github.io/raft.pdf">Ongaro وOusterhout: ورقة Raft، القسم 5.2 عن المهلة العشوائية</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/05/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"مهمتان لا تنجزان شيئاً، والمعالج مشغول، ومكدساتهما تختلف في كل لقطة. ما الأرجح؟","options":["سباق بيانات بين المهمتين على متغير غير محمي","حركة بلا تقدم: كل منهما تتنازل ثم تعيد المحاولة","جمود بين قفلين أخذتهما المهمتان بترتيب معكوس","تسرب مهام ينتظر فيه المرسل مستقبلاً لن يأتي"],"answer":1,"why":"الجمود والتسرب مهام نائمة لا تستهلك المعالج، والمكدسات المتغيرة مع صفر إنجاز علامة المحاولة المتكررة."},{"q":"لماذا فشل التوقف الثابت 10 أجزاء من الألف في الاختبار؟","options":["لأنه أقصر من الزمن اللازم لفتح القفل في Go","لأن الطرفين يعودان معاً، فيتكرر المشهد نفسه","لأن \u003ccode>TryLock\u003c/code> تفشل دائماً داخل \u003ccode>synctest.Test\u003c/code>","لأن الساعة الوهمية تلغي أثر كل \u003ccode>time.Sleep\u003c/code>"],"answer":1,"why":"التوقف يفصل بين الطرفين حين يختلف بينهما، والقيمة الثابتة واحدة عند الاثنين."},{"q":"تركتَ التوقف العشوائي واخترتَ أولوية ثابتة بين نوعين من الطلبات. ما الخطر الجديد؟","options":["ألا يصل دور النوع الأدنى تحت حمل مستمر","أن تتزامن محاولات النوعين فيستمر التنازل","أن ينتظر كل نوع الآخر فيقع جمود دائري","أن يزيد عدد الأقفال اللازمة لكل طلب"],"answer":0,"why":"الأولوية تكسر التناظر بقرار دائم، ومن خسر القرار مرة يخسره في كل مرة ما دام الآخر حاضراً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/05/lesson-02.html">السابق · ترتيب الأقفال وكسر الجمود</a><a href="../../concurrency/05/lesson-04.html">التالي · التجويع starvation والعدالة</a></nav></main>
+</div></div>
+</body></html>

@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semaphore: حدّ لعدد المستخدمين معاً · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="خدمة التصدير تبني ملفات PDF في الذاكرة، ولها 1000 ميغابايت. وضعت سارة حداً: أربعة ملفات معاً. مر شهران، ثم طلب أربعة عملاء تقارير السنة كلها في الدقيق">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأقفال بعمق</a></nav>
+<h1>Semaphore: حدّ لعدد المستخدمين معاً</h1><p class="term" lang="en" dir="ltr">Semaphore in depth</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حد بالعدد، والذاكرة تنفد</a></li><li><a href="#example-2">مثال: رخصة لكل ميغابايت</a></li><li><a href="#example-3">مثال: رخصة تضيع مع كل خطأ</a></li><li><a href="#example-4">مثال: الاختبار: كل الرخص عادت</a></li><li><a href="#example-5">مثال: الفكرة نفسها في Python</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-semaphore" lang="en" dir="ltr">Semaphore</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة التصدير تبني ملفات PDF في الذاكرة، ولها 1000 ميغابايت. وضعت سارة حداً: أربعة ملفات معاً. مر شهران، ثم طلب أربعة عملاء تقارير السنة كلها في الدقيقة نفسها، كل تقرير 400 ميغابايت، فأوقف النظام الخدمة لنفاد الذاكرة. الحد كان يعمل كما كُتب: أربعة ملفات. لكن المورد الذي ينفد ليس عدد الملفات.</p>
+<p>عدّاد الرخص Semaphore فكرة صغيرة تعرفها من <a href="../../design-patterns/06/lesson-06.html">الدرس التمهيدي</a>. هذا الدرس عما بعدها: رخص بأوزان، وانتظار له مهلة، ورخصة تضيع فتتوقف الخدمة وهي لا تفعل شيئاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدّ الاستهلاك بوحدة المورد نفسه، بميزان رخص بدل عدد المهام.</li><li>تعطي انتظار الرخصة مهلة، وتميّز الازدحام من التسرب.</li><li>تكتب اختباراً يكشف رخصة أُخذت ولم تُعَد.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القفل يجيب عن سؤال: من يدخل وحده؟ وعدّاد الرخص يجيب عن سؤال آخر: كم يدخلون معاً؟ والحد نفسه ليس رقماً تختاره بالذوق، بل هو سعة شيء خلفه: ذاكرة، أو اتصالات قاعدة، أو حد تفرضه خدمة خارجية. إذا كانت المهام متساوية في ما تستهلكه من هذا الشيء كفى العدد، وتكفي قناة بمخزن. وإذا اختلفت فالعدد يقيس الشيء الخطأ.</p>
+<p>في <code>golang.org/x/sync/semaphore</code> النوع <code>Weighted</code>: تنشئه بمجموع الرخص، وتأخذ كل مهمة منه بقدر وزنها. <code>Acquire(ctx, n)</code> تنتظر حتى تتوفر <code>n</code> رخصة أو ينتهي السياق، و<code>TryAcquire(n)</code> تجيب فوراً، و<code>Release(n)</code> تعيد. والمنتظرون فيه طابور بالترتيب: إذا كان أولهم يحتاج 400 والمتاح 200 فإن من خلفه ينتظر ولو احتاج 50. هذا مقصود، ولولاه لظلت الطلبات الصغيرة تسبق الكبير فلا يأتي دوره.</p>
+<p>الفرق الأهم في الاستعمال أن <strong>الرخصة لا صاحب لها</strong>. <code>Mutex</code> في Go لا يسجل صاحبه أيضاً، لكن العادة أن تفتحه الدالة التي أخذته. أما الرخصة فكثيراً ما تأخذها مهمة وتعيدها أخرى، ولا شيء يربط الأخذ بالإعادة إلا انضباط الكود. من هنا يأتي الخطأ المعتاد: مسار خطأ يخرج من الدالة قبل الإعادة. لا يحدث شيء في المرة الأولى، بل ينقص الحد واحداً بلا رسالة. وبعد أن تضيع آخر رخصة ينتظر كل طلب رخصة لن تعود، والخدمة فارغة.</p>
+<h2 id="example-1">مثال: حد بالعدد، والذاكرة تنفد</h2>
+<p>اثنا عشر تصديراً، أربعة منها كبيرة، والحد أربعة معاً. النوع <code>usage</code> يسجل أكبر ذاكرة مستعملة في لحظة واحدة. الأرقام محاكاة، فلا يحجز البرنامج هذه الذاكرة فعلاً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+const memory = 1000 // MB in the container
+
+type usage struct {
+	mu        sync.Mutex
+	now, peak int
+}
+
+func (u *usage) add(mb int) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.now += mb
+	u.peak = max(u.peak, u.now)
+}
+
+func export(u *usage, mb int) {
+	u.add(mb)
+	defer u.add(-mb)
+	time.Sleep(50 * time.Millisecond) // build the report in memory
+}
+
+func main() {
+	jobs := []int{400, 400, 400, 400, 50, 50, 50, 50, 50, 50, 50, 50}
+	var u usage
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 4) // at most 4 jobs
+	for _, mb := range jobs {
+		slots &lt;- struct{}{}
+		wg.Go(func() {
+			defer func() { &lt;-slots }()
+			export(&amp;u, mb)
+		})
+	}
+	wg.Wait()
+	fmt.Printf("memory at once: %d MB of %d\n", u.peak, memory)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+memory at once: 1600 MB of 1000
+</code></pre>
+<p>الحد طُبّق بدقة: لم يجر أكثر من أربعة في أي لحظة. لكن الأربعة كانت كبيرة، فاحتاجت 1600 من 1000. لو خفضت الحد إلى اثنين لنجوت من هذه الحالة، ولصار التصدير الصغير يجري اثنين اثنين والذاكرة شبه فارغة. لا يوجد عدد صحيح للحالتين، لأن العدد ليس هو المورد.</p>
+<h2 id="example-2">مثال: رخصة لكل ميغابايت</h2>
+<p>البرنامج نفسه، والتغيير في ثلاثة مواضع: مجموع الرخص هو حجم الذاكرة، وكل تصدير يأخذ بقدر حجمه ويعيد بقدره.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+
+	"golang.org/x/sync/semaphore"
+)
+
+const memory = 1000 // MB in the container
+
+type usage struct {
+	mu        sync.Mutex
+	now, peak int
+}
+
+func (u *usage) add(mb int) {
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	u.now += mb
+	u.peak = max(u.peak, u.now)
+}
+
+func export(u *usage, mb int) {
+	u.add(mb)
+	defer u.add(-mb)
+	time.Sleep(50 * time.Millisecond) // build the report in memory
+}
+
+func main() {
+	jobs := []int{400, 400, 400, 400, 50, 50, 50, 50, 50, 50, 50, 50}
+	ctx := context.Background()
+	var u usage
+	var wg sync.WaitGroup
+	permits := semaphore.NewWeighted(memory) // one permit per MB
+	for _, mb := range jobs {
+		if err := permits.Acquire(ctx, int64(mb)); err != nil {
+			fmt.Println("stopped:", err)
+			break
+		}
+		wg.Go(func() {
+			defer permits.Release(int64(mb))
+			export(&amp;u, mb)
+		})
+	}
+	wg.Wait()
+	fmt.Printf("memory at once: %d MB of %d\n", u.peak, memory)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+memory at once: 1000 MB of 1000
+</code></pre>
+<p>الآن يجري كبيران، أو كبيران وأربعة صغار، ولا يتجاوز المجموع 1000 في أي ترتيب. القيمة التي تمررها إلى <code>Acquire</code> تقدير، فاجعله أعلى قليلاً من الواقع، وخذ الحجم من مكان لا يستطيع المستخدم أن يكذب فيه.</p>
+<p>انتبه إلى حالة لا يظهر فيها خطأ: إذا طلبت مهمة أكثر من المجموع كله، 1200 من 1000، فلن تنجح أبداً. لا تعيد <code>Acquire</code> خطأً فورياً، بل تنتظر حتى ينتهي السياق. ومع <code>context.Background()</code> تنتظر إلى الأبد. افحص الحجم قبل الطلب وارفضه برسالة واضحة.</p>
+<h2 id="example-3">مثال: رخصة تضيع مع كل خطأ</h2>
+<p>رخصتان فقط، والطلبات تأتي واحداً بعد الآخر، فلا ازدحام أبداً. الطلبان 2 و4 فيهما قالب فارغ فيفشلان. وانتظار الرخصة له مهلة 100 جزء من الألف.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"golang.org/x/sync/semaphore"
+)
+
+var (
+	errBusy     = errors.New("503 busy, try again later")
+	errTemplate = errors.New("400 bad template")
+)
+
+type Exporter struct{ permits *semaphore.Weighted }
+
+func render(template string) error {
+	if template == "" {
+		return errTemplate
+	}
+	return nil
+}
+
+// acquire waits for a permit, but never longer than 100ms.
+func (e *Exporter) acquire(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 100*time.Millisecond)
+	defer cancel()
+	if e.permits.Acquire(ctx, 1) != nil {
+		return errBusy
+	}
+	return nil
+}
+
+func (e *Exporter) ExportBroken(ctx context.Context, template string) error {
+	if err := e.acquire(ctx); err != nil {
+		return err
+	}
+	if err := render(template); err != nil {
+		return err // the permit is never given back
+	}
+	e.permits.Release(1)
+	return nil
+}
+
+func (e *Exporter) ExportFixed(ctx context.Context, template string) error {
+	if err := e.acquire(ctx); err != nil {
+		return err
+	}
+	defer e.permits.Release(1)
+	return render(template)
+}
+
+func main() {
+	e := &amp;Exporter{permits: semaphore.NewWeighted(2)}
+	for i, template := range []string{"invoice", "", "invoice", "", "invoice", "invoice"} {
+		if err := e.ExportBroken(context.Background(), template); err != nil {
+			fmt.Printf("request %d: %v\n", i+1, err)
+			continue
+		}
+		fmt.Printf("request %d: 200 ok\n", i+1)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+request 1: 200 ok
+request 2: 400 bad template
+request 3: 200 ok
+request 4: 400 bad template
+request 5: 503 busy, try again later
+request 6: 503 busy, try again later
+</code></pre>
+<p>الطلبان 5 و6 سليمان، ولا شيء آخر يعمل، ومع ذلك جاءهما <code>503 busy</code>. كل قالب فارغ أخذ رخصة وخرج من <code>return err</code> دون أن يعيدها، وبعد خطأين نفدت الرخصتان. الخدمة لن تتعافى وحدها: لا يوجد من يعيد ما ضاع إلا إعادة التشغيل.</p>
+<p>لاحظ ما فعلته المهلة وما لم تفعله. حوّلت انتظاراً أبدياً إلى رد واضح، وهذا جيد للعميل. لكنها جعلت التسرب يشبه الازدحام، والرسالة نفسها تظهر في الحالتين. ولأن الدالة <code>acquire</code> تلغي سياقها عند خروجها، فالمهلة لانتظار الرخصة وحده، لا للعمل بعدها.</p>
+<h2 id="example-4">مثال: الاختبار: كل الرخص عادت</h2>
+<p>نضيف اختباراً بجانب <code>main.go</code> السابق، وفيه <code>ExportFixed</code> التي تعيد الرخصة بـ <code>defer</code>. بعد انتهاء كل الطلبات نحاول أخذ الرخص كلها دفعة واحدة.</p>
+<pre data-file="export_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"testing"
+
+	"golang.org/x/sync/semaphore"
+)
+
+func checkNoLeak(t *testing.T, export func(*Exporter, context.Context, string) error) {
+	e := &amp;Exporter{permits: semaphore.NewWeighted(2)}
+	for _, template := range []string{"invoice", "", "invoice", ""} {
+		export(e, t.Context(), template)
+	}
+	if !e.permits.TryAcquire(2) {
+		t.Fatal("nothing is running, but some permits are still taken")
+	}
+}
+
+func TestBroken(t *testing.T) { checkNoLeak(t, (*Exporter).ExportBroken) }
+func TestFixed(t *testing.T)  { checkNoLeak(t, (*Exporter).ExportFixed) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (0.00s)
+    export_test.go:16: nothing is running, but some permits are still taken
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.003s
+</code></pre>
+<p>القاعدة التي يفحصها الاختبار: <strong>حين لا يعمل شيء، تكون كل الرخص متاحة</strong>. <code>TryAcquire</code> بالمجموع كله تجيب عن ذلك في سطر واحد، ولا تحتاج مهلة. وقيمة الاختبار في أن الطلبات فيها ما يفشل: لو مررت قوالب سليمة وحدها لنجحت النسختان.</p>
+<p>الإصلاح هو موضع سطر واحد: <code>defer</code> مباشرة بعد نجاح الأخذ، قبل أي سطر قد يخرج من الدالة أو يحدث فيه <code>panic</code>.</p>
+<h2 id="example-5">مثال: الفكرة نفسها في Python</h2>
+<p>ستة تقارير ورخصتان. كل تقرير يعمل 100 جزء من الألف، ولا ينتظر رخصته أكثر من 150. وفي النهاية نعيد رخصة لم يأخذها أحد.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+running = peak = 0
+
+
+async def export(name, permits):
+    global running, peak
+    try:
+        async with asyncio.timeout(0.15):  # wait for a permit, no longer
+            await permits.acquire()
+    except TimeoutError:
+        return f"{name}: busy"
+    try:
+        running += 1
+        peak = max(peak, running)
+        await asyncio.sleep(0.1)  # build the report
+        return f"{name}: done"
+    finally:
+        running -= 1
+        permits.release()
+
+
+async def main():
+    permits = asyncio.BoundedSemaphore(2)
+    names = [f"report {i}" for i in range(1, 7)]
+    for line in await asyncio.gather(*(export(n, permits) for n in names)):
+        print(line)
+    print("at once, at most:", peak)
+    try:
+        permits.release()  # one release too many
+    except ValueError as error:
+        print("ValueError:", error)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+report 1: done
+report 2: done
+report 3: done
+report 4: done
+report 5: busy
+report 6: busy
+at once, at most: 2
+ValueError: BoundedSemaphore released too many times
+</code></pre>
+<p>دخل اثنان، ثم اثنان بعد 100 جزء، ولم يصل الدور إلى الأخيرين قبل 150 فعادا بـ <code>busy</code>. المهلة تحيط بـ <code>acquire</code> وحدها، و<code>finally</code> تعيد الرخصة مهما حدث في العمل. وحين لا تحتاج مهلة اكتب <code>async with permits:</code> واترك الإعادة لها.</p>
+<p>السطر الأخير خطأ معاكس للتسرب: إعادة زائدة. <code>asyncio.Semaphore</code> العادي يقبلها بصمت، فيكبر الحد من 2 إلى 3 دون أن يعرف أحد. و<code>BoundedSemaphore</code> يرفضها. وفي Go ترفضها <code>Release</code> بـ <code>panic</code> نصه <code>semaphore: released more than held</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو: بعد أيام من النشر تبدأ خدمة التصدير برد 503، ويزيد عددها كل ساعة. المعالج قرب الصفر والذاكرة منخفضة، وإعادة التشغيل تصلح كل شيء أياماً ثم يعود. هذا الوصف وحده يكفي للاشتباه بتسرب رخص: خدمة مزدحمة تكون مشغولة، وهذه فارغة.</p>
+<p><code>semaphore.Weighted</code> لا يخبرك بعدد الرخص المأخوذة، فسجّله أنت: مقياس يزيد بعد <code>Acquire</code> وينقص مع <code>Release</code>، ومقياس آخر لعدد المهام التي تعمل الآن. إذا بقي الأول عند الحد والثاني عند الصفر فالرخص ضائعة. وإذا بقي الاثنان عند الحد فهو ازدحام حقيقي، والسؤال عندها عن السعة. ومع القناة يكفي <code>len(slots)</code>، فهو عدد الرخص المأخوذة.</p>
+<p>وأضف مقياساً ثالثاً: زمن انتظار الرخصة. ارتفاعه قبل أن تبدأ الردود 503 هو إنذارك المبكر. وفي تفريغ المكدسات تظهر المهام المنتظرة داخل <code>semaphore.(*Weighted).Acquire</code> بالحالة <code>[select]</code>، ومع القناة تظهر عند سطر الإرسال بالحالة <code>[chan send]</code>، أو <code>[select]</code> إن كانت لها مهلة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قناة بمخزن</td><td>مهام متساوية الوزن، بلا مكتبة خارجية</td><td>لا أوزان، والمهلة تكتبها أنت بـ <code>select</code></td></tr><tr><td><code>semaphore.Weighted</code></td><td>مهام مختلفة الحجم، والمورد له وحدة قياس</td><td>تقدير الوزن مسؤوليتك، والطلب الكبير يوقف من خلفه في الطابور</td></tr><tr><td>مجموعة عمال ثابتة</td><td>العامل يحمل حالة تعيش طويلاً، مثل اتصال مفتوح</td><td>عدد ثابت من المهام حتى وقت الهدوء، وقناة تغلقها بعناية</td></tr><tr><td>الاعتماد على حد المورد نفسه، مثل حجم مجمع اتصالات القاعدة</td><td>المورد له طابور ومهلة من الأصل</td><td>حد واحد لكل الاستعمالات، فقد يأخذ التصدير اتصالات الشراء</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة الرخصة في آخر الدالة بدل <code>defer</code></strong> كل <code>return</code> قبلها يضيّع رخصة. اكتب <code>defer</code> في السطر التالي لفحص نجاح الأخذ.</li><li><strong>كتابة <code>defer Release</code> قبل التأكد من نجاح <code>Acquire</code></strong> عند انتهاء المهلة تعيد رخصة لم تأخذها، فيكبر الحد أو يحدث <code>panic</code>. افحص الخطأ أولاً.</li><li><strong>تكبير الحد كلما ظهر 503</strong> إن كان السبب تسرباً فقد أخّرت التوقف ساعات. قارن المأخوذ بما يعمل فعلاً قبل أن تلمس الرقم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الثاني مهمة وزنها 1200 وسياقاً بمهلة 200 جزء من الألف. ما الذي يُطبع؟ ثم افحص الوزن قبل <code>Acquire</code> وأعد خطأً يذكر الحد.</li><li>في المثال الثالث أضف عدّادين ذريين: <code>held</code> للرخص المأخوذة و<code>running</code> لما يعمل، واطبعهما بعد كل طلب. عند أي طلب يفترقان؟</li><li>اكتب <code>Exporter</code> بقناة بمخزن بدل <code>Weighted</code>، واجعل الاختبار نفسه يعمل باستعمال <code>len(slots) == 0</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين <code>Mutex</code> وعدّاد رخص سعته 1؟</summary><div><p>كلاهما يسمح لواحد بالدخول، والفرق في المعنى: القفل يحمي بيانات، والعدّاد يحدّ عدد المستخدمين. انتظار الرخصة يقبل سياقاً ومهلة، و<code>Mutex</code> لا يقبل. والرخصة تأخذها مهمة وتعيدها أخرى في الاستعمال العادي، أما القفل فالعُرف أن يفتحه من أخذه، وإن كان Go لا يفرض ذلك. لحماية متغير أستعمل <code>Mutex</code> لأنه أسرع وأوضح، وأستعمل العدّاد حين أحتاج مهلة أو حداً أكبر من واحد.</p></div></details><details class="qa"><summary>خدمة ترد <code>503 busy</code> ومعالجها فارغ، ولها حد بعدّاد رخص. كيف تشخّصها؟</summary><div><p>أقارن عدد الرخص المأخوذة بعدد المهام العاملة. إن كانت مأخوذة كلها ولا شيء يعمل، فهناك مسار يخرج دون إعادة، وغالباً مسار خطأ نادر. أبحث عن كل <code>return</code> بين <code>Acquire</code> و<code>Release</code>، وأنقل الإعادة إلى <code>defer</code>. ثم أكتب اختباراً يمرر طلبات فاشلة ويتأكد أن <code>TryAcquire</code> بالمجموع كله تنجح بعدها.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/golang.org/x/sync/semaphore">Go: الحزمة golang.org/x/sync/semaphore</a></li><li><a href="https://docs.python.org/3/library/asyncio-sync.html">Python: أدوات التزامن في asyncio</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"الحد أربع مهام معاً، وبعض المهام يستهلك ثمانية أضعاف غيره من الذاكرة. ما الإصلاح الذي يعالج السبب؟","options":["خفض الحد إلى مهمة واحدة حتى لا تجتمع المهام الكبيرة","مهلة أقصر على انتظار الرخصة حتى يُرفض الزائد من المهام","قفل حول حجز الذاكرة حتى تحجزها المهام واحدة بعد أخرى","رخص بعدد وحدات الذاكرة، تأخذ منها كل مهمة بقدر حجمها"],"answer":3,"why":"المورد الذي ينفد هو الذاكرة، فيجب أن يقاس الحد بها لا بعدد المهام."},{"q":"كل الرخص مأخوذة، وعدد المهام العاملة صفر منذ ساعة. ما التفسير الأرجح؟","options":["مهلة انتظار الرخصة أقصر من زمن تنفيذ المهمة","طلب كبير يقف في أول الطابور ويوقف من خلفه","مسار يخرج من الدالة بعد الأخذ ولا يعيد الرخصة","ازدحام عادي في وقت الذروة، ويحتاج حداً أكبر من الحالي"],"answer":2,"why":"الازدحام يعني مهام تعمل، ورخص مأخوذة بلا عمل تعني أن من أخذها خرج ولم يعدها."},{"q":"المتاح 200 رخصة، وأول الطابور يحتاج 400، ثم وصل طلب يحتاج 50. ماذا يفعل \u003ccode>semaphore.Weighted\u003c/code>؟","options":["يبقيه في الطابور خلف الكبير حتى يأتي دوره","يعيد له خطأً فورياً، لأن الطابور ليس فارغاً","يعطي الكبير 200 الآن والباقي حين يتوفر","يدخله فوراً، لأن المتاح يكفيه ولا يضر من ينتظر"],"answer":0,"why":"الطابور بالترتيب، حتى لا تظل الطلبات الصغيرة تسبق الطلب الكبير إلى ما لا نهاية."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/03/lesson-03.html">السابق · RWMutex: متى يفيد ومتى يبطئك</a><a href="../../concurrency/03/lesson-05.html">التالي · انتظار شرط: Cond وبديله بالقنوات</a></nav></main>
+</div></div>
+</body></html>

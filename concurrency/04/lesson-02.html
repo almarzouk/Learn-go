@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المقارنة والتبديل CAS · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="بقيت قطعة واحدة، والمخزون عدّاد atomic.Int64 . لينا تقرأ العدّاد فتجد 1، وعمر يقرؤه فيجد 1، ثم ينقصه كل منهما بعملية ذرية سليمة، ويصير المخزون سالب وا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">العمليات الذرية ونموذج الذاكرة</a></nav>
+<h1>المقارنة والتبديل CAS</h1><p class="term" lang="en" dir="ltr">Compare-and-swap (CAS)</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كل عملية ذرية والمخزون سالب</a></li><li><a href="#example-2">مثال: أنقص إذا بقي شيء</a></li><li><a href="#example-3">مثال: كم محاولة تضيع في أسوأ ترتيب</a></li><li><a href="#example-4">مثال: الرقم نفسه والقائمة تغيّرت: ABA</a></li><li><a href="#example-5">مثال: رقم إصدار مع كل تبديل</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بقيت قطعة واحدة، والمخزون عدّاد <code>atomic.Int64</code>. لينا تقرأ العدّاد فتجد 1، وعمر يقرؤه فيجد 1، ثم ينقصه كل منهما بعملية ذرية سليمة، ويصير المخزون سالب واحد. العمليات كلها ذرية، والقرار بينها ليس كذلك: <code>Add</code> تُنقص دائماً، وأنت تريد أن تُنقص <strong>إذا</strong> بقي شيء.</p>
+<p>المعالج فيه عملية تحمل هذا الشرط: اكتب القيمة الجديدة إذا كانت القيمة الحالية هي التي رأيتها، وإلا فلا تفعل شيئاً وأخبرني. هذه المقارنة والتبديل CAS، ومنها تُبنى الأقفال نفسها. ولها ثمنان لا يظهران في السطر: محاولات تضيع تحت الازدحام، وقيمة رجعت كما كانت بعد أن تغيّر كل ما حولها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب حلقة CAS تحمل شرطاً، مثل «أنقص إذا كان المخزون موجباً».</li><li>تحسب المحاولات الضائعة تحت التنافس، وتعرف متى يصير القفل أرخص.</li><li>تعيد إنتاج مشكلة ABA بترتيب ثابت، وتمنعها برقم إصدار.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>العملية <code>CompareAndSwap(old, new)</code> تقارن وتكتب في خطوة لا تنقسم، وتعيد <code>true</code> إن كتبت. وحدها لا تكفي، لأنها قد تفشل، لذلك تعيش داخل حلقة من أربع خطوات: اقرأ القيمة، قرر واحسب الجديدة، بدّل بشرط أن القيمة لم تتغير، وإن فشلت فأعد من القراءة. الإعادة من القراءة مهمة: القرار القديم بُني على رقم لم يعد موجوداً.</p>
+<p>هذا تفكير <strong>متفائل</strong>: لا تمنع أحداً من الدخول، بل تكتشف عند الكتابة أن غيرك سبقك. وهو الفكرة نفسها في <a href="../../databases/05/lesson-06.html">القفل المتفائل برقم الإصدار</a> في قواعد البيانات. ميزته أن مهمة تتوقف في منتصف الحلقة لا تعطل أحداً، بخلاف من ينام والقفل في يده. وإذا فشلت محاولتك فمعنى ذلك أن محاولة غيرك نجحت، فالبرنامج كله يتقدم. لكن لا أحد يعدك أنت بدور: قد تفشل مهمة واحدة مرات كثيرة وغيرها ينجح.</p>
+<p>وفي CAS افتراض صامت: أن القيمة إذا كانت كما رأيتها فلم يحدث شيء. هذا صحيح لعدّاد مخزون، لأن الرقم هو الحالة كلها. وهو خاطئ حين يكون الرقم <strong>إشارة</strong> إلى حالة أكبر منه، مثل رقم أول عنصر في قائمة. قد يتغير من A إلى B ثم يعود إلى A، والقائمة خلفه صارت غير التي قرأتها. هذه مشكلة ABA.</p>
+<h2 id="example-1">مثال: كل عملية ذرية والمخزون سالب</h2>
+<p>قطعة واحدة ومشتريان. القراءة <code>Load</code> ذرية والخصم <code>Add</code> ذري، والتوقف 50 جزءاً من الألف من الثانية يمثّل ما يحدث بينهما.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+var stock atomic.Int64
+
+func Buy(customer string) {
+	if stock.Load() &lt;= 0 {
+		fmt.Println(customer, "sees: sold out")
+		return
+	}
+	time.Sleep(50 * time.Millisecond) // the decision takes time
+	fmt.Println(customer, "bought, stock is now", stock.Add(-1))
+}
+
+func main() {
+	stock.Store(1)
+	var wg sync.WaitGroup
+	wg.Go(func() { Buy("Lina") })
+	time.Sleep(10 * time.Millisecond)
+	wg.Go(func() { Buy("Omar") })
+	wg.Wait()
+	fmt.Println("final stock:", stock.Load())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run -race main.go
+Lina bought, stock is now 0
+Omar bought, stock is now -1
+final stock: -1
+</code></pre>
+<p>المخزون سالب واحد، والكاشف <code>-race</code> لم يقل شيئاً. لم تضع أي زيادة أو نقصان هنا، بعكس العدّاد العادي: الحساب صحيح تماماً، والخطأ أن عمر خصم بقرار بُني على 1 بعد أن صار 0.</p>
+<h2 id="example-2">مثال: أنقص إذا بقي شيء</h2>
+<p>قطعتان وثلاثة مشترين يقرؤون كلهم 2 في البداية. ثم يصل كل منهم إلى التبديل في وقت مختلف: عمر أولاً، ثم لينا، ثم سارة. التوقف <code>think</code> يمثّل الحساب بين القراءة والتبديل.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+var stock atomic.Int64
+
+// Reserve takes one item only if there is one.
+func Reserve(customer string, think time.Duration) bool {
+	for {
+		left := stock.Load()
+		if left &lt;= 0 {
+			fmt.Println(customer, "reads", left, "and gives up")
+			return false
+		}
+		time.Sleep(think)
+		if stock.CompareAndSwap(left, left-1) {
+			fmt.Printf("%s swaps %d for %d\n", customer, left, left-1)
+			return true
+		}
+		fmt.Printf("%s expected %d, someone changed it: try again\n", customer, left)
+	}
+}
+
+func main() {
+	stock.Store(2)
+	var wg sync.WaitGroup
+	wg.Go(func() { Reserve("Omar", 20*time.Millisecond) })
+	wg.Go(func() { Reserve("Lina", 60*time.Millisecond) })
+	wg.Go(func() { Reserve("Sara", 200*time.Millisecond) })
+	wg.Wait()
+	fmt.Println("final stock:", stock.Load())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Omar swaps 2 for 1
+Lina expected 2, someone changed it: try again
+Lina swaps 1 for 0
+Sara expected 2, someone changed it: try again
+Sara reads 0 and gives up
+final stock: 0
+</code></pre>
+<p>عمر بدّل 2 بـ 1. لينا وصلت ومعها 2، فرفض التبديل لأن المخزون صار 1، فأعادت القراءة ونجحت في الثانية. وسارة أعادت القراءة فوجدت 0 وتوقفت. لم يخصم أحد من رقم لم يره.</p>
+<p>انظر أين الشرط <code>left &lt;= 0</code>: داخل الحلقة وبعد <code>Load</code>. لو وضعته قبل الحلقة لفُحص مرة واحدة، ولخصمت سارة من الصفر في محاولتها الثانية.</p>
+<h2 id="example-3">مثال: كم محاولة تضيع في أسوأ ترتيب</h2>
+<p>نفرض أسوأ ترتيب بدل أن ننتظره: في كل جولة يقرأ كل المنتظرين المخزون أولاً، ثم يحاولون التبديل معاً. نتحقق أن البيع مضبوط، ونعدّ المحاولات الفاشلة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+)
+
+// sellTogether forces the worst order: in every round, all the customers who
+// are still waiting read the stock first, and only then does anyone swap.
+func sellTogether(customers int) {
+	var stock, sold, failed atomic.Int64
+	stock.Store(int64(customers))
+	for waiting := customers; waiting &gt; 0; waiting-- {
+		var allRead, round sync.WaitGroup
+		allRead.Add(waiting)
+		for range waiting {
+			round.Go(func() {
+				left := stock.Load()
+				allRead.Done()
+				allRead.Wait()
+				if stock.CompareAndSwap(left, left-1) {
+					sold.Add(1)
+				} else {
+					failed.Add(1)
+				}
+			})
+		}
+		round.Wait()
+	}
+	fmt.Printf("customers %3d: sold %3d, stock left %d, failed swaps %4d\n",
+		customers, sold.Load(), stock.Load(), failed.Load())
+}
+
+func main() {
+	for _, customers := range []int{1, 4, 10, 100} {
+		sellTogether(customers)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+customers   1: sold   1, stock left 0, failed swaps    0
+customers   4: sold   4, stock left 0, failed swaps    6
+customers  10: sold  10, stock left 0, failed swaps   45
+customers 100: sold 100, stock left 0, failed swaps 4950
+</code></pre>
+<p>البيع صحيح في كل حالة: ما بيع يساوي ما كان، ولم ينزل المخزون تحت الصفر. الثمن في العمود الأخير. في كل جولة ينجح واحد ويفشل الباقون، فمع 10 مشترين تضيع 9 ثم 8 حتى الصفر، أي 45. ضاعف المشترين عشر مرات تتضاعف المحاولات الضائعة نحو مئة مرة.</p>
+<p>هذا أسوأ ترتيب، والواقع أرحم منه. حين تركنا أربع مهام تبيع مليون قطعة بلا ترتيب مفروض على جهاز بأربع أنوية، بقيت المحاولات الفاشلة أقل من واحدة لكل بيعة ما دام بين القراءة والتبديل سطر واحد. وحين وضعنا بينهما حساباً من 200 خطوة زادت عدة مرات، وبلغت أحياناً محاولة فاشلة أو أكثر لكل بيعة. القاعدة العملية: ضع أقل عمل ممكن بين <code>Load</code> و<code>CompareAndSwap</code>، فكل محاولة فاشلة ترمي ذلك العمل.</p>
+<h2 id="example-4">مثال: الرقم نفسه والقائمة تغيّرت: ABA</h2>
+<p>ثلاثة أجهزة دفع أرقامها 0 و1 و2، والحرّ منها في قائمة: <code>head</code> رقم أول جهاز، و<code>next[i]</code> رقم الذي بعده. الدالة <code>others</code> تنفذ ما فعله غيرك بين القراءة والتبديل، فيتكرر الترتيب نفسه في كل تشغيل.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync/atomic"
+)
+
+const none = -1
+
+// Pool is a list of free card terminals.
+type Pool struct {
+	head atomic.Int32    // the first free terminal
+	next [3]atomic.Int32 // next[i] is the free terminal after i
+}
+
+func NewPool() *Pool {
+	p := &amp;Pool{}
+	p.next[0].Store(1)
+	p.next[1].Store(2)
+	p.next[2].Store(none)
+	return p
+}
+
+// Take removes the first terminal. others runs between the read and the swap.
+func (p *Pool) Take(others func()) int32 {
+	for {
+		first := p.head.Load()
+		if first == none {
+			return none
+		}
+		second := p.next[first].Load()
+		others()
+		if p.head.CompareAndSwap(first, second) {
+			return first
+		}
+	}
+}
+
+func (p *Pool) Put(t int32) {
+	for {
+		first := p.head.Load()
+		p.next[t].Store(first)
+		if p.head.CompareAndSwap(first, t) {
+			return
+		}
+	}
+}
+
+func main() {
+	p, nobody := NewPool(), func() {}
+	lina := p.Take(func() {
+		omar := p.Take(nobody)
+		sara := p.Take(nobody)
+		fmt.Println("Omar takes", omar, "and Sara takes", sara)
+		p.Put(omar)
+		fmt.Println("Omar returns", omar, "and Sara keeps", sara)
+	})
+	fmt.Println("Lina's swap succeeds, she takes", lina)
+	fmt.Println("Noor takes", p.Take(nobody))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Omar takes 0 and Sara takes 1
+Omar returns 0 and Sara keeps 1
+Lina's swap succeeds, she takes 0
+Noor takes 1
+</code></pre>
+<p>الجهاز 1 في يد سارة، ونور أخذته أيضاً. تتبّع ما رأته لينا: قرأت أن الأول 0 وأن الذي بعده 1. ثم أخذ عمر 0 وأخذت سارة 1 وأعاد عمر 0. حين عادت لينا وجدت الأول 0 كما تركته، فنجح تبديلها ووضعت 1 في الرأس، والجهاز 1 لم يعد في القائمة أصلاً. القيمة 0 صادقة، والمعلومة «بعده 1» ماتت.</p>
+<p>في عدّاد المخزون لا يحدث هذا: إذا نزل من 5 إلى 4 ثم عاد إلى 5 فالخصم من 5 ما زال صحيحاً. تظهر ABA حين تعيد استعمال <strong>الاسم</strong> نفسه لحالة مختلفة: رقم خانة، أو عنصر يعود إلى المجمّع.</p>
+<h2 id="example-5">مثال: رقم إصدار مع كل تبديل</h2>
+<p>المجمّع الجديد يضع في كلمة واحدة من 64 بتاً رقم الجهاز ورقم إصدار يزيد مع كل تبديل. والاختبار يعيد قصة المثال السابق بترتيبها على النسختين.</p>
+<pre data-file="versioned.go"><code class="language-go">package main
+
+import "sync/atomic"
+
+// VersionedPool keeps a version next to the index, and every swap adds one to it.
+type VersionedPool struct {
+	head atomic.Uint64 // version in the high 32 bits, index in the low 32 bits
+	next [3]atomic.Int32
+}
+
+func pack(version, index int32) uint64       { return uint64(version)&lt;&lt;32 | uint64(uint32(index)) }
+func unpack(h uint64) (version, index int32) { return int32(h &gt;&gt; 32), int32(h) }
+
+func NewVersionedPool() *VersionedPool {
+	p := &amp;VersionedPool{}
+	p.next[0].Store(1)
+	p.next[1].Store(2)
+	p.next[2].Store(none)
+	return p
+}
+
+func (p *VersionedPool) Take(others func()) int32 {
+	for {
+		old := p.head.Load()
+		version, first := unpack(old)
+		if first == none {
+			return none
+		}
+		second := p.next[first].Load()
+		others()
+		if p.head.CompareAndSwap(old, pack(version+1, second)) {
+			return first
+		}
+	}
+}
+
+func (p *VersionedPool) Put(t int32) {
+	for {
+		old := p.head.Load()
+		version, first := unpack(old)
+		p.next[t].Store(first)
+		if p.head.CompareAndSwap(old, pack(version+1, t)) {
+			return
+		}
+	}
+}
+</code></pre>
+<pre data-file="pool_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+)
+
+type pool interface {
+	Take(others func()) int32
+	Put(t int32)
+}
+
+// checkStory replays the same order of steps on any pool.
+func checkStory(t *testing.T, p pool) {
+	nobody := func() {}
+	var sara int32
+	lina := p.Take(sync.OnceFunc(func() {
+		omar := p.Take(nobody)
+		sara = p.Take(nobody)
+		p.Put(omar)
+	}))
+	noor := p.Take(nobody)
+	t.Logf("Sara %d, Lina %d, Noor %d", sara, lina, noor)
+	if noor == sara {
+		t.Error("Noor got the terminal that Sara still holds")
+	}
+}
+
+func TestPlainPool(t *testing.T)     { checkStory(t, NewPool()) }
+func TestVersionedPool(t *testing.T) { checkStory(t, NewVersionedPool()) }
+</code></pre>
+<pre class="terminal"><code>$ go test -v .
+=== RUN   TestPlainPool
+    pool_test.go:23: Sara 1, Lina 0, Noor 1
+    pool_test.go:25: Noor got the terminal that Sara still holds
+--- FAIL: TestPlainPool (0.00s)
+=== RUN   TestVersionedPool
+    pool_test.go:23: Sara 1, Lina 0, Noor 2
+--- PASS: TestVersionedPool (0.00s)
+FAIL
+FAIL	demo	0.004s
+FAIL
+</code></pre>
+<p>عاد رقم الجهاز إلى 0، ورقم الإصدار لم يعد: زاد ثلاث مرات. فشل تبديل لينا الأول، فأعادت القراءة وعرفت أن الذي بعد 0 صار 2، وأخذت نور الجهاز 2. وتضمن <code>sync.OnceFunc</code> أن ما فعله الآخرون لا يتكرر حين تعيد لينا المحاولة.</p>
+<p>لماذا ترتيب مفروض وليس اختبار ضغط؟ جرّبنا اختباراً من أربع مهام تأخذ وتعيد نصف مليون مرة، فنجحت النسخة الخاطئة في نحو ثلث التشغيلات. اختبار ينجح مع كود خاطئ مرة من كل ثلاث لا يحرس شيئاً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>مشكلة التنافس على حلقة CAS شكلها معروف: زاد الحمل فارتفع استهلاك المعالج ولم يرتفع معدل المعالجة. لا أحد ينام، فتقرير mutex فارغ وتقرير block فارغ، والزمن كله في تقرير المعالج على سطر <code>CompareAndSwap</code> والحساب الذي قبله. ولأن الأدوات لا تعرف كلمة «محاولة فاشلة»، عدّها أنت: عدّاد محلي داخل الحلقة يضاف عند النجاح إلى مقياس مثل <code>reserve_cas_retries_total</code>. اقسمه على عدد العمليات الناجحة، فإذا تجاوز محاولة أو محاولتين لكل عملية فأنت تدفع ثمن العمل أكثر من مرة.</p>
+<p>أما ABA فتظهر كاختلاط: طلبان يستعملان المورد نفسه، وعملاء يرون بيانات غيرهم، ولا خطأ في السجل. أضف إلى المجمّع فحصاً رخيصاً: علامة «مأخوذ» لكل خانة، تُرفع عند الأخذ وتُنزل عند الإعادة، ورسالة في السجل حين تُؤخذ خانة علامتها مرفوعة. والخطأ نفسه يعيش في قواعد البيانات بلا أي عملية ذرية: <code>UPDATE ... WHERE id = $1 AND price = $2</code> يقارن بالقيمة، فلا يرى سعراً تغيّر ثم عاد. عمود <code>version</code> يراه.</p>
+<p>ومجمّع كهذا ليس من عملك اليومي. المكدس الداخلي في بيئة تشغيل Go، في الملف <a href="https://github.com/golang/go/blob/master/src/runtime/lfstack.go">lfstack.go</a>، يحمل عدّاداً مع كل عنوان للسبب نفسه. اقرأه لتعرف كم يحتاج هذا الكود من حذر قبل أن تكتب مثله.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حلقة CAS على رقم واحد</td><td>شرط بسيط وحساب من سطر أو سطرين بين القراءة والتبديل</td><td>محاولات ضائعة تحت التنافس، ولا ضمان بدور لكل مهمة</td></tr><tr><td><code>Add</code> ثم تصحيح إن نزل تحت الصفر</td><td>تحتمل أن يرى غيرك رقماً سالباً لحظة</td><td>قارئ آخر يرى مخزوناً لم يوجد، وقد يُرفض مشترٍ ظلماً</td></tr><tr><td><code>sync.Mutex</code> حول الفحص والخصم</td><td>حساب طويل، أو أكثر من متغير، أو تنافس شديد</td><td>ينتظر الواصل، لكن لا يُعاد عمل ولا يُستهلك المعالج في الفشل</td></tr><tr><td>رقم إصدار مع القيمة</td><td>القيمة إشارة إلى حالة أكبر يمكن أن تعود</td><td>بتات من الكلمة، والرقم يدور بعد أربعة مليارات تبديل</td></tr><tr><td>قناة مخزنة تحمل أرقام الأجهزة الحرة</td><td>مجمّع موارد عادي: خذ من القناة وأعد إليها</td><td>قفل داخل القناة، وهو ثمن لا يُذكر بجانب عملية دفع</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong><code>if !x.CompareAndSwap(old, new) { x.Store(new) }</code></strong> هذا يلغي فائدة CAS: كتبت فوق تغيير غيرك. عند الفشل أعد القراءة والقرار والحساب.</li><li><strong>حفظ القيمة المقروءة خارج الحلقة وإعادة المحاولة بها</strong> القيمة القديمة لن تطابق إلا إذا عادت بالصدفة، فتدور الحلقة بلا نهاية. <code>Load</code> هي أول سطر داخل الحلقة.</li><li><strong>«لا قفل، إذن أسرع دائماً»</strong> الأقفال مبنية على CAS نفسها. تحت تنافس شديد ينام من ينتظر القفل ويترك النواة لغيره، والحلقة تحرقها في محاولات فاشلة. قِس قبل أن تختار.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اكتب <code>RecordMax(m *atomic.Int64, v int64)</code> تحفظ أكبر قيمة رأتها، ولا تكتب شيئاً إذا كانت <code>v</code> أصغر. اختبرها بمئة مهمة ترسل الأرقام من 1 إلى 100: يجب أن تبقى 100 في كل تشغيل.</li><li>انقل الشرط <code>left &lt;= 0</code> في المثال الثاني إلى ما قبل الحلقة، وشغّله. ما المخزون النهائي؟ ومن خصم من الصفر؟</li><li>اكتب المجمّع بقناة مخزنة سعتها 3 فيها أرقام الأجهزة، وعدّد السطور التي اختفت. هل تستطيع كتابة قصة ABA عليه؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>اشرح CAS واكتب بها خصماً لا ينزل تحت الصفر.</summary><div><p>CAS تكتب القيمة الجديدة إذا كانت الحالية تساوي ما رأيته، وتخبرك هل كتبت. الخصم حلقة: أقرأ <code>left</code>، أخرج إن كان 0، ثم <code>CompareAndSwap(left, left-1)</code>، وعند الفشل أعود إلى القراءة. الثمن محاولات ضائعة تحت التنافس، فإن طال الحساب أو دخل متغير ثانٍ أخذت قفلاً.</p></div></details><details class="qa"><summary>ما مشكلة ABA، ولماذا لا يقابلها كثير من مبرمجي Go؟</summary><div><p>تقرأ A، ويغيّرها غيرك إلى B ثم يعيدها إلى A، فتنجح CAS مع أن الحالة خلف القيمة تغيّرت. مع المؤشرات في Go لا يعطي جامع القمامة عنوان عنصر ما زلت تمسكه لعنصر جديد، فلا يعود العنوان نفسه إلا إذا أعدت أنت استعمال العنصر. تظهر مع أرقام الخانات والعناصر المعادة، وأمنعها برقم إصدار يزيد مع كل تبديل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/sync/atomic">Go: الحزمة sync/atomic</a></li><li><a href="https://github.com/golang/go/blob/master/src/runtime/lfstack.go">Go: مثال على مكدس بلا أقفال مع عدّاد</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"فشلت \u003ccode>CompareAndSwap(5, 4)\u003c/code> على عدّاد المخزون. ما الذي تعرفه الآن؟","options":["القفل الداخلي للعدّاد في يد مهمة أخرى، فتنتظر دورك","كُتبت القيمة 4، ثم غيّرتها مهمة أخرى بعدك مباشرة","المخزون نفد قبل محاولتك، ويجب أن تخبر المشتري بذلك","العدّاد لم يكن 5 في تلك اللحظة، ولم تكتب شيئاً"],"answer":3,"why":"الفشل يقول إن القيمة ليست ما توقعته، ولا يقول ما هي، لذلك تعيد القراءة."},{"q":"أين تظهر مشكلة ABA من هذه الحالات؟","options":["علم \u003ccode>atomic.Bool\u003c/code> يبدّله فحص الصحة كل دقيقة","عدّاد مخزون نزل من 5 إلى 4 ثم عاد إلى 5 بعد إرجاع","رقم أول خانة حرة في قائمة تعود إليها الخانات","أكبر زمن استجابة يُحفظ بحلقة CAS طوال اليوم"],"answer":2,"why":"في الحالات الأخرى القيمة هي الحالة كلها، أما رقم الخانة فيشير إلى قائمة قد تتغير خلفه."},{"q":"حلقة CAS تحسب سعراً معقداً بين القراءة والتبديل، والتنافس شديد. ما أفضل تغيير؟","options":["تأخذ قفلاً حول القراءة والحساب والكتابة معاً","تزيد عدد المهام ليزيد احتمال نجاح إحداها","تستبدل \u003ccode>CompareAndSwap\u003c/code> بـ \u003ccode>Store\u003c/code> لأنها لا تفشل أبداً","تنقل \u003ccode>Load\u003c/code> إلى ما قبل الحلقة ليقل عدد القراءات"],"answer":0,"why":"كلما طال الحساب زاد احتمال أن يسبقك غيرك فيُرمى كله، والقفل يجعل كل حساب يُنجز مرة واحدة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/04/lesson-01.html">السابق · العمليات الذرية atomic</a><a href="../../concurrency/04/lesson-03.html">التالي · happens-before: متى ترى ما كتبه غيرك</a></nav></main>
+</div></div>
+</body></html>

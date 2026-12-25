@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ثلاثة حلول لآخر قطعة: ذري ومتشائم ومتفائل · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="في أول درس عن السباقات بيعت آخر قطعة مرتين، ومنعنا ذلك بقفل sync.Mutex داخل البرنامج. اليوم يعمل المتجر على خادمين خلف موازن أحمال، والكود نفسه بقفله ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/08/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التزامن في قاعدة البيانات</a></nav>
+<h1>ثلاثة حلول لآخر قطعة: ذري ومتشائم ومتفائل</h1><p class="term" lang="en" dir="ltr">Three fixes for the last item</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: قفل في كل خادم وطلبيتان لقطعة واحدة</a></li><li><a href="#example-2">مثال: الطرق الثلاث تحت الازدحام نفسه</a></li><li><a href="#example-3">مثال: القيد: خط الدفاع الأخير</a></li><li><a href="#example-4">مثال: اختبار واحد للطرق كلها</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في <a href="../02/lesson-01.html">أول درس عن السباقات</a> بيعت آخر قطعة مرتين، ومنعنا ذلك بقفل <code>sync.Mutex</code> داخل البرنامج. اليوم يعمل المتجر على خادمين خلف موازن أحمال، والكود نفسه بقفله نفسه. وصلت لينا إلى الخادم الأول وعمر إلى الثاني، فبيعت القطعة مرتين من جديد.</p>
+<p>لكل خادم ذاكرته وقفله، ولا يرى أحدهما قفل الآخر. المكان الوحيد الذي يلتقيان فيه هو الصف في قاعدة البيانات، فهناك يجب أن تكون الحماية. ولها ثلاث صور: تحديث ذري، وقفل متشائم، وقفل متفائل. كلها صحيحة، والفرق بينها في الثمن.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب شراء آخر قطعة بثلاث طرق صحيحة، ومعها قيد في القاعدة يوقف ما يفلت منها.</li><li>تقيس التعارضات والزمن للطرق الثلاث تحت الازدحام نفسه وتشرح الفرق.</li><li>تختار الطريقة من ثلاثة أسئلة: هل يُكتب الشرط في SQL، وكم يطول القرار، وكم يتكرر التعارض.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><strong>التحديث الذري</strong> يضع الفحص والخصم في جملة واحدة: <code>UPDATE items SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0</code>. رأينا في <a href="lesson-01.html">الدرس الأول</a> أن الجملة التي تنتظر قفل الصف تعيد فحص شرطها على النسخة الجديدة. فإذا أخذ غيرك آخر قطعة لم يعد الشرط صحيحاً، وتعود الجملة بصفر صفوف. الصفر هنا جواب: نفدت الكمية.</p>
+<p><strong>القفل المتشائم</strong> <code>SELECT ... FOR UPDATE</code> يقفل الصف عند القراءة، فيقف كل مشترٍ آخر حتى تنتهي معاملتك. لا تعارض ولا إعادة، لكن المشترين يمرون واحداً بعد واحد، ومدة القفل هي كل ما تفعله بين القراءة و<code>COMMIT</code>. إذا كانت 20 جزءاً من الألف من الثانية فلا يمكن أن يباع من هذا الصف أكثر من 50 قطعة في الثانية، مهما زدت الخوادم.</p>
+<p><strong>القفل المتفائل</strong> لا يقفل عند القراءة، بل يقرأ معها رقم الإصدار <code>version</code>، ثم يكتب بشرط أن يكون الرقم كما هو. صفر صفوف هنا تعني تعارضاً: اقرأ من جديد وأعد المحاولة. إذا ندر التعارض فهو يكلف عموداً واحداً. وإذا تزاحم كثيرون على صف واحد نجح واحد منهم في كل جولة وأعاد الباقون عملهم كله. طريقة كتابة القفلين شرحها درسا <a href="../../databases/05/lesson-04.html">القفل عند القراءة</a> و<a href="../../databases/05/lesson-06.html">رقم الإصدار</a>، والسؤال هنا ماذا يحدث لكل طريقة حين يصل خمسون مشترياً معاً.</p>
+<h2 id="example-1">مثال: قفل في كل خادم وطلبيتان لقطعة واحدة</h2>
+<p>برنامج واحد نشغّله مرتين معاً كأنه خادمان. في كل خادم 25 مشترياً، والقفل <code>mu</code> يجعلهم يدخلون واحداً بعد واحد. في المخزون قطعة واحدة.</p>
+<p class="aside">تحتاج أمثلة هذه المرحلة خادم PostgreSQL 18 وقاعدة فارغة للتجربة. ضع عنوانها في المتغير <code>DATABASE_URL</code>، مثل <code>export DATABASE_URL=postgresql://shop@127.0.0.1:5432/shop</code>. وأمثلة الدرس الواحد تكمل بعضها: احفظها في مجلد واحد، والملف <code>main.go</code> يتغير من مثال إلى آخر.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5/pgxpool@v5.14.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+var mu sync.Mutex // one buyer at a time, inside this process
+
+func buy(conn *pgx.Conn, server string) {
+	mu.Lock()
+	defer mu.Unlock()
+	var stock int
+	check(conn.QueryRow(ctx, "SELECT stock FROM items WHERE id = 1").Scan(&amp;stock))
+	if stock == 0 {
+		return // sold out
+	}
+	time.Sleep(300 * time.Millisecond) // the payment
+	_, err := conn.Exec(ctx, "UPDATE items SET stock = $1 WHERE id = 1", stock-1)
+	check(err)
+	_, err = conn.Exec(ctx, "INSERT INTO orders VALUES (1, $1)", server)
+	check(err)
+}
+
+func main() {
+	conn := connect()
+	var wg sync.WaitGroup
+	for range 25 {
+		wg.Go(func() { buy(conn, os.Args[1]) })
+	}
+	wg.Wait()
+}
+</code></pre>
+<pre data-file="db.go"><code class="language-go">package main
+
+import (
+	"context"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+)
+
+var ctx = context.Background()
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func connect() *pgx.Conn {
+	conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+	check(err)
+	return conn
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">SET client_min_messages = warning;
+DROP TABLE IF EXISTS items, orders;
+CREATE TABLE items (id int PRIMARY KEY, stock int NOT NULL, version int NOT NULL DEFAULT 1);
+CREATE TABLE orders (item int NOT NULL, sold_by text NOT NULL);
+INSERT INTO items (id, stock) VALUES (1, 1);
+</code></pre>
+<pre class="terminal"><code>$ psql "$DATABASE_URL" -q -f schema.sql
+$ go build -o shop .
+$ ./shop server-1 &amp; ./shop server-2 &amp; wait
+$ psql "$DATABASE_URL" -c "SELECT sold_by, stock AS stock_left FROM orders, items ORDER BY 1"
+ sold_by  | stock_left
+----------+------------
+ server-1 |          0
+ server-2 |          0
+(2 rows)
+</code></pre>
+<p>باع كل خادم القطعة مرة واحدة، فالقفل يعمل كما وُعد: لا يدخل مشتريان معاً داخل العملية الواحدة. لكن الخادمين قرآ المخزون 1 قبل أن يكتب أي منهما، والمحصلة طلبيتان لقطعة واحدة.</p>
+<p>لو شغّلت خادماً واحداً لنجح كل اختبار كتبته. هذا الخطأ يظهر يوم تضيف الخادم الثاني، دون أن يتغير سطر في الكود.</p>
+<h2 id="example-2">مثال: الطرق الثلاث تحت الازدحام نفسه</h2>
+<p>الملف <code>store.go</code> فيه الطرق الثلاث، و<code>main.go</code> يطلق 50 مشترياً على كل واحدة في ثلاث حالات: آخر قطعة، ومنتج واحد مطلوب فيه 50 قطعة، و50 منتجاً مختلفاً. الدالة <code>work</code> تمثّل حساب السعر والخصم، وتأخذ جزأين من الألف من الثانية. العمود الأخير زمن الطريقة مقسوماً على زمن التحديث الذري في الحالة نفسها.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type buyFunc func(db *pgxpool.Pool, item int) error
+
+// rush sends 50 buyers at once and returns what the tables say afterwards.
+func rush(db *pgxpool.Pool, items, stock int, buy buyFunc) (orders, left int, took time.Duration) {
+	_, err := db.Exec(ctx, fmt.Sprintf(`TRUNCATE items, orders;
+		INSERT INTO items SELECT id, %d FROM generate_series(0, %d) AS id`, stock, items-1))
+	check(err)
+	conflicts.Store(0)
+	var wg sync.WaitGroup
+	began := time.Now()
+	for i := range 50 {
+		wg.Go(func() {
+			if err := buy(db, i%items); err != nil &amp;&amp; err != errSoldOut {
+				panic(err)
+			}
+		})
+	}
+	wg.Wait()
+	took = time.Since(began)
+	check(db.QueryRow(ctx, `SELECT (SELECT count(*) FROM orders),
+		(SELECT sum(stock) FROM items)`).Scan(&amp;orders, &amp;left))
+	return orders, left, took
+}
+
+func main() {
+	config, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+	check(err)
+	config.MaxConns = 20
+	db, err := pgxpool.NewWithConfig(ctx, config)
+	check(err)
+	rush(db, 1, 50, pessimisticBuy) // opens the connections, the result is ignored
+
+	fmt.Printf("%-15s %-12s %6s %5s %10s %5s\n", "50 buyers for", "method", "orders", "left", "conflicts", "time")
+	for _, c := range []struct {
+		name         string
+		items, stock int
+	}{{"the last item", 1, 1}, {"one hot item", 1, 50}, {"50 items", 50, 1}} {
+		var base time.Duration
+		for _, m := range []struct {
+			name string
+			buy  buyFunc
+		}{{"atomic", atomicBuy}, {"pessimistic", pessimisticBuy}, {"optimistic", optimisticBuy}} {
+			orders, left, took := rush(db, c.items, c.stock, m.buy)
+			if base == 0 {
+				base = took
+			}
+			fmt.Printf("%-15s %-12s %6d %5d %10d %4.1fx\n", c.name, m.name, orders, left,
+				conflicts.Load(), float64(took)/float64(base))
+		}
+	}
+}
+</code></pre>
+<pre data-file="store.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"sync/atomic"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var (
+	errSoldOut  = errors.New("sold out")
+	errConflict = errors.New("someone else changed the row")
+	conflicts   atomic.Int64
+)
+
+func work() { time.Sleep(2 * time.Millisecond) }
+
+// take runs one UPDATE and records the order. If no row matched, it returns noRow.
+func take(tx pgx.Tx, noRow error, item int, sql string, args ...any) error {
+	tag, err := tx.Exec(ctx, sql, args...)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return noRow
+	}
+	_, err = tx.Exec(ctx, "INSERT INTO orders VALUES ($1, 'shop')", item)
+	return err
+}
+
+// The check and the change are one statement.
+func atomicBuy(db *pgxpool.Pool, item int) error {
+	work()
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		return take(tx, errSoldOut, item,
+			"UPDATE items SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0", item)
+	})
+}
+
+// The first read locks the row until the commit.
+func pessimisticBuy(db *pgxpool.Pool, item int) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		var stock int
+		err := tx.QueryRow(ctx, "SELECT stock FROM items WHERE id = $1 FOR UPDATE", item).Scan(&amp;stock)
+		if err != nil {
+			return err
+		}
+		if stock == 0 {
+			return errSoldOut
+		}
+		work()
+		return take(tx, errConflict, item, "UPDATE items SET stock = $2 WHERE id = $1", item, stock-1)
+	})
+}
+
+// The read takes no lock. The write succeeds only if the version did not move.
+func optimisticBuy(db *pgxpool.Pool, item int) error {
+	for {
+		var stock, version int
+		err := db.QueryRow(ctx, "SELECT stock, version FROM items WHERE id = $1", item).Scan(&amp;stock, &amp;version)
+		if err != nil {
+			return err
+		}
+		if stock == 0 {
+			return errSoldOut
+		}
+		work()
+		err = pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			return take(tx, errConflict, item, `UPDATE items SET stock = $2, version = version + 1
+				WHERE id = $1 AND version = $3`, item, stock-1, version)
+		})
+		if err != errConflict {
+			return err
+		}
+		conflicts.Add(1) // read again and try again
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+50 buyers for   method       orders  left  conflicts  time
+the last item   atomic            1     0          0  1.0x
+the last item   pessimistic       1     0          0  1.9x
+the last item   optimistic        1     0         49  1.4x
+one hot item    atomic           50     0          0  1.0x
+one hot item    pessimistic      50     0          0  3.8x
+one hot item    optimistic       50     0       1110  4.7x
+50 items        atomic           50     0          0  1.0x
+50 items        pessimistic      50     0          0  1.9x
+50 items        optimistic       50     0          0  0.9x
+</code></pre>
+<p>العمودان <code>orders</code> و<code>left</code> متطابقان في كل حالة: الطرق الثلاث صحيحة، ولم يُبع شيء زائد. الفرق في العمودين الأخيرين.</p>
+<p>في المنتج المطلوب <code>one hot item</code> كان الذري أسرع بعدة مرات. فهو يحسب السعر قبل أن يمس الصف، ويبقى الصف مقفولاً زمن جملتين و<code>COMMIT</code>. المتشائم يقفل الصف أثناء <code>work</code> أيضاً، فيدفع الخمسون زمنها واحداً بعد واحد. والمتفائل لم يكسب شيئاً من ترك القفل. انظر إلى عمود التعارضات: محاولات فاشلة تزيد على عشرة أضعاف عدد المشترين، وكل واحدة قراءة وعمل ومعاملة أُلغيت. القاعدة عملت أضعاف العمل لتبيع الخمسين نفسها.</p>
+<p>في 50 منتجاً مختلفاً لا يلتقي اثنان على صف، فالتعارضات صفر ولا أحد ينتظر غيره. هذا هو المكان الطبيعي للمتفائل، وله هنا ميزة صغيرة: لا يحجز اتصالاً أثناء <code>work</code>، والاتصالات عشرون لخمسين مشترياً. لا تستنتج شيئاً من نسب الزمن في الحالتين الأولى والثالثة، فالزمن الكلي فيهما قصير جداً وأي تأخر صغير يقلب الترتيب. والأرقام نفسها تختلف بين تشغيل وآخر وبين جهاز وآخر. الثابت في الحالة الثانية أن الذري هو الأسرع بفارق واضح، ويصغر الفارق على قرص بطيء، لأن الصف يبقى مقفولاً في الطرق الثلاث حتى يُكتب <code>COMMIT</code> على القرص.</p>
+<h2 id="example-3">مثال: القيد: خط الدفاع الأخير</h2>
+<p>جدولان فيهما قيد. الأول <code>CHECK (stock &gt;= 0)</code>، والثاني <code>UNIQUE (show_id, seat)</code> على التذاكر. نرسل إليهما ما يرسله كود نسي الفحص.</p>
+<pre data-file="constraints.sql"><code class="language-sql">CREATE TEMP TABLE goods (id int PRIMARY KEY, stock int NOT NULL CHECK (stock &gt;= 0));
+CREATE TEMP TABLE tickets (show_id int, seat int, customer text, UNIQUE (show_id, seat));
+INSERT INTO goods VALUES (1, 1);
+
+\echo 1. two sales of the last item, and nobody checked the stock
+UPDATE goods SET stock = stock - 1 WHERE id = 1;
+UPDATE goods SET stock = stock - 1 WHERE id = 1;
+\echo SQLSTATE :SQLSTATE
+
+\echo 2. two people, one seat
+INSERT INTO tickets VALUES (7, 12, 'Lina');
+INSERT INTO tickets VALUES (7, 12, 'Omar');
+\echo SQLSTATE :SQLSTATE
+
+\echo 3. the same insert, written to expect a loser
+INSERT INTO tickets VALUES (7, 12, 'Omar') ON CONFLICT (show_id, seat) DO NOTHING;
+\echo rows inserted: :ROW_COUNT
+</code></pre>
+<pre class="terminal"><code>$ psql "$DATABASE_URL" -q -f constraints.sql
+1. two sales of the last item, and nobody checked the stock
+psql:constraints.sql:7: ERROR:  new row for relation "goods" violates check constraint "goods_stock_check"
+DETAIL:  Failing row contains (1, -1).
+SQLSTATE 23514
+2. two people, one seat
+psql:constraints.sql:12: ERROR:  duplicate key value violates unique constraint "tickets_show_id_seat_key"
+DETAIL:  Key (show_id, seat)=(7, 12) already exists.
+SQLSTATE 23505
+3. the same insert, written to expect a loser
+rows inserted: 0
+</code></pre>
+<p>لم يسأل أحد عن المخزون، ومع ذلك لم ينزل تحت الصفر: رفض القيد الخصم الثاني بالرمز <code>23514</code>. ورفض قيد <code>UNIQUE</code> بيع المقعد مرتين بالرمز <code>23505</code>، ولو وصل الاثنان في اللحظة نفسها لانتظر الثاني نتيجة الأول، ثم رُفض إذا ثُبّت الأول. وفي الجملة الثالثة صار الرفض جواباً عادياً: صفر صفوف تعني أن المقعد ذهب لغيرك، ولا يحتاج هذا إلى قفل ولا إلى قراءة قبله.</p>
+<p>لا تعتمد على <code>CHECK</code> وحده لمنع البيع الزائد. الكود في المثال الأول يكتب <code>stock = 0</code> مرتين، والصفر قيمة مقبولة، فيمر الاثنان. القيد يحمي القيمة في الصف، ولا يعرف كم طلبية أُكدت.</p>
+<h2 id="example-4">مثال: اختبار واحد للطرق كلها</h2>
+<p>خمسون مشترياً على 10 قطع. الشرط: الطلبيات مع ما بقي في المخزون تساوي 10. نجرّبها على شراء يقرأ ثم يكتب بلا حماية، ثم على الطرق الثلاث.</p>
+<pre data-file="store_test.go"><code class="language-go">package main
+
+import (
+	"os"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// naiveBuy reads, works, then writes a number computed from an old read.
+func naiveBuy(db *pgxpool.Pool, item int) error {
+	var stock int
+	err := db.QueryRow(ctx, "SELECT stock FROM items WHERE id = $1", item).Scan(&amp;stock)
+	if err != nil {
+		return err
+	}
+	if stock == 0 {
+		return errSoldOut
+	}
+	work()
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		return take(tx, errConflict, item, "UPDATE items SET stock = $2 WHERE id = $1", item, stock-1)
+	})
+}
+
+func TestNoOversell(t *testing.T) {
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	check(err)
+	defer db.Close()
+	for name, buy := range map[string]buyFunc{
+		"naive": naiveBuy, "atomic": atomicBuy, "pessimistic": pessimisticBuy, "optimistic": optimisticBuy,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if orders, left, _ := rush(db, 1, 10, buy); orders+left != 10 {
+				t.Fatal("10 items in stock, but orders + left is not 10")
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'TestNoOversell/naive' .
+--- FAIL: TestNoOversell (0.08s)
+    --- FAIL: TestNoOversell/naive (0.08s)
+        store_test.go:36: 10 items in stock, but orders + left is not 10
+FAIL
+FAIL	demo	0.085s
+FAIL
+$ go test -run 'TestNoOversell/(atomic|pessimistic|optimistic)' -count=10 .
+ok  	demo	1.749s
+</code></pre>
+<p>الاختبار لا يعرف كيف تعمل الطريقة، ويسأل الجداول عن النتيجة. لذلك يصلح لكل حل تكتبه لاحقاً، ومنه الحل القادم في الدرس الخامس.</p>
+<p>والدالة <code>naiveBuy</code> تبقى في ملف الاختبار عن قصد. إذا نجحت يوماً، فالاختبار لم يعد يصنع ازدحاماً كافياً، ونجاح الطرق الأخرى لا يثبت شيئاً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في ليلة التخفيض يرتفع p99 في كل الصفحات، حتى التي لا علاقة لها بالمنتج المخفض، ومعالج خادم القاعدة شبه خامل. هذا شكل الصف الساخن: كل مشترٍ ينتظر القفل يحتفظ باتصال من مجموعة الاتصالات، فتنفد المجموعة وتقف بقية الطلبات. يكشفه الاستعلام <code>SELECT wait_event, count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' GROUP BY 1</code>: عشرات الجلسات في <code>transactionid</code> و<code>tuple</code>. والدالة <code>pg_blocking_pids(pid)</code> تقول من يحبسها. وعلى جهة Go ترتفع القيمة <code>EmptyAcquireCount</code> من <code>pool.Stat()</code>، وهي عدد المرات التي انتظر فيها الكود اتصالاً لأن المجموعة فارغة.</p>
+<p>مع القفل المتفائل لا ترى انتظاراً، بل عملاً ضائعاً. قارن في <code>pg_stat_statements</code> بين <code>calls</code> و<code>rows</code> لجملة <code>UPDATE ... AND version = $3</code>: إذا كان عدد مرات التنفيذ أكبر بكثير من عدد الصفوف، فأغلب المحاولات تتعارض وحان وقت تغيير الطريقة لهذا الصف. وسجّل في التطبيق عدّاداً لإعادة المحاولات لكل مسار.</p>
+<p>وفي كل الحالات راقب الرمزين <code>23514</code> و<code>23505</code> في سجل الأخطاء. ظهورهما في كود يفترض أنه يفحص قبل أن يكتب يعني أن الفحص يفلت، وأن القيد أنقذك هذه المرة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>تحديث ذري بشرط</td><td>القرار يُكتب في <code>WHERE</code>: مخزون، رصيد، حالة تتغير مرة</td><td>لا يناسب قراراً يحتاج كوداً أو خدمة خارجية، والصف الساخن يبقى نقطة انتظار</td></tr><tr><td>قفل متشائم</td><td>القرار يحتاج كوداً قصيراً والتعارض متوقع</td><td>المشترون طابور واحد، وكل منتظر يحجز اتصالاً، ومع أكثر من صف خطر الجمود</td></tr><tr><td>قفل متفائل برقم إصدار</td><td>وقت طويل بين القراءة والكتابة، كنموذج يحرره إنسان، والتعارض نادر</td><td>إعادة المحاولة تتضخم على الصف الساخن</td></tr><tr><td>قيد <code>CHECK</code> أو <code>UNIQUE</code></td><td>دائماً، بجانب أي طريقة أخرى</td><td>يرفض بخطأ عليك أن تترجمه إلى جواب مفهوم، ولا يغطي كل شرط</td></tr><tr><td>قفل في ذاكرة الخدمة</td><td>نسخة واحدة تعمل، ولن تصير اثنتين</td><td>يفشل بصمت يوم تضيف نسخة ثانية</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استدعاء بوابة الدفع بين <code>FOR UPDATE</code> و<code>COMMIT</code></strong> كل مشترٍ آخر ينتظر شبكة لا تتحكم فيها، والاتصالات تنفد. احجز القطعة في معاملة قصيرة، ثم ادفع، ثم أكد في معاملة ثانية.</li><li><strong>تجاهل عدد الصفوف بعد <code>UPDATE ... WHERE stock &gt; 0</code></strong> صفر صفوف ليس خطأ في SQL، فيكمل الكود ويؤكد طلبية بلا قطعة. افحص <code>RowsAffected</code> في كل مرة.</li><li><strong>اختيار القفل المتفائل لأنه «لا يقفل» ثم استخدامه على أكثر صف مطلوب</strong> يتحول الانتظار إلى محاولات فاشلة تستهلك المعالج والاتصالات. قِس التعارض قبل أن تختار.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف <code>CHECK (stock &gt;= 0)</code> إلى الملف <code>schema.sql</code> وأعد المثال الأول. كم طلبية تُؤكد؟ اشرح لماذا لم يساعد القيد.</li><li>انقل <code>work()</code> في <code>pessimisticBuy</code> إلى ما قبل <code>BeginFunc</code>، وشغّل المقارنة. كيف يتغير زمنها في المنتج المطلوب؟ وما الذي تخسره إذا كان العمل يحتاج المخزون؟</li><li>ضع حداً لمحاولات <code>optimisticBuy</code> عند 5 وأعد خطأ بعدها. كم مشترياً يفشل في حالة المنتج المطلوب، وكم في حالة 50 منتجاً؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تمنع بيع آخر قطعة مرتين وخدمتك تعمل على عدة نسخ؟ وأي حل تختار؟</summary><div><p>أبدأ بالتحديث الذري <code>UPDATE ... SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0</code> وأفحص عدد الصفوف، لأنه جملة واحدة ويقفل الصف أقصر مدة. إذا كان القرار يحتاج كوداً أستخدم <code>SELECT ... FOR UPDATE</code> في معاملة قصيرة بلا استدعاء شبكة، وإذا طالت المدة بين القراءة والكتابة وندر التعارض أستخدم رقم إصدار. وأضيف قيداً في القاعدة بجانب الحل. قفل داخل الخدمة لا يكفي، لأن لكل نسخة ذاكرتها.</p></div></details><details class="qa"><summary>متى يكون القفل المتفائل أسوأ من المتشائم؟</summary><div><p>حين يتنافس كثيرون على الصف نفسه. ينجح واحد في كل جولة ويعيد الباقون القراءة والعمل والكتابة، فتكبر المحاولات أسرع من عدد المشترين بكثير، بينما المتشائم ينفذ كل عمل مرة واحدة وينتظر. مثال: 50 مشترياً على منتج مخفض واحد. أما إذا توزعوا على منتجات مختلفة فلا تعارض تقريباً، والمتفائل أفضل لأنه لا يحجز اتصالاً أثناء العمل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/explicit-locking.html">PostgreSQL: Explicit Locking</a></li><li><a href="https://www.postgresql.org/docs/18/ddl-constraints.html">PostgreSQL: Constraints</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/08/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"متجر على ثلاث نسخ، والشراء في كل نسخة داخل \u003ccode>sync.Mutex\u003c/code>. في المخزون قطعة واحدة. كم طلبية قد تُؤكد على الأكثر؟","options":["واحدة، فالقفل يمنع دخول مشتريين معاً","عدد غير محدود، فالقفل لا يعمل مع القاعدة","صفر، لأن النسخ الثلاث تتنافس على قفل واحد","ثلاث، لأن القفل يعمل داخل كل نسخة وحدها"],"answer":3,"why":"في كل نسخة يدخل مشترٍ واحد في كل مرة، وقد يقرأ الثلاثة المخزون 1 قبل أن يكتب أي منهم."},{"q":"تنفّذ \u003ccode>UPDATE items SET stock = stock - 1 WHERE id = 1 AND stock &gt; 0\u003c/code> ويعود العدد صفر صفوف. ماذا تفعل؟","options":["تخبر المشتري أن الكمية نفدت وتتوقف","تعيد الجملة مرات حتى يتأثر صف واحد","تؤكد الطلبية، فالجملة لم تُرجع أي خطأ","تكتب في الصف المخزون الذي قرأته قبلها"],"answer":0,"why":"الشرط لم يعد صحيحاً، فلا قطعة لتُباع، والإعادة لن تغيّر ذلك."},{"q":"صف واحد يتنافس عليه 200 طلب في الثانية، والقرار شرط بسيط على رقم فيه. أي طريقة تبدأ بها؟","options":["رقم إصدار، لأنه لا يجعل أحداً ينتظر الآخر","جملة واحدة فيها الشرط والتعديل معاً","قراءة عادية ثم كتابة، مع تكبير المجموعة","قفل متشائم يشمل استدعاء خدمة الدفع أيضاً"],"answer":1,"why":"الجملة الواحدة تقفل الصف أقصر مدة ممكنة، والمتفائل يضيع أغلب محاولاته على صف مزدحم كهذا."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/08/lesson-03.html">السابق · انحراف الكتابة write skew</a><a href="../../concurrency/08/lesson-05.html">التالي · SERIALIZABLE وإعادة المحاولة</a></nav></main>
+</div></div>
+</body></html>

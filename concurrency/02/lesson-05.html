@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سلامة التزامن thread safety: وعد يُكتب في التوثيق · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="كتب المتجر دالة تعطي كل شحنة رقم تتبع، ومولّد أرقام واحد يشترك فيه كل الطلبات. بعد أسبوع وصل طرد نور إلى عمر، لأن الشحنتين تحملان الرقم نفسه. المولّد ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/02/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">السباقات</a></nav>
+<h1>سلامة التزامن thread safety: وعد يُكتب في التوثيق</h1><p class="term" lang="en" dir="ltr">Thread safety</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مولّد واحد ورقمان متطابقان</a></li><li><a href="#example-2">مثال: اقرأ الوعد قبل أن تشارك القيمة</a></li><li><a href="#example-3">مثال: ثلاثة إصلاحات لرقم التتبع</a></li><li><a href="#example-4">مثال: اختبار الوعد: كل الدوال معاً</a></li><li><a href="#example-5">مثال: قفل منسوخ لا يحمي أحداً</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-2">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-thread-safety" lang="en" dir="ltr">Thread Safety</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كتب المتجر دالة تعطي كل شحنة رقم تتبع، ومولّد أرقام واحد يشترك فيه كل الطلبات. بعد أسبوع وصل طرد نور إلى عمر، لأن الشحنتين تحملان الرقم نفسه. المولّد من المكتبة القياسية، والكود الذي يستعمله ثلاثة أسطر، ولم يخطر ببال أحد أن يسأل: هل يجوز أن يستعمله اثنان معاً؟</p>
+<p>الجواب مكتوب في التوثيق، ولم يقرأه أحد. سلامة التزامن thread safety ليست صفة تخمّنها من اسم النوع، بل وعد يكتبه صاحبه، وعليك أن تقرأه حين تستعمل النوع، وأن تكتبه وتختبره حين تكون أنت صاحبه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعرف من التوثيق هل يجوز أن تستعمل قيمة واحدة من عدة مهام.</li><li>تجعل نوعك آمناً بواحدة من ثلاث طرق: الحصر، أو الثبات، أو القفل.</li><li>تكتب الوعد في تعليق النوع وتكتب الاختبار الذي يحرسه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>نوع آمن للاستعمال المتزامن safe for concurrent use يعني: تستدعي دواله من عدة مهام على القيمة نفسها بلا قفل منك، وتبقى النتيجة صحيحة. وحين يغيب هذا الوعد فالحماية مسؤوليتك.</p>
+<p>القاعدة في Go مكتوبة في <a href="https://go.dev/doc/comment">دليل كتابة التوثيق</a>: افترض أن قيمة النوع تصلح لمهمة واحدة في كل وقت، وإذا قدّم النوع ضماناً أقوى فعلى توثيقه أن يذكره. فالصمت معناه «لا». أما الدوال المستقلة على مستوى الحزمة، مثل <code>rand.Uint64</code>، فالأصل أنها آمنة. وأمثلة من المكتبة القياسية: <code>http.Client</code> و<code>sql.DB</code> و<code>*log.Logger</code> و<code>os.File</code> آمنة بنص صريح. و<code>map</code> و<code>bytes.Buffer</code> و<code>strings.Builder</code> و<code>bufio.Writer</code> و<code>rand.Rand</code> الناتج عن <code>rand.New</code> ليست كذلك.</p>
+<p>وللوعد حدود. هو يخص كل دالة وحدها، فاستدعاءان متتاليان ليسا خطوة واحدة كما رأيت في <a href="lesson-03.html">درس سابق</a>. ولا يشمل الحقول العامة: <code>http.Client</code> آمن لإرسال الطلبات، وتعديل <code>client.Timeout</code> أثناء إرسالها سباق.</p>
+<p>وحين تكتب نوعاً تصل إليه عدة مهام فأمامك ثلاث طرق. الحصر confinement: لكل مهمة نسختها، فلا مشاركة. الثبات immutability: تُبنى القيمة مرة ثم لا يعدّلها أحد، والقراءة المتزامنة وحدها ليست سباقاً. القفل locking: حالة مشتركة تتغير، ودوال النوع تأخذ القفل قبل لمسها. ابدأ بالأولى، فما لا يُشارك لا يحتاج حماية.</p>
+<h2 id="example-1">مثال: مولّد واحد ورقمان متطابقان</h2>
+<p>أربعة عمال يسحب كل منهم 100 ألف رقم من مولّد واحد أنشأه <code>rand.New</code>. الأرقام من 64 بت، فاحتمال أن يتكرر رقم بالمصادفة يكاد يكون صفراً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"sync"
+)
+
+// issue lets 4 workers take 100,000 numbers each and counts the repeated ones.
+func issue(newWorker func(w int) func() uint64) (repeated int) {
+	var mu sync.Mutex
+	seen := map[uint64]bool{}
+	var wg sync.WaitGroup
+	for w := range 4 {
+		next := newWorker(w)
+		wg.Go(func() {
+			mine := make([]uint64, 100_000)
+			for i := range mine {
+				mine[i] = next()
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			for _, n := range mine {
+				if seen[n] {
+					repeated++
+				}
+				seen[n] = true
+			}
+		})
+	}
+	wg.Wait()
+	return repeated
+}
+
+func main() {
+	generator := rand.New(rand.NewPCG(1, 2))
+	repeated := issue(func(w int) func() uint64 { return generator.Uint64 })
+	fmt.Println("one shared generator, numbers repeated:", repeated &gt; 0)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+one shared generator, numbers repeated: true
+</code></pre>
+<p>تكررت أرقام كثيرة. المولّد يحمل حالة داخلية: كل استدعاء يقرؤها، ويحسب منها الرقم والحالة التالية، ثم يكتبها. مهمتان قرأتا الحالة نفسها فأخذتا الرقم نفسه. لا خطأ ولا توقف، وعدد المكرر يتغير من تشغيل إلى آخر. ويحتاج المثال جهازاً فيه أكثر من نواة: على نواة واحدة يعمل العمال غالباً واحداً بعد الآخر، فلا يتكرر شيء ويبقى الخطأ في الكود.</p>
+<p>لاحظ أن الكود لا يبدو فيه متغير مشترك يُكتب. الكتابة داخل <code>Uint64</code>، ولا يخبرك بها إلا التوثيق.</p>
+<h2 id="example-2">مثال: اقرأ الوعد قبل أن تشارك القيمة</h2>
+<p>الأمر <code>go doc</code> يعرض توثيق أي نوع في الطرفية. نبحث في ثمانية أنواع عن ذكر الاستعمال المتزامن، ونعدّ الأسطر حين لا نجد شيئاً.</p>
+<pre class="terminal"><code>$ go doc net/http.Client | grep -B1 concurrent
+    so Clients should be reused instead of created as needed. Clients are safe
+    for concurrent use by multiple goroutines.
+$ go doc database/sql.DB | grep concurrent
+    connections. It's safe for concurrent use by multiple goroutines.
+$ go doc log.Logger | grep simultaneously
+    Write method. A Logger can be used simultaneously from multiple goroutines;
+$ go doc regexp.Regexp | grep -A1 concurrent
+    safe for concurrent use by multiple goroutines, except for configuration
+    methods, such as Regexp.Longest.
+$ go doc math/rand/v2.Source | grep concurrent
+    A Source is not safe for concurrent use by multiple goroutines.
+$ go doc bytes.Buffer | grep -c -E 'concurrent|simultaneous' || true
+0
+$ go doc strings.Builder | grep -c -E 'concurrent|simultaneous' || true
+0
+$ go doc bufio.Writer | grep -c -E 'concurrent|simultaneous' || true
+0
+</code></pre>
+<p>أربعة وعود صريحة، وفي <code>regexp.Regexp</code> استثناء يستحق القراءة: دوال الإعداد مثل <code>Longest</code> خارج الوعد. ثم <code>rand.Source</code> يقول بوضوح إنه غير آمن، ومنه يأخذ أرقامه كل <code>rand.Rand</code> تنشئه بـ <code>rand.New</code>، فالحكم يشمله.</p>
+<p>الثلاثة الأخيرة لم تذكر شيئاً، فالعدد صفر. الصمت هنا جواب: قيمة واحدة لمهمة واحدة في كل وقت.</p>
+<h2 id="example-3">مثال: ثلاثة إصلاحات لرقم التتبع</h2>
+<p>النوع <code>Tracker</code> يضع القفل داخله ويكتب الوعد في تعليقه. ونجرّب معه مولّداً مستقلاً لكل عامل، ثم الدالة <code>rand.Uint64</code> من الحزمة. العدد المطبوع هو عدد الأرقام المكررة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"sync"
+)
+
+// Tracker issues tracking numbers.
+// A Tracker is safe for concurrent use by multiple goroutines.
+type Tracker struct {
+	mu        sync.Mutex
+	generator *rand.Rand // guarded by mu
+}
+
+func NewTracker(seed uint64) *Tracker {
+	return &amp;Tracker{generator: rand.New(rand.NewPCG(seed, 0))}
+}
+
+// Next returns a new number.
+func (t *Tracker) Next() uint64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.generator.Uint64()
+}
+
+// issue lets 4 workers take 100,000 numbers each and counts the repeated ones.
+func issue(newWorker func(w int) func() uint64) (repeated int) {
+	var mu sync.Mutex
+	seen := map[uint64]bool{}
+	var wg sync.WaitGroup
+	for w := range 4 {
+		next := newWorker(w)
+		wg.Go(func() {
+			mine := make([]uint64, 100_000)
+			for i := range mine {
+				mine[i] = next()
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			for _, n := range mine {
+				if seen[n] {
+					repeated++
+				}
+				seen[n] = true
+			}
+		})
+	}
+	wg.Wait()
+	return repeated
+}
+
+func main() {
+	tracker := NewTracker(1)
+	fmt.Println("one Tracker with a lock:  ", issue(func(int) func() uint64 {
+		return tracker.Next
+	}))
+	fmt.Println("a generator per worker:   ", issue(func(w int) func() uint64 {
+		return rand.New(rand.NewPCG(1, uint64(w))).Uint64
+	}))
+	fmt.Println("rand.Uint64 of the package:", issue(func(int) func() uint64 {
+		return rand.Uint64
+	}))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run -race main.go
+one Tracker with a lock:   0
+a generator per worker:    0
+rand.Uint64 of the package: 0
+</code></pre>
+<p>لا تكرار في الثلاثة، والكاشف صامت. الأول قفل، والثاني حصر: لكل عامل مولّد ببذرة تخصه، فلا شيء مشترك ولا انتظار. والثالث يعتمد على وعد مكتوب في توثيق الحزمة: الدوال المستقلة التي تُستدعى باسم الحزمة، مثل <code>rand.Uint64</code>، آمنة للاستعمال المتزامن.</p>
+<p>انظر إلى تعليق <code>Tracker</code>: الجملة الثانية هي الوعد، بالصيغة التي تستعملها المكتبة القياسية حتى يجدها من يبحث عنها. والتعليق <code>guarded by mu</code> بجانب الحقل يخبر من يعدّل النوع بعدك أي قفل يجب أن يأخذ. وهذه الأرقام ليست سرية، فإذا أردت رمزاً لا يُخمَّن فاستعمل <code>crypto/rand</code>.</p>
+<h2 id="example-4">مثال: اختبار الوعد: كل الدوال معاً</h2>
+<p>أضاف زميل إلى <code>Tracker</code> دالة <code>String</code> للسجل، ونسي القفل. الاختبار الأول يستدعي <code>Next</code> وحدها، والثاني يستدعي كل الدوال العامة معاً، ونعرض من تقريره الأسطر المهمة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="tracker.go"><code class="language-go">package tracker
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"sync"
+)
+
+// Tracker issues tracking numbers.
+// A Tracker is safe for concurrent use by multiple goroutines.
+type Tracker struct {
+	mu        sync.Mutex
+	generator *rand.Rand // guarded by mu
+	issued    int        // guarded by mu
+}
+
+func New(seed uint64) *Tracker {
+	return &amp;Tracker{generator: rand.New(rand.NewPCG(seed, 0))}
+}
+
+// Next returns a new number.
+func (t *Tracker) Next() uint64 {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.issued++
+	return t.generator.Uint64()
+}
+
+// String describes the tracker for the log.
+func (t *Tracker) String() string {
+	return fmt.Sprintf("%d numbers issued", t.issued)
+}
+</code></pre>
+<pre data-file="tracker_test.go"><code class="language-go">package tracker
+
+import (
+	"sync"
+	"testing"
+)
+
+func TestNextTogether(t *testing.T) {
+	tr := New(1)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() { tr.Next() })
+	}
+	wg.Wait()
+}
+
+func TestAllMethodsTogether(t *testing.T) {
+	tr := New(1)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() { tr.Next() })
+		wg.Go(func() { _ = tr.String() })
+	}
+	wg.Wait()
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -race -run TestNextTogether .
+ok  	demo	1.014s
+$ go test -race -run TestAllMethodsTogether . 2&gt;&amp;1 | grep -E 'RACE|tracker.go|race detected|^---'
+WARNING: DATA RACE
+      ~/work/tracker.go:25 +0xb6
+      ~/work/tracker.go:31 +0x3a
+--- FAIL: TestAllMethodsTogether (0.00s)
+    testing.go:1867: race detected during execution of test
+</code></pre>
+<p>الاختبار الأول نجح والوعد مكسور. الدالة المنسية قراءة لا كتابة، وهذه أكثر الدوال نسياناً لأنها تبدو بريئة. والسطران اللذان يذكرهما التقرير هما الزيادة <code>t.issued++</code> داخل <code>Next</code> والقراءة داخل <code>String</code>.</p>
+<p>الاختبار الثاني هو صيغة الوعد كما كتبته: «آمن للاستعمال المتزامن» يعني كل الدوال العامة، كل واحدة مع نفسها ومع غيرها. حين تضيف دالة إلى النوع أضف لها سطراً في هذا الاختبار.</p>
+<h2 id="example-5">مثال: قفل منسوخ لا يحمي أحداً</h2>
+<p>الدالة <code>Add</code> تأخذ القفل، لكن مستقبلها <code>v Views</code> قيمة وليس مؤشراً. نشغّل <code>go vet</code> والبرنامج، ثم نجعل المستقبل مؤشراً بالأمر <code>sed</code> ونعيد. على macOS عدّل السطر بيدك، فخيار <code>-i</code> هناك مختلف.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+)
+
+type Views struct {
+	mu    sync.Mutex
+	count map[string]int
+}
+
+func (v Views) Add(page string) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.count[page]++
+}
+
+func main() {
+	views := Views{count: map[string]int{}}
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for range 100_000 {
+				views.Add("book")
+			}
+		})
+	}
+	wg.Wait()
+	fmt.Println("views:", views.count["book"])
+}
+</code></pre>
+<pre class="terminal"><code>$ go vet .
+main.go:13:9: Add passes lock by value: demo.Views contains sync.Mutex
+$ go run main.go 2&gt;&amp;1 | grep -E '^fatal|views:'
+fatal error: concurrent map writes
+$ sed -i 's/(v Views)/(v *Views)/' main.go
+$ go vet .
+$ go run main.go
+views: 400000
+</code></pre>
+<p>كل استدعاء ينسخ <code>Views</code> كاملة، ومعها القفل. كل مهمة تقفل نسختها هي، ولا أحد ينتظر أحداً. أما الخريطة فالنسخ كلها تشير إلى البيانات نفسها، فتكتب المهام فيها معاً ويتوقف البرنامج. وعلى جهاز بنواة واحدة قد ينتهي التشغيل الأول بالعدد الصحيح مصادفة.</p>
+<p>لا يعتمد <code>go vet</code> على المصادفة، فهو يكشف النسخ قبل التشغيل، واسم الفحص <code>copylocks</code>. وهو ليس من الفحوص التي يجريها <code>go test</code> من نفسه، فاجعل <code>go vet ./...</code> خطوة مستقلة في CI.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة الأولى قيمة مكررة أو ناقصة من مكتبة تثق بها: رقمان متطابقان، أو سطر سجل دخل في منتصف سطر آخر لأن <code>bufio.Writer</code> واحداً يكتب فيه الجميع، أو <code>panic: runtime error: slice bounds out of range</code> من داخل حزمة <code>bytes</code> أو <code>bufio</code>. حين يشير المكدس إلى داخل المكتبة القياسية فالاحتمال الأقرب أن الكود الذي يشارك القيمة عندك أنت. افتح توثيق النوع قبل أن تبحث عن خطأ في المكتبة.</p>
+<p>ومن أشهر الحالات اتصال قاعدة البيانات. توثيق <code>pgx.Conn</code> يقول إنه غير آمن للاستعمال المتزامن ويطلب استعمال مجموعة اتصالات، وإذا شاركته بين طلبين رجع خطأ نصه <code>conn busy</code>. البديل <code>pgxpool.Pool</code> الذي يعطي كل طلب اتصالاً. هذا الخطأ تحت الضغط، وغيابه حين تجرّب وحدك، يدل على قيمة مشتركة لا على مشكلة في القاعدة.</p>
+<p>وللوقاية راجع مكانين في الكود: الحقول التي في بنية الخادم (<code>type Server struct</code>)، والمتغيرات العامة في الحزم. كل ما فيهما تصل إليه كل الطلبات معاً، لأن <code>net/http</code> يعالج كل اتصال في مهمة مستقلة. اسأل عن كل حقل: أين الوعد المكتوب؟</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>الحصر: نسخة لكل مهمة أو لكل طلب</td><td>قيم رخيصة الإنشاء مثل <code>bytes.Buffer</code> ومولّد أرقام</td><td>ذاكرة أكثر، ولا يصلح لحالة يجب أن يراها الجميع</td></tr><tr><td>الثبات: تُبنى مرة ثم تُقرأ</td><td>قوائم أسعار وإعدادات ونصوص مترجمة</td><td>كل تغيير يحتاج بناء نسخة جديدة وتبديلها</td></tr><tr><td>القفل داخل النوع</td><td>حالة مشتركة تتغير، ومستعملون كثيرون</td><td>كل استدعاء يدفع ثمن القفل، ولو من مهمة واحدة</td></tr><tr><td>ترك النوع بلا حماية مع ذكر ذلك في توثيقه</td><td>أنواع يملكها مستدعٍ واحد عادة، كما فعلت <code>bytes.Buffer</code></td><td>على كل مستعمل أن يقرأ ويحمي بنفسه</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«النوع من المكتبة القياسية فهو آمن»</strong> كثير من أنواعها لا يعد بشيء، لأن للحماية ثمناً لا يحتاج كل مستعمل إلى دفعه. ابحث عن العبارة في <code>go doc</code>، والصمت يعني لا.</li><li><strong>مستقبل بالقيمة أو تمرير بالقيمة لبنية فيها <code>sync.Mutex</code></strong> تنسخ القفل، فيقفل كل واحد نسخته. استعمل المؤشر دائماً، وشغّل <code>go vet</code> ليكشف ما نسيت.</li><li><strong>كتابة «آمن للاستعمال المتزامن» دون اختبار يشغّل الدوال معاً</strong> أول دالة تضاف بلا قفل تكسر الوعد بصمت. اكتب اختباراً يستدعي كل الدوال العامة معاً مع <code>-race</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>شغّل المثال الأول مع <code>-race</code>. ما اسم الدالة التي في أعلى المكدس، وفي أي حزمة هي؟</li><li>أصلح <code>String</code> في المثال الرابع، وأضف دالة <code>Reset</code> تصفّر العدّاد، ووسّع الاختبار ليشملها. احذف القفل من <code>Reset</code> وتأكد أن الاختبار يفشل.</li><li>اقرأ <code>go doc sync.Map</code> و<code>go doc strings.Reader</code> و<code>go doc math/rand.NewSource</code>. صنّف كل نوع: وعد صريح، أو نفي، أو صمت.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ماذا تعني عبارة safe for concurrent use في توثيق نوع، وما الذي لا تعنيه؟</summary><div><p>تعني أن دوال القيمة الواحدة تُستدعى من عدة مهام بلا حماية من المستدعي. ولا تعني أن استدعاءين متتاليين يصيران خطوة واحدة، ولا أن تعديل الحقول العامة آمن. مثلاً <code>sql.DB</code> آمن لإرسال الاستعلامات من كل الطلبات، وقراءة رصيد باستعلام ثم كتابته باستعلام آخر تبقى سباقاً، حتى داخل معاملة بمستوى العزل الافتراضي في PostgreSQL، ويلزمها تحديث ذري أو قفل على الصف.</p></div></details><details class="qa"><summary>كيف تجعل نوعاً آمناً للاستعمال المتزامن، وكيف تثبت ذلك؟</summary><div><p>أسأل أولاً هل يمكن ألا يُشارك (حصر) أو ألا يتغير (ثبات)، وإلا وضعت قفلاً داخل النوع تأخذه كل دالة تلمس الحالة. أكتب الوعد في تعليق النوع، وأكتب اختباراً يستدعي كل الدوال العامة معاً مع <code>-race</code>. ثمن القفل أن كل استدعاء ينتظر دوره، فلا أضيفه لنوع يملكه مستدعٍ واحد.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://go.dev/doc/comment">Go Doc Comments</a></li><li><a href="https://pkg.go.dev/math/rand/v2">Go: الحزمة math/rand/v2</a></li><li><a href="https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/copylock">Go: فحص copylocks</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/02/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"تريد مشاركة قيمة من نوع لا يذكر توثيقه شيئاً عن التزامن. ما الذي تفترضه؟","options":["أنه يصلح لمهمة واحدة في كل وقت حتى يثبت غيره","أنه آمن إذا نجح برنامجك معه دون أن يتوقف","أنه آمن للكتابة وتحتاج القراءة منه إلى قفل","أنه آمن، لأن التوثيق كان سيحذّر لو لم يكن كذلك"],"answer":0,"why":"الأصل المكتوب في دليل توثيق Go أن النوع لمهمة واحدة، ومن يقدّم ضماناً أقوى يذكره."},{"q":"بنية فيها \u003ccode>sync.Mutex\u003c/code> و\u003ccode>map\u003c/code>، ودالتها \u003ccode>Add\u003c/code> مستقبلها بالقيمة وتأخذ القفل. ماذا يحدث من عدة مهام؟","options":["يرفض المترجم الكود لأن القفل لا يُنسخ","تُنسخ الخريطة أيضاً فتضيع كل الزيادات بلا خطأ","تقفل كل مهمة نسختها وتكتب كلها في خريطة واحدة","ينتظر الجميع قفلاً واحداً وتكون النتيجة صحيحة"],"answer":2,"why":"النسخ يكرر القفل ولا يكرر بيانات الخريطة، فتبقى المشاركة وتختفي الحماية."},{"q":"نوعك يعد بسلامة التزامن وفيه خمس دوال عامة. أي اختبار يحرس الوعد؟","options":["اختبار لكل دالة وحدها، تستدعيها مئة مهمة مع \u003ccode>-race\u003c/code>","اختبار مع \u003ccode>-race\u003c/code> يطلق الدوال الخمس، ولكل مهمة قيمتها","اختبار يستدعي الدوال الخمس بالترتيب ألف مرة متتالية","اختبار مع \u003ccode>-race\u003c/code> يطلق الدوال الخمس معاً على قيمة واحدة"],"answer":3,"why":"الوعد يشمل كل زوج من الدوال على القيمة نفسها، وقفل منسي في واحدة لا يظهر إلا حين تعمل مع غيرها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/02/lesson-04.html">السابق · المقطع الحرج critical section: أصغر ما يكفي</a><a href="../../concurrency/02/lesson-06.html">التالي · TOCTOU: بين الفحص والاستخدام</a></nav></main>
+</div></div>
+</body></html>

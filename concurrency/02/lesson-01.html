@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حالة السباق race condition: آخر قطعة في المخزون · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="في المخزون قطعة واحدة، ووصلت لينا وعمر إلى زر الشراء في اللحظة نفسها. قرأ الخادم المخزون للينا فوجده 1، وقرأه لعمر فوجده 1 أيضاً، ثم أكد الطلبيتين وكت">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/02/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">السباقات</a></nav>
+<h1>حالة السباق race condition: آخر قطعة في المخزون</h1><p class="term" lang="en" dir="ltr">Race condition</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: قطعة واحدة وطلبيتان مؤكدتان</a></li><li><a href="#example-2">مثال: الفحص والخصم في خطوة واحدة</a></li><li><a href="#example-3">مثال: اختبار يفشل مع النسخة الخاطئة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-race-condition" lang="en" dir="ltr">Race Condition</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في المخزون قطعة واحدة، ووصلت لينا وعمر إلى زر الشراء في اللحظة نفسها. قرأ الخادم المخزون للينا فوجده 1، وقرأه لعمر فوجده 1 أيضاً، ثم أكد الطلبيتين وكتب المخزون 0 مرتين. الرقم النهائي صحيح، ولديك طلبية لن تستطيع شحنها.</p>
+<p>كل سطر في هذا الكود صحيح وحده. الخطأ في الترتيب الذي عملت به السطور، واسم هذا الخطأ حالة السباق race condition: أن تتوقف صحة النتيجة على من يسبق من.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج بيع القطعة نفسها مرتين في كل تشغيل، بدل انتظار أن يحدث.</li><li>تمنع البيع المزدوج بجعل الفحص والخصم خطوة واحدة.</li><li>تكتب اختباراً يفشل مع النسخة الخاطئة وينجح مع المصلَحة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الشراء هنا ثلاث خطوات: اقرأ المخزون، ثم قرر، ثم اكتب. القرار مبني على القراءة، والكتابة مبنية على القرار. إذا دخل مشترٍ آخر بين القراءة والكتابة فقد بُني القرار على رقم لم يعد صحيحاً، ولا يعرف الكود ذلك. هذا الشكل اسمه check-then-act: افحص ثم تصرّف.</p>
+<p>المدة بين القراءة والكتابة هي نافذة السباق. كلما طالت زاد احتمال أن يدخلها أحد، وهي طويلة في الأنظمة الحقيقية لأن بينهما عادة طلب دفع أو استعلاماً عبر الشبكة. وعلى جهازك أنت المستخدم الوحيد، فلا يدخل النافذة أحد ويبدو الكود سليماً.</p>
+<p>الحل في كل صوره فكرة واحدة: لا تترك بين الفحص والتصرف مكاناً لأحد. إما أن يصيرا خطوة واحدة لا تنقسم، وإما أن تكتشف عند الكتابة أن ما قرأته قد تغيّر فتعيد المحاولة.</p>
+<h2 id="example-1">مثال: قطعة واحدة وطلبيتان مؤكدتان</h2>
+<p>المخزن <code>Store</code> يحمي كل قراءة وكل كتابة بقفل، والدالة <code>Buy</code> تقرأ ثم تدفع ثم تكتب. يصل عمر بعد لينا بعشرة أجزاء من ألف من الثانية، ولينا ما زالت تدفع.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Store struct {
+	mu        sync.Mutex
+	stock     int
+	confirmed []string
+}
+
+func (s *Store) Stock() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.stock
+}
+
+func (s *Store) Confirm(customer string, stock int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stock = stock
+	s.confirmed = append(s.confirmed, customer)
+}
+
+func Buy(s *Store, customer string) {
+	n := s.Stock()
+	fmt.Println(customer, "reads stock", n)
+	if n == 0 {
+		fmt.Println(customer, "sees: sold out")
+		return
+	}
+	time.Sleep(50 * time.Millisecond) // the payment
+	s.Confirm(customer, n-1)
+	fmt.Println(customer, "confirmed, writes stock", n-1)
+}
+
+func main() {
+	s := &amp;Store{stock: 1}
+	var wg sync.WaitGroup
+	wg.Go(func() { Buy(s, "Lina") })
+	time.Sleep(10 * time.Millisecond)
+	wg.Go(func() { Buy(s, "Omar") })
+	wg.Wait()
+	fmt.Println("stock:", s.Stock(), "confirmed:", len(s.confirmed))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Lina reads stock 1
+Omar reads stock 1
+Lina confirmed, writes stock 0
+Omar confirmed, writes stock 0
+stock: 0 confirmed: 2
+</code></pre>
+<p>قرأ الاثنان 1 قبل أن يكتب أي منهما، فأُكدت طلبيتان لقطعة واحدة. وانظر إلى السطر الأخير: المخزون 0 كما يُتوقع. من يراقب المخزون وحده لن يرى مشكلة، والدليل في عدد الطلبيات.</p>
+<p>التوقف 50 جزءاً من الألف يمثّل الدفع، وهو ما يجعل الخطأ يحدث في كل تشغيل. في الإنتاج لا تتحكم في هذا التوقيت، فيحدث الخطأ مرة بين آلاف الطلبيات، غالباً ساعة الازدحام.</p>
+<h2 id="example-2">مثال: الفحص والخصم في خطوة واحدة</h2>
+<p>تختفي <code>Stock</code> من مسار الشراء. الدالة <code>Reserve</code> تفحص وتخصم تحت القفل نفسه، والدفع يأتي بعدها. وإذا فشل الدفع تعيد <code>Release</code> القطعة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Store struct {
+	mu        sync.Mutex
+	stock     int
+	confirmed []string
+}
+
+// Reserve checks and takes one item in a single step.
+func (s *Store) Reserve() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.stock == 0 {
+		return false
+	}
+	s.stock--
+	return true
+}
+
+func (s *Store) Release() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stock++
+}
+
+func (s *Store) Confirm(customer string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.confirmed = append(s.confirmed, customer)
+}
+
+func pay(customer string) error {
+	time.Sleep(50 * time.Millisecond)
+	return nil
+}
+
+func Buy(s *Store, customer string) {
+	if !s.Reserve() {
+		fmt.Println(customer, "sees: sold out")
+		return
+	}
+	fmt.Println(customer, "holds the item")
+	if err := pay(customer); err != nil {
+		s.Release()
+		return
+	}
+	s.Confirm(customer)
+	fmt.Println(customer, "confirmed")
+}
+
+func main() {
+	s := &amp;Store{stock: 1}
+	var wg sync.WaitGroup
+	wg.Go(func() { Buy(s, "Lina") })
+	time.Sleep(10 * time.Millisecond)
+	wg.Go(func() { Buy(s, "Omar") })
+	wg.Wait()
+	fmt.Println("stock:", s.stock, "confirmed:", len(s.confirmed))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Lina holds the item
+Omar sees: sold out
+Lina confirmed
+stock: 0 confirmed: 1
+</code></pre>
+<p>التوقيت لم يتغير: يصل عمر ولينا ما زالت تدفع. الذي تغيّر أن القطعة خرجت من المخزون لحظة الفحص، فوجد عمر صفراً. لاحظ أن القفل لا يبقى مغلقاً أثناء الدفع: لو بقي لانتظر كل المشترين دفع كل من سبقهم.</p>
+<p>لهذا الحل سؤال جديد: ماذا لو توقف البرنامج بين <code>Reserve</code> و<code>Release</code>؟ تبقى قطعة محجوزة بلا مشترٍ. الأنظمة الحقيقية تعطي الحجز مدة ينتهي بعدها.</p>
+<h2 id="example-3">مثال: اختبار يفشل مع النسخة الخاطئة</h2>
+<p>الدالة <code>oversell</code> تطلق 100 مشترٍ من خط بداية واحد على 5 قطع، وتعيد عدد ما بيع. نجرّبها على النسختين.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="store_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+	"time"
+)
+
+type Store struct {
+	mu    sync.Mutex
+	stock int
+	sold  int
+}
+
+func (s *Store) Stock() int { s.mu.Lock(); defer s.mu.Unlock(); return s.stock }
+func (s *Store) Sell(n int) { s.mu.Lock(); defer s.mu.Unlock(); s.stock = n; s.sold++ }
+
+func buyBroken(s *Store) {
+	if n := s.Stock(); n &gt; 0 {
+		time.Sleep(time.Millisecond)
+		s.Sell(n - 1)
+	}
+}
+
+func buyFixed(s *Store) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.stock &gt; 0 {
+		s.stock--
+		s.sold++
+	}
+}
+
+func oversell(buy func(*Store)) int {
+	s := &amp;Store{stock: 5}
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() { &lt;-start; buy(s) })
+	}
+	close(start)
+	wg.Wait()
+	return s.sold
+}
+
+func TestBroken(t *testing.T) {
+	if sold := oversell(buyBroken); sold != 5 {
+		t.Fatal("5 items in stock, but the store sold more than 5")
+	}
+}
+
+func TestFixed(t *testing.T) {
+	if sold := oversell(buyFixed); sold != 5 {
+		t.Fatalf("5 items in stock, sold %d", sold)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (0.01s)
+    store_test.go:48: 5 items in stock, but the store sold more than 5
+FAIL
+FAIL	demo	0.008s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.008s
+</code></pre>
+<p>القناة <code>start</code> هي خط البداية: ينتظر عندها المئة، ثم يفتحها <code>close</code> لهم معاً. بدونها قد ينهي الأول عمله قبل أن يبدأ الأخير، فينجح الاختبار مع كود خاطئ.</p>
+<p>الاختبار يفحص القاعدة التي يجب ألا تُكسر أبداً: ما بيع لا يتجاوز ما كان في المخزون. لا يفحص المخزون النهائي، لأنه كان صحيحاً في المثال الأول رغم الخطأ. والخيار <code>-count=20</code> يعيد الاختبار عشرين مرة، فسباق نادر يحتاج أكثر من فرصة واحدة ليظهر.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: يبدأ تخفيض الساعة الثامنة، وفي الصباح يرسل المستودع قائمة بطلبيات لا يجد لها قطعاً. لا يوجد خطأ في السجل، ولا طلب برمز 500، لأن كل طلب نجح من وجهة نظر الكود.</p>
+<p>ابحث عن القاعدة المكسورة في البيانات، لا عن رسالة خطأ. استعلام يقارن مجموع القطع في <code>order_items</code> بما دخل المخزن يكشف البيع الزائد في دقيقة، ويصلح أن يعمل كل ساعة وينبّه عند أول فرق. ثم انظر إلى أوقات إنشاء الطلبيات المتضررة: إذا تجمعت في الثانية نفسها فالسبب سباق.</p>
+<p>وابحث في الكود عن الشكل نفسه: قراءة، ثم <code>if</code>، ثم كتابة تعتمد على القراءة، وبينهما استدعاء شبكة. وإذا كانت خدمتك تعمل بأكثر من نسخة، فالقفل داخل البرنامج لا يحمي شيئاً، لأن لكل نسخة قفلها. الحماية عندها في قاعدة البيانات، ولها <a href="../08/lesson-04.html">مرحلة كاملة</a>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>خطوة واحدة تحت قفل في الذاكرة</td><td>خدمة بنسخة واحدة تحتفظ بالحالة في ذاكرتها</td><td>لا يحمي بين نسختين، والحالة تضيع عند إعادة التشغيل</td></tr><tr><td>تحديث ذري في القاعدة: <code>UPDATE ... SET stock = stock - 1 WHERE stock &gt; 0</code></td><td>أغلب المتاجر: القاعدة هي المكان المشترك بين النسخ</td><td>الصف المطلوب بكثرة يصير نقطة انتظار</td></tr><tr><td>حجز بمدة ثم تأكيد بعد الدفع</td><td>حين يفصل بين الاختيار والدفع وقت طويل</td><td>حالات أكثر، ومهمة تعيد الحجوزات المنتهية</td></tr><tr><td>قبول السباق والاعتذار عن الزائد</td><td>مخزون كبير والتعويض أرخص من المنع</td><td>عميل غاضب، وتحتاج تقريراً يكشف كل حالة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تكبير المهلة أو إضافة <code>time.Sleep</code> حتى يختفي الخطأ</strong> غيّرت احتمال الترتيب السيئ ولم تمنعه. اجعل الفحص والتصرف خطوة واحدة.</li><li><strong>قفل حول القراءة وقفل آخر حول الكتابة</strong> كل خطوة محمية والقرار بينهما مكشوف. القفل الواحد يجب أن يغطي الفحص والخصم معاً.</li><li><strong>اختبار الشراء بمستخدم واحد والاكتفاء به</strong> مستخدم واحد لا يسابق أحداً. أطلق مشترين كثيرين من خط بداية واحد وافحص مجموع ما بيع.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أزل <code>time.Sleep</code> من <code>main</code> في المثال الأول وشغّله عشر مرات. اكتب ما يتغير بين مرة وأخرى، واشرح لماذا.</li><li>اجعل <code>pay</code> في المثال الثاني تعيد خطأ للينا، وأخّر وصول عمر إلى 100 جزء من الألف. يجب أن يحصل عمر على القطعة.</li><li>أضف إلى <code>Reserve</code> معاملاً لعدد القطع، واكتب اختباراً يشتري فيه 10 مشترين قطعتين لكل منهم من مخزون فيه 5. ما أكبر عدد يمكن بيعه؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عندك زر شراء وقطعة واحدة ومستخدمان. اشرح كيف تباع مرتين، وكيف تمنع ذلك.</summary><div><p>كلاهما يقرأ المخزون 1 قبل أن يكتب الآخر، فيقرر كلاهما البيع: هذا check-then-act. أمنعه بجعل الفحص والخصم عملية واحدة، مثل <code>UPDATE items SET stock = stock - 1 WHERE id = $1 AND stock &gt; 0</code> ثم فحص عدد الصفوف التي تغيّرت. الثمن أن الطلبات على الصف نفسه تنتظر بعضها، وأن فشل الدفع يحتاج خطوة تعيد القطعة.</p></div></details><details class="qa"><summary>لماذا قد ينجح اختبار لكود فيه حالة سباق، وماذا تفعل؟</summary><div><p>لأن الاختبار يمر على ترتيب واحد، وهو غالباً الترتيب السليم. أجعل الترتيب السيئ مقصوداً: خط بداية مشترك، وتوقف بين القراءة والكتابة، وعدد كبير من المشترين، ثم أفحص قاعدة لا يجوز كسرها مثل مجموع ما بيع. وأتأكد أن الاختبار يفشل مع النسخة الخاطئة قبل أن أثق به.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/sync">Go: الحزمة sync</a></li><li><a href="https://cwe.mitre.org/data/definitions/362.html">CWE-362: Race Condition</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/02/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول انتهى المخزون عند 0 والقاعدة مكسورة. ما الذي كشف الخطأ؟","options":["عدد الطلبيات المؤكدة أكبر من عدد القطع","رسالة خطأ من القفل عند الكتابة الثانية","توقف أحد المشترين دون أن ينهي عمله","قيمة المخزون النهائية لا تطابق المتوقع"],"answer":0,"why":"كتب المشتريان القيمة 0 نفسها، فبدا المخزون سليماً، ولم يظهر الخطأ إلا في عدد ما أُكد."},{"q":"لماذا لم يمنع القفل داخل \u003ccode>Stock\u003c/code> و\u003ccode>Confirm\u003c/code> البيع المزدوج؟","options":["لأن القفل في Go لا يعمل بين مهمتين مختلفتين","لأن \u003ccode>Confirm\u003c/code> تكتب المخزون قبل أن تأخذ القفل","لأن كل مهمة تنشئ نسختها الخاصة من \u003ccode>Store\u003c/code>","لأن القرار يحدث بين القفلين، والقفل مفتوح"],"answer":3,"why":"كل قفل يحمي خطوة واحدة، والمشتري الثاني يقرأ في الفراغ بين قراءة الأول وكتابته."},{"q":"خدمتك تعمل بثلاث نسخ خلف موازن أحمال، والمخزون في PostgreSQL. أي تغيير يمنع البيع الزائد؟","options":["جملة \u003ccode>UPDATE\u003c/code> واحدة تخصم بشرط أن يبقى مخزون","قراءة المخزون مرتين قبل الكتابة بدل مرة واحدة","تقليل زمن الدفع حتى تضيق النافذة بين النسخ","قفل \u003ccode>sync.Mutex\u003c/code> حول دالة الشراء في كل نسخة"],"answer":0,"why":"لكل نسخة ذاكرتها وقفلها، والمكان الذي تلتقي فيه النسخ الثلاث هو القاعدة، فهناك يجب أن يتم الفحص والخصم معاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/01/lesson-05.html">السابق · قانون أمدال: لماذا لا تكفي الأنوية</a><a href="../../concurrency/02/lesson-02.html">التالي · سباق البيانات data race وكاشفه</a></nav></main>
+</div></div>
+</body></html>

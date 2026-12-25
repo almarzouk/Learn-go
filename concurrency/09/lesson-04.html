@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رؤية المهام على الزمن: go tool trace · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="صفحة الفعالية تحتاج ثلاثة استعلامات: بيانات الفعالية، والمقاعد، والأسعار. كل استعلام يأخذ 20 جزءاً من الألف، والكود يطلقها معاً، فالمتوقع أن تأخذ الصف">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/09/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار والتشخيص</a></nav>
+<h1>رؤية المهام على الزمن: go tool trace</h1><p class="term" lang="en" dir="ltr">Execution trace</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاثة استعلامات معاً، وستون جزءاً من الألف</a></li><li><a href="#example-2">مثال: ارسم الخط الزمني في الطرفية</a></li><li><a href="#example-3">مثال: اختبار يحرس التوازي</a></li><li><a href="#example-4">مثال: مسجّل الطائرة: ماذا حدث قبل قليل؟</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>صفحة الفعالية تحتاج ثلاثة استعلامات: بيانات الفعالية، والمقاعد، والأسعار. كل استعلام يأخذ 20 جزءاً من الألف، والكود يطلقها معاً، فالمتوقع أن تأخذ الصفحة 20. القياس يقول 60. فتحت نور ملف قياس المعالج فوجدته شبه فارغ: لا أحد يحسب شيئاً.</p>
+<p>ملف القياس يجمع: كم استهلكت كل دالة، وكم انتظرت. والسؤال هنا عن الترتيب: من كان يعمل في كل لحظة، ومن كان واقفاً، ومن الذي كان ينتظره؟ جوابه في أثر التنفيذ execution trace، وهو سجل بكل تحول لكل مهمة مع وقته.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تسجّل أثر تنفيذ، وتستخرج منه مكان الانتظار من سطر الأوامر.</li><li>تعلّم خطوات عملك بمناطق <code>trace.StartRegion</code> وتراها على خط زمني.</li><li>تُبقي مسجّلاً يعمل في الإنتاج، وتحفظ ما سبق الطلب البطيء بعد أن يحدث.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>مجدول Go يعرف كل شيء عن مهامك: متى بدأت كل مهمة، ومتى توقفت ولماذا، ومن أيقظها، وعلى أي معالج P عملت. الدالة <code>trace.Start</code> تجعله يكتب هذه الأحداث في ملف، ومعها جمع المهملات واستدعاءات النظام. كل مهمة في أي لحظة في إحدى أربع حالات: <code>Running</code> تعمل على نواة، و<code>Syscall</code> داخل استدعاء لنظام التشغيل، و<code>Runnable</code> جاهزة ولا تجد نواة، و<code>Waiting</code> تنتظر شيئاً.</p>
+<p>الفرق بين الحالتين الأخيرتين هو أساس التشخيص. مهمة طال بقاؤها في <code>Runnable</code> تنقصها الأنوية، والعلاج <a href="../01/lesson-04.html">عدد العمال</a> وتقسيم العمل الثقيل. ومهمة طال بقاؤها في <code>Waiting</code> تنتظر غيرها: قفلاً، أو قناة، أو شبكة، والسؤال من يملك ما تنتظره. وملف قياس المعالج لا يرى أياً منهما، لأنه يسجل من يعمل.</p>
+<p>الأحداث باسم المهمة ورقمها لا تكفي لقراءة خدمة كاملة، فأضف أسماء عملك. المنطقة region تعلّم خطوة داخل مهمة واحدة، والمهمة المنطقية task تجمع مناطق من عدة goroutines تحت طلب واحد. كلاهما من حزمة <code>runtime/trace</code>، وتكلفتهما ضئيلة حين لا يكون التسجيل مفعّلاً.</p>
+<p>الأمر <code>go tool trace trace.out</code> يفتح صفحة في المتصفح. فيها «View trace by proc»، وهو خط زمني فيه صف لكل P ومستطيل لكل فترة عمل، و«Goroutine analysis» التي تقسم عمر المهام بين التنفيذ وانتظار النواة والتوقف، وصفحات للمناطق والمهام المنطقية. الأمثلة هنا تبقى في الطرفية لتعيدها كما هي، وتقرأ الملف نفسه الذي تقرؤه تلك الصفحة.</p>
+<h2 id="example-1">مثال: ثلاثة استعلامات معاً، وستون جزءاً من الألف</h2>
+<p>الدالة <code>Page</code> تطلق ثلاثة استعلامات معاً، وكل استعلام يأخذ اتصالاً من المجموعة ثم ينتظر القاعدة. نسجّل الأثر، ثم نحوّله بالخيار <code>-pprof=sync</code> إلى ملف قياس لانتظار المزامنة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"runtime/trace"
+	"sync"
+	"time"
+)
+
+type DB struct{ conns chan struct{} }
+
+func (db *DB) Query(ctx context.Context, name string) {
+	wait := trace.StartRegion(ctx, "wait for a connection")
+	db.conns &lt;- struct{}{}
+	wait.End()
+	defer func() { &lt;-db.conns }()
+
+	defer trace.StartRegion(ctx, name).End()
+	time.Sleep(20 * time.Millisecond) // the database works
+}
+
+// Page runs its three queries at the same time.
+func Page(ctx context.Context, db *DB) {
+	ctx, task := trace.NewTask(ctx, "event page")
+	defer task.End()
+	var wg sync.WaitGroup
+	for _, name := range []string{"event", "seats", "prices"} {
+		wg.Go(func() { db.Query(ctx, name) })
+	}
+	wg.Wait()
+}
+
+func main() {
+	conns := flag.Int("conns", 1, "size of the connection pool")
+	out := flag.String("o", "trace.out", "trace file")
+	flag.Parse()
+
+	f, _ := os.Create(*out)
+	defer f.Close()
+	trace.Start(f)
+	defer trace.Stop()
+
+	start := time.Now()
+	Page(context.Background(), &amp;DB{make(chan struct{}, *conns)})
+	fmt.Println("the page took", time.Since(start).Round(10*time.Millisecond))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+the page took 60ms
+$ go tool trace -pprof=sync trace.out &gt; sync.prof
+$ go tool pprof -top sync.prof 2&gt;/dev/null | grep -E 'flat|chansend|Query|Wait'
+      flat  flat%   sum%        cum   cum%
+   61.26ms 50.01% 50.01%    61.26ms 50.01%  sync.(*WaitGroup).Wait
+   61.24ms 49.99%   100%    61.24ms 49.99%  runtime.chansend1
+         0     0%   100%    61.24ms 49.99%  main.(*DB).Query
+         0     0%   100%    61.24ms 49.99%  sync.(*WaitGroup).Go.func1
+</code></pre>
+<p>الصفحة أخذت ثلاثة أضعاف المتوقع. وملف المزامنة يعطي الاسم الأول: مهام توقفت في <code>runtime.chansend1</code>، أي في إرسال على قناة، واستدعاها <code>main.(*DB).Query</code>. القناة الوحيدة هناك هي مجموعة الاتصالات. مجموع الانتظار نحو 60: انتظر استعلام 20، وانتظر آخر 40. أما السطر <code>WaitGroup.Wait</code> فهو الصفحة تنتظر استعلاماتها، وهذا طبيعي.</p>
+<p>وللخيار <code>-pprof</code> ثلاثة أنواع أخرى: <code>net</code> لانتظار الشبكة، و<code>syscall</code> لاستدعاءات النظام، و<code>sched</code> لمن كان جاهزاً ولا يجد نواة. جرّبها على الملف نفسه قبل أن تفتح المتصفح.</p>
+<h2 id="example-2">مثال: ارسم الخط الزمني في الطرفية</h2>
+<p>برنامج صغير يقرأ ملف الأثر بحزمة <code>golang.org/x/exp/trace</code>، ويرسم كل منطقة أخذت 5 أجزاء من الألف أو أكثر: <code>.</code> للانتظار و<code>#</code> للعمل. نرسم الأثر السابق، ثم أثراً جديداً بثلاثة اتصالات.</p>
+<pre data-file="timeline/main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	"golang.org/x/exp/trace"
+)
+
+type span struct {
+	name     string
+	from, to trace.Time
+}
+
+// read collects every region that took 5ms or more.
+func read(r *trace.Reader) (spans []span) {
+	open := map[trace.GoID][]span{} // regions nest inside a goroutine
+	for {
+		ev, err := r.ReadEvent()
+		if err == io.EOF {
+			return spans
+		} else if err != nil {
+			panic(err)
+		}
+		g := ev.Goroutine()
+		switch ev.Kind() {
+		case trace.EventRegionBegin:
+			open[g] = append(open[g], span{ev.Region().Type, ev.Time(), 0})
+		case trace.EventRegionEnd:
+			if n := len(open[g]); n &gt; 0 {
+				s := open[g][n-1]
+				open[g] = open[g][:n-1]
+				if s.to = ev.Time(); s.to-s.from &gt;= trace.Time(5*time.Millisecond) {
+					spans = append(spans, s)
+				}
+			}
+		}
+	}
+}
+
+func main() {
+	f, _ := os.Open(os.Args[1])
+	r, err := trace.NewReader(f)
+	if err != nil {
+		panic(err)
+	}
+	spans := read(r)
+	slices.SortFunc(spans, func(a, b span) int { return int(a.to - b.to) })
+	first, last := spans[0].from, spans[0].to
+	for _, s := range spans {
+		first, last = min(first, s.from), max(last, s.to)
+	}
+
+	const width = 60
+	at := func(t trace.Time) int { return int(width * (t - first) / (last - first)) }
+	for _, s := range spans {
+		mark := "#"
+		if strings.HasPrefix(s.name, "wait") {
+			mark = "."
+		}
+		bar := strings.Repeat(" ", at(s.from)) + strings.Repeat(mark, at(s.to)-at(s.from))
+		took := time.Duration(s.to - s.from).Round(10 * time.Millisecond)
+		fmt.Printf("%-22s |%-*s| %v\n", s.name, width, bar, took)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run ./timeline trace.out
+prices                 |####################                                        | 20ms
+wait for a connection  |....................                                        | 20ms
+seats                  |                    ####################                    | 20ms
+wait for a connection  |........................................                    | 40ms
+event                  |                                        ####################| 20ms
+$ go run . -conns=3 -o after.out
+the page took 20ms
+$ go run ./timeline after.out
+seats                  |########################################################### | 20ms
+prices                 |########################################################### | 20ms
+event                  |############################################################| 20ms
+</code></pre>
+<p>الرسم الأول درج: كل استعلام يبدأ حين ينتهي الذي قبله. ثلاث مهام أُطلقت معاً، وعملها متسلسل، لأن في المجموعة اتصالاً واحداً. اقرأ أي صف من النقاط إلى نهايته، ثم انظر من انتهى في اللحظة نفسها: هو الذي كان يملك ما ينتظره. ترتيب الاستعلامات يتغير بين تشغيل وآخر، والدرج لا يتغير.</p>
+<p>الرسم الثاني بثلاثة اتصالات: لا نقاط، والأشرطة متوازية، والصفحة 20. الكود لم يتغير، بل تغيّر رقم في الإعداد. ملف القياس قال كم انتظرنا وأين، والخط الزمني قال لماذا: دور، لا بطء في القاعدة. لو كانت القاعدة هي البطيئة لرأيت أشرطة <code>#</code> أطول، لا نقاطاً.</p>
+<h2 id="example-3">مثال: اختبار يحرس التوازي</h2>
+<p>شكل الدرج يعود بصمت إذا صغّر أحد المجموعة أو أضاف قفلاً حول <code>Query</code>. الاختبار يستعمل الساعة الوهمية من <a href="lesson-02.html">الدرس الثاني</a> فيقارن الزمن بالمساواة.</p>
+<pre data-file="page_test.go"><code class="language-go">package main
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+func check(t *testing.T, conns int) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		Page(t.Context(), &amp;DB{make(chan struct{}, conns)})
+		if took := time.Since(start); took != 20*time.Millisecond {
+			t.Errorf("one query takes 20ms, the page took %v", took)
+		}
+	})
+}
+
+func TestOneConn(t *testing.T)    { check(t, 1) }
+func TestThreeConns(t *testing.T) { check(t, 3) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestOneConn .
+--- FAIL: TestOneConn (0.00s)
+    page_test.go:14: one query takes 20ms, the page took 60ms
+FAIL
+FAIL	demo	0.003s
+FAIL
+$ go test -run TestThreeConns -count=100 .
+ok  	demo	0.005s
+</code></pre>
+<p>الأثر أداة تحقيق، والاختبار أداة حراسة. بعد أن عرفت من الخط الزمني أن الاستعلامات يجب أن تتداخل، تحوّل هذه الجملة إلى فحص: زمن الصفحة هو زمن أبطأ استعلام، لا مجموعها. وبالساعة الوهمية يكون الفرق 20 أو 60 تماماً، فلا هامش ولا تقلب.</p>
+<h2 id="example-4">مثال: مسجّل الطائرة: ماذا حدث قبل قليل؟</h2>
+<p>خمسمئة طلب قصير، ومهمة تصدير تمسك بخريطة المقاعد مرة واحدة. المسجّل <code>FlightRecorder</code> يحتفظ بآخر ثانية في الذاكرة، ونكتبها في ملف عند أول طلب يتجاوز 50 جزءاً من الألف. ثم نرسمها بأداة المثال الثاني.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"runtime/trace"
+	"sync"
+	"time"
+)
+
+var seatMap sync.Mutex
+
+// sell is one short request.
+func sell(ctx context.Context) {
+	wait := trace.StartRegion(ctx, "wait for the seat map")
+	seatMap.Lock()
+	wait.End()
+	defer seatMap.Unlock()
+	time.Sleep(time.Millisecond)
+}
+
+// export runs once an hour and copies the seat map.
+func export(ctx context.Context) {
+	seatMap.Lock()
+	defer seatMap.Unlock()
+	defer trace.StartRegion(ctx, "hourly export").End()
+	time.Sleep(100 * time.Millisecond)
+}
+
+func main() {
+	fr := trace.NewFlightRecorder(trace.FlightRecorderConfig{
+		MinAge:   time.Second, // keep at least the last second
+		MaxBytes: 8 &lt;&lt; 20,
+	})
+	if err := fr.Start(); err != nil {
+		panic(err)
+	}
+	defer fr.Stop()
+
+	ctx := context.Background()
+	slow := 0
+	for id := range 500 {
+		if id == 300 {
+			go export(ctx)
+		}
+		start := time.Now()
+		sell(ctx)
+		if time.Since(start) &lt; 50*time.Millisecond {
+			continue
+		}
+		slow++
+		if slow == 1 { // save the past, once
+			f, _ := os.Create("slow.trace")
+			fr.WriteTo(f)
+			f.Close()
+		}
+	}
+	fmt.Println("500 requests, slower than 50ms:", slow)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+500 requests, slower than 50ms: 1
+$ go run ./timeline slow.trace
+hourly export          |########################################################### | 100ms
+wait for the seat map  |............................................................| 100ms
+</code></pre>
+<p>طلب واحد بطيء من خمسمئة، وسببه ليس في كوده. لو انتظرت الشكوى ثم شغّلت <code>trace.Start</code> لفاتك الحدث، لأن التصدير لن يتكرر قبل ساعة. المسجّل يعمل دائماً ويرمي القديم، وحين يقع الطلب البطيء تكون الثانية التي سبقته ما زالت في الذاكرة.</p>
+<p>والرسم يجيب عن السؤالين معاً: الطلب انتظر خريطة المقاعد نحو 100 جزء من الألف، وفي الفترة نفسها كان <code>hourly export</code> يعمل. لاحظ أن الرسم ممكن لأن المهمتين معلّمتان بمنطقتين. وتشغيل المسجّل لا يمنع استعمال <code>trace.Start</code> معه، لكن البرنامج لا يقبل إلا مسجّلاً واحداً في الوقت نفسه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة التي تدعوك إلى الأثر: زمن الاستجابة p99 مرتفع، والمعالج منخفض، وملف المعالج لا يقول شيئاً. في خدمة تستورد <code>net/http/pprof</code> خذ خمس ثوانٍ وهي تعمل: <code>curl -o trace.out 'localhost:6060/debug/pprof/trace?seconds=5'</code>. ابدأ بمدة قصيرة، فالملف في خدمة مزدحمة يكبر بعشرات الميغابايتات سريعاً. وهذا المنفذ يبقى داخلياً، لا يُفتح للإنترنت.</p>
+<p>ثم اقرأه بهذا الترتيب: <code>go tool trace -pprof=sched</code> لتعرف هل تنقص الأنوية، ثم <code>-pprof=sync</code> و<code>-pprof=net</code> لتعرف أين الانتظار. وبعدها افتح الخط الزمني عند طلب بطيء واحد، واسأل عن كل فراغ في صفه: من أيقظه؟</p>
+<p>وللحوادث النادرة شغّل <code>trace.FlightRecorder</code> مع بداية الخدمة، واحفظ لقطة حين يتجاوز طلب حداً تختاره، مرة كل عشر دقائق مثلاً. واكتب في السجل ما يربطهما: <code>slow request id=812 took=1.2s trace=slow-812.trace</code>. ولا تستدعِ <code>WriteTo</code> من عدة مهام معاً: الثانية تعود بخطأ ما دامت الأولى تكتب.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>ملفات القياس <code>cpu</code> و<code>mutex</code> و<code>block</code></td><td>تريد أكبر مستهلك أو أكبر سبب انتظار في المجموع</td><td>لا ترتيب فيها ولا طلب بعينه</td></tr><tr><td>أثر تنفيذ كامل لثوانٍ</td><td>المشكلة تتكرر الآن، والسؤال عن الترتيب</td><td>ملف كبير، وقراءته تحتاج وقتاً</td></tr><tr><td>المسجّل <code>FlightRecorder</code></td><td>حدث نادر لا تعرف متى يأتي</td><td>ذاكرة ثابتة وكلفة معالج صغيرة دائمة، ونافذته ثوانٍ لا دقائق</td></tr><tr><td>تتبع موزع مثل OpenTelemetry</td><td>الزمن يضيع بين عدة خدمات</td><td>يرى ما علّمته أنت، ولا يرى لماذا توقفت المهمة داخل الخدمة</td></tr><tr><td>سطر سجل فيه زمن الانتظار وزمن العمل</td><td>خطوة واحدة تشك فيها</td><td>تعرف الجواب عن سؤال واحد كتبته مسبقاً</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استنتاج أن الكود متوازٍ لأنه يطلق مهام</strong> إطلاق المهام يسمح بالتوازي ولا يضمنه. قفل أو مجموعة صغيرة تعيده متسلسلاً، والخط الزمني يظهر الدرج.</li><li><strong>البحث عن سبب البطء في ملف المعالج وحده</strong> المهمة المنتظرة لا تستهلك معالجاً فلا تظهر فيه. إذا كان المعالج منخفضاً فابدأ بملف المزامنة أو بالأثر.</li><li><strong>تشغيل الأثر بعد وقوع الحادثة</strong> تسجّل فترة سليمة. أبقِ المسجّل يعمل، واحفظ النافذة لحظة تجاوز الحد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>شغّل المثال الأول بالخيار <code>-conns=2</code> وارسم خطه الزمني. توقّع زمن الصفحة وشكل الأشرطة قبل أن تنظر.</li><li>أضف إلى <code>Page</code> في المثال الأول حساباً ثقيلاً يستهلك 20 جزءاً من الألف من المعالج داخل منطقة اسمها <code>render</code>، وتأكد أنها تظهر في الرسم بعد الاستعلامات الثلاثة.</li><li>في المثال الأخير انسخ خريطة المقاعد تحت القفل بسرعة ونفّذ التصدير خارجه، ثم تأكد أن عدد الطلبات البطيئة صار صفراً ولم يُكتب ملف جديد.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>طلب يأخذ 300 جزء من الألف والمعالج عند 10%. كيف تعرف أين ذهب الوقت؟</summary><div><p>المعالج المنخفض يعني انتظاراً لا حساباً، فلا أبدأ بملف المعالج. آخذ أثراً لثوانٍ وأنظر إلى حالات مهام الطلب: <code>Waiting</code> تعني قفلاً أو قناة أو شبكة، و<code>Runnable</code> تعني نقص أنوية. ملف <code>-pprof=sync</code> يعطي مكان الانتظار بسرعة، والخط الزمني يبيّن من كان يملك المورد، مثل مجموعة اتصالات بحجم واحد تجعل ثلاثة استعلامات متوازية دوراً.</p></div></details><details class="qa"><summary>ما الفرق بين ملف القياس وأثر التنفيذ، ومتى تختار كلاً منهما؟</summary><div><p>ملف القياس عينات مجمّعة: أين ذهب أكثر الوقت في المجموع، وهو صغير ورخيص. الأثر يسجل كل تحول للمهام بترتيبه، فيجيب عن طلب بعينه ومن أوقف من، وثمنه ملف كبير وقراءة أطول. أبدأ بالملف، وأنتقل إلى الأثر حين يكون السؤال عن الترتيب، وأستعمل <code>FlightRecorder</code> للأحداث النادرة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/runtime/trace">Go: الحزمة runtime/trace</a></li><li><a href="https://pkg.go.dev/cmd/trace">Go: الأمر go tool trace</a></li><li><a href="https://go.dev/blog/flight-recorder">Go blog: Flight Recorder in Go 1.25</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/09/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"في الرسم الأول انتظر أحد الاستعلامات 40 جزءاً من الألف. ما السبب؟","options":["سبقه استعلامان إلى الاتصال الوحيد وأخذ كل منهما 20","الدالة \u003ccode>wg.Go\u003c/code> تبدأ كل مهمة بعد انتهاء التي قبلها","المجدول لم يجد نواة خالية فأخّر المهمة الثالثة مرتين","القاعدة كانت مشغولة فأخذ الاستعلام ضعف وقته المعتاد"],"answer":0,"why":"النقاط انتظار اتصال، ونهايتها عند نهاية الاستعلام الثاني، أما زمن العمل نفسه فبقي 20."},{"q":"مهام خدمتك تقضي معظم وقتها في حالة \u003ccode>Runnable\u003c/code>. ما الذي تنظر فيه أولاً؟","options":["مجموعة اتصالات أصغر من عدد الطلبات القادمة","استعلام بطيء في القاعدة يحتاج إلى فهرس جديد","قفل يبقى مغلقاً أثناء استدعاء خدمة خارجية","عمل ثقيل على المعالج أكثر مما تتسع له الأنوية"],"answer":3,"why":"الحالة \u003ccode>Runnable\u003c/code> تعني جاهزة تنتظر نواة، أما الانتظار على اتصال أو قفل أو شبكة فيظهر \u003ccode>Waiting\u003c/code>."},{"q":"طلب بطيء يحدث مرة كل بضع ساعات. أي طريقة تعطيك ترتيب الأحداث الذي سبقه؟","options":["مسجّل يعمل دائماً، وتُحفظ نافذته عند تجاوز الحد","أخذ ملف المعالج كل ساعة ومقارنة الملفات لاحقاً","تشغيل \u003ccode>trace.Start\u003c/code> فور وصول الشكوى من العميل","زيادة مهلة الطلبات حتى يكتمل البطيء ويُسجَّل زمنه"],"answer":0,"why":"الحدث انتهى حين علمت به، ولا يعطيك ما سبقه إلا تسجيل كان يعمل قبله."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/09/lesson-03.html">السابق · فحص كل الترتيبات بمدقق صغير</a><a href="../../concurrency/09/lesson-05.html">التالي · مشروع: حجز تذاكر بلا بيع مزدوج</a></nav></main>
+</div></div>
+</body></html>

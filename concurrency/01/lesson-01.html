@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التشابك interleaving: كل الترتيبات الممكنة · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="عدّاد المبيعات في المتجر سطر واحد: sold = sold + 1 . اشترت لينا واشترى عمر في اللحظة نفسها، ونفّذ كل طلب هذا السطر مرة، فصار العدّاد 1 بدل 2. لا يوجد ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/01/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">نموذج التنفيذ</a></nav>
+<h1>التشابك interleaving: كل الترتيبات الممكنة</h1><p class="term" lang="en" dir="ltr">Interleaving</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كل الترتيبات الممكنة لسطر واحد</a></li><li><a href="#example-2">مثال: 18 من 20 خاطئة، ومع ذلك لا تراها</a></li><li><a href="#example-3">مثال: القفل يحذف الترتيبات السيئة</a></li><li><a href="#example-4">مثال: فحص يمر على كل الترتيبات</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>عدّاد المبيعات في المتجر سطر واحد: <code>sold = sold + 1</code>. اشترت لينا واشترى عمر في اللحظة نفسها، ونفّذ كل طلب هذا السطر مرة، فصار العدّاد 1 بدل 2. لا يوجد خطأ مطبعي في السطر ولا شرط ناقص.</p>
+<p>السبب أن المعالج لا ينفّذ السطر دفعة واحدة. هو ثلاث خطوات، وخطوات لينا قد تدخل بين خطوات عمر بأي ترتيب. هذا التداخل اسمه التشابك interleaving. في هذا الدرس ترى كل الترتيبات الممكنة، وتعرف كم منها خاطئ، ولماذا لا تراها حين تشغّل برنامجك.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفكك سطراً واحداً إلى خطواته وتعدّ كل ترتيباته الممكنة ببرنامج.</li><li>تفرض ترتيباً بعينه على مهام حقيقية، فيظهر الخطأ النادر في كل تشغيل.</li><li>تكتب فحصاً يمر على كل الترتيبات بدل أن يجرّب واحداً منها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السطر <code>sold = sold + 1</code> ثلاث خطوات: اقرأ القيمة من الذاكرة إلى المعالج load، ثم أضف 1 إلى النسخة التي قرأتها add، ثم اكتب النسخة في الذاكرة store. بين القراءة والكتابة تعمل كل <code>goroutine</code> على نسخة خاصة بها، ولا تعلم إن تغيّر الأصل. وحتى حين يترجم المترجم السطر إلى تعليمة واحدة مثل <code>INCQ</code>، تبقى التعليمة قراءة ثم كتابة داخل المعالج، وتستطيع نواة أخرى أن تدخل بينهما.</p>
+<p>داخل المهمة الواحدة الترتيب ثابت: القراءة قبل الإضافة قبل الكتابة. أما بين مهمتين فلا يضمن أحد شيئاً. قد تعملان على نواتين معاً، وقد يوقف نظام التشغيل إحداهما في أي خطوة ويشغّل الأخرى. فكل خلط يحافظ على ترتيب كل مهمة وحدها هو تشغيل ممكن لبرنامجك.</p>
+<p>عدد هذه الترتيبات يكبر بسرعة لا تلحق بها التجربة. والاختبار العادي يمر على ترتيب واحد منها في كل مرة، وهو غالباً الترتيب نفسه. لذلك نجاح الاختبار يعني أن ترتيباً واحداً سليم، ولا يقول شيئاً عن الباقي.</p>
+<p>هذا النموذج يفترض أن كل خطوة يراها الجميع فور حدوثها، وهو كافٍ لفهم أغلب أخطاء التزامن. الأجهزة الحقيقية تسمح بأكثر من ذلك، وتشرحه مرحلة <a href="../04/lesson-03.html">نموذج الذاكرة</a>.</p>
+<h2 id="example-1">مثال: كل الترتيبات الممكنة لسطر واحد</h2>
+<p>برنامج يحاكي مهمتين، لينا <code>L</code> وعمر <code>O</code>، وكل واحدة تنفّذ الخطوات الثلاث. الدالة <code>explore</code> تجرّب عند كل نقطة أن تتقدم هذه أو تلك، فتمر على كل الترتيبات.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// State is the shared counter plus what each goroutine holds.
+type State struct {
+	sold int
+	step [2]int // steps finished by each goroutine
+	reg  [2]int // private copy of each goroutine
+}
+
+// run executes the next step of goroutine g: load, add, store.
+func (s State) run(g int) State {
+	switch s.step[g] {
+	case 0:
+		s.reg[g] = s.sold
+	case 1:
+		s.reg[g]++
+	case 2:
+		s.sold = s.reg[g]
+	}
+	s.step[g]++
+	return s
+}
+
+// explore walks every order and calls done at the end of each one.
+func explore(s State, order string, done func(string, State)) {
+	if s.step == [2]int{3, 3} {
+		done(order, s)
+		return
+	}
+	for g := range 2 {
+		if s.step[g] &lt; 3 {
+			explore(s.run(g), order+string("LO"[g]), done)
+		}
+	}
+}
+
+func main() {
+	orders, wrong := 0, 0
+	explore(State{}, "", func(order string, s State) {
+		mark := ""
+		if s.sold != 2 {
+			mark = "  wrong"
+			wrong++
+		}
+		orders++
+		fmt.Printf("%s  sold = %d%s\n", order, s.sold, mark)
+	})
+	fmt.Println("orders:", orders, "wrong:", wrong)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+LLLOOO  sold = 2
+LLOLOO  sold = 1  wrong
+LLOOLO  sold = 1  wrong
+LLOOOL  sold = 1  wrong
+LOLLOO  sold = 1  wrong
+LOLOLO  sold = 1  wrong
+LOLOOL  sold = 1  wrong
+LOOLLO  sold = 1  wrong
+LOOLOL  sold = 1  wrong
+LOOOLL  sold = 1  wrong
+OLLLOO  sold = 1  wrong
+OLLOLO  sold = 1  wrong
+OLLOOL  sold = 1  wrong
+OLOLLO  sold = 1  wrong
+OLOLOL  sold = 1  wrong
+OLOOLL  sold = 1  wrong
+OOLLLO  sold = 1  wrong
+OOLLOL  sold = 1  wrong
+OOLOLL  sold = 1  wrong
+OOOLLL  sold = 2
+orders: 20 wrong: 18
+</code></pre>
+<p>اقرأ السطر <code>LOLOLO</code> من اليسار: قرأت لينا 0، ثم قرأ عمر 0، ثم أضافت لينا إلى نسختها، ثم أضاف عمر إلى نسخته، ثم كتبت لينا 1، ثم كتب عمر 1 فوقها. ضاعت عملية بيع.</p>
+<p>الترتيبان السليمان هما الأول والأخير: مهمة أنهت خطواتها الثلاث قبل أن تبدأ الأخرى. في الترتيبات الثمانية عشر الباقية قرأت كل مهمة قبل أن تكتب الأخرى، فبدأت الاثنتان من 0 وضاع بيع. القاعدة التي تخرج بها: يسلم العدّاد إذا كتبت إحداهما قبل أن تقرأ الأخرى.</p>
+<h2 id="example-2">مثال: 18 من 20 خاطئة، ومع ذلك لا تراها</h2>
+<p>مهمتان حقيقيتان هذه المرة. الدالة <code>natural</code> تترك الترتيب للمجدول وتكرر التجربة 100 ألف مرة، والدالة <code>replay</code> تفرض الترتيب الذي تعطيه لها حرفاً حرفاً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+)
+
+// natural starts both goroutines and lets the scheduler choose the order.
+func natural() int64 {
+	var sold atomic.Int64
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Go(func() { sold.Store(sold.Load() + 1) })
+	}
+	wg.Wait()
+	return sold.Load()
+}
+
+// replay runs the same three steps on two goroutines, in the given order.
+func replay(order string) int64 {
+	var sold atomic.Int64
+	turn := map[rune]chan bool{'L': make(chan bool), 'O': make(chan bool)}
+	done := make(chan bool)
+	for _, ch := range turn {
+		go func() {
+			&lt;-ch
+			reg := sold.Load()
+			done &lt;- true
+			&lt;-ch
+			reg++
+			done &lt;- true
+			&lt;-ch
+			sold.Store(reg)
+			done &lt;- true
+		}()
+	}
+	for _, who := range order {
+		turn[who] &lt;- true
+		&lt;-done
+	}
+	return sold.Load()
+}
+
+func main() {
+	const runs = 100_000
+	wrong := 0
+	for range runs {
+		if natural() != 2 {
+			wrong++
+		}
+	}
+	fmt.Println("fewer than 1 wrong run in 1000:", wrong &lt; runs/1000)
+
+	for _, order := range []string{"LLLOOO", "LOLOLO", "LLOOOL"} {
+		fmt.Println("replay", order, "sold =", replay(order))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+fewer than 1 wrong run in 1000: true
+replay LLLOOO sold = 2
+replay LOLOLO sold = 1
+replay LLOOOL sold = 1
+</code></pre>
+<p>الترتيبات ليست متساوية الاحتمال. الخطوات الثلاث تنتهي في نانوثوانٍ قليلة، وتشغيل المهمة الثانية يأخذ أطول من ذلك بكثير، فتنتهي الأولى قبل أن تبدأ الثانية في كل مرة تقريباً. لهذا تجد 18 ترتيباً من 20 خاطئة، والخطأ في التشغيل الحقيقي أندر من مرة في الألف. والنادر ليس مستحيلاً: حين رفعنا <code>runs</code> على هذا الجهاز إلى 20 مليوناً ظهر الخطأ عشرات المرات.</p>
+<p>أما <code>replay</code> فلا تنتظر الحظ. القناة <code>turn</code> تأذن لمهمة واحدة بخطوة واحدة، والقناة <code>done</code> تؤكد أن الخطوة انتهت قبل الإذن التالي. بهذه المصافحة صار الخطأ يظهر في كل تشغيل، وهي الطريقة التي ستعيد بها إنتاج الأخطاء النادرة في بقية المسار.</p>
+<p>القراءة والكتابة هنا من نوع <code>atomic</code>، وكل واحدة منهما سليمة وحدها. لم يمنع ذلك ضياع البيع، لأن الخلل في ما يدخل بينهما.</p>
+<h2 id="example-3">مثال: القفل يحذف الترتيبات السيئة</h2>
+<p>المحاكاة نفسها مع خطوتين جديدتين: <code>lock</code> و<code>unlock</code>. خطوة القفل تعيد <code>false</code> إذا كان مأخوذاً، فلا تتقدم المهمة. ونجرّب مع مهمتين ثم ثلاث ثم أربع.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type State struct {
+	sold   int
+	locked bool
+	step   [4]int // steps finished by each goroutine
+	reg    [4]int // private copy of each goroutine
+}
+
+// A Step changes the state. It returns false when the goroutine must wait.
+type Step func(s *State, g int) bool
+
+func load(s *State, g int) bool   { s.reg[g] = s.sold; return true }
+func add(s *State, g int) bool    { s.reg[g]++; return true }
+func store(s *State, g int) bool  { s.sold = s.reg[g]; return true }
+func unlock(s *State, g int) bool { s.locked = false; return true }
+
+func lock(s *State, g int) bool {
+	if s.locked {
+		return false
+	}
+	s.locked = true
+	return true
+}
+
+var noLock = []Step{load, add, store}
+var oneLock = []Step{lock, load, add, store, unlock}
+
+// explore runs n goroutines in every possible order.
+func explore(program []Step, n int, s State, order string, done func(string, State)) {
+	finished := true
+	for g := range n {
+		if s.step[g] == len(program) {
+			continue
+		}
+		finished = false
+		next := s
+		if program[s.step[g]](&amp;next, g) {
+			next.step[g]++
+			explore(program, n, next, order+string("LOSN"[g]), done)
+		}
+	}
+	if finished {
+		done(order, s)
+	}
+}
+
+func count(program []Step, n int) (orders, wrong int) {
+	explore(program, n, State{}, "", func(_ string, s State) {
+		orders++
+		if s.sold != n {
+			wrong++
+		}
+	})
+	return
+}
+
+func main() {
+	fmt.Println("goroutines   no lock: orders, wrong   one lock: orders, wrong")
+	for n := 2; n &lt;= 4; n++ {
+		a, b := count(noLock, n)
+		c, d := count(oneLock, n)
+		fmt.Printf("%d %19d %9d %18d %6d\n", n, a, b, c, d)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+goroutines   no lock: orders, wrong   one lock: orders, wrong
+2                  20        18                  2      0
+3                1680      1674                  6      0
+4              369600    369576                 24      0
+</code></pre>
+<p>انظر أولاً إلى العمود الثاني: من 20 إلى 1680 إلى 369600 ترتيباً، وكل مهمة ثلاث خطوات لا أكثر. وفي الطلب الحقيقي آلاف الخطوات ومئات المهام. هذا هو سبب أن التجربة لا تكفي.</p>
+<p>ثم انظر إلى القفل. لم يصحح القفل الترتيبات الخاطئة، بل جعلها مستحيلة: بقي ترتيبان لمهمتين، و6 لثلاث، و24 لأربع، وهي عدد الطرق التي تصطف بها المهام واحدة بعد أخرى. كل أداة تزامن في هذا المسار تعمل بهذه الفكرة: تحذف ترتيبات. والثمن في العمودين نفسيهما، فما بقي بعد الحذف مهام تعمل بالدور لا معاً.</p>
+<h2 id="example-4">مثال: فحص يمر على كل الترتيبات</h2>
+<p>نكمل بملف المثال السابق ونضيف اختباراً. الدالة <code>checkAll</code> تفشل عند أول ترتيب يضيع فيه بيع، وتطبع الترتيب نفسه.</p>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import "testing"
+
+// checkAll fails if any order loses a sale, and names the first one.
+func checkAll(t *testing.T, program []Step, n int) {
+	bad := ""
+	explore(program, n, State{}, "", func(order string, s State) {
+		if s.sold != n &amp;&amp; bad == "" {
+			bad = order
+		}
+	})
+	if bad != "" {
+		t.Fatalf("%d buyers, but a sale is lost in the order %s", n, bad)
+	}
+}
+
+func TestNoLock(t *testing.T)  { checkAll(t, noLock, 2) }
+func TestOneLock(t *testing.T) { checkAll(t, oneLock, 4) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestNoLock .
+--- FAIL: TestNoLock (0.00s)
+    main_test.go:14: 2 buyers, but a sale is lost in the order LLOLOO
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestOneLock .
+ok  	demo	0.003s
+</code></pre>
+<p>الاختبار الأول فشل ومعه الدليل: الترتيب <code>LLOLOO</code>. تستطيع أن تعطيه للدالة <code>replay</code> في المثال الثاني فيتكرر الخطأ على مهام حقيقية. والاختبار الثاني نجح، ومعنى نجاحه أقوى من نجاح اختبار عادي: لم يجد خطأ في أي ترتيب لأربع مهام، لا في الترتيب الذي صادفه.</p>
+<p>حدود هذا الفحص أنه يفحص نموذجاً كتبته أنت للخطوات، لا الكود نفسه، وأن عدد الترتيبات يمنعك من فحص برنامج كبير. لذلك يُستعمل على القلب الصغير من الخوارزمية. وفي <a href="../09/lesson-03.html">المرحلة الأخيرة</a> تبني مدققاً أعم منه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>لا يترك الترتيب السيئ رسالة خطأ. يظهر على شكل رقم ناقص: عدّاد المبيعات 10412 وعدد صفوف <code>order_items</code> لليوم نفسه 10415. الفرق صغير ولا يتكرر حين تعيد التجربة، ويكبر في ساعات الازدحام لأن المهام تتلاقى أكثر.</p>
+<p>ما يكشفه أن تسجّل ما قرأته وما كتبته، لا أن تسجّل النتيجة وحدها. سطر سجل مثل <code>request_id=7f3 read=41 wrote=42</code> لكل تعديل يجعل البحث سهلاً: طلبان مختلفان لهما <code>read=41</code> هما الترتيب السيئ مكتوباً أمامك. وفي قاعدة البيانات يكشفه جدول تاريخ التعديلات: عدّاد يزيد دائماً لا يجوز أن تتكرر فيه القيمة السابقة نفسها في صفين.</p>
+<p>ولا تعتمد على ترتيب أسطر السجل نفسها. السطر يُكتب بعد الخطوة بمدة، فقد يُطبع سطر عمر قبل سطر لينا وخطوته بعد خطوتها. القيم المقروءة والمكتوبة هي الدليل، والوقت قرينة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قفل حول الخطوات كلها</td><td>تعديل على حالة مشتركة من أكثر من خطوة</td><td>المهام تعمل بالدور في هذا الجزء</td></tr><tr><td>عملية ذرية واحدة مثل <code>atomic.Int64.Add</code></td><td>عدّاد أو علامة، قيمة واحدة لا غير</td><td>لا تكفي حين يعتمد القرار على أكثر من قيمة</td></tr><tr><td>لا حالة مشتركة: عدّاد لكل مهمة يُجمع في النهاية</td><td>العمل يقبل التقسيم والمجموع يُطلب نادراً</td><td>الرقم الكلي لا يكون جاهزاً في كل لحظة</td></tr><tr><td>فحص كل الترتيبات على نموذج صغير</td><td>خوارزمية قصيرة وخطؤها مكلف</td><td>تكتب النموذج بيدك، ولا يصلح لبرنامج كامل</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«السطر الواحد ينفَّذ دفعة واحدة»</strong> السطر في Go قد يكون عدة خطوات على الذاكرة، ولا تعدك اللغة بغير ذلك. الذي يعدك هو <code>sync</code> و<code>sync/atomic</code>.</li><li><strong>«شغّلته ألف مرة ولم يخطئ، فهو سليم»</strong> مررت على الترتيب الأرجح ألف مرة. اسأل أي ترتيب يكسره، ثم افرض هذا الترتيب.</li><li><strong>حساب احتمال الخطأ من عدد الترتيبات</strong> 18 من 20 لا تعني 90%. احتمال كل ترتيب يحدده التوقيت، والعدد يقول ما يمكن أن يحدث لا كم مرة يحدث.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أعط <code>replay</code> الترتيب <code>LLOLOO</code> الذي طبعه الاختبار، ثم اكتب ترتيبين آخرين يعطيان 1 وتوقّع النتيجة قبل التشغيل.</li><li>أضف إلى المثال الثالث برنامجاً اسمه <code>twoLocks</code> خطواته: <code>lock</code> ثم <code>load</code> ثم <code>unlock</code> ثم <code>add</code> ثم <code>lock</code> ثم <code>store</code> ثم <code>unlock</code>، وأضف له اختباراً بـ <code>checkAll</code>. يجب أن يفشل. اشرح لماذا لم يكفِ القفل.</li><li>غيّر خطوة <code>add</code> في المثال الأول لتكون شراء بشرط: زِد النسخة إذا كانت أقل من 1، أي أن في المخزون قطعة واحدة. سجّل في <code>State</code> من زاد نسخته، ثم عُدّ الترتيبات التي باع فيها الاثنان القطعة نفسها، وقارن العدد بعدد الترتيبات الخاطئة في المثال.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الذي يمكن أن يطبعه برنامج تنفّذ فيه مهمتان <code>x = x + 1</code> مرة لكل منهما، والبداية 0؟</summary><div><p>القيمة 1 أو 2. السطر قراءة ثم إضافة ثم كتابة، فإذا قرأت المهمتان 0 قبل أن تكتب إحداهما كتبتا 1 معاً وضاعت زيادة. ومن 20 ترتيباً ممكناً اثنان يعطيان 2، وهما أن تنتهي مهمة قبل أن تبدأ الأخرى. وفي Go هذا سباق بيانات، فالإصلاح <code>atomic.Int64.Add</code> أو قفل حول السطر، وثمنه أن الزيادات تصير بالدور.</p></div></details><details class="qa"><summary>خطأ تزامن يظهر مرة كل أسبوع في الإنتاج ولا يظهر عندك. كيف تثبته؟</summary><div><p>أبدأ من البيانات: أبحث عن تعديلين قرآ القيمة نفسها، فأعرف أي خطوتين تداخلتا. ثم أكتب اختباراً يفرض هذا الترتيب بقنوات توقف كل مهمة عند الخطوة المطلوبة، فيفشل في كل تشغيل. بعد الإصلاح يبقى الاختبار حارساً. لا أعتمد على تكرار التشغيل وحده، لأن الترتيب السيئ نادر على جهازي.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://go.dev/ref/mem">Go: نموذج الذاكرة</a></li><li><a href="https://pkg.go.dev/sync/atomic">Go: الحزمة sync/atomic</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/01/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في ترتيبات المثال الأول، ما الشرط الذي يجعل النتيجة 2؟","options":["أن تبدأ لينا قبل عمر في الترتيب","أن تكتب مهمة قبل أن تقرأ الأخرى","أن تكتب المهمتان في نهاية الترتيب","أن تتناوب المهمتان خطوة بعد خطوة"],"answer":1,"why":"القراءة بعد كتابة الأخرى هي ما يجعل الزيادة الثانية تُبنى على الأولى، ولا يحدث ذلك إلا في ترتيبين."},{"q":"لماذا نجحت \u003ccode>natural\u003c/code> في كل تشغيل تقريباً رغم أن 18 ترتيباً من 20 خاطئة؟","options":["لأن المترجم يدمج الخطوات الثلاث في خطوة لا تنقسم","لأن \u003ccode>atomic\u003c/code> يمنع أن تدخل مهمة بين القراءة والكتابة","لأن \u003ccode>WaitGroup\u003c/code> ينفّذ المهام بالترتيب الذي أُضيفت به","لأن المهمة الأولى تنتهي غالباً قبل أن تبدأ الثانية"],"answer":3,"why":"الترتيبات ممكنة كلها لكنها ليست متساوية الاحتمال، والخطوات أقصر من زمن تشغيل المهمة الثانية."},{"q":"ماذا فعل القفل بعدد الترتيبات لأربع مهام في المثال الثالث؟","options":["أنزله من 369600 إلى 24 لأن المهام صارت تعمل بالدور","زاد العدد لأن خطوتي القفل والفتح أضيفتا إلى كل مهمة","خفّض الترتيبات الخاطئة إلى النصف وأبقى السليمة كلها","أبقى العدد كما هو وأصلح القيمة النهائية بعد كل ترتيب"],"answer":0,"why":"القفل يمنع أي مهمة من دخول المقطع والأخرى فيه، فلا يبقى إلا ترتيب اصطفاف المهام الأربع: 4×3×2×1."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../index.html">صفحة المسار</a><a href="../../concurrency/01/lesson-02.html">التالي · تبديل السياق context switching وثمنه</a></nav></main>
+</div></div>
+</body></html>

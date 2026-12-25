@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تبديل السياق context switching وثمنه · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="خدمة الإشعارات في المتجر ترسل كل طلبية وحدها من خيط إلى خيط آخر يكتبها في القرص. زاد البيع عشرة أضعاف، فصار المعالج مشغولاً بنسبة 90%، ومع ذلك لم يزد ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/01/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">نموذج التنفيذ</a></nav>
+<h1>تبديل السياق context switching وثمنه</h1><p class="term" lang="en" dir="ltr">Context switching</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: الرسالة نفسها بين مهمتين وبين خيطين</a></li><li><a href="#example-2">مثال: طوعي أم قسري: كيف ترك الخيط المعالج</a></li><li><a href="#example-3">مثال: الثمن الخفي: العودة إلى كاش بارد</a></li><li><a href="#example-4">مثال: الدفعات، واختبار يحرس عدد التبديلات</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-4">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-context-switching" lang="en" dir="ltr">Context Switching</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة الإشعارات في المتجر ترسل كل طلبية وحدها من خيط إلى خيط آخر يكتبها في القرص. زاد البيع عشرة أضعاف، فصار المعالج مشغولاً بنسبة 90%، ومع ذلك لم يزد عدد الإشعارات المرسلة. البرنامج يعمل، لكن أغلب الوقت يذهب في أن يترك المعالج خيطاً ويبدأ آخر.</p>
+<p>هذا الانتقال اسمه تبديل السياق context switch. كل تبديل قصير جداً، وثمنه يظهر حين يصير عدد التبديلات أكبر من عدد الأعمال المفيدة. في هذا الدرس تقيس الثمن، وتعرف نوع التبديل الذي عندك، ثم تكتب اختباراً يمنع عودته.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس كم مرة يبدّل النظام خيوط برنامجك، وكم يبطئه ذلك.</li><li>تفرّق بين تبديل طوعي وتبديل قسري، وتعرف ما يدل عليه كل منهما.</li><li>تخفض عدد التبديلات بالدفعات، وتثبّت الرقم في اختبار.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الخيط وهو يعمل يملأ مسجلات المعالج registers بقيمه، ومنها عنوان التعليمة التالية وعنوان مكدسه. حين ينتقل المعالج إلى خيط آخر يدخل نظام التشغيل، فيحفظ هذه المسجلات في الذاكرة، ويختار الخيط التالي، ويعيد مسجلاته كما تركها. وإذا كان الخيط التالي من عملية أخرى يبدّل أيضاً جدول الصفحات، أي خريطة عناوين الذاكرة. هذا هو الثمن المباشر، وهو من رتبة الميكروثانية.</p>
+<p>الثمن غير المباشر أكبر في الغالب ولا يظهر باسمه. الخيط القديم ترك بياناته في الكاش القريب من النواة، والخيط الجديد يملؤه ببياناته هو. حين يعود الأول يجد الكاش بارداً، فيقرأ من ذاكرة أبعد وأبطأ حتى يمتلئ من جديد.</p>
+<p>وللتبديل نوعان. الطوعي voluntary: توقف الخيط بنفسه لأنه ينتظر شيئاً، مثل قفل أو رد من الشبكة. والقسري involuntary: كان يريد أن يكمل، فأخرجه النظام لأن حصته من الوقت انتهت أو لأن خيطاً آخر أولى. كثرة الأول تعني أن خيوطك تنتظر بعضها أو تنتظر الخارج، وكثرة الثاني تعني أن عندك خيوطاً جاهزة أكثر من الأنوية.</p>
+<p>التبديل بين مهمتين <code>goroutine</code> شيء مختلف. يتم داخل برنامجك دون المرور بنظام التشغيل، وعند نقطة معروفة في الغالب مثل استقبال من قناة، فيكفي حفظ عدد قليل من القيم. لهذا، ولأن مكدس كل مهمة يبدأ صغيراً، تتحمل Go مئات الآلاف من المهام، وقد رأيت الفرق في عدد الخيوط في درس <a href="../../core-concepts/04/lesson-02.html">العمليات والخيوط</a>. هنا نقيس الفرق في الزمن.</p>
+<h2 id="example-1">مثال: الرسالة نفسها بين مهمتين وبين خيطين</h2>
+<p>مهمتان تتبادلان رسالة ذهاباً وإياباً 100 ألف مرة. في المرة الثانية تمسك كل مهمة بخيط خاص بها عبر <code>runtime.LockOSThread</code>، فلا بد أن يبدّل نظام التشغيل بين خيطين في كل رسالة. الدالة <code>switches</code> تسأل النظام عن عدد التبديلات بالنداء <code>getrusage</code>، وهو من أنظمة Unix، فلا يعمل المثال على Windows.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// switches counts the context switches of all threads of this process.
+func switches() int64 {
+	var u syscall.Rusage
+	syscall.Getrusage(syscall.RUSAGE_SELF, &amp;u)
+	return u.Nvcsw + u.Nivcsw
+}
+
+// pingPong sends a message back and forth and returns the time and switches.
+func pingPong(rounds int, ownThread bool) (time.Duration, int64) {
+	ping, pong := make(chan int), make(chan int)
+	pin := func() {
+		if ownThread {
+			runtime.LockOSThread()
+		}
+	}
+	var wg sync.WaitGroup
+	start, before := time.Now(), switches()
+	wg.Go(func() {
+		pin()
+		for v := range ping {
+			pong &lt;- v
+		}
+	})
+	wg.Go(func() {
+		pin()
+		for i := range rounds {
+			ping &lt;- i
+			&lt;-pong
+		}
+		close(ping)
+	})
+	wg.Wait()
+	return time.Since(start), switches() - before
+}
+
+func main() {
+	const rounds = 100_000
+	t1, n1 := pingPong(rounds, false)
+	t2, n2 := pingPong(rounds, true)
+	fmt.Println("rounds:", rounds)
+	fmt.Println("goroutines, kernel switches:", n1)
+	fmt.Println("OS threads, kernel switches:", n2)
+	fmt.Printf("OS threads: %.0f times slower\n", float64(t2)/float64(t1))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+rounds: 100000
+goroutines, kernel switches: 1119
+OS threads, kernel switches: 695410
+OS threads: 164 times slower
+</code></pre>
+<p>الأرقام تتغير بين تشغيل وآخر وبين جهاز وآخر، والقصة لا تتغير. المهمتان العاديتان تبادلتا 200 ألف رسالة بعدد تبديلات صغير جداً بالنسبة إلى الجولات، لأن مجدول Go وضعهما على الخيط نفسه وبدّل بينهما داخل البرنامج. أما الخيطان فاحتاجا عدة تبديلات في كل جولة، وصار العمل نفسه أبطأ بأضعاف كثيرة.</p>
+<p>كن دقيقاً في قراءة هذا الرقم. هو لا يقيس التبديل وحده: كل رسالة هنا تتضمن أيضاً نداءً لنظام التشغيل يوقظ الخيط الآخر، وعملاً يقوم به مجدول Go لينقل حق تنفيذ كود Go من خيط إلى آخر. وهذا هو الثمن الذي تدفعه فعلاً حين يتبادل خيطان رسائل صغيرة.</p>
+<h2 id="example-2">مثال: طوعي أم قسري: كيف ترك الخيط المعالج</h2>
+<p>ثلاثة خيوط: الأول ينام 100 مرة، ثم خيطان يحسبان معاً نصف ثانية. الأمر <code>taskset -c 0</code> يحصر البرنامج في نواة واحدة ليتنافس الخيطان عليها. الملف <code>/proc</code> خاص بنظام Linux.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// counters reads the two switch counters in a Linux status file.
+func counters(path string) (voluntary, involuntary int) {
+	data, _ := os.ReadFile(path)
+	for line := range strings.Lines(string(data)) {
+		fmt.Sscanf(line, "voluntary_ctxt_switches: %d", &amp;voluntary)
+		fmt.Sscanf(line, "nonvoluntary_ctxt_switches: %d", &amp;involuntary)
+	}
+	return
+}
+
+// onThread runs work on its own OS thread and prints how it left the CPU.
+func onThread(name string, work func()) {
+	runtime.LockOSThread()
+	v1, n1 := counters("/proc/thread-self/status")
+	work()
+	v2, n2 := counters("/proc/thread-self/status")
+	fmt.Printf("%-12s %9d %12d\n", name, v2-v1, n2-n1)
+}
+
+func wait() {
+	for range 100 {
+		syscall.Nanosleep(&amp;syscall.Timespec{Nsec: 1_000_000}, nil)
+	}
+}
+
+func compute() {
+	for start := time.Now(); time.Since(start) &lt; 500*time.Millisecond; {
+	}
+}
+
+func main() {
+	fmt.Println("thread       voluntary  involuntary")
+	var wg sync.WaitGroup
+	wg.Go(func() { onThread("waiting", wait) })
+	wg.Wait()
+	wg.Go(func() { onThread("computing A", compute) })
+	wg.Go(func() { onThread("computing B", compute) })
+	wg.Wait()
+
+	v, n := counters("/proc/self/status")
+	var all syscall.Rusage
+	syscall.Getrusage(syscall.RUSAGE_SELF, &amp;all)
+	fmt.Println("/proc/self/status:", v+n, " all threads:", all.Nvcsw+all.Nivcsw)
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ GOMAXPROCS=2 taskset -c 0 ./app
+thread       voluntary  involuntary
+waiting            100            3
+computing B         24          109
+computing A         15          103
+/proc/self/status: 112  all threads: 898
+</code></pre>
+<p>الخيط الذي ينام ترك المعالج مئة مرة، مرة لكل نومة، وكلها تقريباً طوعية. والخيطان اللذان يحسبان لم يطلبا التوقف، فتبديلاتهما في أغلبها قسرية: النظام يخرج أحدهما ليعطي الآخر دوره على النواة الوحيدة. التبديلات الطوعية القليلة عندهما سببها مجدول Go نفسه.</p>
+<p>السطر الأخير تحذير عملي. الملف <code>/proc/self/status</code> يعد تبديلات الخيط الرئيسي وحده، لا تبديلات العملية كلها، فيعطيك في برنامج متعدد الخيوط رقماً أصغر بكثير من الحقيقة. لكل خيط ملفه في <code>/proc/PID/task/</code>، والدالة <code>getrusage</code> تجمع الخيوط كلها.</p>
+<h2 id="example-3">مثال: الثمن الخفي: العودة إلى كاش بارد</h2>
+<p>لا يوجد تبديل حقيقي هنا. نقيس أثره وحده: كم تأخذ المهمة لتقرأ بياناتها (25 كيلوبايت) إذا عملت وحدها، وكم تأخذ إذا عملت بعد مهمة أخرى مرت على 8 ميغابايت.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"time"
+)
+
+// A Row fills one cache line (64 bytes) and names the next row to read.
+type Row struct {
+	next int32
+	_    [60]byte
+}
+
+// newTask links n rows in one random cycle: the working data of a task.
+func newTask(n int) []Row {
+	order := rand.New(rand.NewPCG(1, 2)).Perm(n)
+	rows := make([]Row, n)
+	for i, at := range order {
+		rows[at].next = int32(order[(i+1)%n])
+	}
+	return rows
+}
+
+var last int32
+
+// read visits every row of the task once.
+func read(rows []Row) {
+	at := int32(0)
+	for range rows {
+		at = rows[at].next
+	}
+	last = at
+}
+
+// median runs before (not timed) and then read, 201 times.
+func median(rows []Row, before func()) time.Duration {
+	times := make([]time.Duration, 201)
+	for i := range times {
+		before()
+		start := time.Now()
+		read(rows)
+		times[i] = time.Since(start)
+	}
+	slices.Sort(times)
+	return times[len(times)/2]
+}
+
+func main() {
+	task := newTask(400)         // 25 KB
+	other := make([]byte, 8&lt;&lt;20) // 8 MB used by another task
+
+	alone := median(task, func() {})
+	after := median(task, func() {
+		for i := range other {
+			other[i]++
+		}
+	})
+	fmt.Printf("after another task: %.0f times slower\n", float64(after)/float64(alone))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+after another task: 20 times slower
+</code></pre>
+<p>الدالة <code>read</code> هي نفسها في الحالتين، وتقرأ البيانات نفسها بالعدد نفسه. الفرق في مكان البيانات: مرة في أقرب كاش إلى النواة، ومرة أبعد منه لأن المهمة الأخرى أخرجتها. النسبة تتغير بحسب المعالج وأحجام الكاش فيه، فلا تحفظ الرقم، واحفظ أن الفرق أضعاف لا نسبة صغيرة.</p>
+<p>هذا أثر لا يعده أي عدّاد تبديل. لا يظهر إلا في أن الكود نفسه صار أبطأ حين كثرت الخيوط. وأخذنا الوسيط <code>median</code> بدل المتوسط حتى لا تفسد القياس مرة واحدة أخرج فيها النظام برنامجنا.</p>
+<h2 id="example-4">مثال: الدفعات، واختبار يحرس عدد التبديلات</h2>
+<p>الدالة <code>deliver</code> تنقل 20 ألف طلبية بين خيطين. المعامل <code>size</code> هو عدد الطلبيات في الرسالة الواحدة. الاختبار يضع ميزانية: تبديل واحد على الأكثر لكل 5 طلبيات.</p>
+<pre data-file="switch_test.go"><code class="language-go">package main
+
+import (
+	"runtime"
+	"sync"
+	"syscall"
+	"testing"
+)
+
+const orders = 20_000
+
+// switches counts the context switches of all threads of this process.
+func switches() int64 {
+	var u syscall.Rusage
+	syscall.Getrusage(syscall.RUSAGE_SELF, &amp;u)
+	return u.Nvcsw + u.Nivcsw
+}
+
+// deliver hands orders from one OS thread to another, size orders per message.
+func deliver(size int) int64 {
+	ch := make(chan []int)
+	var wg sync.WaitGroup
+	before := switches()
+	wg.Go(func() {
+		runtime.LockOSThread()
+		for range ch {
+		}
+	})
+	wg.Go(func() {
+		runtime.LockOSThread()
+		for sent := 0; sent &lt; orders; sent += size {
+			ch &lt;- make([]int, size)
+		}
+		close(ch)
+	})
+	wg.Wait()
+	return switches() - before
+}
+
+// checkBudget allows one switch for every 5 orders.
+func checkBudget(t *testing.T, size int) {
+	if deliver(size) &gt; orders/5 {
+		t.Fatalf("%d per message: more than %d switches for %d orders", size, orders/5, orders)
+	}
+}
+
+func TestOneByOne(t *testing.T) { checkBudget(t, 1) }
+func TestBatches(t *testing.T)  { checkBudget(t, 100) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestOneByOne .
+--- FAIL: TestOneByOne (0.90s)
+    switch_test.go:43: 1 per message: more than 4000 switches for 20000 orders
+FAIL
+FAIL	demo	0.906s
+FAIL
+$ go test -run TestBatches -count=10 .
+ok  	demo	0.069s
+</code></pre>
+<p>العمل نفسه والخيطان نفساهما. حين حملت كل رسالة 100 طلبية صار عدد الرسائل 200 بدل 20 ألفاً، ونزل عدد التبديلات معه، فنجح الاختبار عشر مرات متتالية. الدفعة لا تجعل التبديل أرخص، بل توزع ثمنه على مئة طلبية.</p>
+<p>لاحظ أن الاختبار يفحص عدداً لا زمناً. الزمن يتغير مع حمل الجهاز، فيفشل اختباره أحياناً بلا سبب. أما عدد التبديلات فبين النسختين فيه فرق كبير يبقى واضحاً على جهاز مزدحم. والحد 4000 موضوع بينهما، بعيداً عن الطرفين.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة: المعالج مشغول والعمل المنجز لا يزيد. شغّل <code>vmstat 1</code> وتجاهل سطره الأول، فهو متوسط منذ إقلاع الجهاز، ثم انظر إلى ثلاثة أعمدة: <code>cs</code> عدد التبديلات في الثانية للجهاز كله، و<code>sy</code> نسبة وقت المعالج داخل نظام التشغيل، و<code>r</code> عدد الخيوط العاملة أو التي تنتظر نواة. ارتفاع <code>cs</code> و<code>sy</code> معاً دون زيادة في الطلبات المنجزة هو التبديل الزائد. ولا يوجد رقم سيئ بذاته، فقارن بيوم عادي على الجهاز نفسه. وإذا كنت تجمع المقاييس بـ <code>node_exporter</code> فالمقياس هو <code>node_context_switches_total</code>.</p>
+<p>ثم اعرف من يبدّل ولماذا. الأمر <code>pidstat -wt -p PID 1</code> من حزمة <code>sysstat</code> يعرض لكل خيط <code>cswch/s</code> وهي التبديلات الطوعية في الثانية، و<code>nvcswch/s</code> وهي القسرية. إذا غلبت الطوعية فابحث عن قفل متنازع عليه، أو رسائل صغيرة كثيرة بين الخيوط، أو قراءة وكتابة بقطع صغيرة. وإذا غلبت القسرية فعدد الخيوط الجاهزة أكبر من عدد الأنوية، والحل في تصغير مجموعة الخيوط أو زيادة الأنوية.</p>
+<p>في برنامج Go لا ترى هذه الأدوات تبديل المهام <code>goroutine</code>، لأنه لا يمر بنظام التشغيل. الأرقام العالية فيه تأتي عادة من نداءات النظام أو من cgo أو من خيوط تنام وتستيقظ كثيراً. ولرؤية المهام نفسها تحتاج أدوات Go، وتبدأ بها في <a href="lesson-03.html">الدرس القادم</a>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مهام خفيفة <code>goroutine</code> بدل خيط لكل عمل</td><td>انتظار كثير ورسائل كثيرة داخل برنامج واحد</td><td>لا تفيد مع كود C يحتاج خيطاً ثابتاً، ولا تسرّع الحساب نفسه</td></tr><tr><td>دفعات: عدة أعمال في الرسالة الواحدة</td><td>رسائل صغيرة كثيرة بين خيطين أو عمليتين</td><td>العمل الأول في الدفعة ينتظر امتلاءها، وتوقف البرنامج يضيّع دفعة</td></tr><tr><td>مجموعة خيوط بعدد الأنوية</td><td>حساب ثقيل وتبديلات قسرية كثيرة</td><td>طابور ينتظر، وخيط واحد ينتظر الشبكة يعطل نواة</td></tr><tr><td>لا شيء</td><td>التبديلات كثيرة والمعالج غير مشغول</td><td>لا ثمن، بشرط أن تراقب <code>sy</code> عند زيادة الحمل</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>قراءة <code>/proc/PID/status</code> والظن أنه للبرنامج كله</strong> العدّادان فيه للخيط الرئيسي. اجمع ملفات <code>/proc/PID/task/*/status</code> أو استعمل <code>pidstat -wt</code>.</li><li><strong>الظن أن كل تبديل خسارة</strong> الخيط الذي ينتظر الشبكة يجب أن يترك المعالج لغيره. الخسارة حين يكون العمل بين تبديلين أقصر من ثمن التبديل.</li><li><strong>استعمال <code>runtime.LockOSThread</code> لتسريع الكود</strong> هو يلزم المهمة بخيط واحد، فيصير كل تسليم لها تبديلاً بين خيطين. استعمله حين تطلبه مكتبة C أو واجهة رسومية.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>size</code> في المثال الأخير إلى 2 ثم 5 ثم 20 ثم 50، واطبع ما تعيده <code>deliver</code>. اكتب جدولاً صغيراً، وحدد أصغر دفعة تنجح في الميزانية.</li><li>في المثال الثاني اجعل <code>wait</code> تنام 300 مرة، وأضف خيطاً ثالثاً اسمه <code>computing C</code>. توقّع كل عمود قبل التشغيل: أي رقم تستطيع أن تحدده بدقة، وأي رقم لا تستطيع؟</li><li>في المثال الثالث ضاعف حجم <code>other</code> مرة واجعله 16 كيلوبايت مرة. متى تختفي الخسارة؟ اربط الجواب بحجم الكاش الذي يعرضه <code>lscpu</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الذي يحدث في تبديل السياق، ولماذا يعد مكلفاً؟</summary><div><p>يحفظ نظام التشغيل مسجلات الخيط الحالي، ويختار خيطاً آخر، ويعيد مسجلاته، ويبدّل جدول الصفحات إذا كان من عملية أخرى. هذا ثمن مباشر صغير، والأكبر عادة أن الخيط يعود إلى كاش مليء ببيانات غيره فيبطؤ كوده حتى يمتلئ من جديد. لذلك يهم عدد التبديلات بالنسبة إلى العمل بينها. مثال ذلك أن إرسال الطلبيات بين خيطين في دفعات من 100 يقسم الثمن على مئة، ومقابله تأخير أول طلبية في الدفعة.</p></div></details><details class="qa"><summary>ترى خدمة فيها تبديلات قسرية كثيرة، وأخرى فيها تبديلات طوعية كثيرة. ما تشخيصك لكل منهما؟</summary><div><p>القسرية تعني أن الخيوط تريد أن تعمل ولا تجد نواة، فالخيوط الجاهزة أكثر من الأنوية، وأصغّر المجموعة أو أزيد الأنوية. الطوعية تعني أن الخيوط تتوقف بنفسها، فأبحث عما تنتظره: قفل متنازع عليه أو رسائل أو ملفات بقطع صغيرة، وأجمع العمل في دفعات أو أقلل التنازع. وقد تكون الطوعية طبيعية تماماً في خدمة أغلب وقتها انتظار للشبكة، فأنظر إلى وقت نظام التشغيل <code>sy</code> قبل أن أغيّر شيئاً.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://man7.org/linux/man-pages/man5/proc_pid_status.5.html">Linux: عدّادات /proc/pid/status</a></li><li><a href="https://man7.org/linux/man-pages/man1/pidstat.1.html">Linux: الأمر pidstat</a></li><li><a href="https://pkg.go.dev/runtime#LockOSThread">Go: الدالة runtime.LockOSThread</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/01/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"خيط يحسب بلا توقف وعدد تبديلاته القسرية كبير. ما التفسير الأقرب؟","options":["خيوط جاهزة للعمل أكثر من الأنوية المتاحة","الخيط ينتظر قفلاً يمسكه خيط آخر مدة طويلة","الخيط يقرأ من القرص بقطع صغيرة متتالية","ذاكرة البرنامج امتلأت فأوقف النظام خيوطه"],"answer":0,"why":"الخيط لم يطلب التوقف، فالذي أخرجه هو النظام ليعطي النواة لخيط آخر جاهز. الانتظار على قفل أو قرص تبديل طوعي."},{"q":"لماذا كان تبادل الرسائل بين مهمتين عاديتين أسرع بكثير منه بين خيطين؟","options":["لأن القناة لا تنسخ الرسالة حين تكون المهمتان عاديتين","لأن المهمتين عملتا على نواتين مختلفتين في الوقت نفسه","لأن المهمة العادية لا تحفظ شيئاً من حالتها عند التوقف","لأن التبديل بينهما تم داخل البرنامج لا في نظام التشغيل"],"answer":3,"why":"مجدول Go يوقف مهمة ويشغّل أخرى على الخيط نفسه، فلا يدخل نظام التشغيل في كل رسالة."},{"q":"نقلنا الطلبيات في دفعات من 100 فانخفضت التبديلات. ما الذي دفعناه مقابل ذلك؟","options":["صار ترتيب الطلبيات داخل الدفعة يتغير عند المستلم","صار كل تبديل منفرد أبطأ لأن الرسالة أكبر حجماً","صارت أول طلبية في الدفعة تنتظر حتى تكتمل","صار الخيطان يحتاجان قفلاً لحماية كل دفعة منقولة"],"answer":2,"why":"الدفعة توزع ثمن التبديل على طلبيات أكثر، ومقابل ذلك يزيد زمن الاستجابة لمن وصل أولاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/01/lesson-01.html">السابق · التشابك interleaving: كل الترتيبات الممكنة</a><a href="../../concurrency/01/lesson-03.html">التالي · مجدول Go: آلاف المهام على أنوية قليلة</a></nav></main>
+</div></div>
+</body></html>

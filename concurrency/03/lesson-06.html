@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مرة واحدة لكل الطالبين: Once وsingleflight · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="صفحة الحفلة محفوظة في الكاش، وتنتهي صلاحيتها كل دقيقة. في الثانية التي تنتهي فيها يصل مئة طلب معاً، فيجد كل منها الكاش فارغاً، ويسأل كل منها قاعدة الب">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/03/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأقفال بعمق</a></nav>
+<h1>مرة واحدة لكل الطالبين: Once وsingleflight</h1><p class="term" lang="en" dir="ltr">Once and singleflight</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مئة طلب، مئة استعلام</a></li><li><a href="#example-2">مثال: استعلام واحد لكل خادم</a></li><li><a href="#example-3">مثال: حين تفشل المرة الواحدة</a></li><li><a href="#example-4">مثال: قائد أغلق صفحته</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-cache-stampede" lang="en" dir="ltr">Cache Stampede</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>صفحة الحفلة محفوظة في الكاش، وتنتهي صلاحيتها كل دقيقة. في الثانية التي تنتهي فيها يصل مئة طلب معاً، فيجد كل منها الكاش فارغاً، ويسأل كل منها قاعدة البيانات السؤال نفسه. اسم هذه الحالة تدافع الكاش cache stampede. القاعدة التي كانت مرتاحة تتلقى مئة استعلام متطابق في اللحظة نفسها، فتبطئ، فتتجمع طلبات أكثر.</p>
+<p>المطلوب واضح: أن يسأل واحد وينتظر الباقون جوابه. وفي Go أداتان لهذا المعنى: <code>sync.Once</code> وأخواتها لعمل يحدث مرة واحدة في عمر البرنامج، و<code>singleflight</code> لعمل يتكرر لكنه لا يجري مرتين معاً للمفتاح نفسه. لكل منهما فخ يظهر عند أول خطأ.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج تدافع الكاش وتعدّ الاستعلامات، ثم تنزلها إلى واحد.</li><li>تختار بين <code>OnceValue</code> و<code>singleflight</code> بحسب عمر النتيجة وما يحدث عند الفشل.</li><li>تمنع أن يُسقط إلغاء طلب واحد كل من ينتظرون معه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في <a href="../../design-patterns/08/lesson-06.html">نمط Cache-Aside</a> كل طلب يفحص الكاش، ثم يسأل القاعدة إن لم يجد، ثم يملأ الكاش. بين الفحص والملء زمن الاستعلام كله، وكل من يصل فيه يجد الكاش فارغاً. هذا <code>check-then-act</code> من المرحلة السابقة، لكن الضرر هنا ليس نتيجة خاطئة بل عمل مكرر. وعدد المكرر يساوي تقريباً معدل الطلبات على هذا المفتاح مضروباً في زمن الاستعلام: كلما أبطأت القاعدة زاد عدد من يسألونها، فتبطئ أكثر.</p>
+<p>لو أمسكت القفل طوال الاستعلام لحُلّت المشكلة وظهرت أخرى: يتوقف كل من يريد أي مفتاح آخر. ما نحتاجه قفل لكل مفتاح، ومعه مشاركة النتيجة. هذا ما تفعله <code>singleflight.Group</code>: خريطة من المفتاح إلى <strong>استدعاء جارٍ الآن</strong>. أول من يصل يصير القائد وينفذ الدالة، ومن يصل بعده بالمفتاح نفسه ينتظر ويأخذ النتيجة نفسها، قيمة كانت أو خطأ. وحين تنتهي الدالة يُحذف المفتاح: <code>singleflight</code> ليست كاشاً ولا تتذكر شيئاً.</p>
+<p>و<code>sync.Once</code> عكسها في هذه النقطة: تتذكر إلى الأبد. <code>OnceValue</code> و<code>OnceValues</code> تنفذان الدالة عند أول طلب، وتحفظان ما أعادته، وكل من يصل أثناء التنفيذ ينتظر. هذا مناسب لما لا يفشل ولا يتغير: قالب يُحلَّل، أو جدول يُحسب. أما إذا أعادت الدالة خطأً فالخطأ هو ما يُحفظ.</p>
+<h2 id="example-1">مثال: مئة طلب، مئة استعلام</h2>
+<p>كاش فارغ محمي بقفل، ومئة طلب للمفتاح نفسه. الاستعلام يحتاج 50 جزءاً من الألف، و<code>queries</code> تعدّ ما وصل إلى القاعدة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Shop struct {
+	mu      sync.Mutex
+	cache   map[string]string
+	queries atomic.Int32
+}
+
+func (s *Shop) get(key string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, ok := s.cache[key]
+	return v, ok
+}
+
+func (s *Shop) set(key, value string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cache[key] = value
+}
+
+func (s *Shop) query(key string) string {
+	s.queries.Add(1)
+	time.Sleep(50 * time.Millisecond) // the database works
+	return "page of " + key
+}
+
+func (s *Shop) Product(key string) string {
+	if v, ok := s.get(key); ok {
+		return v
+	}
+	v := s.query(key)
+	s.set(key, v)
+	return v
+}
+
+func main() {
+	s := &amp;Shop{cache: map[string]string{}}
+	var wg sync.WaitGroup
+	for range 100 {
+		wg.Go(func() { s.Product("tickets") })
+	}
+	wg.Wait()
+	fmt.Println("100 requests, cache empty: queries =", s.queries.Load())
+	s.Product("tickets")
+	fmt.Println("one more, cache full:      queries =", s.queries.Load())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+100 requests, cache empty: queries = 100
+one more, cache full:      queries = 100
+</code></pre>
+<p>لا سباق بيانات هنا، والصفحة صحيحة في كل الردود. والكاش يعمل: الطلب الأخير لم يسأل القاعدة. لكن في الخمسين جزءاً التي استغرقها الاستعلام الأول وصل 99 طلباً آخر ولم يجد أي منها شيئاً، فسأل كل منها السؤال نفسه ثم كتب الجواب نفسه فوق جواب غيره.</p>
+<h2 id="example-2">مثال: استعلام واحد لكل خادم</h2>
+<p>الاستعلام صار داخل <code>group.Do</code> بمفتاح الصفحة. نكرر المئة طلب على خادم واحد، ثم نوزعها على ثلاثة خوادم لكل منها كاشه ومجموعته، والقاعدة واحدة.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/sync/singleflight"
+)
+
+var queries atomic.Int32 // all servers use one database
+
+func query(key string) string {
+	queries.Add(1)
+	time.Sleep(50 * time.Millisecond) // the database works
+	return "page of " + key
+}
+
+type Server struct {
+	mu    sync.Mutex
+	cache map[string]string
+	group singleflight.Group
+}
+
+func (s *Server) get(key string) (string, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	v, ok := s.cache[key]
+	return v, ok
+}
+
+func (s *Server) set(key, value string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cache[key] = value
+}
+
+func (s *Server) Product(key string) string {
+	if v, ok := s.get(key); ok {
+		return v
+	}
+	v, _, _ := s.group.Do(key, func() (any, error) {
+		if v, ok := s.get(key); ok { // filled while we were on the way here
+			return v, nil
+		}
+		v := query(key)
+		s.set(key, v)
+		return v, nil
+	})
+	return v.(string)
+}
+
+func storm(servers int) int32 {
+	queries.Store(0)
+	list := make([]*Server, servers)
+	for i := range list {
+		list[i] = &amp;Server{cache: map[string]string{}}
+	}
+	var wg sync.WaitGroup
+	for i := range 100 {
+		wg.Go(func() { list[i%servers].Product("tickets") })
+	}
+	wg.Wait()
+	return queries.Load()
+}
+
+func main() {
+	fmt.Println("100 requests, 1 server:  queries =", storm(1))
+	fmt.Println("100 requests, 3 servers: queries =", storm(3))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+100 requests, 1 server:  queries = 1
+100 requests, 3 servers: queries = 3
+</code></pre>
+<p>من مئة استعلام إلى واحد. وفي السطر الثاني ثلاثة، لأن المجموعة في ذاكرة العملية: كل خادم له قائده، ولا يعرف خادم بما يجري في غيره. هذا مقبول غالباً: القاعدة تتحمل استعلاماً من كل نسخة، ولا تتحمل استعلاماً من كل مستخدم. وإن كان الاستعلام أثقل من أن يتكرر بعدد النسخ فأنت تحتاج قفلاً مشتركاً خارج العملية.</p>
+<p>الفحص الثاني للكاش داخل الدالة ليس زائداً. قد يفحص طلب الكاش فيجده فارغاً، ثم ينتهي القائد ويُحذف المفتاح، ثم يصل الطلب إلى <code>Do</code> فيصير قائداً جديداً. بدون الفحص الثاني يسأل القاعدة عن قيمة وصلت قبل لحظة.</p>
+<h2 id="example-3">مثال: حين تفشل المرة الواحدة</h2>
+<p>سعر الصرف يُقرأ من القاعدة عند أول حاجة إليه، والقاعدة ما زالت تقلع فتفشل المحاولة الأولى وحدها. نطلبه ثلاث مرات بـ <code>sync.OnceValues</code>، ثم ثلاثاً بنوع صغير لا يتذكر إلا النجاح.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+)
+
+// newLoader returns a loader that fails the first time only.
+func newLoader() func() (int, error) {
+	tries := 0
+	return func() (int, error) {
+		tries++
+		fmt.Println("  loading, try", tries)
+		if tries == 1 {
+			return 0, errors.New("database is starting")
+		}
+		return 375, nil
+	}
+}
+
+// Lazy remembers a value only after a successful load.
+type Lazy struct {
+	mu     sync.Mutex
+	load   func() (int, error)
+	loaded bool
+	value  int
+}
+
+func (l *Lazy) Get() (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.loaded {
+		return l.value, nil
+	}
+	v, err := l.load()
+	if err != nil {
+		return 0, err
+	}
+	l.value, l.loaded = v, true
+	return v, nil
+}
+
+func main() {
+	fmt.Println("sync.OnceValues:")
+	once := sync.OnceValues(newLoader())
+	for range 3 {
+		fmt.Println(once())
+	}
+	fmt.Println("Lazy:")
+	lazy := &amp;Lazy{load: newLoader()}
+	for range 3 {
+		fmt.Println(lazy.Get())
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+sync.OnceValues:
+  loading, try 1
+0 database is starting
+0 database is starting
+0 database is starting
+Lazy:
+  loading, try 1
+0 database is starting
+  loading, try 2
+375 &lt;nil&gt;
+375 &lt;nil&gt;
+</code></pre>
+<p>مع <code>sync.OnceValues</code> جرت محاولة واحدة، وبقي خطأ الثواني الأولى هو الجواب في كل مرة، ولن يتغير حتى يُعاد تشغيل البرنامج. و<code>sync.Once</code> مثلها: إن حفظت الخطأ في متغير بجانبها فلن تُستدعى الدالة ثانية.</p>
+<p>النوع <code>Lazy</code> فشل مرة، ثم حاول فنجح، ثم لم يحمّل بعدها. القفل يبقى مأخوذاً أثناء التحميل، فمن يصل معه ينتظر، وهذا هو المقصود لقيمة واحدة لا يعمل أحد بدونها. أما <code>singleflight</code> فلا تحتاج هذا: لا تحفظ الخطأ، بل تعطيه لمن كانوا ينتظرون، ومن يصل بعدهم يبدأ محاولة جديدة.</p>
+<h2 id="example-4">مثال: قائد أغلق صفحته</h2>
+<p>لينا وصلت أولاً فصارت القائد، وانضم عمر إليها، ثم أغلقت لينا صفحتها بعد 100 جزء من الألف. النسخة الخاطئة تمرر سياق القائد إلى الاستعلام المشترك. الوقت داخل <code>synctest.Test</code> ساعة وهمية، فالثانية لا تُنتظر فعلاً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="fetch_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"golang.org/x/sync/singleflight"
+)
+
+type Shop struct {
+	group   singleflight.Group
+	queries int
+}
+
+// query takes a second and stops early if ctx is cancelled.
+func (s *Shop) query(ctx context.Context, key string) (any, error) {
+	s.queries++
+	select {
+	case &lt;-time.After(time.Second):
+		return "page of " + key, nil
+	case &lt;-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// ProductBroken runs the shared query on the context of whoever came first.
+func (s *Shop) ProductBroken(ctx context.Context, key string) (any, error) {
+	v, err, _ := s.group.Do(key, func() (any, error) { return s.query(ctx, key) })
+	return v, err
+}
+
+func (s *Shop) ProductFixed(ctx context.Context, key string) (any, error) {
+	result := s.group.DoChan(key, func() (any, error) {
+		shared, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+		return s.query(shared, key)
+	})
+	select {
+	case r := &lt;-result:
+		return r.Val, r.Err
+	case &lt;-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func check(t *testing.T, product func(*Shop, context.Context, string) (any, error)) {
+	synctest.Test(t, func(t *testing.T) {
+		s := &amp;Shop{}
+		lina, closePage := context.WithCancel(t.Context())
+		go product(s, lina, "tickets") // the leader
+		synctest.Wait()
+		time.AfterFunc(100*time.Millisecond, closePage)
+		if _, err := product(s, t.Context(), "tickets"); err != nil {
+			t.Errorf("Lina closed her page, and Omar got: %v", err)
+		}
+		if s.queries != 1 {
+			t.Errorf("queries = %d, want 1", s.queries)
+		}
+	})
+}
+
+func TestBroken(t *testing.T) { check(t, (*Shop).ProductBroken) }
+func TestFixed(t *testing.T)  { check(t, (*Shop).ProductFixed) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (0.00s)
+    fetch_test.go:56: Lina closed her page, and Omar got: context canceled
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.004s
+</code></pre>
+<p>عمر لم يلغِ شيئاً، ووصله <code>context canceled</code> لأن استعلامه كان على سياق لينا. ومع مئة منتظر يفشل المئة بإغلاق صفحة واحدة.</p>
+<p>الإصلاح يفصل بين عمرين. الاستعلام المشترك له عمره: <code>WithoutCancel</code> تأخذ قيم السياق وتترك إلغاءه، و<code>WithTimeout</code> تضع حداً حتى لا يبقى إلى الأبد. وانتظار كل طلب له عمره: <code>DoChan</code> تعيد قناة بدل أن توقفك، فتنتظرها في <code>select</code> مع سياق الطلب نفسه. لينا تخرج فوراً، والاستعلام يكمل، وعمر يأخذ جوابه. والاختبار يفحص الشرطين معاً: لا خطأ عند عمر، واستعلام واحد.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في الإنتاج يظهر التدافع قمماً منتظمة: كل دقيقة، أو كل مدة صلاحية، يقفز عدد الاستعلامات ثم يهبط. في PostgreSQL ترى في <code>pg_stat_activity</code> عشرات الصفوف بنص <code>query</code> واحد وأوقات <code>query_start</code> متقاربة، وفي <code>pg_stat_statements</code> استعلاماً ترتفع <code>calls</code> له على دفعات. ونسبة إصابة الكاش قد تبدو ممتازة، 99%، لأن القمة قصيرة: لذلك انظر إلى الاستعلامات في الثانية، لا إلى النسبة.</p>
+<p>وأسوأ صوره بعد إعادة تشغيل أو نشر: كل المفاتيح فارغة معاً، فيبدأ كل خادم بتدافع على كل مفتاح ساخن.</p>
+<p>بعد إضافة <code>singleflight</code> سجّل ما يعيده <code>Do</code> في قيمته الثالثة <code>shared</code>، وهي في <code>DoChan</code> الحقل <code>Shared</code> من النتيجة: قيمتها <code>true</code> لكل من تقاسموا جواباً واحداً، والقائد منهم. وعدّ الاستعلامات نفسها بجانبها، فالفرق بين عدد الطلبات وعدد الاستعلامات هو ما وفّرته. وراقب زمن الاستجابة أيضاً، لأن بطء القائد صار بطء الجميع: إذا علق استعلام واحد وقف خلفه كل من يطلب المفتاح. في تفريغ المكدسات ترى مهمة واحدة داخل <code>singleflight.(*Group).doCall</code> ومهام كثيرة داخل <code>singleflight.(*Group).Do</code>. ومع <code>DoChan</code> تنتظر هذه المهام في <code>select</code> داخل دالتك أنت. لهذه الحالة تفيد <code>Forget(key)</code>: يبقى المنتظرون الحاليون مع القائد القديم، ويبدأ من يصل بعدها استدعاء جديداً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td><code>sync.OnceValue</code></td><td>قيمة لا تفشل ولا تتغير طوال عمر البرنامج</td><td>لا إعادة محاولة ولا تحديث، والخطأ يُحفظ مع <code>OnceValues</code></td></tr><tr><td><code>singleflight</code></td><td>مفتاح ساخن يُحمّل من جديد كل فترة، والقراءة لا تغيّر شيئاً</td><td>القائد البطيء يؤخر الجميع، واستدعاء واحد لكل نسخة من الخدمة</td></tr><tr><td>مدة صلاحية فيها جزء عشوائي</td><td>مفاتيح كثيرة تُملأ معاً وتنتهي معاً</td><td>يوزع القمة بين المفاتيح، ولا يحمي مفتاحاً ساخناً واحداً</td></tr><tr><td>تجديد في الخلفية قبل الانتهاء</td><td>مفاتيح قليلة معروفة ومطلوبة دائماً</td><td>عمل مستمر حتى لما لا يطلبه أحد، وقيمة قديمة إن توقف التجديد</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استعمال <code>singleflight</code> لعملية تغيّر البيانات، مثل الدفع</strong> طلبان بالمفتاح نفسه يصيران تنفيذاً واحداً، وهما قد يكونان شراءين. استعمله للقراءة، أو بمفتاح يخص الطلب نفسه.</li><li><strong>مفتاح لا يحمل كل ما يؤثر في النتيجة</strong> إذا اختلفت الصفحة بحسب المستخدم والمفتاح رقم الصفحة وحده، أخذ عمر صفحة لينا. ضع اللغة والصلاحية في المفتاح.</li><li><strong>تعديل القيمة التي عادت من <code>Do</code></strong> كل المنتظرين أخذوا المؤشر نفسه، والتعديل سباق بيانات. أعد قيمة لا تُعدَّل، أو انسخها قبل التغيير.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل <code>query</code> في المثال الثاني تعيد خطأً دائماً، وعدّ الاستعلامات حين تصل المئة معاً، ثم حين تصل عشراً بعد عشر. لماذا يختلف الرقمان؟</li><li>احذف الفحص الثاني للكاش داخل <code>Do</code>، وضع بين <code>s.get</code> و<code>s.group.Do</code> توقفاً عشوائياً حتى 100 جزء من الألف. كم استعلاماً صار؟ أعد الفحص الثاني وقارن.</li><li>أضف إلى الاختبار طلباً ثالثاً لسارة مهلته 200 جزء من الألف. يجب أن تأخذ <code>context deadline exceeded</code> وأن يأخذ عمر صفحته.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>استعلام القائد الأول علق 400 جزء من الألف، وأي استعلام بعده سريع. اجعل الطلبات التي تصل بعد 100 جزء تبدأ استعلاماً جديداً بدل أن تنتظر القائد العالق. بعد 100 جزء تنسى المجموعة المفتاح، فتصير سارة قائداً جديداً وتأخذ جوابها فوراً. أما عمر فانضم قبل النسيان، فبقي مع القائد الأول حتى النهاية. والثمن أن القاعدة تتلقى استعلاماً إضافياً كل 100 جزء ما دامت بطيئة، فاختر هذه المدة أطول من الزمن المعتاد للاستعلام.</p>
+<details><summary>عرض الحل</summary>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/sync/singleflight"
+)
+
+var (
+	group   singleflight.Group
+	queries atomic.Int32
+)
+
+// query hangs the first time and is fast afterwards.
+func query(key string) string {
+	if queries.Add(1) == 1 {
+		time.Sleep(400 * time.Millisecond)
+	}
+	return "page of " + key
+}
+
+func product(key string) string {
+	v, _, _ := group.Do(key, func() (any, error) {
+		slow := time.AfterFunc(100*time.Millisecond, func() { group.Forget(key) })
+		defer slow.Stop()
+		return query(key), nil
+	})
+	return v.(string)
+}
+
+func main() {
+	start := time.Now()
+	var wg sync.WaitGroup
+	request := func(who string, at time.Duration) {
+		wg.Go(func() {
+			time.Sleep(at)
+			product("tickets")
+			fmt.Println(who, "answered at", time.Since(start).Round(50*time.Millisecond))
+		})
+	}
+	request("Lina", 0)
+	request("Omar", 50*time.Millisecond)
+	request("Sara", 200*time.Millisecond)
+	wg.Wait()
+	fmt.Println("queries:", queries.Load())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Sara answered at 200ms
+Lina answered at 400ms
+Omar answered at 400ms
+queries: 2
+</code></pre>
+
+</details>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما هو تدافع الكاش، وكيف تمنعه؟</summary><div><p>مفتاح ساخن تنتهي صلاحيته، فيجد كل الطلبات المتزامنة الكاش فارغاً ويسأل كل منها القاعدة. داخل العملية أستعمل <code>singleflight</code> فيسأل واحد ويشارك جوابه، وأعيد فحص الكاش داخل الدالة. وبين النسخ أقبل استعلاماً لكل نسخة، أو أستعمل قفلاً مشتركاً. وأضيف جزءاً عشوائياً إلى مدة الصلاحية حتى لا تنتهي المفاتيح معاً.</p></div></details><details class="qa"><summary>ما مخاطر <code>singleflight.Do</code> في معالج طلبات HTTP؟</summary><div><p>الأول أن الدالة تعمل عادة على سياق أول طلب، فإذا ألغاه صاحبه فشل كل المنتظرين. أفصلها بـ <code>context.WithoutCancel</code> ومهلة خاصة، وأنتظر بـ <code>DoChan</code> مع سياق كل طلب. والثاني أن استدعاءً بطيئاً يوقف كل من ينضم إليه، فأضع مهلة قصيرة، وأستعمل <code>Forget</code> إن أردت أن يبدأ القادمون محاولة جديدة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/golang.org/x/sync/singleflight">Go: الحزمة golang.org/x/sync/singleflight</a></li><li><a href="https://pkg.go.dev/sync#OnceValues">Go: الدالة sync.OnceValues</a></li><li><a href="https://pkg.go.dev/context#WithoutCancel">Go: الدالة context.WithoutCancel</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/03/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"نجح استدعاء \u003ccode>group.Do\u003c/code> بمفتاح ما وانتهى، ثم وصل طلب جديد بالمفتاح نفسه بعد ثانية. ماذا يحدث؟","options":["يعيد خطأً، لأن المفتاح استُعمل من قبل","يأخذ النتيجة المحفوظة من الاستدعاء السابق","تُنفَّذ الدالة من جديد، فلا شيء محفوظ","ينتظر حتى يستدعي أحد \u003ccode>Forget\u003c/code> للمفتاح"],"answer":2,"why":"المجموعة تعرف الاستدعاءات الجارية وحدها، وحفظ النتيجة عمل الكاش."},{"q":"\u003ccode>sync.OnceValues\u003c/code> تحمّل إعدادات من الشبكة، وفشلت المحاولة الأولى. ماذا ترى المحاولات التالية؟","options":["الخطأ الأول نفسه، حتى يُعاد تشغيل البرنامج","محاولة تحميل جديدة مع كل استدعاء حتى تنجح","انتظاراً إلى أن تعود الشبكة إلى العمل","القيمة الصفرية للإعدادات ومعها خطأ فارغ"],"answer":0,"why":"الدالة لا تُستدعى إلا مرة واحدة، وما أعادته هو ما يُحفظ، والخطأ جزء منه."},{"q":"عشر نسخ من الخدمة خلف موازن أحمال، وفي كل منها \u003ccode>singleflight\u003c/code>، وانتهت صلاحية مفتاح ساخن في كاش كل نسخة. كم استعلاماً يصل إلى القاعدة؟","options":["عشرة على الأكثر تقريباً، واحد من كل نسخة وصلها طلب","واحد، لأن المفتاح نفسه يُطلب مرة واحدة في كل النسخ","بعدد الطلبات، لأن موازن الأحمال يوزعها بين النسخ","لا شيء، لأن المجموعة تعيد آخر نتيجة نجحت من قبل"],"answer":0,"why":"المجموعة في ذاكرة العملية، فلكل نسخة قائد واحد لا يعرف بقادة النسخ الأخرى."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/03/lesson-05.html">السابق · انتظار شرط: Cond وبديله بالقنوات</a><a href="../../concurrency/03/lesson-07.html">التالي · قياس التنافس على القفل</a></nav></main>
+</div></div>
+</body></html>

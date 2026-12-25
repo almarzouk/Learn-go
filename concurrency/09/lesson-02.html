@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وقت تتحكم فيه: testing/synctest · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="المقعد A1 محجوز للينا عشر دقائق حتى تدفع. كيف تختبر أن الحجز ينتهي في موعده، لا قبله ولا بعده؟ اختبار ينتظر عشر دقائق لن يشغّله أحد. فيكتب عمر اختبارا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/09/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار والتشخيص</a></nav>
+<h1>وقت تتحكم فيه: testing/synctest</h1><p class="term" lang="en" dir="ltr">testing/synctest</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: اختبار يخمّن الوقت</a></li><li><a href="#example-2">مثال: عشر دقائق في لحظة</a></li><li><a href="#example-3">مثال: مؤقت قديم يحرر مقعد غيره</a></li><li><a href="#example-4">مثال: مهلات HTTP وإعادة المحاولة</a></li><li><a href="#example-5">مثال: ما يوقف الساعة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>المقعد A1 محجوز للينا عشر دقائق حتى تدفع. كيف تختبر أن الحجز ينتهي في موعده، لا قبله ولا بعده؟ اختبار ينتظر عشر دقائق لن يشغّله أحد. فيكتب عمر اختباراً بمدة مصغّرة: حجز لعشرين جزءاً من الألف، وفحص بعد خمسة عشر. ينجح على جهازه، ويفشل على خادم CI المزدحم، والكود لا خطأ فيه.</p>
+<p>الاختبار يخمّن: يفترض أن <code>time.Sleep(15ms)</code> يعود بعد 15 جزءاً من الألف. الحزمة <code>testing/synctest</code> ترفع هذا التخمين. داخلها ساعة وهمية تقفز عشر دقائق في لحظة، وتقف عند النانوثانية التي تختارها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تختبر مهلة عشر دقائق عند حدّها تماماً، في أقل من ثانية حقيقية.</li><li>تختبر مهلات HTTP وإعادة المحاولة وتقارن أوقاتها بالمساواة، لا بهامش.</li><li>تعرف ما يوقف الساعة الوهمية، وتقرأ السبب من تفريغ المكدسات.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الدالة <code>synctest.Test</code> تشغّل اختبارك في فقاعة bubble: كل goroutine تبدأ من داخلها تنتمي إليها، وكل استدعاء من حزمة <code>time</code> يرى ساعة خاصة بها تبدأ عند منتصف ليل 2000-01-01 بتوقيت UTC. الكود المختبَر لا يعرف ذلك ولا يحتاج تعديلاً: <code>time.AfterFunc</code> و<code>context.WithTimeout</code> والمؤقتات كلها تعمل بهذه الساعة.</p>
+<p>متى تتقدم الساعة؟ حين لا يبقى في الفقاعة من يستطيع العمل. إذا توقفت كل مهامها توقفاً لا يفكّه إلا حدث من داخل الفقاعة نفسها، قفزت الساعة إلى أقرب موعد يوقظ أحداً. اسم هذا التوقف durably blocked، ومنه النوم، والانتظار على قناة أُنشئت في الفقاعة، و<code>WaitGroup.Wait</code> و<code>Cond.Wait</code>. الحساب لا يستهلك من هذا الوقت شيئاً، فلا أثر لجهاز بطيء.</p>
+<p>وماذا لو توقفت مهمة على مقبس شبكة أو على <code>sync.Mutex</code>؟ قد يفكّها حدث من خارج الفقاعة، فلا يعدّها <code>synctest</code> نائمة، وتبقى الساعة واقفة تنتظرها. هذا حدّ الأداة، وتراه في المثال الأخير.</p>
+<p>وللمزامنة دالتان. <code>synctest.Wait</code> تنتظر حتى تتوقف كل المهام الأخرى، فتعرف أن الكود المختبَر أنهى ما يستطيع. و<code>synctest.Sleep</code> نوم يتبعه <code>Wait</code>، وقد أضيفت في Go 1.27، فاكتب السطرين في إصدار أقدم. لماذا النوم وحده لا يكفي؟ لأن الاختبار والمؤقت قد يستيقظان في النانوثانية نفسها، ولا أحد يعرف أيهما يعمل أولاً.</p>
+<h2 id="example-1">مثال: اختبار يخمّن الوقت</h2>
+<p>الكود سليم. الاختبار يفحص حجزاً مدته 20 جزءاً من الألف بعد 15، مرة على جهاز هادئ، ومرة وبجانبه مهام تحتاج المعالج، كما في CI حين تعمل اختبارات أخرى.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="holds.go"><code class="language-go">package booking
+
+import (
+	"sync"
+	"time"
+)
+
+// Holds keeps a seat for a customer until TTL passes.
+type Holds struct {
+	TTL time.Duration
+
+	mu    sync.Mutex
+	seats map[string]string
+}
+
+func (h *Holds) Hold(seat, who string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.seats[seat] != "" {
+		return false
+	}
+	if h.seats == nil {
+		h.seats = map[string]string{}
+	}
+	h.seats[seat] = who
+	time.AfterFunc(h.TTL, func() { h.Release(seat) })
+	return true
+}
+
+func (h *Holds) Release(seat string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.seats, seat)
+}
+
+func (h *Holds) Owner(seat string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.seats[seat]
+}
+</code></pre>
+<pre data-file="real_test.go"><code class="language-go">package booking
+
+import (
+	"runtime"
+	"testing"
+	"time"
+)
+
+// check asks for the owner of a 20ms hold after 15ms.
+func check(t *testing.T) {
+	h := &amp;Holds{TTL: 20 * time.Millisecond}
+	h.Hold("A1", "Lina")
+	time.Sleep(15 * time.Millisecond)
+	if h.Owner("A1") != "Lina" {
+		t.Fatal("after 15ms of 20ms, Lina has lost her seat")
+	}
+}
+
+func TestQuietMachine(t *testing.T) { check(t) }
+
+func TestBusyMachine(t *testing.T) {
+	stop := make(chan struct{})
+	defer close(stop)
+	for range 10 * runtime.GOMAXPROCS(0) { // other tests that need the CPU
+		go func() {
+			for {
+				select {
+				case &lt;-stop:
+					return
+				default:
+				}
+			}
+		}()
+	}
+	for range 10 {
+		check(t)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v .
+=== RUN   TestQuietMachine
+--- PASS: TestQuietMachine (0.02s)
+=== RUN   TestBusyMachine
+    real_test.go:15: after 15ms of 20ms, Lina has lost her seat
+--- FAIL: TestBusyMachine (0.23s)
+FAIL
+FAIL	demo	0.250s
+FAIL
+</code></pre>
+<p>الدالة <code>check</code> نفسها نجحت ثم فشلت، ولم يتغير في الكود المختبَر شيء. المعالج مشغول، فاستيقظت مهمة الاختبار متأخرة عن موعدها، وحين فحصت كان الحجز قد انتهى فعلاً. الرسالة تتهم الحجز، والمتأخر هو الاختبار.</p>
+<p>تكبير المدد يخفف المشكلة ولا يحلها: كل هامش أوسع يجعل الاختبار أبطأ، ويبقى تخميناً. ولن تصل بهذا الطريق إلى السؤال الدقيق: ماذا يحدث عند الدقيقة العاشرة تماماً؟</p>
+<h2 id="example-2">مثال: عشر دقائق في لحظة</h2>
+<p>الملف <code>holds.go</code> كما هو بلا أي تعديل. الاختبار الجديد يستعمل المدة الحقيقية، عشر دقائق، ويفحص قبل النهاية بنانوثانية واحدة ثم عندها. ثم نعيده 500 مرة مع كاشف السباق.</p>
+<pre data-file="fake_test.go"><code class="language-go">package booking
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+func TestTenMinuteHold(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		h := &amp;Holds{TTL: 10 * time.Minute}
+		h.Hold("A1", "Lina")
+
+		synctest.Sleep(10*time.Minute - time.Nanosecond)
+		if got := h.Owner("A1"); got != "Lina" {
+			t.Errorf("1ns before the end the owner is %q", got)
+		}
+		t.Logf("%v: owner %q", time.Since(start), h.Owner("A1"))
+
+		synctest.Sleep(time.Nanosecond)
+		if got := h.Owner("A1"); got != "" {
+			t.Errorf("at the end the owner is %q", got)
+		}
+		t.Logf("%v: owner %q", time.Since(start), h.Owner("A1"))
+	})
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v -count=1 -run TestTenMinuteHold .
+=== RUN   TestTenMinuteHold
+    fake_test.go:19: 9m59.999999999s: owner "Lina"
+    fake_test.go:25: 10m0s: owner ""
+--- PASS: TestTenMinuteHold (0.00s)
+PASS
+ok  	demo	0.002s
+$ go test -race -count=500 -run TestTenMinuteHold .
+ok  	demo	1.103s
+</code></pre>
+<p>الساعة داخل الاختبار تقدمت عشر دقائق، والزمن الحقيقي المكتوب بين القوسين قريب من الصفر. وصار الفحص بالمساواة لا بالهامش: قبل النهاية بنانوثانية الحجز قائم، وعندها انتهى. وخمسمئة إعادة مع كاشف السباق تنتهي في ثوانٍ قليلة، ولا يؤثر فيها جار مشغول، لأن انشغال المعالج لا يحرّك هذه الساعة.</p>
+<h2 id="example-3">مثال: مؤقت قديم يحرر مقعد غيره</h2>
+<p>حجزت لينا المقعد ثم ألغت في الدقيقة الرابعة، فأخذه عمر. متى يفقده؟ النسختان في نوع واحد يفرّق بينهما الحقل <code>fixed</code>.</p>
+<pre data-file="holds_test.go"><code class="language-go">package booking
+
+import (
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+type hold struct{ who string }
+
+type Holds struct {
+	fixed bool
+	ttl   time.Duration
+	mu    sync.Mutex
+	seats map[string]*hold
+}
+
+func (h *Holds) Hold(seat, who string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.seats[seat] != nil {
+		return false
+	}
+	mine := &amp;hold{who}
+	h.seats[seat] = mine
+	time.AfterFunc(h.ttl, func() { h.expire(seat, mine) })
+	return true
+}
+
+func (h *Holds) expire(seat string, mine *hold) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.fixed &amp;&amp; h.seats[seat] != mine {
+		return // the seat has a newer hold
+	}
+	delete(h.seats, seat)
+}
+
+func (h *Holds) Cancel(seat string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	delete(h.seats, seat)
+}
+
+func (h *Holds) Owner(seat string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if s := h.seats[seat]; s != nil {
+		return s.who
+	}
+	return "nobody"
+}
+
+func check(t *testing.T, fixed bool) {
+	synctest.Test(t, func(t *testing.T) {
+		h := &amp;Holds{fixed: fixed, ttl: 10 * time.Minute, seats: map[string]*hold{}}
+		h.Hold("A1", "Lina")
+		synctest.Sleep(4 * time.Minute)
+		h.Cancel("A1")
+		h.Hold("A1", "Omar") // his ten minutes end at minute 14
+
+		synctest.Sleep(6 * time.Minute)
+		if got := h.Owner("A1"); got != "Omar" {
+			t.Errorf("minute 10: the seat belongs to %s, want Omar", got)
+		}
+		synctest.Sleep(4 * time.Minute)
+		if got := h.Owner("A1"); got != "nobody" {
+			t.Errorf("minute 14: the seat belongs to %s, want nobody", got)
+		}
+	})
+}
+
+func TestBroken(t *testing.T) { check(t, false) }
+func TestFixed(t *testing.T)  { check(t, true) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (0.00s)
+    holds_test.go:65: minute 10: the seat belongs to nobody, want Omar
+FAIL
+FAIL	demo	0.004s
+FAIL
+$ go test -run TestFixed -count=100 .
+ok  	demo	0.006s
+</code></pre>
+<p>هذا الخطأ موجود في <code>holds.go</code> من المثال الأول أيضاً، ولم يكشفه أي اختبار سابق، لأن أياً منها لم يُلغِ حجزاً. مؤقت لينا لم يُلغَ حين ألغت حجزها، فاستيقظ في الدقيقة العاشرة وحذف حجز عمر وله أربع دقائق باقية. في النسخة المصلَحة يحمل المؤقت مؤشراً إلى حجزه هو، ولا يحذف إلا إذا بقي هذا الحجز في مكانه.</p>
+<p>وهل يكفي استدعاء <code>Stop</code> على المؤقت عند الإلغاء؟ لا يكفي وحده: قد يكون المؤقت قد انطلق وينتظر القفل في تلك اللحظة، فتعود <code>Stop</code> بالقيمة <code>false</code> ثم يحذف. مقارنة الهوية تغلق هذه النافذة. واختبار من ثلاث مراحل زمنية كهذا لا يكتبه أحد بوقت حقيقي، لذلك يصل هذا الخطأ إلى الإنتاج.</p>
+<h2 id="example-4">مثال: مهلات HTTP وإعادة المحاولة</h2>
+<p>بوابة دفع لا ترد. لكل محاولة ثانيتان، والتوقف بين المحاولات يتضاعف: 1 ثم 2 ثم 4. الخادم من <code>httptest.NewTestServer</code>، وهي دالة أضيفت في Go 1.27 وتعمل على شبكة في الذاكرة. نقارن توقفاً بـ <code>time.Sleep</code> بتوقف يستمع إلى <code>ctx</code>.</p>
+<pre data-file="pay_test.go"><code class="language-go">package booking
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+type sleeper func(context.Context, time.Duration)
+
+func plainSleep(_ context.Context, d time.Duration) { time.Sleep(d) }
+
+func ctxSleep(ctx context.Context, d time.Duration) {
+	select {
+	case &lt;-time.After(d):
+	case &lt;-ctx.Done():
+	}
+}
+
+// Pay asks the gateway until it answers or the customer gives up.
+func Pay(ctx context.Context, c *http.Client, sleep sleeper) error {
+	for pause := time.Second; ; pause *= 2 {
+		if attempt(ctx, c) == nil {
+			return nil
+		}
+		sleep(ctx, pause)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+	}
+}
+
+func attempt(ctx context.Context, c *http.Client) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "POST", "http://pay.example/charge", nil)
+	resp, err := c.Do(req)
+	if err != nil {
+		return err
+	}
+	return resp.Body.Close()
+}
+
+// gateway never answers the first `hang` requests. It records arrivals.
+func gateway(t *testing.T, hang int) (*http.Client, *[]time.Duration) {
+	var seen []time.Duration
+	start := time.Now()
+	h := func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, time.Since(start))
+		if len(seen) &lt;= hang {
+			&lt;-r.Context().Done()
+		}
+	}
+	return httptest.NewTestServer(t, http.HandlerFunc(h)).Client(), &amp;seen
+}
+
+func TestRetryTimes(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		client, seen := gateway(t, 2)
+		err := Pay(t.Context(), client, ctxSleep)
+		t.Log("requests at", *seen, "error:", err)
+	})
+}
+
+// The customer waits 6 seconds. Pay must return at that moment.
+func giveUp(t *testing.T, sleep sleeper) {
+	synctest.Test(t, func(t *testing.T) {
+		client, _ := gateway(t, 100)
+		start := time.Now()
+		ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+		defer cancel()
+		Pay(ctx, client, sleep)
+		if took := time.Since(start); took != 6*time.Second {
+			t.Errorf("the customer gave up at 6s, Pay returned at %v", took)
+		}
+	})
+}
+
+func TestPlainSleep(t *testing.T) { giveUp(t, plainSleep) }
+func TestCtxSleep(t *testing.T)   { giveUp(t, ctxSleep) }
+</code></pre>
+<pre class="terminal"><code>$ go test -v -count=1 -run TestRetryTimes .
+=== RUN   TestRetryTimes
+    pay_test.go:64: requests at [0s 3s 7s] error: &lt;nil&gt;
+--- PASS: TestRetryTimes (0.00s)
+PASS
+ok  	demo	0.005s
+$ go test -run TestPlainSleep .
+--- FAIL: TestPlainSleep (0.00s)
+    pay_test.go:77: the customer gave up at 6s, Pay returned at 7s
+FAIL
+FAIL	demo	0.004s
+FAIL
+$ go test -run TestCtxSleep -count=50 .
+ok  	demo	0.047s
+</code></pre>
+<p>السطر <code>[0s 3s 7s]</code> هو جدول المحاولات كاملاً: ثانيتا مهلة وثانية توقف، ثم ثانيتا مهلة وثانيتا توقف. اختبار يقارن هذه القائمة كما هي يكشف أي خطأ في حساب التوقف.</p>
+<p>والاختبار الثاني كشف خطأً أدق. انتهى صبر العميل عند 6 ثوانٍ، وكان <code>Pay</code> نائماً بـ <code>time.Sleep</code> التي لا تعرف <code>ctx</code>، فعاد عند 7. التأخر ثانية واحدة هنا، وقد يبلغ أربع ثوانٍ مع التوقف التالي، وطوالها مهمة محجوزة لعميل رحل. النسخة التي تستمع إلى <code>ctx.Done()</code> عادت عند 6 تماماً. جرّب أن تكتب هذا الشرط بوقت حقيقي: ستضطر إلى هامش، والهامش يخفي ثانية كهذه.</p>
+<h2 id="example-5">مثال: ما يوقف الساعة</h2>
+<p>معالج ينام ثانية ثم يرد. الاختبار الأول على شبكة الذاكرة، والثاني على منفذ حقيقي من <code>httptest.NewServer</code>. نعطي الثاني مهلة ثانية واحدة ونستخرج من تفريغه أسطر الفقاعة.</p>
+<pre data-file="limits_test.go"><code class="language-go">package booking
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+func slow(w http.ResponseWriter, r *http.Request) {
+	time.Sleep(time.Second)
+	w.Write([]byte("paid"))
+}
+
+func get(t *testing.T, c *http.Client, url string) {
+	start := time.Now()
+	resp, err := c.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	t.Log(resp.Status, "after", time.Since(start))
+}
+
+func TestInMemory(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		srv := httptest.NewTestServer(t, http.HandlerFunc(slow))
+		get(t, srv.Client(), "http://pay.example/")
+	})
+}
+
+func TestRealSocket(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		srv := httptest.NewServer(http.HandlerFunc(slow)) // a real port
+		defer srv.Close()
+		get(t, srv.Client(), srv.URL)
+	})
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v -count=1 -run TestInMemory .
+=== RUN   TestInMemory
+    limits_test.go:23: 200 OK after 1s
+--- PASS: TestInMemory (0.00s)
+PASS
+ok  	demo	0.005s
+$ go test -run TestRealSocket -timeout=1s . 2&gt;&amp;1 | grep -oE '^panic: .*|\[.*bubble 1\]'
+panic: test timed out after 1s
+[synctest.Run (durable), synctest bubble 1]
+[chan receive (durable), synctest bubble 1]
+[select (durable), synctest bubble 1]
+[IO wait, synctest bubble 1]
+[IO wait, synctest bubble 1]
+[sleep (durable), synctest bubble 1]
+[IO wait, synctest bubble 1]
+[select (durable), synctest bubble 1]
+</code></pre>
+<p>الاختبار الثاني لم يفشل بسبب شرط، بل تجمّد حتى قتلته مهلة <code>go test</code>. التفريغ يشرح السبب: كل مهمة كُتب بجانبها <code>(durable)</code> لا تمنع الساعة، والمهام التي في <code>IO wait</code> بلا هذه الكلمة تنتظر مقبساً حقيقياً. ما دامت واحدة منها موجودة فالساعة واقفة، والمعالج نائم في <code>sleep</code> ينتظر ثانية لن تأتي.</p>
+<p>القاعدة عند أي تجمّد داخل <code>synctest</code>: ابحث في التفريغ عن المهمة التي ليس بجانبها <code>(durable)</code>. كثيراً ما تكون <code>sync.Mutex.Lock</code>: كود ينام أو ينتظر رداً وهو ممسك بقفل يطلبه غيره يوقف الساعة أيضاً، وهذا في الغالب خطأ تصميم يستحق أن تعرفه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في CI تجد هذه الاختبارات بطريقين. الأول أن تبحث عن <code>time.Sleep(</code> في ملفات <code>_test.go</code>: كل سطر منها إما بطء وإما تخمين. والثاني أن تقرأ مدة كل اختبار من <code>go test -json ./...</code> في الحقل <code>Elapsed</code>: اختبار يقضي ثانيتين بلا عمل ينتظر ساعة حقيقية.</p>
+<p>وفي الإنتاج يظهر خطأ المؤقت القديم في شكاوى من نوع «ضاع مقعدي وأنا أدفع»، ولا يترك خطأ في السجل. سجّل مع كل انتهاء عمر الحجز ومدته: <code>hold expired seat=A1 age=6m0s ttl=10m0s</code>. سطر فيه <code>age</code> أصغر من <code>ttl</code> مستحيل في كود سليم، فاجعله تنبيهاً.</p>
+<p>ومهلة لا يحترمها الكود تظهر في فرق بين رقمين: مهلة الموازن أو العميل ست ثوانٍ، وأطول زمن للطلب عندك في السجل سبع أو أكثر. الطلبات في هذا الفرق عمل لا ينتظره أحد.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>ساعة وهمية بـ <code>testing/synctest</code></td><td>كود Go يستعمل حزمة <code>time</code> مباشرة ويبقى داخل العملية</td><td>لا مقابس حقيقية ولا قاعدة بيانات، ويمنع <code>t.Run</code> و<code>t.Parallel</code> داخله</td></tr><tr><td>ساعة تُمرَّر إلى الكود، واجهة فيها <code>Now</code> و<code>After</code></td><td>كود يكلّم خدمات حقيقية، أو لغة أخرى بلا أداة كهذه</td><td>معامل إضافي في كل دالة، وتبقى المزامنة عليك</td></tr><tr><td>تمرير الوقت الحالي معاملاً: <code>Expired(now)</code></td><td>منطق لا ينتظر بل يقارن وقتين</td><td>لا يختبر المؤقتات نفسها ولا الإلغاء</td></tr><tr><td>وقت حقيقي بمدد قصيرة</td><td>اختبار تكامل واحد أو اثنان مع خدمة حقيقية</td><td>بطيء، ومتقلب على جهاز مشغول</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تقصير المهلة في الاختبار إلى أجزاء من الألف ثم زيادتها كلما فشل</strong> كل زيادة تخمين جديد. اترك المدة الحقيقية واجعل الساعة وهمية.</li><li><strong>استعمال <code>time.Sleep</code> وحدها داخل الفقاعة ثم الفحص مباشرة</strong> قد يستيقظ اختبارك قبل المؤقت الذي له الموعد نفسه. استعمل <code>synctest.Sleep</code>، أو أتبع النوم بـ <code>synctest.Wait</code>.</li><li><strong>وضع قاعدة بيانات أو منفذ حقيقي داخل <code>synctest.Test</code></strong> الساعة تقف ما دامت مهمة تنتظر مقبساً. استعمل شبكة الذاكرة، واختبر القاعدة الحقيقية في اختبار آخر.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثالث أضف <code>Extend</code> تمدد حجز عمر عشر دقائق أخرى، واكتب اختباراً يثبت أن المقعد ما زال له قبل نهاية المدة الجديدة بنانوثانية.</li><li>في المثال الرابع اكتب اختباراً يقارن قائمة الأوقات بـ <code>[0s 3s 7s 13s]</code> حين تتعطل البوابة ثلاث مرات، ثم اكسر مضاعفة التوقف وتأكد أنه يفشل.</li><li>اكتب اختباراً داخل <code>synctest.Test</code> تنام فيه مهمة دقيقة وهي ممسكة بقفل تطلبه المهمة الرئيسة. شغّله بالخيار <code>-timeout=1s</code> وجد في التفريغ السطر الذي ليس فيه <code>(durable)</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تختبر أن حجزاً ينتهي بعد عشر دقائق؟</summary><div><p>لا أنتظر ولا أصغّر المدة، بل أتحكم في الساعة. في Go أضع الاختبار داخل <code>synctest.Test</code>، وأتقدم إلى ما قبل النهاية بنانوثانية فأتأكد أن الحجز قائم، ثم إلى النهاية فأتأكد أنه انتهى. إذا كان الكود يكلّم قاعدة حقيقية فأمرر الوقت معاملاً، لأن الساعة الوهمية لا تصل إلى القاعدة، والثمن معامل إضافي في الدوال.</p></div></details><details class="qa"><summary>ما الخطر في مؤقت يحرر حجزاً عند انتهاء مدته؟</summary><div><p>أن يعمل بعد أن تغيّر صاحب المورد: ألغت لينا، وحجز عمر، ثم انطلق مؤقت لينا فحرر مقعد عمر. إيقاف المؤقت عند الإلغاء لا يكفي، لأنه قد يكون انطلق قبل ذلك بلحظة. أعطي كل حجز هوية، ولا يحرر المؤقت المقعد إلا إذا بقيت هوية حجزه هو عليه.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/testing/synctest">Go: الحزمة testing/synctest</a></li><li><a href="https://go.dev/blog/testing-time">Go blog: Testing Time (and other asynchronicities)</a></li><li><a href="https://pkg.go.dev/net/http/httptest#NewTestServer">Go: الدالة httptest.NewTestServer</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/09/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"متى تتقدم الساعة داخل الفقاعة؟","options":["حين تتوقف كل مهامها ولا يفكّها إلا حدث من داخلها","عند استدعاء \u003ccode>synctest.Wait\u003c/code> من مهمة الاختبار الرئيسة","كل مرة تنشئ فيها مهمة مؤقتاً جديداً أو تلغي مؤقتاً","كلما نفذ الاختبار سطراً، بسرعة أعلى من الساعة الحقيقية"],"answer":0,"why":"ما دامت مهمة تستطيع العمل، أو تنتظر حدثاً من الخارج، تبقى الساعة واقفة."},{"q":"اختبار داخل \u003ccode>synctest.Test\u003c/code> تجمّد حتى انتهت مهلة \u003ccode>go test\u003c/code>. ما الذي تبحث عنه في التفريغ؟","options":["أكبر رقم بين أرقام المهام، لأنها آخر مهمة بدأت","مهمة في الفقاعة ليس بجانب حالتها كلمة \u003ccode>(durable)\u003c/code>","مهمة من خارج الفقاعة ما زالت تعمل في الخلفية","المهمة التي في حالة \u003ccode>sleep\u003c/code>، لأنها سبب التأخير"],"answer":1,"why":"كل مهمة \u003ccode>(durable)\u003c/code> تسمح للساعة بالتقدم، فالتي بلا هذه الكلمة هي التي أوقفتها."},{"q":"لماذا لم يكشف اختبار المثال الثاني خطأ المؤقت القديم؟","options":["لأن الساعة الوهمية لا تشغّل مؤقتات \u003ccode>time.AfterFunc\u003c/code>","لأن كاشف السباق يحتاج مهمتين تكتبان المقعد معاً","لأن الخطأ يحتاج مدة أطول من عشر دقائق ليظهر","لأنه لم يمر بإلغاء يتبعه حجز آخر للمقعد نفسه"],"answer":3,"why":"الساعة الوهمية تجعل السيناريو سهل الكتابة، لكنها لا تختاره بدلاً منك."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/09/lesson-01.html">السابق · لماذا ينجح الاختبار ألف مرة ثم يفشل</a><a href="../../concurrency/09/lesson-03.html">التالي · فحص كل الترتيبات بمدقق صغير</a></nav></main>
+</div></div>
+</body></html>

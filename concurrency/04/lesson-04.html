@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقاسم سطر الكاش false sharing · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="عدّاد المبيعات الذري صار نقطة ازدحام: أربعة عمال يزيدون الرقم نفسه. فعل عمر ما تعلمه في درس الأقفال الكثيرة : أعطى كل عامل عدّاداً خاصاً به، ويجمع الأ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/04/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">العمليات الذرية ونموذج الذاكرة</a></nav>
+<h1>تقاسم سطر الكاش false sharing</h1><p class="term" lang="en" dir="ltr">False sharing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أربعة عدّادات بسرعة عدّاد واحد</a></li><li><a href="#example-2">مثال: افصل العدّادات، أو لا تكتب إلا مرة</a></li><li><a href="#example-3">مثال: اختبار يحرس الحشو</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>عدّاد المبيعات الذري صار نقطة ازدحام: أربعة عمال يزيدون الرقم نفسه. فعل عمر ما تعلمه في <a href="../03/lesson-02.html">درس الأقفال الكثيرة</a>: أعطى كل عامل عدّاداً خاصاً به، ويجمع الأربعة عند الحاجة. لا يمسّ أي عامل عدّاد غيره. ثم قاس، فلم تتحسن السرعة أبداً.</p>
+<p>المتغيرات أربعة، والذي تتبادله الأنوية ليس المتغيرات. المعالج ينقل الذاكرة في أسطر من 64 بايت، والعدّادات الأربعة تسكن سطراً واحداً. كل زيادة من عامل تنزع السطر من أيدي الثلاثة الآخرين. هذا تقاسم زائف false sharing: لا يوجد شيء مشترك في الكود، وكل شيء مشترك في العتاد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس تقسيماً لم يفد، وتثبت أن سببه مكان المتغيرات في الذاكرة.</li><li>تفصل العدّادات بحشو أو بمتغير محلي، وتقرأ نسبة التحسن.</li><li>تحمي الحشو باختبار يفشل إن حذفه أحد لأنه «غير مستعمل».</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>لكل نواة كاش صغير وسريع خاص بها. وحدة العمل فيه سطر الكاش cache line، وحجمه 64 بايت على معالجات x86، و128 على بعض معالجات ARM مثل Apple Silicon. لا تستطيع النواة أن تأخذ من الذاكرة 8 بايت وحدها، فهي تأخذ السطر كله.</p>
+<p>تستطيع أنوية كثيرة أن تقرأ السطر نفسه معاً، ولكل منها نسخة. أما الكتابة فتحتاج أن تملك النواة السطر وحدها: تُبطل نسخ الأنوية الأخرى أولاً، ثم تكتب. فإن أرادت نواة ثانية أن تكتب في السطر نفسه طلبته من الأولى وانتظرت. وهذا الاتفاق يعمل على مستوى السطر، ولا يعرف أن الأولى تريد البايتات من 0 إلى 7 والثانية من 8 إلى 15.</p>
+<p>يظهر هذا في الكود الطبيعي تماماً: شريحة نتائج <code>results[i]</code> فيها خانة لكل عامل، أو بنية فيها عدّادان متجاوران تكتبهما مهمتان مختلفتان، أو مصفوفة أقفال صغيرة. والنتيجة صحيحة دائماً، فلا سباق ولا خطأ، والكاشف <code>-race</code> لا علاقة له بهذا. الضرر في الزمن وحده.</p>
+<h2 id="example-1">مثال: أربعة عدّادات بسرعة عدّاد واحد</h2>
+<p>أربعة عمال يزيدون مرة عدّاداً واحداً مشتركاً، ومرة أربعة عدّادات متجاورة لكل عامل واحد. الدالة <code>best</code> تعيد أسرع جولة من عشر جولات ليقل أثر ما يعمل على الجهاز. قبلها نسأل النظام عن حجم السطر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unsafe"
+)
+
+const (
+	workers   = 4
+	perWorker = 2_000_000
+)
+
+// best runs all the workers 10 times and returns the fastest round.
+func best(counter func(worker int) *atomic.Int64) time.Duration {
+	fastest := time.Hour
+	for range 10 {
+		var wg sync.WaitGroup
+		start := time.Now()
+		for w := range workers {
+			sold := counter(w)
+			wg.Go(func() {
+				for range perWorker {
+					sold.Add(1)
+				}
+			})
+		}
+		wg.Wait()
+		fastest = min(fastest, time.Since(start))
+	}
+	return fastest
+}
+
+func line(n *atomic.Int64) uintptr { return uintptr(unsafe.Pointer(n)) / 64 }
+
+func main() {
+	shared := new(atomic.Int64)
+	split := new([workers]atomic.Int64)
+
+	one := best(func(int) *atomic.Int64 { return shared })
+	four := best(func(w int) *atomic.Int64 { return &amp;split[w] })
+
+	fmt.Printf("one counter per worker: %.1f times as fast as one shared counter\n", float64(one)/float64(four))
+	fmt.Println("splitting helped:", one &gt; 2*four)
+	fmt.Println("all four counters on one cache line:", line(&amp;split[0]) == line(&amp;split[3]))
+}
+</code></pre>
+<pre class="terminal"><code>$ cat /sys/devices/system/cpu/cpu0/cache/index0/coherency_line_size
+64
+$ go run main.go
+one counter per worker: 1.2 times as fast as one shared counter
+splitting helped: false
+all four counters on one cache line: true
+</code></pre>
+<p>النسبة قريبة من 1: أربعة عدّادات منفصلة تكلف ما يكلفه عدّاد واحد يتنازع عليه الجميع. والسطر الأخير هو السبب: عنوان العدّاد الأول وعنوان الرابع يقعان في السطر نفسه، لأن الأربعة معاً 32 بايت. ستتغير النسبة حول 1 من تشغيل إلى آخر. ولو استقلت العدّادات فعلاً لعملت الأنوية الأربع معاً، ولاقتربت النسبة من 4 أو زادت على جهاز هادئ.</p>
+<p>الملف في <code>/sys</code> موجود على Linux. على macOS الأمر <code>sysctl hw.cachelinesize</code>.</p>
+<h2 id="example-2">مثال: افصل العدّادات، أو لا تكتب إلا مرة</h2>
+<p>ثلاث طرق للعمل نفسه: عدّادات متجاورة، ثم عدّادات بعد كل منها حشو من 56 بايت، ثم متغير محلي لكل عامل يُضاف إلى المجموع مرة واحدة في النهاية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	workers   = 4
+	perWorker = 2_000_000
+)
+
+type slot struct {
+	sold atomic.Int64
+	_    [56]byte // fills the rest of the 64-byte line
+}
+
+// best runs all the workers 10 times and returns the fastest round.
+func best(work func(worker int)) time.Duration {
+	fastest := time.Hour
+	for range 10 {
+		var wg sync.WaitGroup
+		start := time.Now()
+		for w := range workers {
+			wg.Go(func() { work(w) })
+		}
+		wg.Wait()
+		fastest = min(fastest, time.Since(start))
+	}
+	return fastest
+}
+
+func main() {
+	near := new([workers]atomic.Int64)
+	apart := new([workers]slot)
+	total := new(atomic.Int64)
+
+	sideBySide := best(func(w int) {
+		sold := &amp;near[w]
+		for range perWorker {
+			sold.Add(1)
+		}
+	})
+	padded := best(func(w int) {
+		sold := &amp;apart[w].sold
+		for range perWorker {
+			sold.Add(1)
+		}
+	})
+	local := best(func(int) {
+		sold := int64(0)
+		for range perWorker {
+			sold++
+		}
+		total.Add(sold)
+	})
+
+	fmt.Printf("padded counters: %.1f times as fast as side by side\n", float64(sideBySide)/float64(padded))
+	fmt.Println("padding helped:", sideBySide &gt; padded*3/2)
+	fmt.Println("one local counter per worker was fastest:", local &lt; padded)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+padded counters: 5.5 times as fast as side by side
+padding helped: true
+one local counter per worker was fastest: true
+</code></pre>
+<p>لم يتغير سطر واحد من منطق العدّ. الذي تغيّر أن المسافة بين كل عدّادين صارت 64 بايت، فلا يجتمع اثنان منهما في سطر واحد مهما كان مكان المصفوفة. النسبة تتغير من تشغيل إلى آخر: على جهازنا بأربع أنوية وهو هادئ كانت غالباً بين 4 و8 مرات تقريباً، وتصغر كثيراً حين تعمل برامج أخرى على الأنوية نفسها، لأن العمال عندها لا يكتبون في اللحظة نفسها.</p>
+<p>والطريقة الثالثة أسرع من الاثنتين، وهي التي تبدأ بها. المتغير المحلي يعيش في سجل المعالج، ولا تلمس الذاكرة المشتركة إلا مرة لكل عامل. الحشو لحالة أضيق: عدّاد يجب أن يقرأه غيرك أثناء العمل.</p>
+<p>ولاحظ أن العدّاد هنا ذري. أعدنا القياس بزيادة عادية <code>n++</code> في حلقة ضيقة فلم يظهر فرق ثابت على هذا الجهاز، لأن النواة تجمع كتاباتها في مخزنها الخاص الذي رأيته في <a href="lesson-03.html">الدرس السابق</a>. لا تفترض وجود المشكلة، قِسها.</p>
+<h2 id="example-3">مثال: اختبار يحرس الحشو</h2>
+<p>الحشو حقل بلا اسم ولا استعمال، وأول من ينظف الكود قد يحذفه. الاختبار لا يقيس زمناً، بل يسأل عن المسافة بين جارين في مصفوفة، وجوابه ثابت على كل جهاز.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="layout_test.go"><code class="language-go">package main
+
+import (
+	"sync/atomic"
+	"testing"
+	"unsafe"
+)
+
+const lineSize = 64
+
+type plainSlot struct{ sold atomic.Int64 }
+
+type paddedSlot struct {
+	sold atomic.Int64
+	_    [lineSize - 8]byte // keeps the next slot off this cache line
+}
+
+// checkSlot fails if two neighbours in an array can share a cache line.
+func checkSlot(t *testing.T, size uintptr) {
+	if size &lt; lineSize {
+		t.Errorf("neighbours are %d bytes apart, a cache line is %d", size, lineSize)
+	}
+}
+
+func TestPlainSlot(t *testing.T)  { checkSlot(t, unsafe.Sizeof(plainSlot{})) }
+func TestPaddedSlot(t *testing.T) { checkSlot(t, unsafe.Sizeof(paddedSlot{})) }
+</code></pre>
+<pre class="terminal"><code>$ go test -v .
+=== RUN   TestPlainSlot
+    layout_test.go:21: neighbours are 8 bytes apart, a cache line is 64
+--- FAIL: TestPlainSlot (0.00s)
+=== RUN   TestPaddedSlot
+--- PASS: TestPaddedSlot (0.00s)
+FAIL
+FAIL	demo	0.002s
+FAIL
+</code></pre>
+<p>المسافة بين عنصرين متجاورين في مصفوفة هي حجم العنصر، فيكفي السؤال عنه. إذا كانت المسافة 64 بايت أو أكثر فالعدّادان في سطرين مختلفين دائماً.</p>
+<p>كتبنا أولاً اختباراً يعدّ الأسطر التي تقع عليها العناوين فعلاً، فأعطى سطراً واحداً حين كانت المصفوفة في الكومة heap، وسطرين حين كانت على المكدس. الاختبار الذي يعتمد على مكان الذاكرة يتغير جوابه بلا تغيير في الكود، فاسأل عن الحجم. وقياس الزمن في اختبار CI أسوأ، لأن جهاز CI مشغول بغيرك.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة خدمة لا تتوسع: نقلتها من 4 أنوية إلى 16 فبقي معدل المعالجة أو نزل، والأقفال بريئة. تقرير mutex فارغ، وتقرير المعالج يضع زمناً كبيراً على سطر <code>Add</code> لعدّاد تعرف أن مهمة واحدة تكتبه. هذا التناقض هو الخيط: عملية رخيصة بلا منافس لا يجوز أن تكون ساخنة.</p>
+<p>أسهل تأكيد اختبار أداء بـ <code>b.RunParallel</code> تشغّله بأعداد أنوية مختلفة: <code>go test -bench . -cpu 1,2,4</code>. العمل المستقل ينزل زمنه <code>ns/op</code> كلما زادت الأنوية، والعمل الذي يتقاسم سطراً يبقى زمنه أو يصعد. وعلى Linux أداة <code>perf</code> تعطيك السطر نفسه: <code>perf c2c record</code> ثم <code>perf c2c report</code>، وابحث في التقرير عن أعمدة HITM، أي قراءة وجدت السطر معدّلاً في كاش نواة أخرى. لم نشغّل <code>perf</code> في هذا الدرس، وخطواته في <a href="https://docs.kernel.org/kernel-hacking/false-sharing.html">وثيقة نواة Linux</a>. ويحتاج عدّادات العتاد، وكثير من الأجهزة الافتراضية لا تعطيها.</p>
+<p>وراجع ما قسّمته بنفسك. بنية القسم في درس الأقفال الكثيرة 16 بايت، قفل ومؤشر خريطة، فتقع أربعة أقفال على سطر. قسنا أربعة أقفال كهذه لا يفعل أصحابها إلا القفل والفتح، فكانت المفصولة أسرع بين مرة ونصف وأربع مرات تقريباً بحسب حال الجهاز. ومع عمل حقيقي تحت القفل يصغر الفرق حتى لا يُرى.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>متغير محلي يُجمع في النهاية</td><td>النتيجة مطلوبة بعد انتهاء العمل</td><td>لا يرى أحد الرقم أثناء العمل</td></tr><tr><td>حشو حتى 64 بايت</td><td>عدّاد لكل عامل يقرؤه غيره أثناء العمل، وعدد العدّادات قليل</td><td>ثمانية أضعاف الذاكرة، وحقل يحتاج تعليقاً واختباراً</td></tr><tr><td><code>cpu.CacheLinePad</code> من <code>golang.org/x/sys/cpu</code></td><td>تنشر على معالجات مختلفة الحجم</td><td>حزمة إضافية، و128 بايت لكل فاصل على arm64</td></tr><tr><td>فصل ما يُكتب كثيراً عن ما يُقرأ كثيراً داخل البنية</td><td>بنية كبيرة واحدة فيها إعدادات وعدّاد ساخن</td><td>ترتيب الحقول لم يعد بحسب المعنى</td></tr><tr><td>ترك المتجاورات كما هي</td><td>الكتابة بضعة آلاف في الثانية، وهذا حال أغلب الخدمات</td><td>لا ثمن يُقاس، وتعود إليه إن أشار القياس</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إضافة حشو إلى كل بنية احتياطاً</strong> البنية التي منها مليون نسخة تكبر عشرات الميغابايتات، ويتسع الكاش لعدد أقل منها فيبطؤ كل شيء. احشُ ما ثبت بالقياس أنه ساخن.</li><li><strong>«كل مهمة تكتب خانتها، إذن لا يوجد تنافس»</strong> لا يوجد سباق، وهذا صحيح. التنافس على السطر لا على الخانة، والشريحة <code>results[i]</code> هي أشهر مكان له.</li><li><strong>ترتيب الحقول بأداة <code>fieldalignment</code> ثم نسيان القياس</strong> الأداة تصغّر البنية، ووثيقتها نفسها تحذّر من أن الترتيب الأصغر قد يضع حقلين تكتبهما مهمتان في سطر واحد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر الحشو في المثال الثاني إلى 24 بايت، فيصير حجم العنصر 32. توقّع النسبة قبل التشغيل، ثم اشرح ما رأيت بعدد العدّادات على كل سطر.</li><li>اكتب للمثال الثاني اختبار أداء بـ <code>b.RunParallel</code> لكل من الطريقتين الأوليين، وخذ رقم الخانة لكل مهمة من عدّاد ذري. شغّله بـ <code>-cpu 1,2,4</code>: أي سطر ينزل زمنه مع الأنوية؟</li><li>أضف إلى <code>paddedSlot</code> حقلاً ثانياً <code>cancelled atomic.Int64</code> بعد الأول. ما الحجم الجديد؟ عدّل طول الحشو ليعود 64، وتأكد أن الاختبار ما زال ينجح.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما هو false sharing، وكيف تكتشفه؟</summary><div><p>متغيرات لا علاقة بينها تقع على سطر كاش واحد، وتكتبها أنوية مختلفة، فينتقل السطر بينها مع كل كتابة كأن المتغير مشترك. لا يكشفه كاشف السباقات لأن النتيجة صحيحة. أكتشفه باختبار أداء مع <code>-cpu 1,2,4</code> لا ينزل زمنه، وبسطر كتابة ساخن في تقرير المعالج بلا منافس، وعلى Linux بـ <code>perf c2c</code>.</p></div></details><details class="qa"><summary>عندك شريحة عدّادات فيها خانة لكل عامل، والأداء لا يتحسن مع زيادة العمال. ماذا تفعل؟</summary><div><p>أجعل كل عامل يعدّ في متغير محلي ويكتب خانته مرة واحدة في النهاية، وهذا يزيل المشكلة بلا حيلة. إن كان الرقم مطلوباً أثناء العمل فصلت الخانات بحشو حتى يبلغ العنصر 64 بايت، والثمن ذاكرة أكثر وحقل يحتاج اختباراً يحرسه. وأقيس قبل وبعد، لأن السبب قد يكون في مكان آخر.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.kernel.org/kernel-hacking/false-sharing.html">Linux: False Sharing</a></li><li><a href="https://pkg.go.dev/golang.org/x/sys/cpu">Go: الحزمة x/sys/cpu</a></li><li><a href="https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/fieldalignment">أداة fieldalignment</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/04/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"أربعة عمال، ولكل منهم \u003ccode>atomic.Int64\u003c/code> في مصفوفة واحدة. لماذا لم يصيروا أسرع من عدّاد مشترك؟","options":["لأن كل عملية ذرية توقف الأنوية الأخرى حتى تنتهي","لأن المجدول يضع العمال الأربعة على نواة واحدة","لأن العدّادات الأربعة على سطر كاش واحد تتبادله الأنوية","لأن المصفوفة محمية بقفل داخلي واحد عند كل وصول"],"answer":2,"why":"الكتابة تحتاج ملكية السطر كله، فيتنازع العمال على السطر وإن اختلفت العدّادات."},{"q":"أي اختبار يحرس الحشو في CI بنتيجة ثابتة؟","options":["طباعة عناوين العدّادات ومقارنتها بتشغيل سابق","فحص أن حجم العنصر لا يقل عن حجم السطر","قياس الزمن، والفشل إذا كانت النسبة أقل من 3","تشغيل الكود بـ \u003ccode>-race\u003c/code> والبحث عن تقرير سباق"],"answer":1,"why":"حجم العنصر ثابت عند البناء، والزمن والعناوين تتغير مع حال الجهاز ومكان الذاكرة."},{"q":"عمال يحسبون مجموعاً، ولا يحتاجه أحد قبل أن ينتهوا. ما أفضل بداية؟","options":["متغير محلي لكل عامل يُضاف مرة في النهاية","عدّاد ذري واحد مشترك يزيده الجميع مباشرة","عدّاد ذري لكل عامل مع حشو من 56 بايت بعده","قفل لكل عامل حول عدّاده في مصفوفة واحدة"],"answer":0,"why":"المتغير المحلي لا يلمس الذاكرة المشتركة أثناء العمل، فلا يبقى سطر تتنازع عليه الأنوية."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/04/lesson-03.html">السابق · happens-before: متى ترى ما كتبه غيرك</a><a href="../../concurrency/04/lesson-05.html">التالي · النسخ عند الكتابة: إعدادات تتغير بلا قفل</a></nav></main>
+</div></div>
+</body></html>

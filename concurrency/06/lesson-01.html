@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملكية القناة: من يغلقها · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="خدمة الشحن تقرأ الطلبيات من قناة واحدة يكتب فيها مصدران: الموقع والتطبيق. أضاف عمر close(orders) في آخر دالة المصدر حتى تنتهي حلقة القراءة. مع مصدر وا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/06/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تدفق العمل</a></nav>
+<h1>ملكية القناة: من يغلقها</h1><p class="term" lang="en" dir="ltr">Channel ownership</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مصدران وكل منهما يغلق</a></li><li><a href="#example-2">مثال: مالك واحد ينتظر المرسلين</a></li><li><a href="#example-3">مثال: اختبار يفضح الحل بـ recover</a></li><li><a href="#example-4">مثال: قناة مغلقة داخل select</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-channels" lang="en" dir="ltr">Channels</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة الشحن تقرأ الطلبيات من قناة واحدة يكتب فيها مصدران: الموقع والتطبيق. أضاف عمر <code>close(orders)</code> في آخر دالة المصدر حتى تنتهي حلقة القراءة. مع مصدر واحد عمل الكود شهوراً. ومع مصدرين يغلق الأسرع القناة والآخر لم ينته بعد.</p>
+<p>النتيجة خطآن معاً: حلقة الشحن تنتهي مبكراً وتظن أنها شحنت كل شيء، ثم يرسل المصدر الثاني على قناة مغلقة فتتوقف العملية كلها. السؤال الذي لم يُطرح: من يملك هذه القناة؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدد لكل قناة مالكاً واحداً يغلقها، وتجعل المترجم يمنع غيره.</li><li>تغلق قناة لها مرسلون كثيرون، وتوقف المرسلين إذا غادر القارئ أولاً.</li><li>تستعمل القناة <code>nil</code> داخل <code>select</code> لتسكت فرعاً انتهى.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p><a href="../../phases/02/lesson-06.html">إغلاق القناة</a> رسالة من المرسِل إلى القارئ معناها: لن تأتي قيمة أخرى. لا يستطيع أن يقولها صادقاً إلا من يعرف أن كل المرسلين انتهوا. ولهذا لا تعطي Go دالة تسأل بها هل القناة مغلقة: الجواب قد يتغير قبل أن تستعمله.</p>
+<p>بعد الإغلاق تختلف العمليات. الاستقبال يعيد ما بقي في القناة ثم القيمة الصفرية دائماً بلا انتظار. أما الإرسال فيرمي panic نصه <code>send on closed channel</code>، والإغلاق مرة ثانية يرمي <code>close of closed channel</code>. وpanic في <code>goroutine</code> لا يلتقطه أحد يوقف العملية كلها، بما فيها الطلبات التي لا علاقة لها بالقناة.</p>
+<p>من هنا القاعدة: مالك القناة هو من ينشئها ويعرف كل من يرسل فيها، وهو وحده من يغلقها. مرسل واحد يغلق بنفسه عند انتهائه. وعند عدة مرسلين لا يغلق أي منهم، بل طرف واحد ينتظرهم جميعاً. والقارئ لا يغلق أبداً: إذا أراد المغادرة يغلق قناة أخرى، اسمها عادة <code>done</code>، فيعرف المرسلون أن عليهم التوقف.</p>
+<h2 id="example-1">مثال: مصدران وكل منهما يغلق</h2>
+<p>يرسل الموقع طلبية كل 40 جزءاً من الألف من الثانية، والتطبيق كل 100، ولكل منهما ثلاث. الدالة <code>sell</code> تغلق القناة المشتركة حين تنتهي. نعرض أول عشرة أسطر من الناتج.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+// sell sends its orders, then closes the channel it shares with the other source.
+func sell(source string, every time.Duration, orders chan&lt;- string) {
+	for i := range 3 {
+		time.Sleep(every)
+		orders &lt;- fmt.Sprintf("%s-%d", source, i+1)
+	}
+	close(orders)
+}
+
+func main() {
+	orders := make(chan string)
+	var wg sync.WaitGroup
+	wg.Go(func() { sell("web", 40*time.Millisecond, orders) })
+	wg.Go(func() { sell("app", 100*time.Millisecond, orders) })
+
+	for order := range orders {
+		fmt.Println("shipping", order)
+	}
+	fmt.Println("the loop ended: all orders are shipped")
+	wg.Wait()
+	fmt.Println("goodbye")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go 2&gt;&amp;1 | head -10
+shipping web-1
+shipping web-2
+shipping app-1
+shipping web-3
+the loop ended: all orders are shipped
+panic: send on closed channel [recovered, repanicked]
+
+goroutine 20 [running]:
+sync.(*WaitGroup).Go.func1.1()
+	/usr/local/go1.27.5/src/sync/waitgroup.go:251 +0x45
+</code></pre>
+<p>وصلت أربع طلبيات من ست. ثم قالت الحلقة إن كل شيء شُحن، وهي صادقة بقدر ما تعرف: القناة أُغلقت، والإغلاق معناه أن لا قيم بعد الآن. والسطر <code>goodbye</code> لم يُطبع، لأن المصدر الثاني أرسل على القناة المغلقة وأوقف العملية.</p>
+<p>الرسالة <code>[recovered, repanicked]</code> من <code>WaitGroup.Go</code>، فهي تلتقط panic ثم ترميه من جديد، ولا تنقذ البرنامج. وانتبه إلى الترتيب: لو توقف البرنامج بعد حلقة القراءة مباشرة لما رأيت panic أصلاً، ولضاعت طلبيتان في صمت.</p>
+<h2 id="example-2">مثال: مالك واحد ينتظر المرسلين</h2>
+<p>الدالة <code>Open</code> تنشئ القناة وتطلق المرسلين وتغلق بعد آخرهم. القارئ يرى <code>&lt;-chan string</code>، فلا يستطيع أن يرسل ولا أن يغلق. وإذا أراد المغادرة مبكراً يستدعي <code>Stop</code>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Feed struct {
+	Orders  &lt;-chan string // readers can only receive
+	done    chan struct{}
+	once    sync.Once
+	senders sync.WaitGroup
+}
+
+func Open() *Feed {
+	orders := make(chan string)
+	f := &amp;Feed{Orders: orders, done: make(chan struct{})}
+	f.senders.Go(func() { f.sell("web", 40*time.Millisecond, orders) })
+	f.senders.Go(func() { f.sell("app", 100*time.Millisecond, orders) })
+	go func() {
+		f.senders.Wait()
+		close(orders) // the only close, after the last sender
+	}()
+	return f
+}
+
+func (f *Feed) sell(source string, every time.Duration, orders chan&lt;- string) {
+	for i := range 3 {
+		time.Sleep(every)
+		select {
+		case orders &lt;- fmt.Sprintf("%s-%d", source, i+1):
+		case &lt;-f.done:
+			return
+		}
+	}
+}
+
+// Stop tells the senders to leave and waits until they have left.
+func (f *Feed) Stop() {
+	f.once.Do(func() { close(f.done) })
+	f.senders.Wait()
+}
+
+func main() {
+	f, n := Open(), 0
+	for range f.Orders {
+		n++
+	}
+	f.Stop()
+	fmt.Println("read to the end:", n, "orders, then the loop ended")
+
+	f = Open()
+	fmt.Println("read two:", &lt;-f.Orders, &lt;-f.Orders)
+	f.Stop()
+	f.Stop()
+	fmt.Println("left early: no sender is waiting, and nothing panicked")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+read to the end: 6 orders, then the loop ended
+read two: web-1 web-2
+left early: no sender is waiting, and nothing panicked
+</code></pre>
+<p>في المرة الأولى وصلت الطلبيات الست وانتهت الحلقة بنفسها. الإغلاق في مكان واحد، بعد <code>f.senders.Wait()</code>، فلا يمكن أن يسبق إرسالاً.</p>
+<p>في المرة الثانية قرأ القارئ طلبيتين وغادر. لم يلمس قناة الطلبيات، بل أغلق <code>done</code>، وكل مرسل ينتظر في <code>select</code> على الاثنتين فيخرج. ثم تنتظر <code>Stop</code> خروجهم قبل أن تعود. و<code>sync.Once</code> تجعل <code>Stop</code> صالحة للاستدعاء أكثر من مرة، لأن <code>done</code> قناة أيضاً وإغلاقها مرتين panic.</p>
+<p>لاحظ اتجاه كل إشارة: الإغلاق على <code>orders</code> يمشي مع البيانات من المرسل إلى القارئ، والإغلاق على <code>done</code> يمشي عكسها.</p>
+<h2 id="example-3">مثال: اختبار يفضح الحل بـ recover</h2>
+<p>حلّ شائع للخطأ الأول: <code>recover</code> حول الإرسال حتى لا تتوقف العملية. الدالة <code>openRecover</code> تفعل ذلك، والاختبار يعدّ ما وصل. ثم نختبر <code>Open</code> و<code>Stop</code>.</p>
+<pre data-file="feed_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+	"time"
+)
+
+// openRecover hides the panic instead of fixing the ownership.
+func openRecover() *Feed {
+	orders := make(chan string)
+	f := &amp;Feed{Orders: orders, done: make(chan struct{})}
+	source := func(name string, every time.Duration) {
+		defer func() { recover() }()
+		f.sell(name, every, orders)
+		close(orders)
+	}
+	f.senders.Go(func() { source("web", 40*time.Millisecond) })
+	f.senders.Go(func() { source("app", 100*time.Millisecond) })
+	return f
+}
+
+func checkAllArrive(t *testing.T, f *Feed) {
+	got := map[string]int{}
+	for order := range f.Orders {
+		got[order]++
+	}
+	if len(got) != 6 {
+		t.Errorf("6 orders were sold, %d arrived", len(got))
+	}
+}
+
+func TestRecover(t *testing.T) { checkAllArrive(t, openRecover()) }
+func TestFeed(t *testing.T)    { checkAllArrive(t, Open()) }
+
+func TestStop(t *testing.T) {
+	f := Open()
+	&lt;-f.Orders
+	var readers sync.WaitGroup
+	for range 10 {
+		readers.Go(f.Stop)
+	}
+	readers.Wait()
+	if _, open := &lt;-f.Orders; open {
+		t.Error("an order arrived after Stop returned")
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestRecover .
+--- FAIL: TestRecover (0.12s)
+    feed_test.go:29: 6 orders were sold, 4 arrived
+FAIL
+FAIL	demo	0.124s
+FAIL
+$ go test -race -count=5 -run 'TestFeed|TestStop' .
+ok  	demo	3.027s
+</code></pre>
+<p>اختفى panic وبقي الخطأ: ست طلبيات بيعت ووصلت أربع. مع <code>recover</code> صار الوضع أسوأ من المثال الأول، لأن العملية كانت تصرخ والآن تخسر الطلبيات بصمت.</p>
+<p>الاختبار <code>TestFeed</code> يفحص القاعدة نفسها على <code>Open</code>: كل ما أُرسل وصل. و<code>TestStop</code> يستدعي <code>Stop</code> من عشر مهام معاً، ثم يتأكد أن القناة مغلقة وأن لا طلبية تصل بعدها. هذان وعدان يحتاجهما كل من يستعمل القناة، فاكتبهما فوق الدالة أيضاً.</p>
+<h2 id="example-4">مثال: قناة مغلقة داخل select</h2>
+<p>حلقة تقرأ من قناتين: الطلبيات تنتهي فوراً، والمرتجعات تستمر خُمس ثانية. النسخة <code>withFlags</code> تتذكر الإغلاق في متغير، و<code>withNil</code> تضع القناة المنتهية <code>nil</code>. نعدّ دورات الحلقة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func feeds() (&lt;-chan string, &lt;-chan int) {
+	orders, refunds := make(chan string), make(chan int)
+	go func() {
+		defer close(orders)
+		for _, name := range []string{"Lina", "Omar"} {
+			orders &lt;- name
+		}
+	}()
+	go func() {
+		defer close(refunds)
+		for i := range 2 {
+			time.Sleep(100 * time.Millisecond)
+			refunds &lt;- i
+		}
+	}()
+	return orders, refunds
+}
+
+func withFlags() (events, turns int) {
+	orders, refunds := feeds()
+	for ordersOpen, refundsOpen := true, true; ordersOpen || refundsOpen; turns++ {
+		select {
+		case _, ordersOpen = &lt;-orders:
+			if ordersOpen {
+				events++
+			}
+		case _, refundsOpen = &lt;-refunds:
+			if refundsOpen {
+				events++
+			}
+		}
+	}
+	return
+}
+
+func withNil() (events, turns int) {
+	orders, refunds := feeds()
+	for ; orders != nil || refunds != nil; turns++ {
+		select {
+		case _, ok := &lt;-orders:
+			if !ok {
+				orders = nil // this case can never be chosen again
+				continue
+			}
+			events++
+		case _, ok := &lt;-refunds:
+			if !ok {
+				refunds = nil
+				continue
+			}
+			events++
+		}
+	}
+	return
+}
+
+func main() {
+	events, turns := withFlags()
+	fmt.Println("with flags:", events, "events, more than 100000 turns:", turns &gt; 100_000)
+	events, turns = withNil()
+	fmt.Println("with nil:  ", events, "events,", turns, "turns")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+with flags: 4 events, more than 100000 turns: true
+with nil:   4 events, 6 turns
+</code></pre>
+<p>النسختان عالجتا الأحداث الأربعة، فأي اختبار يفحص النتيجة ينجح مع كلتيهما. الفرق في عدد الدورات: القناة المغلقة جاهزة للاستقبال دائماً، فدارت الأولى أكثر من مئة ألف مرة وهي تنتظر المرتجعات، وشغلت نواة كاملة بلا عمل.</p>
+<p>القناة <code>nil</code> عكس المغلقة: لا إرسال عليها ولا استقبال يكتمل أبداً. لهذا تختفي من <code>select</code>، وتنام الحلقة حتى يصل حدث حقيقي. الدورات الست هي أربعة أحداث وإغلاقان.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>تظهر المشكلة الأولى كإعادة تشغيل بلا سبب واضح. في Kubernetes يعرض <code>kubectl describe pod</code> في <code>Last State</code> القيمة <code>Terminated</code> مع <code>Exit Code: 2</code>، وهو الرمز الذي يخرج به برنامج Go بعد panic. والسطر <code>panic: send on closed channel</code> لا تجده في سجل النسخة الحالية، بل في السجل السابق: <code>kubectl logs --previous</code>. وخادم <code>net/http</code> لا ينقذك: يلتقط panic في مهمة الطلب نفسها، ولا يلتقطه في مهمة أطلقها المعالج.</p>
+<p>المشكلة الأخطر لا تترك سجلاً: حلقة انتهت مبكراً. قارن عدادين، ما أُرسل وما عولج، مثل <code>orders_sent_total</code> و<code>orders_shipped_total</code> من تسميتك. إذا بقي بينهما فرق ثابت بعد كل إعادة نشر، فهناك من يغلق قبل أن ينتهي الجميع.</p>
+<p>وإذا رأيت نواة مشغولة تماماً والخدمة بلا طلبات، فخذ ملف المعالج من <code>/debug/pprof/profile</code>. إذا أخذت <code>runtime.selectgo</code> معظم الوقت في العمود <code>cum</code> من <code>go tool pprof -top</code>، فهناك حلقة <code>select</code> تدور بلا نوم، وغالباً على قناة مغلقة أو على <code>default</code>. ومع فرع واحد و<code>default</code> يظهر الاسم <code>runtime.selectnbrecv</code> بدلاً منها.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مرسل واحد يغلق بـ <code>defer close(ch)</code></td><td>مصدر واحد للبيانات، وهي أغلب الحالات</td><td>لا يحتمل مرسلاً ثانياً يُضاف لاحقاً</td></tr><tr><td><code>WaitGroup</code> ومغلق واحد</td><td>عدة مرسلين، والقارئ يقرأ إلى النهاية</td><td><code>goroutine</code> إضافية، والقارئ الذي يغادر مبكراً يترك المرسلين عالقين</td></tr><tr><td>قناة <code>done</code> أو <code>ctx</code> مع كل إرسال</td><td>القارئ قد يغادر قبل النهاية</td><td><code>select</code> حول كل إرسال، وقيمة كانت على وشك الوصول قد تضيع</td></tr><tr><td>لا تغلق القناة أصلاً</td><td>لا أحد ينتظر نهايتها بحلقة <code>range</code></td><td>تحتاج إشارة أخرى للنهاية. جامع القمامة يحرر القناة المتروكة، والإغلاق ليس لتحرير الذاكرة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إغلاق القناة من جهة القارئ حين يكتفي</strong> المرسل التالي يرمي panic ويوقف العملية. القارئ يطلب التوقف بـ <code>done</code>، والمالك يغلق.</li><li><strong><code>recover</code> حول الإرسال حتى لا تتوقف العملية</strong> القيم تضيع بلا أثر. اجعل الإغلاق بعد آخر مرسل فلا يحدث panic أصلاً.</li><li><strong>قراءة قناتين في <code>select</code> وترك المغلقة فيه</strong> الحلقة تدور بلا نوم. ضع القناة <code>nil</code> حين يعيد الاستقبال <code>ok</code> بالقيمة <code>false</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول احذف <code>close(orders)</code> من <code>sell</code> دون أن تضيف شيئاً. ما الرسالة التي يخرج بها البرنامج، وكم طلبية وصلت؟</li><li>اجعل <code>Open</code> تأخذ قائمة أسماء مصادر، ومرّر خمسة. يجب أن تصل 15 طلبية دون أن تغيّر سطر الإغلاق.</li><li>استبدل <code>done</code> في المثال الثاني بـ <code>context.Context</code> يصل إلى <code>Open</code>، واجعل <code>TestStop</code> ينجح بعد أن تلغي السياق.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>من يجب أن يغلق القناة، وماذا تفعل إذا كان لها عدة مرسلين؟</summary><div><p>يغلقها من يعرف أن الإرسال انتهى، أي المرسل لا القارئ، لأن الإرسال على قناة مغلقة يرمي panic. مع عدة مرسلين لا يغلق أي منهم: أضعهم في <code>WaitGroup</code> وتغلق <code>goroutine</code> واحدة بعد <code>Wait</code>. وإذا كان القارئ قد يغادر مبكراً أضيف قناة <code>done</code> أو <code>ctx</code> يغلقها القارئ، ويفحصها المرسلون في <code>select</code>، وإلا بقوا عالقين.</p></div></details><details class="qa"><summary>ما فائدة قناة <code>nil</code>؟</summary><div><p>كل عملية عليها تنتظر إلى الأبد، فإذا وضعت متغير القناة <code>nil</code> داخل حلقة <code>select</code> تعطل ذلك الفرع. أستعملها عند دمج قناتين تنتهي إحداهما قبل الأخرى، لأن المغلقة تبقى جاهزة دائماً وتجعل الحلقة تدور بلا نوم. والحلقة تنتهي حين تصير كل القنوات <code>nil</code>.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://go.dev/ref/spec#Close">Go: مواصفة اللغة، إغلاق القنوات</a></li><li><a href="https://go.dev/blog/pipelines">Go Blog: Pipelines and cancellation</a></li><li><a href="https://go.dev/ref/spec#Select_statements">Go: مواصفة اللغة، select</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/06/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ثلاثة مرسلين وقارئ يقرأ بـ \u003ccode>range\u003c/code> حتى النهاية. أين تضع \u003ccode>close\u003c/code>؟","options":["في مهمة واحدة تنتظر المرسلين الثلاثة ثم تغلق","في القارئ، بعد أن يستلم آخر قيمة ينتظرها","في أول مرسل ينتهي، مع \u003ccode>recover\u003c/code> في الآخرين","في آخر كل مرسل، فيغلقها آخر من ينتهي منهم"],"answer":0,"why":"لا يعرف أن الإرسال انتهى إلا من انتظر كل المرسلين، والإغلاق قبل ذلك يفقد قيماً أو يرمي panic."},{"q":"قناة مغلقة وفارغة بقيت فرعاً في \u003ccode>select\u003c/code> داخل حلقة. ماذا يحدث؟","options":["تتوقف الحلقة كلها حتى يعاد فتح القناة من المالك","يُختار فرعها مراراً وتدور الحلقة وتستهلك نواة كاملة","يتجاهلها \u003ccode>select\u003c/code> وينتظر بقية الفروع كأنها غير موجودة","يرمي الاستقبال منها panic في أول دورة بعد إغلاقها"],"answer":1,"why":"الاستقبال من قناة مغلقة جاهز دائماً ويعيد القيمة الصفرية، والذي يتجاهله \u003ccode>select\u003c/code> هو القناة \u003ccode>nil\u003c/code>."},{"q":"القارئ وجد ما يبحث عنه بعد أول قيمة، والمرسلون مستمرون. ما التصرف السليم؟","options":["يغلق قناة \u003ccode>done\u003c/code> يراقبها المرسلون عند كل إرسال","يغلق قناة البيانات حتى يتوقف المرسلون عن الإرسال","يخرج من الحلقة ويترك المرسلين حتى ينتهوا وحدهم","يضع قناة البيانات \u003ccode>nil\u003c/code> عنده فيتوقف كل المرسلين"],"answer":0,"why":"القارئ يطلب التوقف بقناة يملكها هو. إغلاق قناة البيانات يرمي panic عند المرسل، والخروج وحده يتركه عالقاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/05/lesson-06.html">السابق · تشخيص عملية متوقفة: تفريغ المكدسات</a><a href="../../concurrency/06/lesson-02.html">التالي · مجموعة عمال worker pool بحدود وأخطاء</a></nav></main>
+</div></div>
+</body></html>

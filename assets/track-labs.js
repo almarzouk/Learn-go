@@ -65,10 +65,11 @@
     const {x, y} = craftSpot(column);
     hub[id] = {kind: 'tile', x, y: y - 14, w: 104, d: 14, top, topSize: 17, name, info, href: id + '/index.html'};
   });
-  /* Six more tracks stand on two platforms in front of the staircase: languages and frameworks, and design concepts. */
+  /* More tracks stand on platforms in front of the staircase: languages and frameworks, design concepts, and systems engineering. */
   const platforms = [
     {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
-    {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]}
+    {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
+    {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -82,8 +83,8 @@
   const at = (id, lift = 34) => ({x: hub[id].x, y: hub[id].y - lift});
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
-    view: [44, 4, 700, 610],
-    label: 'واحد وعشرون مساراً: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم',
+    view: [44, 4, 700, 742],
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -407,6 +408,81 @@
   await scene.set({n3: {cls: 'bad', pulse: true, title: 'مكرر'}, n2: {cls: 'teal'}, n1: {cls: 'teal'}}, 0); await wait(500);
   });
   /* stack:api-design:scene:end */
+  /* depth:concurrency:scene:begin */
+  /* Concurrency: two requests reach the last item together and both win, so the stock drops to -1. Then a lock lets one in at a time. */
+  S.concurrency = mini({
+  z: {kind: 'zone', x: 108, y: 26, w: 144, h: 158, hide: true},
+  stock: {kind: 'tile', x: 180, y: 106, w: 108, top: '1', label: 'stock = 1'},
+  a: {kind: 'token', x: 40, y: 62, r: 17, text: 'A'}, b: {kind: 'token', x: 320, y: 62, r: 17, text: 'B', cls: 'teal'},
+  lock: {kind: 'token', x: 180, y: 26, w: 62, r: 13, text: 'lock', cls: 'muted', hide: true}
+  }, async scene => {
+  await wait(500);
+  await scene.set({a: {x: 146}, b: {x: 214}}, 750);
+  await scene.set({a: {cls: 'ok', pulse: true}, b: {cls: 'ok', pulse: true}}, 0); await wait(350);
+  await scene.set({stock: {top: '-1', label: 'stock = -1', cls: 'bad', pulse: true}}, 0); await wait(1600);
+  await scene.set({a: {x: 40, cls: ''}, b: {x: 320, cls: 'teal'}, stock: {top: '1', label: 'stock = 1', cls: ''}}, 500);
+  await scene.set({z: {hide: false}, lock: {hide: false, pulse: true}}, 0); await wait(500);
+  await scene.set({a: {x: 146}, b: {x: 278}, z: {cls: 'on'}, lock: {cls: ''}}, 750);
+  await scene.set({a: {cls: 'ok', pulse: true}, b: {cls: 'muted'}, stock: {top: '0', label: 'stock = 0', cls: 'ok', pulse: true}}, 0);
+  await wait(1200);
+  });
+  /* depth:concurrency:scene:end */
+  /* depth:distributed-systems:scene:begin */
+  /* Distributed systems: the link to one node is cut. Alone it refuses a write, the pair accepts one, and the value reaches the lone node when the link returns. */
+  const dsmNode = (x, y) => tile(x, y, 'x=1', {w: 88, topSize: 17});
+  S['distributed-systems'] = mini({
+  e1: edge('a', 'b'), e2: edge('a', 'c'), e3: edge('b', 'c'),
+  cut: {kind: 'edge', from: [172, 14], to: [172, 186], cls: 'bad', arrow: false, hide: true},
+  a: dsmNode(76, 108), b: dsmNode(262, 50), c: dsmNode(262, 146),
+  w2: {kind: 'token', x: 76, y: 24, w: 46, r: 12, text: 'x=2', hide: true},
+  w3: {kind: 'token', x: 330, y: 24, w: 46, r: 12, text: 'x=3', cls: 'teal', hide: true},
+  v: {kind: 'token', x: 262, y: 44, w: 46, r: 12, text: 'x=3', cls: 'teal', hide: true}
+  }, async scene => {
+  await wait(600);
+  await scene.set({cut: {hide: false, pulse: true}, e1: {hide: true}, e2: {hide: true}}, 0); await wait(700);
+  await scene.set({w2: {hide: false}}, 0); await wait(250);
+  await scene.set({w2: {y: 84}}, 550);
+  await scene.set({w2: {cls: 'bad'}, a: {cls: 'bad', pulse: true}}, 0);
+  await scene.set({w2: {y: 24}}, 400); await wait(350);
+  await scene.set({w3: {hide: false}}, 0); await wait(250);
+  await scene.set({w3: {x: 262, y: 44}}, 550);
+  await scene.set({w3: {hide: true}, b: {top: 'x=3', cls: 'ok', pulse: true}, c: {top: 'x=3', cls: 'ok', pulse: true}}, 0); await wait(1000);
+  await scene.set({cut: {hide: true}, w2: {hide: true}, a: {cls: ''}, e1: {hide: false, cls: 'flow'}, e2: {hide: false}}, 0); await wait(450);
+  await scene.set({v: {hide: false}}, 0);
+  await scene.set({v: {x: 76, y: 102}}, 850);
+  await scene.set({v: {hide: true}, e1: {cls: 'muted'}, a: {top: 'x=3', cls: 'ok', pulse: true}}, 0);
+  await wait(700);
+  });
+  /* depth:distributed-systems:scene:end */
+  /* depth:concepts:scene:begin */
+  /* Concepts map: one page, two ways to ask. Six small queries climb the counter to 6, then one query carries every row and it stays at 1. */
+  S.concepts = mini({
+  e: edge('page', 'db'),
+  page: tile(66, 104, 'page', {w: 104}), db: tile(294, 104, 'SQL', {w: 104, cls: 'teal'}),
+  n: {kind: 'box', x: 180, y: 34, w: 124, h: 34, text: 'queries: 0', shadow: false},
+  t: {kind: 'token', x: 66, y: 96, w: 58, r: 13, text: 'posts', hide: true},
+  ...Object.fromEntries([0, 1, 2, 3, 4].map(i => ['q' + i, dot(66, 96, {r: 8, hide: true})]))
+  }, async scene => {
+  await wait(300);
+  await scene.set({t: {hide: false}, page: {cls: 'on'}, e: {cls: 'flow'}}, 0);
+  await scene.set({t: {x: 294}}, 650);
+  await scene.set({t: {hide: true}, n: {text: 'queries: 1'}, db: {pulse: true}}, 0); await wait(350);
+  await Promise.all([0, 1, 2, 3, 4].map(async i => {
+    await wait(i * 260);
+    await scene.set({['q' + i]: {hide: false}}, 0);
+    await scene.set({['q' + i]: {x: 294}}, 600);
+    await scene.set({['q' + i]: {hide: true}, n: {text: 'queries: ' + (i + 2), cls: 'warn'}, db: {pulse: true}}, 0);
+  }));
+  await scene.set({n: {cls: 'bad', pulse: true}, page: {pulse: true}, e: {cls: 'muted'}}, 0); await wait(1500);
+  await scene.set({n: {text: 'queries: 0', cls: ''}, t: {x: 66, text: 'JOIN', cls: 'ok'}}, 0); await wait(500);
+  await scene.set({t: {hide: false}, e: {cls: 'flow'}}, 0);
+  await scene.set({t: {x: 294}}, 650);
+  await scene.set({n: {text: 'queries: 1', cls: 'ok', pulse: true}, db: {pulse: true}, t: {text: '5 rows', w: 66}}, 0); await wait(300);
+  await scene.set({t: {x: 66}}, 650);
+  await scene.set({page: {cls: 'ok', pulse: true}, e: {cls: 'muted'}}, 0);
+  await wait(1200);
+  });
+  /* depth:concepts:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1187,4 +1263,321 @@
   ]
   });
   /* stack:api-design:lab:end */
+  /* depth:concurrency:lab:begin */
+  /* Concurrency: one item left and two requests. Both read 1 before either writes, so both are confirmed. A mutex joins the two steps.
+   Program and output copied from real runs (Go 1.27.5); the broken half prints the same result in every run because gap() waits for both reads. */
+  const ccBuy = ['func buy(gap func()) {', '\tleft := stock.Load()', '\tif left < 1 {', '\t\tfmt.Println("read", left, "sold out")', '\t\treturn', '\t}', '\tgap() // read done, write not yet', '\tstock.Add(-1)', '\tfmt.Println("read", left, "confirmed")', '}'];
+  const ccSafe = ['func safeBuy(gap func()) {', '\tmu.Lock()', '\tdefer mu.Unlock()', '\tbuy(gap)', '}'];
+  const ccBroken = ['broken:', 'read 1 confirmed', 'read 1 confirmed', 'stock: -1'];
+  const ccFixed = ['fixed:', 'read 1 confirmed', 'read 0 sold out', 'stock: 0'];
+  /* Each request walks down its own lane: read, gap, write, answer. */
+  const ccY = {start: 62, door: 80, read: 152, gap: 232, write: 302, end: 358};
+  const ccBox = (x, y, text, more = {}) => ({kind: 'box', x, y, w: 128, h: 32, text, size: 'small', shadow: false, ...more});
+  const ccMine = (x, cls) => ccBox(x, ccY.gap, 'left = 1\nمتاحة', {w: 96, h: 46, cls, hide: true});
+  /* A caption gets a frame of its own (ms: 0), so a reader who leaves a step early never carries its caption into the next step. */
+  const ccCopy = text => ({kind: 'token', x: 220, y: 50, r: 12, text, cls: 'muted', hide: true});
+  L.concurrency = std({
+  title: 'قطعة واحدة وطلبان مؤكدان',
+  items: {
+    zone: {kind: 'zone', x: 20, y: 178, w: 400, h: 100, hide: true}, zt: {kind: 'text', x: 220, y: 199, text: 'الفجوة بين القراءة والكتابة', tcls: 't-small t-accent', hide: true},
+    ea: {kind: 'edge', from: 'ra', to: 'wa', cls: 'muted'}, eb: {kind: 'edge', from: 'rb', to: 'wb', cls: 'muted'},
+    val: {kind: 'text', x: 220, y: 20, text: 'stock = 1', tcls: 't-big t-mono'},
+    stock: {kind: 'tile', x: 220, y: 54, w: 108, d: 14, top: '1'},
+    ra: ccBox(130, ccY.read, 'stock.Load()'), rb: ccBox(310, ccY.read, 'stock.Load()'),
+    wa: ccBox(130, ccY.write, 'stock.Add(-1)'), wb: ccBox(310, ccY.write, 'stock.Add(-1)'),
+    ma: ccMine(130, 'on'), mb: ccMine(310, 'teal'),
+    ca: ccBox(130, ccY.end, 'confirmed', {cls: 'ok', hide: true}), cb: ccBox(310, ccY.end, 'confirmed', {cls: 'ok', hide: true}),
+    a: {kind: 'token', x: 42, y: ccY.start, r: 17, text: 'A'}, b: {kind: 'token', x: 398, y: ccY.start, r: 17, text: 'B', cls: 'teal'},
+    la: {kind: 'text', x: 100, y: 67, text: 'الطلب A', tcls: 't-small'}, lb: {kind: 'text', x: 340, y: 67, text: 'الطلب B', tcls: 't-small'},
+    na: ccCopy('1'), nb: ccCopy('1'),
+    sum: {kind: 'text', x: 220, y: 406, text: '', tcls: 't-big'},
+    src: src(ccBuy, 'main.go · buy', 20),
+    out: {kind: 'code', x: 452, y: 274, w: 292, lines: ccBroken, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+    {title: 'قطعة واحدة وطلبان', learn: 'طلبان في اللحظة نفسها', body: '<p>في المتجر قطعة أخيرة، والمخزون <code>stock</code> يساوي 1. ضغط عميلان على زر الشراء في اللحظة نفسها، فشغّل الخادم لكل طلب goroutine، أي دالة تعمل بالتزامن مع غيرها. ينفذ الطلبان A وB الدالة نفسها: قراءة المخزون، ثم الكتابة فيه بخصم قطعة.</p>', insight: 'النتيجة الصحيحة معروفة قبل التشغيل: طلب مؤكد، وطلب يعرف أن القطعة نفدت، ومخزون يساوي 0.', caption: ['stock = 1', 'طلبان ينفذان الدالة نفسها.'], frames: [
+      {set: {stock: {pulse: true}, src: {hl: 1}}, ms: 0, wait: 600},
+      {set: {a: {pulse: true}, b: {pulse: true}}, ms: 0}
+    ]},
+    {title: 'الطلب A يقرأ ويقرر', tag: 'حركة', learn: 'القراءة نسخة من القيمة', body: '<p>يقرأ A المخزون فيجد 1، ويحفظه في المتغير <code>left</code>. الشرط <code>left &lt; 1</code> لا يتحقق، فيقرر أن القطعة متاحة. لم يكتب A شيئاً بعد.</p>', insight: 'ما في يد A نسخة من لحظة القراءة. إن تغيّر المخزون بعدها فلن يعرف A.', caption: ['stock.Load()', 'A يقرأ المخزون.'], frames: [
+      {set: {src: {hl: 2}, a: {y: ccY.read}, la: {hide: true}, ra: {cls: 'on'}}, ms: 600, wait: 200},
+      {set: {na: {hide: false}, stock: {pulse: true}}, ms: 0, wait: 200},
+      {set: {na: {x: 130, y: ccY.gap - 8}, a: {y: ccY.gap}}, ms: 750, wait: 0},
+      {set: {na: {hide: true}, ma: {hide: false, pulse: true}, ra: {cls: ''}, src: {hl: 3}}, ms: 0, wait: 800, caption: ['left = 1', 'A قرر أن القطعة متاحة، ولم يخصمها بعد.']},
+      {set: {src: {hl: 7}}, ms: 0}
+    ]},
+    {title: 'الطلب B يقرأ في الفجوة', tag: 'تحذير', tagClass: 'warn', learn: 'الفجوة بين القراءة والكتابة', body: '<p>قبل أن يصل A إلى الخصم، يقرأ B المخزون. ما زال 1، فيقرر B أيضاً أن القطعة متاحة. في يد كل طلب الآن <code>left = 1</code>، والقطعة واحدة.</p>', insight: 'هذا الترتيب نادر: حين تركنا التوقيت للصدفة ظهر الخطأ على جهازنا نحو 10 مرات في كل 10,000 تشغيل. لذلك توقف الدالة <code>gap()</code> كل طلب هنا حتى يصل الآخر، فيتكرر الخطأ في كل مرة.', caption: ['stock.Load()', 'B يقرأ قبل أن يكتب A.'], frames: [
+      {set: {zone: {hide: false}, zt: {hide: false}, src: {hl: 2}, b: {y: ccY.read}, lb: {hide: true}, rb: {cls: 'teal'}}, ms: 600, wait: 200},
+      {set: {nb: {hide: false}, stock: {pulse: true}}, ms: 0, wait: 200},
+      {set: {nb: {x: 310, y: ccY.gap - 8}, b: {y: ccY.gap}}, ms: 750, wait: 0},
+      {set: {nb: {hide: true}, mb: {hide: false, pulse: true}, rb: {cls: ''}, src: {hl: 3}}, ms: 0, wait: 700, caption: ['left = 1', 'قراران بالشراء لقطعة واحدة.']},
+      {set: {src: {hl: 7}, zone: {cls: 'on'}, ma: {pulse: true}, mb: {pulse: true}}, ms: 0}
+    ]},
+    {title: 'كتابتان وطلبان مؤكدان', tag: 'تحذير', tagClass: 'warn', learn: 'حالة السباق race condition', body: '<p>يخصم A فيصير المخزون 0، ثم يخصم B فيصير <code>-1</code>، ويتأكد الطلبان. كل سطر صحيح وحده، لكن النتيجة تتغير بحسب ترتيب تنفيذ الطلبين. هذه هي حالة السباق race condition.</p>', insight: 'كل من القراءة والخصم عملية ذرية atomic لا تتجزأ، فالأمر <code>go run -race main.go</code> لا يبلّغ عن شيء. هو يكشف سباق البيانات data race، وحالة السباق قد تقع من دونه.', caption: ['stock.Add(-1)', 'الطلبان يخصمان.'], frames: [
+      {set: {src: {hl: 8}, a: {y: ccY.write}, b: {y: ccY.write}, wa: {cls: 'on'}, wb: {cls: 'teal'}, na: {text: '-1', x: 130, y: ccY.write, cls: ''}, nb: {text: '-1', x: 310, y: ccY.write, cls: 'teal'}}, ms: 600, wait: 100},
+      {set: {na: {hide: false, x: 220, y: 60}}, ms: 600, wait: 0},
+      {set: {na: {hide: true}, stock: {top: '0', pulse: true}, val: {text: 'stock = 0'}}, ms: 0, wait: 250},
+      {set: {nb: {hide: false, x: 220, y: 60}}, ms: 600, wait: 0},
+      {set: {nb: {hide: true}, stock: {top: '-1', cls: 'bad', pulse: true}, val: {text: 'stock = -1'}}, ms: 0, wait: 300},
+      {set: {src: {hl: 9}, wa: {cls: ''}, wb: {cls: ''}, a: {y: ccY.end}, b: {y: ccY.end}, ca: {hide: false, pulse: true}, cb: {hide: false, pulse: true}}, ms: 500, wait: 200},
+      {set: {out: {hide: false, hl: 4}, sum: {text: 'القطع: 1، والطلبات المؤكدة: 2'}}, ms: 0, caption: ['stock = -1', 'طلبان مؤكدان لقطعة واحدة.']}
+    ]},
+    {title: 'قفل يضم الخطوتين', tag: 'نتيجة', tagClass: 'ok', learn: 'المقطع الحرج critical section', body: '<p>نضع القراءة والخصم معاً خلف القفل <code>mu</code>، فيصيران مقطعاً حرجاً لا ينفذه إلا طلب واحد في كل لحظة. يدخل A وينتظر B عند القفل. حين يدخل B يقرأ 0، فيعرف أن القطعة نفدت.</p>', insight: 'القفل لا يحدد من يسبق. في تشغيلات أخرى يدخل B أولاً ويأخذ القطعة، لكن الطلب المؤكد واحد دائماً.', caption: ['mu.Lock()', 'القراءة والخصم خلف قفل واحد.'], frames: [
+      {set: {stock: {top: '1', cls: ''}, val: {text: 'stock = 1'}, ...Object.fromEntries(['ma', 'mb', 'ca', 'cb', 'out'].map(id => [id, {hide: true}])), sum: {text: ''}, src: {lines: ccSafe, title: 'main.go · safeBuy', hl: 2}, zone: {cls: ''}, zt: {hide: true, y: 124, text: 'القفل mu مفتوح'}, a: {y: ccY.start}, b: {y: ccY.start}, na: {text: '1', cls: 'muted', x: 220, y: 50}, nb: {text: '0', cls: 'muted', x: 220, y: 50}}, ms: 0, wait: 100},
+      {set: {zone: {y: 104, h: 224}}, ms: 600, wait: 0},
+      {set: {zt: {hide: false}}, ms: 0, wait: 500},
+      {set: {a: {y: ccY.read}, b: {y: ccY.door, cls: 'muted'}, lb: {hide: false, text: 'ينتظر', y: 85}, zone: {cls: 'on'}, zt: {text: 'القفل mu مع A'}, ra: {cls: 'on'}}, ms: 600, wait: 0},
+      {set: {}, ms: 0, wait: 300, caption: ['mu.Lock()', 'A في الداخل، وB ينتظر عند القفل.']},
+      {set: {na: {hide: false, x: 130, y: ccY.gap - 8}, a: {y: ccY.gap}}, ms: 600, wait: 0},
+      {set: {na: {hide: true}, ra: {cls: ''}, ma: {hide: false, pulse: true}, src: {hl: 4}}, ms: 0, wait: 350},
+      {set: {a: {y: ccY.write}, wa: {cls: 'on'}, na: {text: '-1', cls: '', x: 130, y: ccY.write}}, ms: 400, wait: 0},
+      {set: {na: {hide: false, x: 220, y: 60}}, ms: 500, wait: 0},
+      {set: {na: {hide: true}, stock: {top: '0', cls: 'ok', pulse: true}, val: {text: 'stock = 0'}}, ms: 0, wait: 200},
+      {set: {wa: {cls: ''}, a: {y: ccY.end}, ca: {hide: false, pulse: true}, src: {hl: 3}}, ms: 500, wait: 0},
+      {set: {}, ms: 0, wait: 300, caption: ['mu.Unlock()', 'خرج A، وفُتح القفل لـ B.']},
+      {set: {b: {y: ccY.read, cls: 'teal'}, lb: {hide: true}, zt: {text: 'القفل mu مع B'}, rb: {cls: 'teal'}, src: {hl: 4}}, ms: 600, wait: 0},
+      {set: {}, ms: 0, wait: 200, caption: ['stock.Load()', 'B يقرأ 0 لأن A انتهى من الكتابة.']},
+      {set: {nb: {hide: false, x: 310, y: ccY.gap - 8}, b: {y: ccY.gap}}, ms: 600, wait: 0},
+      {set: {nb: {hide: true}, rb: {cls: ''}, wb: {dim: true}, eb: {dim: true}, mb: {hide: false, text: 'left = 0\nنفدت', cls: 'warn', pulse: true}}, ms: 0, wait: 400},
+      {set: {b: {y: ccY.end}, cb: {hide: false, text: 'sold out', cls: 'warn', pulse: true}, zone: {cls: ''}, zt: {text: 'القفل mu مفتوح'}}, ms: 500, wait: 150},
+      {set: {out: {hide: false, y: 176, lines: ccFixed, hl: 4}, src: {hl: 0}, sum: {text: 'القطع: 1، والطلبات المؤكدة: 1'}}, ms: 0, caption: ['stock = 0', 'طلب مؤكد، وطلب عرف أن القطعة نفدت.']}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد يستخدم المكتبة القياسية وحدها. النسخة الأولى تمرر <code>meeting(2)</code>، فلا يخرج طلب من الفجوة حتى يصل إليها الطلبان، ويظهر <code>-1</code> في كل تشغيل. النسخة الثانية تستدعي <code>buy</code> نفسها، لكن خلف القفل.</p>', insight: 'ضع <code>meeting(2)</code> مكان <code>func() {}</code> في السطر 47. يتوقف البرنامج، وينتهي سطر الخطأ بكلمة <code>deadlock!</code>، لأن الطلب الذي في الداخل ينتظر طلباً لا يستطيع الدخول. اجتماع الطلبين في الفجوة لم يعد ممكناً.', language: 'go', file: 'main.go', command: 'go run main.go', output: 'broken:\nread 1 confirmed\nread 1 confirmed\nstock: -1\nfixed:\nread 1 confirmed\nread 0 sold out\nstock: 0', code: 'package main\n\nimport (\n\t"fmt"\n\t"sync"\n\t"sync/atomic"\n)\n\nvar stock atomic.Int64 // each Load and each Add is safe on its own\nvar mu sync.Mutex\n\nfunc buy(gap func()) {\n\tleft := stock.Load()\n\tif left < 1 {\n\t\tfmt.Println("read", left, "sold out")\n\t\treturn\n\t}\n\tgap() // read done, write not yet\n\tstock.Add(-1)\n\tfmt.Println("read", left, "confirmed")\n}\n\nfunc safeBuy(gap func()) {\n\tmu.Lock()\n\tdefer mu.Unlock()\n\tbuy(gap)\n}\n\nfunc meeting(n int) func() {\n\tvar wg sync.WaitGroup\n\twg.Add(n)\n\treturn func() { wg.Done(); wg.Wait() } // nobody leaves until n requests are here\n}\n\nfunc sell(name string, request func(gap func()), gap func()) {\n\tfmt.Println(name)\n\tstock.Store(1)\n\tvar wg sync.WaitGroup\n\twg.Go(func() { request(gap) })\n\twg.Go(func() { request(gap) })\n\twg.Wait()\n\tfmt.Println("stock:", stock.Load())\n}\n\nfunc main() {\n\tsell("broken:", buy, meeting(2))\n\tsell("fixed:", safeBuy, func() {})\n}'}
+  ]
+  });
+  /* depth:concurrency:lab:end */
+  /* depth:distributed-systems:lab:begin */
+  /* Distributed systems: three copies of one value and a cut network. With one vote enough, both sides accept a write (split brain).
+   With two votes of three, the lone leader refuses. Program and output copied from real runs (Go 1.27.5). */
+  const dsRun = ['a.hears = []*Node{a, b, c}', 'a.write(1, 1, need) // A leads term 1', '', 'a.hears = []*Node{a} // the cut', 'b.hears = []*Node{b, c}', 'a.write(2, 1, need)', 'b.write(3, 2, need) // B leads term 2', '', 'b.hears = []*Node{a, b, c} // healed', 'b.heartbeat()'];
+  const dsWrite = ['func (n *Node) write(x, term, need int) {', '\tvotes := len(n.hears)', '\tif votes < need {', '\t\tn.log(x, "no quorum, votes", votes)', '\t\treturn', '\t}', '\tfor _, m := range n.hears {', '\t\tm.x, m.term = x, term', '\t}', '\tn.log(x, "ok, votes", votes)', '}'];
+  const dsBeat = ['func (n *Node) heartbeat() {', '\tfor _, m := range n.hears {', '\t\tif m.term < n.term { // older term', '\t\t\tm.x, m.term = n.x, n.term', '\t\t\tm.log(m.x, "healed, term", m.term)', '\t\t}', '\t}', '}'];
+  const dsOne = ['no majority rule:', 'A x=1 ok, votes 3: A=1 B=1 C=1', 'A x=2 ok, votes 1: A=2 B=1 C=1', 'B x=3 ok, votes 2: A=2 B=3 C=3', 'A x=3 healed, term 2: A=3 B=3 C=3'];
+  const dsTwo = ['majority rule:', 'A x=1 ok, votes 3: A=1 B=1 C=1', 'A x=2 no quorum, votes 1: A=1 B=1 C=1', 'B x=3 ok, votes 2: A=1 B=3 C=3', 'A x=3 healed, term 2: A=3 B=3 C=3'];
+  /* A stands on the left, B and C on the right; the cut runs between them at x 214. */
+  const dsAt = {a: {x: 126, y: 216}, b: {x: 306, y: 130}, c: {x: 306, y: 268}};
+  const dsTop = {a: {x: 126, y: 210}, b: {x: 306, y: 124}, c: {x: 306, y: 262}};
+  const dsNode = id => ({kind: 'tile', ...dsAt[id], w: 100, top: id.toUpperCase(), topSize: 24});
+  const dsCopy = (x, y) => ({kind: 'box', x, y, w: 54, h: 34, text: 'x=0'});
+  const dsRole = (x, y, text) => ({kind: 'text', x, y, text, tcls: 't-small t-mono t-muted'});
+  const dsLead = text => ({text, tcls: 't-small t-mono t-accent'});
+  const dsFollow = text => ({text, tcls: 't-small t-mono t-muted'});
+  const dsClient = (x, text) => ({kind: 'box', x, y: 28, w: 78, h: 30, text, size: 'small', shadow: false});
+  const dsMsg = (at, text, more = {}) => ({kind: 'token', ...at, w: 46, r: 12, text, hide: true, ...more});
+  const dsDot = (at, cls) => ({hide: false, ...at, w: 0, r: 8, text: '', cls});
+  const dsVotes = x => ({kind: 'box', x, y: 357, w: 160, h: 28, text: '', size: 'small', shadow: false, hide: true});
+  const dsCount = (votes, need) => ({hide: false, pulse: true, cls: votes < need ? 'bad' : 'ok', text: 'الأصوات ' + votes + '، والمطلوب ' + need});
+  const dsHide = ids => Object.fromEntries(ids.map(id => [id, {hide: true}]));
+  const dsC1 = {x: 52, y: 28}, dsC2 = {x: 280, y: 28}, dsR1 = {x: 140, y: 28}, dsR2 = {x: 370, y: 28};
+  L['distributed-systems'] = std({
+  title: 'ثلاث عقد وشبكة مقطوعة',
+  items: {
+    za: {kind: 'zone', x: 10, y: 60, w: 180, h: 322, hide: true}, zb: {kind: 'zone', x: 238, y: 60, w: 196, h: 322, hide: true},
+    e1: {kind: 'edge', from: 'a', to: 'b', cls: 'muted', arrow: false}, e2: {kind: 'edge', from: 'a', to: 'c', cls: 'muted', arrow: false}, e3: {kind: 'edge', from: 'b', to: 'c', cls: 'muted', arrow: false},
+    s1: {kind: 'edge', from: 'b', to: [232, 173], cls: 'muted', arrow: false, hide: true}, s2: {kind: 'edge', from: 'c', to: [232, 255], cls: 'muted', arrow: false, hide: true},
+    line: {kind: 'edge', from: [214, 62], to: [214, 380], cls: 'bad', arrow: false, hide: true},
+    a: dsNode('a'), b: dsNode('b'), c: dsNode('c'),
+    va: dsCopy(45, 224), vb: dsCopy(396, 138), vc: dsCopy(396, 276),
+    ra: {...dsRole(108, 178, ''), ...dsLead('leader, term 1')}, rb: dsRole(336, 94, 'follower, term 1'), rc: dsRole(336, 330, 'follower, term 1'),
+    c1: dsClient(52, 'العميل 1'), c2: {...dsClient(280, 'العميل 2'), hide: true},
+    na: dsVotes(100), nb: dsVotes(336),
+    q1: dsMsg(dsC1, 'x=1'), q2: dsMsg(dsC2, 'x=3', {cls: 'teal'}), p1: dsMsg(dsTop.a, 'ok', {cls: 'ok'}), p2: dsMsg(dsTop.b, 'ok', {cls: 'ok'}),
+    t1: dsMsg(dsTop.a, 'x=1'), t2: dsMsg(dsTop.a, 'x=1'), t3: dsMsg(dsTop.b, ''), t4: dsMsg(dsTop.c, ''),
+    cut: {kind: 'token', x: 214, y: 214, w: 42, r: 12, text: 'cut', cls: 'bad', hide: true},
+    sum: {kind: 'text', x: 220, y: 407, text: '', tcls: 't-big'},
+    src: src(dsRun, 'main.go · run', 10),
+    out: {kind: 'code', x: 452, y: 272, w: 292, lines: dsOne.slice(0, 2), title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+    {title: 'قيمة واحدة في ثلاث نسخ', tag: 'حركة', learn: 'القائد والنسخ replication', body: '<p>ثلاث عقد (nodes)، وفي كل عقدة نسخة من القيمة <code>x</code>. العقدة A هي القائد leader: تستقبل الكتابة من العميل وتنسخها إلى التابعين followers، وهما B وC. بعد الكتابة <code>x=1</code> صارت القيمة نفسها في العقد الثلاث.</p>', insight: 'العقد الثلاث هنا داخل برنامج واحد، والشبكة بينها محاكاة: قائمة <code>hears</code> في كل عقدة تضم العقد التي تجيبها، ومنها العقدة نفسها. لا خوادم حقيقية هنا، لكن القاعدة التي نختبرها هي نفسها.', caption: ['x=1', 'العميل يكتب عند القائد A.'], frames: [
+      {set: {src: {hl: 2}, c1: {cls: 'on', pulse: true}, q1: {hide: false}}, ms: 0, wait: 300},
+      {set: {q1: {...dsTop.a}}, ms: 700, wait: 0},
+      {set: {q1: {hide: true}, a: {cls: 'on', pulse: true}, va: {text: 'x=1', pulse: true}, t1: {hide: false}, t2: {hide: false}, e1: flow, e2: flow}, ms: 0, wait: 150, caption: ['A', 'تحفظ القيمة وتنسخها إلى B وC.']},
+      {set: {t1: {...dsTop.b}, t2: {...dsTop.c}}, ms: 850, wait: 0},
+      {set: {t1: {hide: true}, t2: {hide: true}, e1: mute, e2: mute, vb: {text: 'x=1', pulse: true}, vc: {text: 'x=1', pulse: true}, p1: {hide: false}}, ms: 0, wait: 250},
+      {set: {p1: {...dsR1}}, ms: 600, wait: 0},
+      {set: {c1: {cls: 'ok', pulse: true}, a: {cls: ''}, out: {hide: false, hl: 2}, sum: {text: 'ثلاث نسخ، وقيمة واحدة: 1'}}, ms: 0, caption: ['ok', 'القيمة نفسها في العقد الثلاث.']}
+    ]},
+    {title: 'تنقطع الشبكة', tag: 'تحذير', tagClass: 'warn', learn: 'انقسام الشبكة network partition', body: '<p>انقطع الاتصال بين A وبقية العقد. لم تتوقف أي عقدة: تعمل A وحدها في جهة، وتعمل B وC معاً في الجهة الأخرى. كل ما تغيّر أن كل جهة لم تعد تسمع الأخرى.</p>', insight: 'لا تعرف A هل توقفت B وC أم انقطع الطريق إليهما. في الحالتين لا يصلها رد.', caption: ['a.hears', 'لا أحد يجيب A الآن إلا نفسها.'], frames: [
+      {set: {p1: {hide: true}, c1: {cls: ''}, sum: {text: ''}, out: {hl: 0}, src: {hl: 4}, line: {hide: false}, cut: {hide: false, pulse: true}, e1: {to: [196, 191]}, e2: {to: [196, 244]}, s1: {hide: false}, s2: {hide: false}}, ms: 0, wait: 500},
+      {set: {za: {hide: false}, zb: {hide: false}, src: {hl: 5}, t1: dsDot(dsTop.a, ''), t2: dsDot(dsTop.a, ''), t3: dsDot(dsTop.b, 'teal'), t4: dsDot(dsTop.c, 'teal')}, ms: 0, wait: 300},
+      {set: {t1: {x: 200, y: 189}, t2: {x: 200, y: 245}, t3: {x: 228, y: 175}, t4: {x: 228, y: 254}}, ms: 700, wait: 0},
+      {set: {t1: {cls: 'bad'}, t2: {cls: 'bad'}, t3: {cls: 'bad'}, t4: {cls: 'bad'}, cut: {pulse: true}}, ms: 0, wait: 550, caption: ['cut', 'الرسائل بين الجهتين تضيع.']},
+      {set: {...dsHide(['t1', 't2', 't4']), t3: {...dsTop.b, cls: 'teal'}}, ms: 0, wait: 250},
+      {set: {t3: {...dsTop.c}}, ms: 600, wait: 0},
+      {set: {t3: {hide: true}, sum: {text: 'لم تتوقف أي عقدة'}}, ms: 0, caption: ['B وC', 'ما زالت كل منهما تسمع الأخرى.']}
+    ]},
+    {title: 'قائدان وقيمتان', tag: 'تحذير', tagClass: 'warn', learn: 'قائدان معاً: split brain', body: '<p>لنجرّب أولاً بلا قاعدة أغلبية: صوت القائد وحده يكفي (<code>need = 1</code>). تقبل A الكتابة <code>x=2</code>. ولا تسمع B القائد، فتعلن نفسها قائداً لفترة جديدة (term 2) وتقبل <code>x=3</code>. هذا هو split brain: قائدان، ولكل منهما قيمة.</p>', insight: 'تلقى العميلان الرد <code>ok</code>، ولا يعرف أي منهما أن في النظام قيمة أخرى. ورقم الفترة <code>term</code> يزيد مع كل قائد جديد، وسنحتاج إليه في الخطوة 5.', caption: ['need = 1', 'العميل 1 يكتب x=2 عند A.'], frames: [
+      {set: {sum: {text: ''}, src: {lines: dsWrite, title: 'main.go · write', hl: 3}, out: {lines: dsOne.slice(0, 2)}, c1: {cls: 'on'}, q1: {hide: false, ...dsC1, text: 'x=2'}}, ms: 0, wait: 300},
+      {set: {q1: {...dsTop.a}}, ms: 600, wait: 0},
+      {set: {q1: {hide: true}, na: dsCount(1, 1)}, ms: 0, wait: 450},
+      {set: {va: {text: 'x=2', cls: 'on', pulse: true}, a: {cls: 'on', pulse: true}, src: {hl: 8}, p1: {hide: false, ...dsTop.a, text: 'ok'}}, ms: 0, wait: 200},
+      {set: {p1: {...dsR1}}, ms: 500, wait: 0},
+      {set: {c1: {cls: 'ok'}, src: {hl: 10}, out: {lines: dsOne.slice(0, 3), hl: 3}}, ms: 0, wait: 500, caption: ['ok', 'قبلت A الكتابة بصوتها وحده.']},
+      {set: {rb: {...dsLead('leader, term 2')}, b: {cls: 'teal', pulse: true}, c2: {hide: false}}, ms: 0, wait: 700, caption: ['term 2', 'B لا تسمع A، فتعلن نفسها قائداً.']},
+      {set: {c2: {cls: 'teal'}, q2: {hide: false}, src: {hl: 3}}, ms: 0, wait: 200},
+      {set: {q2: {...dsTop.b}}, ms: 600, wait: 0},
+      {set: {q2: {hide: true}, nb: dsCount(2, 1), src: {hl: 8}, vb: {text: 'x=3', cls: 'teal', pulse: true}, t3: {hide: false, ...dsTop.b, w: 46, r: 12, text: 'x=3', cls: 'teal'}}, ms: 0, wait: 150},
+      {set: {t3: {...dsTop.c}}, ms: 500, wait: 0},
+      {set: {t3: {hide: true}, vc: {text: 'x=3', cls: 'teal', pulse: true}, rc: {text: 'follower, term 2'}, p2: {hide: false}}, ms: 0, wait: 100},
+      {set: {p2: {...dsR2}}, ms: 500, wait: 0},
+      {set: {c2: {cls: 'ok'}, va: {pulse: true}, vb: {pulse: true}, src: {hl: 10}, out: {lines: dsOne.slice(0, 4), hl: 4}, sum: {text: 'قيمتان في نظام واحد: 2 و3'}}, ms: 0, caption: ['split brain', 'قائدان، ولكل منهما قيمة.']}
+    ]},
+    {title: 'أغلبية أو لا كتابة', tag: 'نتيجة', tagClass: 'ok', learn: 'النصاب quorum: صوتان من ثلاثة', body: '<p>نعيد المشهد من لحظة الانقطاع بقاعدة جديدة: لا تُقبل الكتابة إلا بصوتين من ثلاثة (<code>need = 2</code>). لا تجمع A إلا صوتها، فترفض <code>x=2</code> وترد <code>no quorum</code>. وتجمع B صوتها وصوت C، فتصير قائداً للفترة 2 وتقبل <code>x=3</code>.</p>', insight: 'ثلاث عقد لا تتسع لأغلبيتين، فلا يمكن أن تكتب الجهتان معاً. والثمن أن عميل A يتلقى خطأ: فضّلنا أثناء الانقطاع الاتساق consistency على التوافر availability.', caption: ['need = 2', 'نعود إلى لحظة الانقطاع، والقيمة 1 في كل العقد.'], frames: [
+      {set: {...dsHide(['na', 'nb', 'p1', 'p2', 'c2']), sum: {text: ''}, a: {cls: ''}, b: {cls: ''}, c1: {cls: ''}, c2: {hide: true, cls: ''}, va: {text: 'x=1', cls: ''}, vb: {text: 'x=1', cls: ''}, vc: {text: 'x=1', cls: ''}, rb: {...dsFollow('follower, term 1')}, rc: {text: 'follower, term 1'}, q1: {...dsC1, text: 'x=2'}, q2: {...dsC2}, src: {hl: 3}, out: {lines: dsTwo.slice(0, 2), hl: 1}}, ms: 0, wait: 900},
+      {set: {c1: {cls: 'on'}, q1: {hide: false}}, ms: 0, wait: 200},
+      {set: {q1: {...dsTop.a}}, ms: 600, wait: 0},
+      {set: {q1: {hide: true}, t1: dsDot(dsTop.a, ''), t2: dsDot(dsTop.a, '')}, ms: 0, wait: 100, caption: ['A', 'تطلب صوتي B وC، ولا يصل الطلب.']},
+      {set: {t1: {x: 200, y: 189}, t2: {x: 200, y: 245}}, ms: 500, wait: 0},
+      {set: {t1: {cls: 'bad'}, t2: {cls: 'bad'}, na: dsCount(1, 2)}, ms: 0, wait: 450},
+      {set: {t1: {hide: true}, t2: {hide: true}, a: {cls: 'bad', pulse: true}, src: {hl: 4}, p1: {hide: false, ...dsTop.a, text: 'no quorum', cls: 'bad', w: 86}}, ms: 0, wait: 200},
+      {set: {p1: {...dsR1}}, ms: 600, wait: 0},
+      {set: {c1: {cls: 'bad'}, out: {lines: dsTwo.slice(0, 3), hl: 3}}, ms: 0, wait: 700, caption: ['no quorum', 'رُفضت الكتابة، وبقيت القيمة 1 في A.']},
+      {set: {c2: {hide: false, cls: 'teal'}, q2: {hide: false}, src: {hl: 3}}, ms: 0, wait: 300},
+      {set: {q2: {...dsTop.b}}, ms: 600, wait: 0},
+      {set: {q2: {hide: true}, t3: dsDot(dsTop.b, 'teal')}, ms: 0, wait: 0, caption: ['B', 'تطلب صوت C.']},
+      {set: {t3: {...dsTop.c}}, ms: 450, wait: 100},
+      {set: {t3: {...dsTop.b}}, ms: 450, wait: 0},
+      {set: {t3: {hide: true}, nb: dsCount(2, 2), rb: {...dsLead('leader, term 2')}, b: {cls: 'teal', pulse: true}, src: {hl: 8}}, ms: 0, wait: 400},
+      {set: {vb: {text: 'x=3', cls: 'teal', pulse: true}, vc: {text: 'x=3', cls: 'teal', pulse: true}, rc: {text: 'follower, term 2'}, p2: {hide: false, ...dsTop.b}}, ms: 0, wait: 150},
+      {set: {p2: {...dsR2}}, ms: 500, wait: 0},
+      {set: {c2: {cls: 'ok'}, src: {hl: 10}, out: {lines: dsTwo.slice(0, 4), hl: 4}, sum: {text: 'كتابة واحدة مقبولة: x=3'}}, ms: 0, caption: ['quorum', 'الجهة التي فيها الأغلبية وحدها تكتب.']}
+    ]},
+    {title: 'تعود الشبكة', tag: 'نتيجة', tagClass: 'ok', learn: 'الفترة الأحدث term تحسم القيادة', body: '<p>عادت الشبكة، فتصل إلى A رسالة من B فيها <code>term 2</code>. آخر فترة تعرفها A هي 1، فتعرف أن في النظام قائداً أحدث. تترك القيادة، وتصير تابعاً follower، وتنسخ <code>x=3</code>.</p>', insight: 'في التجربة بلا أغلبية انتهت العقد إلى 3 أيضاً، لكن <code>x=2</code> ضاعت بعد أن تلقى عميلها <code>ok</code>. مع الأغلبية عرف العميل من البداية أن كتابته لم تُحفظ.', caption: ['healed', 'عادت الرسائل تمر بين الجهتين.'], frames: [
+      {set: {...dsHide(['line', 'cut', 's1', 's2', 'za', 'zb', 'na', 'nb', 'p1', 'p2', 'c2']), c1: {cls: ''}, a: {cls: ''}, sum: {text: ''}, e1: {to: 'b'}, e2: {to: 'c'}, src: {lines: dsBeat, title: 'main.go · heartbeat', hl: 3}, out: {hl: 0}}, ms: 0, wait: 700},
+      {set: {t3: {hide: false, ...dsTop.b, w: 64, r: 12, text: 'term 2', cls: 'teal'}, e1: flow}, ms: 0, wait: 250},
+      {set: {t3: {...dsTop.a}}, ms: 850, wait: 0},
+      {set: {t3: {hide: true}, a: {pulse: true}, ra: {...dsFollow('follower, term 2')}, src: {hl: 4}}, ms: 0, wait: 750, caption: ['term 1 < term 2', 'A تترك القيادة وتتبع B.']},
+      {set: {t3: {hide: false, ...dsTop.b, w: 46, text: 'x=3'}}, ms: 0, wait: 150},
+      {set: {t3: {...dsTop.a}}, ms: 850, wait: 0},
+      {set: {t3: {hide: true}, e1: mute, b: {cls: ''}, va: {text: 'x=3', cls: 'ok', pulse: true}, vb: {cls: 'ok', pulse: true}, vc: {cls: 'ok', pulse: true}, src: {hl: 5}, out: {lines: dsTwo, hl: 5}, sum: {text: 'ثلاث نسخ، وقيمة واحدة: 3'}}, ms: 0, caption: ['x=3', 'اتفقت العقد الثلاث من جديد.']}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد يستخدم المكتبة القياسية وحدها، ويشغّل القصة مرتين: بصوت واحد، ثم بالأغلبية. قارن السطر 3 من الناتج بالسطر 8: الكتابة نفسها قُبلت ثم رُفضت. اختصرنا هنا انتخاب القائد والكتابة في طلب واحد، وخوارزمية Raft تفصل بينهما.</p>', insight: 'ضع 3 مكان 2 في السطر 55، فتُرفض كتابة B أيضاً لأن معها صوتين والمطلوب ثلاثة. الأغلبية أصغر عدد يمنع الجهتين من الكتابة معاً.', language: 'go', file: 'main.go', command: 'go run main.go', output: 'no majority rule:\nA x=1 ok, votes 3: A=1 B=1 C=1\nA x=2 ok, votes 1: A=2 B=1 C=1\nB x=3 ok, votes 2: A=2 B=3 C=3\nA x=3 healed, term 2: A=3 B=3 C=3\nmajority rule:\nA x=1 ok, votes 3: A=1 B=1 C=1\nA x=2 no quorum, votes 1: A=1 B=1 C=1\nB x=3 ok, votes 2: A=1 B=3 C=3\nA x=3 healed, term 2: A=3 B=3 C=3', code: 'package main\n\nimport "fmt"\n\ntype Node struct {\n\tname    string\n\tx, term int\n\thears   []*Node // the simulated network: who answers n, itself included\n}\n\nvar a, b, c *Node\n\nfunc (n *Node) write(x, term, need int) {\n\tvotes := len(n.hears)\n\tif votes < need {\n\t\tn.log(x, "no quorum, votes", votes)\n\t\treturn\n\t}\n\tfor _, m := range n.hears {\n\t\tm.x, m.term = x, term\n\t}\n\tn.log(x, "ok, votes", votes)\n}\n\nfunc (n *Node) heartbeat() {\n\tfor _, m := range n.hears {\n\t\tif m.term < n.term { // older term\n\t\t\tm.x, m.term = n.x, n.term\n\t\t\tm.log(m.x, "healed, term", m.term)\n\t\t}\n\t}\n}\n\nfunc (n *Node) log(x int, event string, count int) {\n\tfmt.Printf("%s x=%d %s %d: A=%d B=%d C=%d\\n", n.name, x, event, count, a.x, b.x, c.x)\n}\n\nfunc run(rule string, need int) {\n\tfmt.Println(rule)\n\ta, b, c = &Node{name: "A"}, &Node{name: "B"}, &Node{name: "C"}\n\ta.hears = []*Node{a, b, c}\n\ta.write(1, 1, need) // A leads term 1\n\n\ta.hears = []*Node{a} // the cut\n\tb.hears = []*Node{b, c}\n\ta.write(2, 1, need)\n\tb.write(3, 2, need) // B leads term 2\n\n\tb.hears = []*Node{a, b, c} // healed\n\tb.heartbeat()\n}\n\nfunc main() {\n\trun("no majority rule:", 1)\n\trun("majority rule:", 2)\n}'}
+  ]
+  });
+  /* depth:distributed-systems:lab:end */
+  /* depth:concepts:lab:begin */
+  /* Concepts map: the seven questions applied to one concept, the N+1 query problem.
+   Program, counts and log lines copied from real runs (Python 3.14, sqlite3). The times in step 4 come from the same page
+   with a 2 ms sleep added to every query, and the PostgreSQL figures from the same loop on PostgreSQL 18. */
+  const nqLoop = ['def page_loop(db):', '    rows = []', '    posts = db.execute(LIST).fetchall()', '    for title, author_id in posts:', '        name = author_name(db, author_id)', '        rows.append((title, name))', '    return rows'];
+  const nqName = ['def author_name(db, author_id):', '    sql = "SELECT name FROM authors WHERE id = ?"', '    row = db.execute(sql, (author_id,))', '    return row.fetchone()[0]'];
+  const nqCount = ['def count_queries(page, count):', '    db, log = open_db(count), []', '    db.set_trace_callback(log.append)', '    page(db)', '    return len(log)'];
+  const nqTally = ['shapes = Counter()', 'for sql in log:', '    shapes[re.sub(r"\\d+", "?", sql)] += 1', 'for sql, n in shapes.most_common():', '    print(n, sql)'];
+  const nqTallyOut = ['50 SELECT name FROM authors WHERE id = ?', '1 SELECT title, author_id FROM posts ORDER BY id'];
+  const nqJoin = ['SELECT title, name FROM posts', 'JOIN authors ON authors.id = author_id', 'ORDER BY posts.id'];
+  const nqIn = ['SELECT title, author_id FROM posts ORDER BY id', 'SELECT id, name FROM authors WHERE id IN (1, 2, 3)'];
+  const nqWho = ['Omar', 'Sara', 'Lina', 'Omar', 'Sara'];
+  const nqIds = [2, 3, 1, 2, 3];
+  const nqFive = [0, 1, 2, 3, 4];
+  const nqRowY = i => 62 + i * 36;
+  const nqDb = {x: 336, y: 112};
+  /* The page rows: empty, then a title without a name, then the name. */
+  const nqRow = (i, name, cls = '') => ({text: 'Post ' + (i + 1) + ' | ' + name, cls});
+  const nqRows = make => Object.fromEntries(nqFive.map(i => ['p' + i, make(i)]));
+  /* Six dots for five posts, and 51 dots for fifty posts: one dot is one query that reached the database. */
+  const nqDotX = i => 42 + i * 20;
+  const nqMany = Array.from({length: 51}, (_, i) => i);
+  const nqSpot = i => ({x: 40 + (i % 17) * 15, y: 344 + Math.floor(i / 17) * 18});
+  const nqBatch = (from, change) => Object.fromEntries(nqMany.slice(from, from + 17).map(i => ['m' + i, change(i)]));
+  const nqLog = (i, text) => ({kind: 'box', x: 240, y: 66 + i * 36, w: 356, h: 28, text, size: 'small', shadow: false, hide: true});
+  const nqText = (x, y, text, tcls, more = {}) => ({kind: 'text', x, y, text, tcls, hide: true, ...more});
+  /* One round of the loop: the id goes out, the name comes back, and a dot is left in the log. */
+  const nqAsk = i => [
+  {set: {...(i ? {['p' + (i - 1)]: nqRow(i - 1, nqWho[i - 1], 'ok')} : {}), t: {hide: false, x: 190, y: nqRowY(i), w: 56, text: 'id = ' + nqIds[i], cls: ''}, ['q' + (i + 1)]: {x: nqDb.x, y: nqDb.y}, ['p' + i]: {cls: 'on'}, src: {hl: 5}}, ms: 0, wait: 20},
+  {set: {t: {x: nqDb.x, y: nqDb.y - 8}}, ms: 215, wait: 0},
+  {set: {t: {text: nqWho[i], cls: 'teal'}, sum: {text: 'الاستعلامات: ' + (i + 2)}, ['q' + (i + 1)]: {hide: false}}, ms: 0, wait: 0},
+  {set: {t: {x: 190, y: nqRowY(i)}, ['q' + (i + 1)]: {x: nqDotX(i + 1), y: 312}}, ms: 215, wait: 0}
+  ];
+  L.concepts = std({
+  title: 'سبعة أسئلة على مفهوم واحد',
+  items: {
+    pz: {kind: 'zone', x: 20, y: 16, w: 196, h: 236}, pt: {kind: 'text', x: 118, y: 38, text: 'صفحة المقالات', tcls: 'zone-title'},
+    lz: {kind: 'zone', x: 20, y: 16, w: 404, h: 236, hide: true}, lt: nqText(222, 38, 'سجل طلب واحد', 'zone-title'),
+    bz: {kind: 'zone', x: 20, y: 262, w: 404, h: 146}, bt: {kind: 'text', x: 222, y: 284, text: 'الاستعلامات التي وصلت إلى القاعدة', tcls: 'zone-title'},
+    e: {kind: 'edge', from: [220, nqDb.y + 8], to: 'db', cls: 'muted', arrow: false},
+    ef: {kind: 'edge', from: 'fn', to: 'db', cls: 'muted', arrow: false, hide: true},
+    dbt: {kind: 'text', x: nqDb.x, y: 66, text: 'قاعدة البيانات', tcls: 't-small'},
+    db: {kind: 'tile', x: nqDb.x, y: nqDb.y, w: 112, d: 14, top: 'SQL', cls: 'teal'},
+    ...nqRows(i => ({kind: 'box', x: 118, y: nqRowY(i), w: 172, h: 28, text: '', size: 'small', cls: 'ghost', shadow: false})),
+    more: nqText(118, 240, 'و45 مقالاً آخر', 't-small t-muted'),
+    fn: {kind: 'box', x: nqDb.x, y: 196, w: 168, h: 46, text: 'author_name()', size: 'small', shadow: false, hide: true},
+    sum: nqText(338, 317, 'الاستعلامات: 0', 't-big', {hide: false}),
+    s1: {kind: 'span', x1: 33, x2: 51, y: 330, text: '1', hide: true}, sn: {kind: 'span', x1: 54, x2: 150, y: 330, text: 'N = 5', hide: true},
+    sumB: nqText(352, 367, '', 't-big'),
+    ...Object.fromEntries(nqIds.slice(0, 4).map((id, i) => ['l' + (i + 1), nqLog(i + 1, 'SELECT name FROM authors WHERE id = ' + id)])),
+    l0: nqLog(0, 'SELECT title, author_id FROM posts ORDER BY id'),
+    lm: nqText(222, 244, 'و46 سطراً آخر', 't-small t-muted'),
+    c0: {kind: 'token', x: 42, y: 66, r: 15, text: '1', cls: 'muted', hide: true}, c1: {kind: 'token', x: 42, y: 102, r: 15, text: '50', hide: true},
+    one: nqText(222, 250, '', 't-small'), all: nqText(222, 318, '', 't-big'),
+    ca: nqText(245, 332, '', 't-small t-muted'), cb: nqText(245, 386, '', 't-small t-muted'),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['q' + i, {kind: 'token', x: nqDb.x, y: nqDb.y, r: 7, text: '', cls: i ? 'teal' : '', hide: true}])),
+    ...Object.fromEntries(nqMany.map(i => ['m' + i, {kind: 'token', x: nqDb.x, y: nqDb.y, r: 5.5, text: '', cls: i ? 'teal' : '', hide: true}])),
+    t: {kind: 'token', x: 190, y: 134, w: 64, r: 13, text: 'posts', hide: true},
+    src: src(nqLoop, 'main.py · page_loop', 20),
+    out: {kind: 'code', x: 452, y: 214, w: 292, lines: nqName, title: 'main.py · author_name', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+    {title: 'ستة استعلامات لصفحة واحدة', tag: 'السؤال 1', learn: 'ما المشكلة؟', body: '<p>تعرض الصفحة 5 مقالات، ومع كل مقال اسم كاتبه. تتوقع استعلاماً واحداً أو اثنين، لكن قاعدة البيانات استقبلت 6. هذه هي مشكلة N+1.</p>', insight: 'الصفحة صحيحة والأسماء صحيحة، فلا يظهر خطأ في أي مكان. المشكلة في عدد الاستعلامات لا في النتيجة.', caption: ['posts', 'الصفحة تطلب قائمة المقالات.'], frames: [
+      {set: {src: {hl: 3}, t: {hide: false}, e: flow}, ms: 0, wait: 250},
+      {set: {t: {x: nqDb.x, y: nqDb.y - 8}}, ms: 420, wait: 0},
+      {set: {t: {text: '5 rows', cls: 'teal'}, db: {pulse: true}, q0: {hide: false}, sum: {text: 'الاستعلامات: 1'}}, ms: 0, wait: 0},
+      {set: {t: {x: 190, y: 134}, q0: {x: nqDotX(0), y: 312}}, ms: 420, wait: 0},
+      {set: {...nqRows(i => nqRow(i, '?')), t: {hide: true}}, ms: 0, wait: 450, caption: ['author_name()', 'وصلت العناوين، وبقي اسم كل كاتب.']},
+      ...nqFive.flatMap(nqAsk),
+      {set: {p4: nqRow(4, nqWho[4], 'ok'), t: {hide: true}, e: mute, src: {hl: 0}, sum: {tcls: 't-big t-accent'}}, ms: 0, caption: ['1 + 5 = 6', 'خمسة مقالات، وستة استعلامات.']}
+    ]},
+    {title: 'الاستعلام مختبئ في الدالة', tag: 'السؤال 2', learn: 'لماذا تحدث؟', body: '<p>استعلام واحد يجلب القائمة، ثم تستدعي الحلقة <code>author_name</code> مرة لكل صف. السطر يبدو استدعاءً عادياً، والاستعلام مكتوب في مكان آخر داخل الدالة. لذلك يصير العدد 1 للقائمة وN للصفوف.</p>', insight: 'مكتبات ORM تكتب SQL نيابة عنك، فتخفيه أكثر: قد تكفي قراءة حقل مثل <code>post.author.name</code> داخل حلقة لتنفيذ استعلام جديد.', caption: ['page_loop()', 'استعلام واحد يجلب القائمة.'], frames: [
+      {set: {e: {hide: true}, db: {y: 60}, dbt: {y: 24}, src: {hl: 3}, q0: {pulse: true}, s1: {hide: false}, ...nqRows(i => nqRow(i, '?')), sum: {tcls: 't-big'}}, ms: 450, wait: 550},
+      {set: {src: {hl: 5}, fn: {hide: false, pulse: true}, p0: {cls: 'on'}, t: {hide: false, x: 190, y: nqRowY(0), w: 56, text: 'id = 2', cls: ''}}, ms: 0, wait: 250, caption: ['author_name(db, author_id)', 'استدعاء عادي لدالة، ولا نرى SQL هنا.']},
+      {set: {t: {x: 256, y: 168}}, ms: 450, wait: 450},
+      {set: {out: {hide: false, hl: 3}, fn: {text: 'author_name()\nSELECT name …', cls: 'warn', pulse: true}, ef: {hide: false, cls: 'flow'}}, ms: 0, wait: 300, caption: ['SELECT name …', 'في داخلها استعلام ينفذ في كل استدعاء.']},
+      {set: {t: {x: nqDb.x, y: 52}}, ms: 400, wait: 100},
+      {set: {t: {hide: true}, sn: {hide: false}, p0: nqRow(0, nqWho[0], 'on'), q1: {pulse: true}}, ms: 0, wait: 180},
+      ...[1, 2, 3, 4].map(i => ({set: {['p' + i]: nqRow(i, nqWho[i], 'on'), ['q' + (i + 1)]: {pulse: true}, fn: {pulse: true}}, ms: 0, wait: 180})),
+      {set: {sum: {text: '1 + N = 6'}}, ms: 0, caption: ['N + 1', 'استعلام للقائمة، ثم استعلام لكل صف.']}
+    ]},
+    {title: 'العدد يكبر مع البيانات', tag: 'السؤال 3', learn: 'كيف أعيد إنتاجها؟', body: '<p>تسجّل <code>set_trace_callback</code> دالة يستدعيها الاتصال بالقاعدة مع نص كل استعلام ينفذه، فنجمع النصوص في قائمة ونعدّها. مع 5 مقالات نعدّ 6، ومع 50 مقالاً نعدّ 51. الكود لم يتغير، والبيانات وحدها كبرت.</p>', insight: 'لهذا قد لا تلاحظ المشكلة على جهازك: قاعدة التطوير فيها صفوف قليلة، وقاعدة الإنتاج فيها آلاف.', caption: ['set_trace_callback', 'دالة تُستدعى عند كل استعلام.'], frames: [
+      {set: {out: {hide: true}, src: {lines: nqCount, title: 'main.py · count_queries', hl: 3}, fn: {text: 'trace callback\nlog.append', cls: 'on', pulse: true}, ef: {cls: 'muted'}, s1: {hide: true}, sn: {hide: true}, ...nqRows(i => nqRow(i, nqWho[i])), sum: {text: '5 مقالات: 6', x: 352}}, ms: 0, wait: 500},
+      {set: {out: {hide: false, y: 176, lines: ['page_loop posts=5  queries=6'], title: 'python3 main.py', hl: 1}, src: {hl: 5}}, ms: 0, wait: 600},
+      {set: {more: {hide: false}, pz: {cls: 'on'}, ef: {cls: 'flow'}, sumB: {hide: false, text: '50 مقالاً: 0'}}, ms: 0, wait: 500, caption: ['posts=50', 'الكود نفسه، والمقالات 50.']},
+      ...[0, 17, 34].flatMap(from => [
+        {set: nqBatch(from, () => ({hide: false})), ms: 0, wait: 0},
+        {set: nqBatch(from, nqSpot), ms: 480, wait: 0},
+        {set: {sumB: {text: '50 مقالاً: ' + (from + 17)}}, ms: 0, wait: 60}
+      ]),
+      {set: {sumB: {tcls: 't-big t-accent'}, pz: {cls: ''}, ef: {cls: 'muted'}, out: {lines: ['page_loop posts=5  queries=6', 'page_loop posts=50 queries=51'], hl: 2}}, ms: 0, caption: ['queries=51', 'زادت المقالات 45، فزادت الاستعلامات 45.']}
+    ]},
+    {title: 'سطر واحد يتكرر 50 مرة', tag: 'السؤال 4', tagClass: 'warn', learn: 'كيف أكتشفها في الإنتاج؟', body: '<p>خذ سجل طلب واحد، وضع <code>?</code> مكان القيم، ثم عُدّ الأسطر المتطابقة. كل استعلام سريع وحده، فلا يظهر في سجل الاستعلامات البطيئة. حين أضفنا انتظاراً قدره 2 ميلي ثانية لكل استعلام، كأن القاعدة على خادم آخر، أخذت الصفحة نحو 109 ميلي ثانية.</p>', insight: 'في PostgreSQL تعدّ إضافة <code>pg_stat_statements</code> التكرار عنك بعد تفعيلها. شغّلنا الحلقة نفسها هناك، فأظهر العمود <code>calls</code> القيمة 50، وكان متوسط زمن التنفيذ أقل من 0.01 ميلي ثانية.', caption: ['log', 'أسطر كثيرة تبدو مختلفة.'], frames: [
+      {set: {...Object.fromEntries(['pz', 'pt', 'db', 'dbt', 'fn', 'ef', 'more', 'sum', 'q0', 'q1', 'q2', 'q3', 'q4', 'q5', ...nqFive.map(i => 'p' + i)].map(id => [id, {hide: true}])), lz: {hide: false}, lt: {hide: false}, l0: {hide: false}, l1: {hide: false}, l2: {hide: false}, l3: {hide: false}, l4: {hide: false}, lm: {hide: false}, sumB: {tcls: 't-big'}, out: {hide: true}, src: {lines: nqTally, title: 'tally.py', hl: 2}}, ms: 0, wait: 1000},
+      {set: {src: {hl: 3}, ...Object.fromEntries([1, 2, 3, 4].map(i => ['l' + i, {text: 'SELECT name FROM authors WHERE id = ?', cls: 'warn', pulse: true}]))}, ms: 0, wait: 700, caption: ['id = ?', 'نضع ? مكان القيمة، فتتطابق الأسطر.']},
+      {set: {l2: {y: 102}, l3: {y: 102}, l4: {y: 102}, lm: {hide: true}}, ms: 550, wait: 0},
+      {set: {l2: {hide: true}, l3: {hide: true}, l4: {hide: true}, l1: {pulse: true}, c0: {hide: false}, c1: {hide: false, pulse: true}, src: {hl: 5}, out: {hide: false, y: 176, lines: nqTallyOut, title: 'python3 tally.py', hl: 1}}, ms: 0, wait: 600, caption: ['50 × SELECT name …', 'الاستعلام نفسه 50 مرة في طلب واحد.']},
+      {set: {lz: {h: 116}, sumB: {hide: true}, bz: {y: 146, h: 196}, bt: {y: 168, text: 'زمن الانتظار'}, q5: {x: 40, y: 206, cls: 'muted'}, ...Object.fromEntries(nqMany.map(i => ['m' + i, {x: 42 + i * 7.2, y: 274, r: 3}]))}, ms: 700, wait: 100},
+      {set: {q5: {hide: false, x: 42}, one: {hide: false, y: 211, text: 'رحلة واحدة إلى القاعدة: 2 ميلي ثانية'}, all: {hide: false, text: '51 رحلة متتالية: نحو 109 ميلي ثانية'}}, ms: 0, caption: ['109 ms', 'كل رحلة قصيرة، والمجموع طويل.']}
+    ]},
+    {title: 'حلان ولكل حل تكلفة', tag: 'السؤالان 5 و6', tagClass: 'ok', learn: 'ما الحلول وما سلبياتها؟', body: '<p>الأول <code>JOIN</code>: استعلام واحد يعيد كل مقال مع اسم كاتبه، وتكلفته أن الاسم يتكرر في الصفوف. الثاني <code>IN</code>: استعلام للقائمة، ثم استعلام واحد يجلب كتّابها كلهم معاً، وتكلفته رحلة ثانية وكود يجمع النتيجتين.</p>', insight: 'العدد ثابت في الحلين مع 5 مقالات ومع 50. مع اسم قصير يكفي <code>JOIN</code>، ومع حقول كبيرة للكاتب، كصورة أو نبذة طويلة، قد يصير تكرارها أثقل من رحلة ثانية.', caption: ['JOIN', 'استعلام واحد يطلب المقال واسم كاتبه.'], frames: [
+      {set: {...Object.fromEntries(['lz', 'lt', 'l0', 'l1', 'c0', 'c1', 'one', 'all', 'out', 'q5', ...nqMany.map(i => 'm' + i)].map(id => [id, {hide: true}])), bz: {y: 262, h: 146}, bt: {y: 284, text: 'الاستعلامات التي وصلت إلى القاعدة'}, pz: {hide: false}, pt: {hide: false}, more: {hide: false}, ...nqRows(i => ({hide: false, ...nqRow(i, '?')})), db: {hide: false, y: nqDb.y}, dbt: {hide: false, y: 66}, q0: {x: nqDb.x, y: nqDb.y}, q1: {x: nqDb.x, y: nqDb.y, cls: ''}, q2: {x: nqDb.x, y: nqDb.y}, src: {lines: nqJoin, title: 'JOIN', hl: 2}, t: {x: 190, y: 134, w: 58, text: 'JOIN', cls: ''}}, ms: 0, wait: 350},
+      {set: {t: {hide: false}, e: {hide: false, cls: 'flow'}}, ms: 0, wait: 150},
+      {set: {t: {x: nqDb.x, y: nqDb.y - 8}}, ms: 450, wait: 0},
+      {set: {t: {text: '50 rows', cls: 'teal', w: 70}, db: {pulse: true}, q0: {hide: false}}, ms: 0, wait: 0},
+      {set: {t: {x: 190, y: 134}, q0: {x: 42, y: 307}}, ms: 450, wait: 0},
+      {set: {...nqRows(i => nqRow(i, nqWho[i], 'ok')), t: {hide: true}, sum: {hide: false, x: 245, y: 312, text: 'JOIN: استعلام واحد'}, ca: {hide: false, text: 'التكلفة: 50 صفاً تكرر 3 أسماء'}}, ms: 0, wait: 900, caption: ['50 rows', 'وصل كل شيء في رحلة واحدة.']},
+      {set: {...nqRows(i => nqRow(i, '?')), out: {hide: false, y: 142, lines: nqIn, title: 'IN', hl: 1}, src: {hl: 0}, t: {hide: false, text: 'posts', cls: '', w: 58}}, ms: 0, wait: 150, caption: ['IN (1, 2, 3)', 'القائمة أولاً، ثم كل الكتّاب معاً.']},
+      {set: {t: {x: nqDb.x, y: nqDb.y - 8}}, ms: 350, wait: 0},
+      {set: {q1: {hide: false}, t: {text: '50 rows', cls: 'teal', w: 70}}, ms: 0, wait: 0},
+      {set: {t: {x: 190, y: 134}, q1: {x: 42, y: 361}}, ms: 350, wait: 0},
+      {set: {out: {hl: 2}, t: {x: 228, text: 'IN (1, 2, 3)', cls: '', w: 100}}, ms: 0, wait: 200},
+      {set: {t: {x: nqDb.x, y: nqDb.y - 8}}, ms: 350, wait: 0},
+      {set: {q2: {hide: false}, t: {text: '3 names', cls: 'teal', w: 70}}, ms: 0, wait: 0},
+      {set: {t: {x: 190, y: 134}, q2: {x: 62, y: 361}}, ms: 350, wait: 0},
+      {set: {...nqRows(i => nqRow(i, nqWho[i], 'ok')), t: {hide: true}, e: mute, out: {hl: 0}, sumB: {hide: false, x: 245, y: 366, text: 'IN: استعلامان'}, cb: {hide: false, text: 'التكلفة: رحلة ثانية، وكود يجمع النتيجتين'}}, ms: 0, caption: ['JOIN = 1, IN = 2', 'عدد ثابت، مهما زادت المقالات.']}
+    ]},
+    {kind: 'code', title: 'شغّله بنفسك', tag: 'السؤال 7', tagClass: 'code', learn: 'كيف أختبر أن الحل يعمل؟', body: '<p>الملف يستخدم المكتبة القياسية وحدها. يعدّ استعلامات النسختين مع 5 مقالات ومع 50، ثم يتأكد أن <code>page_join</code> تعيد النتيجة نفسها، وأن عدد استعلاماتها لا يتغير بين الحجمين. قارن حجمين دائماً، فحجم واحد لا يكشف النمو.</p>', insight: 'غيّر <code>page_join</code> إلى <code>page_loop</code> مرتين في السطر 47. يتوقف البرنامج عند <code>AssertionError</code>، لأن 6 لا تساوي 51. هكذا يكشف الاختبار المشكلة إن عادت.', language: 'python', file: 'main.py', command: 'python3 main.py', output: 'page_loop posts=5  queries=6\npage_loop posts=50 queries=51\npage_join posts=5  queries=1\npage_join posts=50 queries=1\ntest passed', code: 'import sqlite3\n\nLIST = "SELECT title, author_id FROM posts ORDER BY id"\nJOIN = """SELECT title, name FROM posts\nJOIN authors ON authors.id = author_id\nORDER BY posts.id"""\nTABLES = """CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO authors VALUES (1, \'Lina\'), (2, \'Omar\'), (3, \'Sara\');\nCREATE TABLE posts (id INTEGER PRIMARY KEY, title TEXT,\n  author_id INTEGER);"""\n\ndef open_db(count):\n    db = sqlite3.connect(":memory:")\n    db.executescript(TABLES)\n    rows = [(n, f"Post {n}", n % 3 + 1) for n in range(1, count + 1)]\n    db.executemany("INSERT INTO posts VALUES (?, ?, ?)", rows)\n    return db\n\ndef author_name(db, author_id):\n    sql = "SELECT name FROM authors WHERE id = ?"\n    row = db.execute(sql, (author_id,))\n    return row.fetchone()[0]\n\ndef page_loop(db):\n    rows = []\n    posts = db.execute(LIST).fetchall()\n    for title, author_id in posts:\n        name = author_name(db, author_id)\n        rows.append((title, name))\n    return rows\n\ndef page_join(db):\n    return db.execute(JOIN).fetchall()\n\ndef count_queries(page, count):\n    db, log = open_db(count), []\n    db.set_trace_callback(log.append)\n    page(db)\n    return len(log)\n\nfor page in (page_loop, page_join):\n    for count in (5, 50):\n        queries = count_queries(page, count)\n        print(f"{page.__name__} posts={count:<2} queries={queries}")\n\nassert page_join(open_db(50)) == page_loop(open_db(50))\nassert count_queries(page_join, 5) == count_queries(page_join, 50)\nprint("test passed")'}
+  ]
+  });
+  /* depth:concepts:lab:end */
 })();

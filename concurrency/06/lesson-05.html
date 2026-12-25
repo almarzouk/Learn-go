@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التزامن المهيكل: errgroup والإلغاء المتسلسل · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="صفحة الدفع تبدأ ثلاث خطوات معاً: تفحص المقعد، وتطبق الكوبون، وتسحب المبلغ. اكتشفت الأولى أن المقعد محجوز، فرأت لينا رسالة «فشل الحجز، حاول مرة أخرى». ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/06/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تدفق العمل</a></nav>
+<h1>التزامن المهيكل: errgroup والإلغاء المتسلسل</h1><p class="term" lang="en" dir="ltr">Structured concurrency</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خطأ ضائع ومبلغ سُحب بعد الفشل</a></li><li><a href="#example-2">مثال: errgroup: أول خطأ يوقف البقية</a></li><li><a href="#example-3">مثال: الإلغاء ينزل في الشجرة</a></li><li><a href="#example-4">مثال: ثلاث نسخ وثلاثة وعود</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>صفحة الدفع تبدأ ثلاث خطوات معاً: تفحص المقعد، وتطبق الكوبون، وتسحب المبلغ. اكتشفت الأولى أن المقعد محجوز، فرأت لينا رسالة «فشل الحجز، حاول مرة أخرى». وبعد لحظة وصلها إشعار من البنك بأن المبلغ سُحب.</p>
+<p>الدالة عادت، وعملها لم يعد معها. خطوة بدأتها ما زالت تعمل ولا أحد ينتظرها ولا يسمع نتيجتها. التزامن المهيكل structured concurrency قاعدة تمنع ذلك: لا تعيش مهمة أطول من الدالة التي بدأتها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى خطأً يضيع مع <code>WaitGroup</code>، ومهمة تكمل عملها بعد عودة دالتها.</li><li>تستعمل <code>errgroup</code> ليوقف الخطأ الأول بقية المهام، وتحدّ عددها بـ <code>SetLimit</code>.</li><li>تختبر ثلاثة وعود: الخطأ يصل، والبقية تتوقف، ولا مهمة تبقى بعد العودة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الكلمة <code>go</code> تطلق مهمة وتنساها. لا تعيد شيئاً يمكن انتظاره، ولا مكان فيها لخطأ. لهذا يقع عليك أن تجيب عن ثلاثة أسئلة في كل مرة: من ينتظرها، ومن يستلم خطأها، ومن يوقفها إذا لم تعد مطلوبة. <a href="../../phases/02/lesson-14.html">WaitGroup</a> تجيب عن الأول وحده.</p>
+<p>الحزمة <code>golang.org/x/sync/errgroup</code> تجيب عن الثلاثة. <code>g.Go</code> تطلق دالة تعيد <code>error</code>، و<code>g.Wait</code> تنتظر الجميع وتعيد أول خطأ. و<code>errgroup.WithContext</code> تعطيك سياقاً يُلغى عند أول خطأ. الإلغاء <a href="../../design-patterns/06/lesson-05.html">تعاوني</a>: كل خطوة يجب أن تفحص <code>ctx</code> أو تمرره إلى ما تستدعيه، وإلا انتظرتها <code>Wait</code> حتى تنتهي وحدها.</p>
+<p>وحين تلتزم كل دالة بهذه القاعدة تصير المهام شجرة. دالة تنتظر أبناءها، وكل ابن ينتظر أبناءه. الخطأ يصعد من الورقة إلى الجذر، والإلغاء ينزل من الجذر إلى الأوراق. وعندما تعود الدالة تعرف أن كل ما تحتها انتهى، كما تعرف ذلك مع أي دالة عادية.</p>
+<h2 id="example-1">مثال: خطأ ضائع ومبلغ سُحب بعد الفشل</h2>
+<p>المقعد يفشل بعد 20 جزءاً من الألف من الثانية، وسحب المبلغ يحتاج 150. الدالة <code>checkoutAll</code> تستعمل <code>WaitGroup</code>، و<code>checkoutFirst</code> تعود عند أول خطأ.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+)
+
+func checkSeat() error {
+	time.Sleep(20 * time.Millisecond)
+	return errors.New("seat A7 is taken")
+}
+
+func applyCoupon() error {
+	time.Sleep(50 * time.Millisecond)
+	return nil
+}
+
+func chargeCard() error {
+	time.Sleep(150 * time.Millisecond)
+	fmt.Println("  bank: Lina paid 80")
+	return nil
+}
+
+// checkoutAll waits for everybody, and nobody looks at the errors.
+func checkoutAll() error {
+	var wg sync.WaitGroup
+	wg.Go(func() { checkSeat() })
+	wg.Go(func() { applyCoupon() })
+	wg.Go(func() { chargeCard() })
+	wg.Wait()
+	return nil
+}
+
+// checkoutFirst returns the first error at once, and the others keep running.
+func checkoutFirst() error {
+	errs := make(chan error, 3)
+	steps := []func() error{checkSeat, applyCoupon, chargeCard}
+	for _, step := range steps {
+		go func() { errs &lt;- step() }()
+	}
+	for range steps {
+		if err := &lt;-errs; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func main() {
+	fmt.Println("WaitGroup says:", checkoutAll())
+	fmt.Println("first error says:", checkoutFirst())
+	fmt.Println("the page shows: booking failed, try again")
+	time.Sleep(200 * time.Millisecond) // the server lives on
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+  bank: Lina paid 80
+WaitGroup says: &lt;nil&gt;
+first error says: seat A7 is taken
+the page shows: booking failed, try again
+  bank: Lina paid 80
+</code></pre>
+<p>في المرة الأولى سُحب المبلغ، والنتيجة <code>&lt;nil&gt;</code> مع أن المقعد محجوز. الخطأ عاد من <code>checkSeat</code> ولم يأخذه أحد، و<code>WaitGroup</code> لا مكان فيها له.</p>
+<p>في المرة الثانية وصل الخطأ بسرعة، وهذا يبدو أفضل. لكن انظر إلى الترتيب: عادت الدالة، وعُرضت رسالة الفشل، ثم ظهر سطر البنك. العودة المبكرة أنهت الدالة ولم تنهِ العمل الذي بدأته.</p>
+<h2 id="example-2">مثال: errgroup: أول خطأ يوقف البقية</h2>
+<p>كل خطوة تستمع إلى <code>ctx</code>، كما تفعل استعلامات القاعدة وطلبات HTTP. وتغيّر شيء في التصميم أيضاً: الخطوات المتوازية تفحص، والسحب الذي لا رجعة فيه يأتي بعد <code>Wait</code>.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+)
+
+// work stands for a call that takes d and obeys ctx, like a query or an HTTP request.
+func work(ctx context.Context, name string, d time.Duration, result error) error {
+	select {
+	case &lt;-time.After(d):
+		fmt.Printf("  %s: finished, error: %v\n", name, result)
+		return result
+	case &lt;-ctx.Done():
+		fmt.Printf("  %s: stopped before the end\n", name)
+		return ctx.Err()
+	}
+}
+
+func checkout(ctx context.Context, seat error) error {
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return work(ctx, "seat", 20*time.Millisecond, seat) })
+	g.Go(func() error { return work(ctx, "coupon", 50*time.Millisecond, nil) })
+	g.Go(func() error { return work(ctx, "card check", 150*time.Millisecond, nil) })
+	if err := g.Wait(); err != nil {
+		return fmt.Errorf("checkout: %w", err)
+	}
+	fmt.Println("  bank: Lina paid 80") // the step that cannot be undone comes last
+	return nil
+}
+
+func main() {
+	start := time.Now()
+	fmt.Println("result:", checkout(context.Background(), errors.New("seat A7 is taken")))
+	fmt.Println("the slow step was cut:", time.Since(start) &lt; 100*time.Millisecond)
+	fmt.Println("result:", checkout(context.Background(), nil))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+  seat: finished, error: seat A7 is taken
+  card check: stopped before the end
+  coupon: stopped before the end
+result: checkout: seat A7 is taken
+the slow step was cut: true
+  seat: finished, error: &lt;nil&gt;
+  coupon: finished, error: &lt;nil&gt;
+  card check: finished, error: &lt;nil&gt;
+  bank: Lina paid 80
+result: &lt;nil&gt;
+</code></pre>
+<p>في المحاولة الأولى فشل المقعد، فأُلغي السياق وتوقفت الخطوتان قبل نهايتهما، وعادت الدالة بالخطأ الأصلي. سطر البنك لم يظهر. وقد يختلف عندك ترتيب سطري التوقف، فالخطوتان تسمعان الإلغاء معاً. وفي الثانية نجحت الفحوص الثلاثة ثم سُحب المبلغ.</p>
+<p>تعيد <code>Wait</code> الخطأ الأول وحده، ولهذا لم ترَ <code>context canceled</code> في النتيجة مع أن خطوتين عادتا به. ونقل السحب إلى ما بعد <code>Wait</code> ليس تفصيلاً: الإلغاء لا يضمن أن طلباً خرج إلى البنك لم يصل. ما لا رجعة فيه لا يسابق ما قد يفشل.</p>
+<h2 id="example-3">مثال: الإلغاء ينزل في الشجرة</h2>
+<p>الصفحة تبدأ فرعين: خريطة المقاعد والأسعار. والخريطة تبدأ ستة أقسام، اثنين معاً على الأكثر. كل قسم 100 جزء من الألف، والأسعار تفشل بعد 150.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync/atomic"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+)
+
+var running atomic.Int64
+
+func section(ctx context.Context, name string) error {
+	if ctx.Err() != nil {
+		fmt.Printf("section %s: not started\n", name)
+		return ctx.Err()
+	}
+	running.Add(1)
+	defer running.Add(-1)
+	select {
+	case &lt;-time.After(100 * time.Millisecond):
+		fmt.Printf("section %s: loaded\n", name)
+		return nil
+	case &lt;-ctx.Done():
+		fmt.Printf("section %s: stopped\n", name)
+		return ctx.Err()
+	}
+}
+
+// seatMap loads six sections, at most two at a time.
+func seatMap(ctx context.Context) error {
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(2)
+	for _, name := range []string{"A", "B", "C", "D", "E", "F"} {
+		g.Go(func() error { return section(ctx, name) })
+	}
+	return g.Wait()
+}
+
+func prices(ctx context.Context) error {
+	running.Add(1)
+	defer running.Add(-1)
+	time.Sleep(150 * time.Millisecond)
+	fmt.Println("prices: failed")
+	return errors.New("price service is down")
+}
+
+func page(ctx context.Context) error {
+	g, ctx := errgroup.WithContext(ctx)
+	g.Go(func() error { return seatMap(ctx) })
+	g.Go(func() error { return prices(ctx) })
+	return g.Wait()
+}
+
+func main() {
+	err := page(context.Background())
+	fmt.Println("page:", err)
+	fmt.Println("still running:", running.Load())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+section B: loaded
+section A: loaded
+prices: failed
+section C: stopped
+section E: not started
+section F: not started
+section D: stopped
+page: price service is down
+still running: 0
+</code></pre>
+<p>اكتمل القسمان A وB قبل الفشل. وكان C وD في منتصفهما فتوقفا، مع أن الخطأ حدث في فرع آخر لا يعرفان عنه شيئاً. الإلغاء مرّ من مجموعة الصفحة إلى سياق الخريطة إلى أقسامها، لأن كل سياق مشتق من الذي فوقه. وعادت الدالة ولا شيء يعمل بعدها.</p>
+<p>انتبه إلى القسمين E وF. مع <code>SetLimit</code> تقف <code>g.Go</code> حتى يفرغ مكان، لكنها لا تنظر إلى السياق: بعد الإلغاء تستمر الحلقة وتطلق ما بقي. الفحص <code>ctx.Err()</code> في أول الدالة هو ما منعهما من البدء. من دونه قد تبدأ آلاف المهام التي لم يعد يريدها أحد.</p>
+<h2 id="example-4">مثال: ثلاث نسخ وثلاثة وعود</h2>
+<p>الدالة <code>check</code> تشغّل خطوة تفشل سريعاً وأخرى تحتاج ثانية، ثم تنظر لحظة العودة: كم خطوة ما زالت تعمل، وهل وصل الخطأ، وكم انتظرنا.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get golang.org/x/sync@v0.25.0
+</code></pre>
+<pre data-file="checkout_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"golang.org/x/sync/errgroup"
+)
+
+type step func(ctx context.Context) error
+
+func waitAll(ctx context.Context, steps ...step) error {
+	var wg sync.WaitGroup
+	for _, s := range steps {
+		wg.Go(func() { s(ctx) })
+	}
+	wg.Wait()
+	return nil
+}
+
+func firstError(ctx context.Context, steps ...step) error {
+	errs := make(chan error, len(steps))
+	for _, s := range steps {
+		go func() { errs &lt;- s(ctx) }()
+	}
+	for range steps {
+		if err := &lt;-errs; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func group(ctx context.Context, steps ...step) error {
+	g, ctx := errgroup.WithContext(ctx)
+	for _, s := range steps {
+		g.Go(func() error { return s(ctx) })
+	}
+	return g.Wait()
+}
+
+// check runs one step that fails and one slow step, and looks at the moment of return.
+func check(t *testing.T, run func(context.Context, ...step) error) {
+	errSeat := errors.New("seat is taken")
+	var running atomic.Int64
+	timed := func(d time.Duration, result error) step {
+		return func(ctx context.Context) error {
+			running.Add(1)
+			defer running.Add(-1)
+			select {
+			case &lt;-time.After(d):
+				return result
+			case &lt;-ctx.Done():
+				return ctx.Err()
+			}
+		}
+	}
+	start := time.Now()
+	err := run(t.Context(), timed(20*time.Millisecond, errSeat), timed(time.Second, nil))
+	if left := running.Load(); left != 0 {
+		t.Errorf("%d step is still running after the return", left)
+	}
+	if !errors.Is(err, errSeat) {
+		t.Errorf("the error is lost: got %v", err)
+	}
+	if time.Since(start) &gt; 500*time.Millisecond {
+		t.Error("it waited for work that nobody needs")
+	}
+}
+
+func TestWaitAll(t *testing.T)    { check(t, waitAll) }
+func TestFirstError(t *testing.T) { check(t, firstError) }
+func TestGroup(t *testing.T)      { check(t, group) }
+</code></pre>
+<pre class="terminal"><code>$ go test -v . | grep -v "^==="
+    checkout_test.go:68: the error is lost: got &lt;nil&gt;
+    checkout_test.go:71: it waited for work that nobody needs
+--- FAIL: TestWaitAll (1.00s)
+    checkout_test.go:65: 1 step is still running after the return
+--- FAIL: TestFirstError (0.02s)
+--- PASS: TestGroup (0.02s)
+FAIL
+FAIL	demo	1.046s
+FAIL
+</code></pre>
+<p>كل نسخة خاطئة كسرت وعداً مختلفاً. <code>waitAll</code> انتظرت الجميع، فلم تترك أحداً، لكنها أضاعت الخطأ وأضاعت ثانية. و<code>firstError</code> أعادت الخطأ بسرعة وتركت خطوة تعمل. و<code>group</code> وفت بالثلاثة.</p>
+<p>العدّاد <code>running</code> هو الجزء المهم في هذا الاختبار. فحص الخطأ وحده كان سيقبل <code>firstError</code>، وهي النسخة التي سحبت المبلغ بعد رسالة الفشل.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة الأولى أسطر في السجل تحمل رقم طلب انتهى. تبحث عن <code>request_id</code> فتجد <code>status=409</code> ثم سطراً بعده بمئة جزء من الألف يقول إن المبلغ سُحب. وفي أداة التتبع، مثل Jaeger، ترى مقطعاً ابناً ينتهي بعد نهاية المقطع الأب. كلاهما معناه غالباً مهمة عاشت أطول من طلبها.</p>
+<p>والعلامة المعاكسة <code>context canceled</code> في مهام خلفية. السياق <code>r.Context()</code> يُلغى حين يعود المعالج، فالمهمة التي أطلقها المعالج وتركها تموت في منتصفها، وغالباً لا تموت على جهازك لأنها هناك أسرع. إذا كان العمل يجب أن يبقى بعد الرد فلا تتركه معلقاً بين الحالتين: سلّمه إلى <a href="lesson-02.html">مجموعة عمال</a> تملكها الخدمة، أو سجّله في جدول مهام.</p>
+<p>وراقب <code>go_goroutines</code> مقابل عدد الطلبات الجارية. إذا صعد الأول والثاني ثابت، فهناك دوال تعود وتترك خلفها عملاً. وتذكّر أن <code>errgroup</code> لا تلتقط panic: خطوة واحدة ترمي panic توقف العملية كلها، كما في أي <code>goroutine</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td><code>errgroup.WithContext</code></td><td>خطوات تحتاجها كلها، وفشل واحدة يفسد النتيجة</td><td>حزمة خارج المكتبة القياسية، وتعيد خطأً واحداً من عدة</td></tr><tr><td><code>errgroup.Group</code> بلا سياق</td><td>تريد أن يكتمل الجميع ثم تعرف هل فشل أحد</td><td>تنتظر أبطأ مهمة حتى بعد الفشل</td></tr><tr><td><code>WaitGroup</code> مع شريحة أخطاء و<code>errors.Join</code></td><td>تريد كل الأخطاء، مثل التحقق من نموذج</td><td>تكتب الإلغاء والحد بنفسك</td></tr><tr><td>خطوات متتابعة بلا تزامن</td><td>كل خطوة سريعة أو تعتمد على ما قبلها</td><td>زمن الصفحة هو مجموع الأزمنة. وفي المقابل لا خطأ يضيع ولا مهمة تبقى</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استعمال السياق الذي أعادته <code>WithContext</code> بعد <code>g.Wait()</code></strong> هذا السياق يُلغى حين تعود <code>Wait</code> حتى مع النجاح، فتفشل الخطوة التالية بـ <code>context canceled</code>. استعمل السياق الأصلي.</li><li><strong>خطوة لا تفحص <code>ctx</code> داخل المجموعة</strong> الإلغاء لا يوقفها، و<code>Wait</code> تنتظرها إلى نهايتها. مرّر <code>ctx</code> إلى كل استعلام وطلب.</li><li><strong>سحب المبلغ بالتوازي مع الفحوص لتوفير الوقت</strong> الإلغاء قد يأتي بعد أن وصل الطلب إلى البنك. افحص بالتوازي، ثم نفّذ ما لا رجعة فيه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>احذف فحص <code>ctx.Err()</code> من أول <code>section</code> في المثال الثالث. ماذا يُطبع لـ E وF، ولماذا لا تتأخر الصفحة رغم ذلك؟</li><li>اجعل <code>prices</code> تستمع إلى السياق، ثم ألغِ سياق الصفحة من <code>main</code> بعد 50 جزءاً من الألف. يجب ألا يكتمل أي قسم.</li><li>اكتب نسخة رابعة في الاختبار اسمها <code>collect</code> تنتظر الجميع وتعيد كل الأخطاء بـ <code>errors.Join</code>. أي وعد من الثلاثة تكسر؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين <code>WaitGroup</code> و<code>errgroup</code>، ومتى تختار كلاً منهما؟</summary><div><p>كلتاهما تنتظر مجموعة مهام. و<code>errgroup</code> تستلم من كل مهمة خطأ وتعيد الأول، ومع <code>WithContext</code> تلغي البقية، ومع <code>SetLimit</code> تحدّ عددها. أختار <code>errgroup</code> حين تعيد المهام أخطاء ويكفي فشل واحدة لإفساد النتيجة. وأختار <code>WaitGroup</code> حين لا يوجد خطأ يُعاد، أو حين أريد جمع كل الأخطاء بنفسي.</p></div></details><details class="qa"><summary>ما معنى التزامن المهيكل وما الذي يمنعه؟</summary><div><p>أن تنتهي كل مهمة قبل أن تعود الدالة التي بدأتها، فتصير المهام شجرة: الأخطاء تصعد والإلغاء ينزل. يمنع المهام المتسربة، والأخطاء الضائعة، والعمل الذي يحدث بعد رد الفشل، مثل سحب مبلغ لحجز مرفوض. ثمنه أن الدالة تنتظر أبطأ مهمة في الاستجابة للإلغاء، وأن العمل الخلفي يحتاج مالكاً صريحاً خارج الطلب.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/golang.org/x/sync/errgroup">Go: الحزمة errgroup</a></li><li><a href="https://go.dev/blog/context">Go Blog: Go Concurrency Patterns: Context</a></li><li><a href="https://vorpus.org/blog/notes-on-structured-concurrency-or-go-statement-considered-harmful/">Notes on structured concurrency, N. J. Smith 2018</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/06/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"فشلت خطوة من ثلاث داخل \u003ccode>errgroup.WithContext\u003c/code>، والخطوة الثالثة لا تفحص \u003ccode>ctx\u003c/code>. متى تعود \u003ccode>Wait\u003c/code>؟","options":["فور الفشل، وتبقى الخطوة الثالثة تعمل في الخلفية","بعد أن تنتهي الخطوة الثالثة، وتعيد خطأها هي لأنه الأخير","فور الفشل، بعد أن توقف المجموعة الخطوة الثالثة بالقوة","بعد أن تنتهي الخطوة الثالثة وحدها، ثم تعيد الخطأ الأول"],"answer":3,"why":"الإلغاء إشارة لا قوة، و\u003ccode>Wait\u003c/code> تنتظر كل الدوال ثم تعيد أول خطأ سُجّل."},{"q":"معالج يطلق \u003ccode>goroutine\u003c/code> لإرسال إيصال، ويمرر لها \u003ccode>r.Context()\u003c/code>، ثم يعود فوراً. ما الذي يحدث غالباً؟","options":["ينتظر الخادم المهمة قبل أن يغلق اتصال العميل","يعيد الخادم إطلاق المهمة بسياق جديد بعد الرد","يبقى السياق حياً حتى تنتهي كل مهمة تستعمله","يُلغى السياق عند العودة وينقطع إرسال الإيصال"],"answer":3,"why":"خادم \u003ccode>net/http\u003c/code> يلغي سياق الطلب حين يعود المعالج، فكل عمل مرتبط به يتوقف."},{"q":"مع \u003ccode>SetLimit(2)\u003c/code> وألف مهمة في الحلقة، فشلت المهمة الثالثة. ماذا يحدث للبقية؟","options":["تتوقف الحلقة وحدها لأن \u003ccode>g.Go\u003c/code> تفحص السياق أولاً","تبقى المهام منتظرة في المجموعة حتى يُستدعى \u003ccode>Wait\u003c/code>","تستمر \u003ccode>g.Go\u003c/code> في إطلاقها، فعلى كل دالة أن تفحص \u003ccode>ctx\u003c/code>","ترمي \u003ccode>g.Go\u003c/code> panic لأن المجموعة أُلغيت بعد الفشل"],"answer":2,"why":"الحد يضبط عدد المهام الجارية وحده، ولا يمنع إطلاق مهمة بعد الإلغاء."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/06/lesson-04.html">السابق · قانون ليتل: حجم الطابور بالأرقام</a><a href="../../concurrency/06/lesson-06.html">التالي · شارك بالرسائل: نموذج actor</a></nav></main>
+</div></div>
+</body></html>

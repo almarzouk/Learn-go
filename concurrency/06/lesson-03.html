@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الضغط العكسي backpressure · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="فتح المتجر باب الطلبيات ليوم تخفيض. تصل طلبية كل 5 أجزاء من الألف من الثانية، ومعالجة الواحدة 10. لا أحد يرى مشكلة: كل طلبية تأخذ 10 أجزاء من الألف كم">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/06/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تدفق العمل</a></nav>
+<h1>الضغط العكسي backpressure</h1><p class="term" lang="en" dir="ltr">Backpressure</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: طابور بلا حد والعمل سريع</a></li><li><a href="#example-2">مثال: طابور بحد وثلاث سياسات</a></li><li><a href="#example-3">مثال: الرفض برمز 503</a></li><li><a href="#example-4">مثال: اختبار لأطول انتظار</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-backpressure" lang="en" dir="ltr">Backpressure</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>فتح المتجر باب الطلبيات ليوم تخفيض. تصل طلبية كل 5 أجزاء من الألف من الثانية، ومعالجة الواحدة 10. لا أحد يرى مشكلة: كل طلبية تأخذ 10 أجزاء من الألف كما كانت دائماً، ولا خطأ في السجل. وبعد ساعة تنتظر لينا تأكيداً لا يصل، ثم تتوقف العملية لأن الذاكرة امتلأت.</p>
+<p>العمل لم يصبح أبطأ. الذي حدث أن الداخل أسرع من الخارج، والفرق يتراكم في طابور لا حد له. الضغط العكسي backpressure هو أن يصل خبر الامتلاء إلى من يرسل، فيبطئ أو يسمع الرفض.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس الطابور بمقياسين: طوله وعمر أقدم عنصر فيه.</li><li>تضع حداً للطابور وتختار ما يحدث عند الامتلاء: انتظار أو رفض أو إسقاط الأقدم.</li><li>تكتب اختباراً يفشل إذا انتظرت طلبية مقبولة أطول من المسموح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الطابور يفيد حين يكون الفرق في السرعة مؤقتاً: تأتي دفعة، تنتظر قليلاً، ثم يلحق بها العمال. أما إذا بقي معدل الوصول أعلى من معدل المعالجة فلا يوجد طول يكفي. طابور أكبر يؤخر لحظة الامتلاء ولا يمنعها، ويجعل كل من فيه ينتظر أطول.</p>
+<p>الطابور بلا حد يخفي هذا كله، لأن إضافة عنصر إليه تنجح دائماً. المرسل يسمع «تم» مع كل طلبية، فلا سبب عنده ليبطئ. الخبر لا يصل إليه إلا حين تنتهي الذاكرة، وعندها لا يصل كخبر بل كتوقف.</p>
+<p>وضع الحد يفرض سؤالاً: ماذا نفعل بالعنصر الذي لا مكان له؟ الأجوبة ثلاثة. <strong>الانتظار</strong>: يقف المرسل حتى يفرغ مكان، فتصير سرعته سرعة العمال. <strong>الرفض</strong>: يعود خطأ فوراً، والمرسل يقرر. <strong>إسقاط الأقدم</strong>: يدخل الجديد ويخرج أقدم عنصر. لا يوجد جواب صحيح دائماً، والاختيار يتبع معنى البيانات: هل يقبل المرسل أن ينتظر، وهل للعنصر القديم قيمة؟</p>
+<p>وللطابور مقياسان. الطول يقول كم تراكم، وعمر أقدم عنصر يقول كم ينتظر العميل. الثاني أصدق: ألف عنصر سريع قد ينتهي في ثانية، وعشرة بطيئة قد تأخذ دقيقة.</p>
+<h2 id="example-1">مثال: طابور بلا حد والعمل سريع</h2>
+<p>عامل واحد يحتاج 10 أجزاء من الألف للطلبية، وتصل طلبية كل 5. مع كل طلبية فاتورة حجمها 100 كيلوبايت. نقيس كل ثانية طول الطابور وعمر أقدم طلبية والذاكرة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime"
+	"sync"
+	"time"
+)
+
+type Order struct {
+	Arrived time.Time
+	Invoice [100_000]byte
+}
+
+// Queue never refuses and never makes anyone wait.
+type Queue struct {
+	mu     sync.Mutex
+	orders []*Order
+}
+
+func (q *Queue) Push(o *Order) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.orders = append(q.orders, o)
+}
+
+func (q *Queue) Pop() *Order {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.orders) == 0 {
+		return nil
+	}
+	o := q.orders[0]
+	q.orders[0], q.orders = nil, q.orders[1:]
+	return o
+}
+
+func (q *Queue) Look() (length int, oldest time.Duration) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.orders) &gt; 0 {
+		oldest = time.Since(q.orders[0].Arrived)
+	}
+	return len(q.orders), oldest
+}
+
+func main() {
+	q := &amp;Queue{}
+	go func() { // one worker: 10 ms for an order
+		for {
+			if q.Pop() == nil {
+				time.Sleep(time.Millisecond)
+				continue
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	go func() { // customers: an order every 5 ms
+		for range time.Tick(5 * time.Millisecond) {
+			q.Push(&amp;Order{Arrived: time.Now()})
+		}
+	}()
+	fmt.Println("after   queue  oldest waits  memory")
+	for second := 1; second &lt;= 4; second++ {
+		time.Sleep(time.Second)
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&amp;m)
+		length, oldest := q.Look()
+		fmt.Printf("%d s  %5d  %9.1f s  %4d MB\n", second, length, oldest.Seconds(), m.HeapAlloc/1_000_000)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+after   queue  oldest waits  memory
+1 s    107        0.5 s    11 MB
+2 s    214        1.1 s    22 MB
+3 s    321        1.6 s    34 MB
+4 s    428        2.1 s    45 MB
+</code></pre>
+<p>في كل ثانية يطول الطابور نحو مئة طلبية، ويزيد الانتظار نحو نصف ثانية، وتكبر الذاكرة معهما. الزيادة ثابتة ولا تتوقف، وعمل الطلبية الواحدة ما زال 10 أجزاء من الألف. لو راقبت مدة المعالجة وحدها لقلت إن كل شيء سليم.</p>
+<p>اضرب هذه الأرقام في ساعة من التخفيض: مئات الآلاف من الطلبيات، إن اتسعت لها الذاكرة، وأقدمها ينتظر منذ نصف ساعة تقريباً. وصاحبها على الأرجح أغلق الصفحة، فالعامل يعمل لمن لم يعد ينتظر.</p>
+<h2 id="example-2">مثال: طابور بحد وثلاث سياسات</h2>
+<p>ثلاثة طوابير سعة كل منها 3، والعامل متوقف حتى نرى لحظة الامتلاء وحدها. تصل خمس طلبيات إلى كل طابور، وصبر المنتظر 50 جزءاً من الألف.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+var ErrFull = errors.New("queue is full")
+
+type Queue chan int // the capacity is the limit
+
+// Wait slows the sender down until there is room, or until ctx ends.
+func (q Queue) Wait(ctx context.Context, order int) error {
+	select {
+	case q &lt;- order:
+		return nil
+	case &lt;-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// Reject answers at once.
+func (q Queue) Reject(order int) error {
+	select {
+	case q &lt;- order:
+		return nil
+	default:
+		return ErrFull
+	}
+}
+
+// DropOldest always accepts, and returns what it threw away.
+func (q Queue) DropOldest(order int) (dropped []int) {
+	for {
+		select {
+		case q &lt;- order:
+			return dropped
+		default:
+		}
+		select {
+		case old := &lt;-q:
+			dropped = append(dropped, old)
+		default: // a worker took it first
+		}
+	}
+}
+
+func (q Queue) Content() (all []int) {
+	close(q)
+	for order := range q {
+		all = append(all, order)
+	}
+	return all
+}
+
+func show(ok bool, otherwise string) string {
+	if ok {
+		return "in"
+	}
+	return otherwise
+}
+
+func main() {
+	wait, reject, drop := make(Queue, 3), make(Queue, 3), make(Queue, 3)
+	fmt.Println("order  wait     reject  drop oldest")
+	for order := 1; order &lt;= 5; order++ {
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		waited := show(wait.Wait(ctx, order) == nil, "gave up")
+		cancel()
+		rejected := show(reject.Reject(order) == nil, "full")
+		fmt.Printf("%5d  %-7s  %-6s  in, lost %v\n", order, waited, rejected, drop.DropOldest(order))
+	}
+	fmt.Println("in the queue:", wait.Content(), reject.Content(), drop.Content())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+order  wait     reject  drop oldest
+    1  in       in      in, lost []
+    2  in       in      in, lost []
+    3  in       in      in, lost []
+    4  gave up  full    in, lost [1]
+    5  gave up  full    in, lost [2]
+in the queue: [1 2 3] [1 2 3] [3 4 5]
+</code></pre>
+<p>حتى الطلبية الثالثة لا فرق بين السياسات. ثم اختلفت. مع <code>Wait</code> وقفت الرابعة حتى نفد صبرها، ولو كان العامل يعمل لدخلت حين يفرغ مكان. ومع <code>Reject</code> عاد الجواب فوراً. ومع <code>DropOldest</code> دخلت الرابعة وخرجت الأولى.</p>
+<p>السطر الأخير يبيّن من خسر. الانتظار والرفض يحفظان من سبق، والإسقاط يحفظ الأحدث. لهذا يناسب الإسقاط بيانات يلغي جديدها قديمها، مثل موقع سائق أو عدد المقاعد المتبقية على شاشة. ولا يناسب طلبية قيل لصاحبها إنها قُبلت.</p>
+<p>والسياسات الثلاث مبنية على قناة بسعة محددة. الفرق كله في الفرع الآخر من <a href="../../phases/02/lesson-08.html">select</a>: <code>ctx.Done()</code> للانتظار، و<code>default</code> للرفض، واستقبال ثم إعادة المحاولة للإسقاط.</p>
+<h2 id="example-3">مثال: الرفض برمز 503</h2>
+<p>خادم يقبل الطلبيات في طابور سعته 3، وعامل واحد يحتاج ثانية لكل طلبية. نرسل ست طلبيات متتابعة، ثم نقرأ المقاييس، ثم ننتظر ونحاول من جديد.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"sync/atomic"
+	"time"
+)
+
+var (
+	queue    = make(chan string, 3)
+	rejected atomic.Int64
+)
+
+func worker() {
+	for range queue {
+		time.Sleep(time.Second) // the payment provider
+	}
+}
+
+func createOrder(w http.ResponseWriter, r *http.Request) {
+	select {
+	case queue &lt;- r.URL.Query().Get("customer"):
+		w.WriteHeader(http.StatusAccepted)
+		fmt.Fprintln(w, "accepted")
+	default:
+		rejected.Add(1)
+		w.Header().Set("Retry-After", "2")
+		http.Error(w, "too many orders, try again soon", http.StatusServiceUnavailable)
+	}
+}
+
+func main() {
+	go worker()
+	http.HandleFunc("POST /orders", createOrder)
+	http.HandleFunc("GET /metrics", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "queue_length %d\nqueue_capacity %d\norders_rejected_total %d\n", len(queue), cap(queue), rejected.Load())
+	})
+	log.Fatal(http.ListenAndServe(":8000", nil))
+}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>go run main.go</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ for i in 1 2 3 4 5 6; do curl -s -X POST "localhost:8000/orders?customer=$i"; done
+accepted
+accepted
+accepted
+accepted
+too many orders, try again soon
+too many orders, try again soon
+$ curl -s localhost:8000/metrics
+queue_length 3
+queue_capacity 3
+orders_rejected_total 2
+$ curl -si -X POST localhost:8000/orders | grep -E "HTTP|Retry|try"
+HTTP/1.1 503 Service Unavailable
+Retry-After: 2
+too many orders, try again soon
+$ sleep 1.5; curl -s -X POST localhost:8000/orders
+accepted
+</code></pre>
+<p>قُبلت أربع طلبيات: واحدة عند العامل وثلاث في الطابور. والخامسة والسادسة سمعتا الرفض في لحظتها بدل أن تنتظرا دوراً بعيداً. وبعد ثانية ونصف فرغ مكان فقُبلت طلبية جديدة.</p>
+<p>الرمز 503 يقول إن الخادم لا يستطيع الآن، و<code>Retry-After</code> يقول متى تعود. ويختلف عن 429 الذي يقول إن هذا العميل تجاوز حصته. وعدّاد الرفض <code>orders_rejected_total</code> ضروري: من دونه تخسر طلبيات ولا تعرف كم.</p>
+<h2 id="example-4">مثال: اختبار لأطول انتظار</h2>
+<p>الحمل نفسه مدة ثانية على سعتين: مليون، أي بلا حد عملياً، وعشرة. القاعدة: لا تنتظر طلبية مقبولة أكثر من 300 جزء من الألف.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="queue_test.go"><code class="language-go">package main
+
+import (
+	"testing"
+	"time"
+)
+
+// longestWait sends an order every 5 ms for a second to one worker that needs 10 ms.
+func longestWait(capacity int) (longest time.Duration, refused int) {
+	queue := make(chan time.Time, capacity)
+	go func() {
+		defer close(queue)
+		for range 200 {
+			time.Sleep(5 * time.Millisecond)
+			select {
+			case queue &lt;- time.Now():
+			default:
+				refused++
+			}
+		}
+	}()
+	for arrived := range queue {
+		longest = max(longest, time.Since(arrived))
+		time.Sleep(10 * time.Millisecond)
+	}
+	return longest, refused
+}
+
+func check(t *testing.T, capacity int) {
+	longest, refused := longestWait(capacity)
+	t.Logf("capacity %d: some orders refused: %t", capacity, refused &gt; 0)
+	if longest &gt; 300*time.Millisecond {
+		t.Error("an accepted order waited more than 300ms before its 10ms of work")
+	}
+}
+
+func TestHugeQueue(t *testing.T)    { check(t, 1_000_000) }
+func TestBoundedQueue(t *testing.T) { check(t, 10) }
+</code></pre>
+<pre class="terminal"><code>$ go test -v -run TestHugeQueue . | grep -v "^==="
+    queue_test.go:31: capacity 1000000: some orders refused: false
+    queue_test.go:33: an accepted order waited more than 300ms before its 10ms of work
+--- FAIL: TestHugeQueue (2.10s)
+FAIL
+FAIL	demo	2.106s
+FAIL
+$ go test -v -run TestBoundedQueue . | grep -v "^==="
+    queue_test.go:31: capacity 10: some orders refused: true
+--- PASS: TestBoundedQueue (1.17s)
+PASS
+ok  	demo	1.177s
+</code></pre>
+<p>الكود واحد والسعة وحدها تغيّرت. مع المليون قُبل كل شيء وفشل الاختبار، ومع العشرة رُفض بعض الطلبيات ونجح. وأطول انتظار مع سعة 10 يمكن حسابه قبل التشغيل: عشر طلبيات أمامك في 10 أجزاء من الألف لكل منها، أي نحو 100.</p>
+<p>لاحظ ما يفحصه الاختبار: وعد لمن قُبلت طلبيته، لا عدد المقبولين. الرفض ليس فشلاً هنا، بل هو ما يجعل الوعد ممكناً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>يبدأ الأمر برسالة من الدعم: العملاء ينتظرون دقائق. لوحة المراقبة تقول إن متوسط المعالجة 10 أجزاء من الألف ونسبة الأخطاء صفر. الذي ينقص اللوحة هو زمن الانتظار قبل المعالجة. سجّل وقت الوصول مع كل عنصر، واعرض عمر أقدم عنصر. خدمات الطوابير تعطيه جاهزاً، مثل <code>ApproximateAgeOfOldestMessage</code> في Amazon SQS. وفي جدول مهام داخل PostgreSQL يكفي استعلام: <code>SELECT now() - min(created_at) FROM jobs WHERE status = 'queued'</code>.</p>
+<p>نبّه على العمر لا على الطول، وعلى الاتجاه قبل القيمة: عمر يصعد عشر دقائق متصلة معناه أن الداخل أسرع من الخارج، ولن ينزل ما دام الأمر كذلك. وإذا كان الطابور في ذاكرة العملية فالعلامة الأخيرة هي <code>Reason: OOMKilled</code> في <code>kubectl describe pod</code>، وعندها ضاع كل ما فيه.</p>
+<p>بعد وضع الحد يتغير ما تراقبه: معدل 503 بجانب طول الطابور. طابور ممتلئ دقيقة ورفض قليل معناه دفعة عابرة. وطابور ممتلئ ورفض مستمر معناه أنك تحتاج عمالاً أكثر أو عملاً أقل، وحساب ذلك في <a href="lesson-04.html">الدرس التالي</a>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>الانتظار</td><td>المرسل داخل النظام ويستطيع أن يبطئ: قارئ ملف، مرحلة سابقة</td><td>الانتظار ينتقل إلى الأعلى، ومع خادم HTTP تتراكم الاتصالات المفتوحة. ضع له مهلة دائماً</td></tr><tr><td>الرفض بـ 503</td><td>المرسل خارجي، والجواب السريع أنفع من البطيء</td><td>عمل ضائع، وعملاء قد يعيدون المحاولة فيزيدون الحمل</td></tr><tr><td>إسقاط الأقدم</td><td>بيانات يلغي جديدها قديمها: مواقع، أسعار، قراءات</td><td>فقد صامت إن لم تعدّه، ولا يصلح لما وُعد به أحد</td></tr><tr><td>طابور بلا حد</td><td>كمية العمل كلها معروفة وصغيرة، مثل ملف من ألف سطر</td><td>الذاكرة وزمن الانتظار بلا سقف يوم يصبح المصدر مستمراً</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تكبير سعة الطابور كلما امتلأ</strong> إذا كان الداخل أسرع من الخارج فالأكبر يمتلئ أيضاً، وكل من فيه ينتظر أطول. زد المعالجة أو ارفض مبكراً.</li><li><strong>مراقبة مدة المعالجة وحدها</strong> هي ثابتة بينما ينتظر العميل دقائق. سجّل وقت الوصول وقس العمر من عنده.</li><li><strong><code>default</code> فارغ يتجاهل العنصر عند الامتلاء</strong> هذا إسقاط لا يعرف به أحد. أعد خطأ أو زد عدّاداً في الفرع نفسه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل الوصول كل 12 جزءاً من الألف بدل 5. كيف يتغير الطابور بعد أربع ثوانٍ، ولماذا؟</li><li>غيّر معالج <code>/orders</code> ليستعمل سياسة الانتظار مع <code>r.Context()</code> ومهلة 700 جزء من الألف، ثم يجيب 503. أي الطلبيات الست انتظرت، وأي واحدة منها قُبلت بعد الانتظار؟</li><li>أضف إلى الخادم المقياس <code>queue_oldest_seconds</code>. القناة لا تسمح بالنظر إلى أول عنصر دون أخذه، فاحفظ أوقات الوصول في شريحة يحميها قفل. أرسل أربع طلبيات واقرأه مرتين بينهما نصف ثانية: يجب أن يزيد.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>الطابور يكبر والمعالجة سريعة. ما الذي يحدث وماذا تفعل؟</summary><div><p>معدل الوصول أعلى من معدل المعالجة، فيتراكم الفرق ويصعد زمن الانتظار والذاكرة، ومدة العمل نفسها ثابتة. أؤكد ذلك بعمر أقدم عنصر. ثم أضع حداً وأختار سياسة الامتلاء، فأرفض بـ 503 للعملاء الخارجيين مثلاً، وأعالج السبب بزيادة العمال أو تخفيف العمل. تكبير الطابور وحده يؤخر المشكلة.</p></div></details><details class="qa"><summary>متى تختار إسقاط الأقدم بدل رفض الجديد؟</summary><div><p>حين يفقد العنصر قيمته بوصول ما بعده، مثل موقع سائق أو سعر لحظي: المستخدم يريد آخر قيمة. أما الطلبيات والمدفوعات فأرفض جديدها، لأن من قُبل طلبه ينتظر تنفيذه. وفي الحالتين أعدّ ما ضاع في مقياس، لأن الإسقاط لا يترك خطأ.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4">RFC 9110: الرمز 503 وRetry-After</a></li><li><a href="https://www.reactive-streams.org/">Reactive Streams: مواصفة الضغط العكسي</a></li><li><a href="https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html">Amazon SQS: مقاييس CloudWatch</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/06/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"يصل إلى الخدمة 120 طلباً في الثانية وتعالج 100. ضاعفت سعة الطابور. ما الأثر؟","options":["يرتفع معدل المعالجة حتى يلحق بمعدل الوصول","يبقى طول الطابور ثابتاً عند السعة القديمة","ينخفض زمن الانتظار لأن المكان صار أوسع","يمتلئ متأخراً، وينتظر من فيه مدة أطول"],"answer":3,"why":"السعة لا تغيّر سرعة العمال، فالفرق 20 طلباً في الثانية يتراكم حتى يملأ أي سعة."},{"q":"أي مقياس يخبرك كم ينتظر العميل قبل أن يبدأ العمل على طلبه؟","options":["عمر أقدم عنصر ما زال في الطابور","عدد العناصر التي عولجت في الدقيقة","متوسط مدة المعالجة عند العامل","نسبة الطلبات التي انتهت بخطأ"],"answer":0,"why":"العمر يُقاس من لحظة الوصول فيشمل الانتظار، ومدة المعالجة لا تبدأ إلا بعد أن ينتهي الانتظار."},{"q":"شاشة تعرض عدد المقاعد المتبقية وتصلها تحديثات أسرع مما ترسم. أي سياسة تناسب؟","options":["الانتظار، حتى تُرسم كل التحديثات بترتيبها","طابور بلا حد، حتى لا يضيع أي تحديث وصل","إسقاط الأقدم، لأن آخر قيمة تغني عما قبلها","رفض الجديد، حتى يبقى ما وصل أولاً محفوظاً"],"answer":2,"why":"المشاهد يحتاج الرقم الحالي، والسياسات الأخرى تعرض عليه أرقاماً قديمة وتزيد التأخر."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/06/lesson-02.html">السابق · مجموعة عمال worker pool بحدود وأخطاء</a><a href="../../concurrency/06/lesson-04.html">التالي · قانون ليتل: حجم الطابور بالأرقام</a></nav></main>
+</div></div>
+</body></html>
