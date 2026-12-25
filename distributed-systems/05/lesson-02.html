@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الالتزام على مرحلتين 2PC · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="تريد خدمة الدفع وخدمة المخزون أن تؤكدا معاً أو تتراجعا معاً، بلا حالة معلقة يراها أحد. لهذه الرغبة بروتوكول معروف منذ السبعينيات: الالتزام على مرحلتين">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/05/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معاملة عبر خدمات</a></nav>
+<h1>الالتزام على مرحلتين 2PC</h1><p class="term" lang="en" dir="ltr">Two-phase commit (2PC)</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مات المنسق وبقيت الأقفال</a></li><li><a href="#example-2">مثال: قرار واحد على قرص المنسق</a></li><li><a href="#example-3">مثال: ثلاث سياسات للعودة، وخمس نقاط موت</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-distributed-transactions" lang="en" dir="ltr">Distributed Transactions</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تريد خدمة الدفع وخدمة المخزون أن تؤكدا معاً أو تتراجعا معاً، بلا حالة معلقة يراها أحد. لهذه الرغبة بروتوكول معروف منذ السبعينيات: الالتزام على مرحلتين two-phase commit، أو 2PC. PostgreSQL يدعمه بأمرين حقيقيين، <code>PREPARE TRANSACTION</code> و<code>COMMIT PREPARED</code>.</p>
+<p>ينجح البروتوكول ما دام المنسق حياً. فإذا مات بين المرحلتين بقيت الخدمتان واقفتين وصفوفهما مقفلة، ولا يحررها إغلاق الاتصال ولا إعادة تشغيل الخادم. في هذا الدرس تبني المنسق، وتقتله، وترى من ينتظر من.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تنفذ 2PC بين خادمي PostgreSQL، وتشرح ما تعد به كل خدمة في كل مرحلة.</li><li>تجد معاملة مجهّزة منسية بـ <code>pg_prepared_xacts</code> وتعرف كيف تقرر مصيرها.</li><li>تختار بين 2PC وSaga وOutbox حسب ما يملكه الطرفان وما يحتمله العميل.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المنسق coordinator عملية واحدة تقود المشاركين. في المرحلة الأولى يعمل كل مشارك عمله، ثم يسأله المنسق: هل تستطيع التأكيد؟ من يجيب بنعم يكتب معاملته وأقفالها على القرص، ويتعهد ألا يتراجع من نفسه مهما حدث. ومن لا يستطيع يرفض، ورفض واحد يلغي الجميع. في المرحلة الثانية يكتب المنسق القرار في سجله، ثم يبلغه للمشاركين فينفذونه.</p>
+<p>لحظة القرار هي كتابة ذلك السطر في سجل المنسق، لا وصول الرد. قبله النتيجة إلغاء، وبعده النتيجة تأكيد حتى لو مات الجميع. بهذا عاد إلى النظام السطر الواحد الذي فقدناه في <a href="lesson-01.html">الدرس السابق</a>، لكنه الآن عند عملية خارج الخدمتين.</p>
+<p>ومن هنا يأتي الثمن. المشارك الذي قال نعم لا يعرف القرار، ولا يحق له أن يخمّن: قد يكون زميله أكد. فيبقى واقفاً ومعه أقفاله حتى يعود المنسق. لهذا يوصف 2PC بأنه بروتوكول حاجز blocking. ويتعطل الشراء أيضاً إذا تعطلت أي خدمة من المشاركين، فتوافر العملية هو تقريباً حاصل ضرب توافر الجميع: ثلاث خدمات بنسبة 99.9% تعطي نحو 99.7%.</p>
+<h2 id="example-1">مثال: مات المنسق وبقيت الأقفال</h2>
+<p>خادما PostgreSQL مستقلان: الدفع على المنفذ 5601 والمخزون على 5602. ينشئهما الملف <code>servers.sh</code>، ويحتاج أوامر PostgreSQL 18 في <code>PATH</code> ومستخدماً غير root. لا يوجد منسق بعد: أنت المنسق، تنفذ المرحلة الأولى على الخادمين ثم تختفي. الخيار <code>max_prepared_transactions</code> قيمته الافتراضية 0، أي أن الميزة مطفأة، ويحتاج تغييره إعادة تشغيل.</p>
+<pre data-file="servers.sh"><code class="language-bash">#!/bin/bash
+# Two independent servers: payments on port 5601, stock on port 5602.
+start() {
+  initdb -D $1 --username=shop --auth=trust &gt; /dev/null
+  { echo "port = $2"; echo "unix_socket_directories = ''"; echo "max_prepared_transactions = 10"; } &gt;&gt; $1/postgresql.conf
+  pg_ctl -D $1 -l $1.log -w start &gt; /dev/null
+  createdb -p $2 shop
+  psql -p $2 -q -c "$3"
+}
+start payments 5601 "CREATE TABLE accounts (name text PRIMARY KEY, balance int CHECK (balance &gt;= 0));
+  INSERT INTO accounts VALUES ('Lina', 1500)"
+start stock 5602 "CREATE TABLE items (name text PRIMARY KEY, stock int CHECK (stock &gt;= 0));
+  INSERT INTO items VALUES ('phone', 5), ('laptop', 0)"
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGUSER=shop PGDATABASE=shop
+$ bash servers.sh
+$ psql -p 5601 -c "BEGIN" -c "UPDATE accounts SET balance = balance - 300 WHERE name = 'Lina'" -c "PREPARE TRANSACTION 'order-16'"
+BEGIN
+UPDATE 1
+PREPARE TRANSACTION
+$ psql -p 5602 -c "BEGIN" -c "UPDATE items SET stock = stock - 1 WHERE name = 'phone'" -c "PREPARE TRANSACTION 'order-16'"
+BEGIN
+UPDATE 1
+PREPARE TRANSACTION
+$ (psql -p 5602 -qc "SET lock_timeout = '1s'" -c "UPDATE items SET stock = stock + 10 WHERE name = 'phone'" &gt; update.log 2&gt;&amp;1 &amp;); sleep 0.5
+$ psql -p 5602 -c "SELECT wait_event_type, state, pg_blocking_pids(pid) AS blocked_by FROM pg_stat_activity WHERE wait_event_type = 'Lock'"
+ wait_event_type | state  | blocked_by
+-----------------+--------+------------
+ Lock            | active | {0}
+(1 row)
+$ sleep 1; head -1 update.log
+ERROR:  canceling statement due to lock timeout
+$ pg_ctl -D stock -l stock.log -m immediate -w restart &gt; /dev/null
+$ psql -p 5602 -c "SELECT gid, owner, database FROM pg_prepared_xacts"
+   gid    | owner | database
+----------+-------+----------
+ order-16 | shop  | shop
+(1 row)
+$ psql -p 5602 -qc "SET lock_timeout = '1s'" -c "UPDATE items SET stock = stock + 10 WHERE name = 'phone'" || true
+ERROR:  canceling statement due to lock timeout
+CONTEXT:  while updating tuple (0,1) in relation "items"
+$ psql -p 5601 -c "ROLLBACK PREPARED 'order-16'"
+ROLLBACK PREPARED
+$ psql -p 5602 -c "ROLLBACK PREPARED 'order-16'"
+ROLLBACK PREPARED
+</code></pre>
+<p>نفّذ كل خادم عمله ثم ردّ <code>PREPARE TRANSACTION</code>: هذه هي «نعم». ومن هنا لم تعد المعاملة ملك الاتصال، فقد انتهى <code>psql</code> وأُغلق، والصف ما زال مقفلاً. حاول المخزون استقبال 10 هواتف جديدة، فانتظر ثانية ثم فشل.</p>
+<p>انظر إلى <code>blocked_by</code>: القيمة <code>{0}</code>. الدالة <code>pg_blocking_pids</code> تعيد عادة رقم العملية التي تقفل، والصفر معناه أن المالك معاملة مجهّزة لا عملية وراءها. لن تجده في <code>pg_stat_activity</code>، ولن ينفعك <code>pg_terminate_backend</code>. وحتى الإسقاط المفاجئ <code>-m immediate</code> لم يغيّر شيئاً: عاد الخادم من سجله ومعه <code>order-16</code> وقفله، لأن التعهد يعيش بعد العطل، وهذا هو المطلوب منه.</p>
+<p>في النهاية ألغينا الاثنتين بأيدينا. كان القرار سهلاً لأننا نعرف أن أحداً لم يؤكد. في الإنتاج تجد <code>order-16</code> على خادم واحد، ولا تعرف هل أكد الآخر أم تراجع.</p>
+<h2 id="example-2">مثال: قرار واحد على قرص المنسق</h2>
+<p>منسق صغير بسجل. القرار سطر في <code>decisions.log</code> يُكتب على القرص بين المرحلتين. والأمر <code>recover</code> يمر على المعاملات المجهّزة في الخادمين: ما له سطر في السجل يؤكَّد، وما ليس له سطر يُلغى. الخادمان ما زالا يعملان من المثال السابق.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type Coordinator struct {
+	payments, stock *pgx.Conn
+	crash           func(point string) // does not return when the process dies at this point
+}
+
+func prepare(ctx context.Context, conn *pgx.Conn, gid, work string) error {
+	_, err := conn.Exec(ctx, "BEGIN; SET LOCAL lock_timeout = '1s'; "+work+"; PREPARE TRANSACTION '"+gid+"'")
+	if err != nil {
+		conn.Exec(ctx, "ROLLBACK")
+	}
+	return err
+}
+
+func (c *Coordinator) Buy(ctx context.Context, gid, item string) error {
+	// Phase 1: each service does its work and promises that it can commit.
+	if err := prepare(ctx, c.payments, gid, "UPDATE accounts SET balance = balance - 300 WHERE name = 'Lina'"); err != nil {
+		return err
+	}
+	c.crash("one-prepared")
+	if err := prepare(ctx, c.stock, gid, "UPDATE items SET stock = stock - 1 WHERE name = '"+item+"'"); err != nil {
+		c.payments.Exec(ctx, "ROLLBACK PREPARED '"+gid+"'")
+		return err
+	}
+	c.crash("all-prepared")
+	// The decision is one line on the disk of the coordinator.
+	decide(gid)
+	c.crash("decided")
+	// Phase 2: no way back. If a service does not answer now, Recover tells it later.
+	c.payments.Exec(ctx, "COMMIT PREPARED '"+gid+"'")
+	c.crash("one-committed")
+	c.stock.Exec(ctx, "COMMIT PREPARED '"+gid+"'")
+	return nil
+}
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func decide(gid string) {
+	f, err := os.OpenFile("decisions.log", os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	must(err)
+	_, err = fmt.Fprintln(f, gid)
+	must(err)
+	must(f.Sync())
+	must(f.Close())
+}
+
+func decided(gid string) bool {
+	data, err := os.ReadFile("decisions.log")
+	if !errors.Is(err, fs.ErrNotExist) {
+		must(err)
+	}
+	return strings.Contains("\n"+string(data), "\n"+gid+"\n")
+}
+
+// Recover ends every transaction that a dead coordinator left prepared.
+func (c *Coordinator) Recover(ctx context.Context, commit func(gid string) bool) {
+	for _, conn := range []*pgx.Conn{c.payments, c.stock} {
+		rows, _ := conn.Query(ctx, "SELECT gid FROM pg_prepared_xacts ORDER BY gid")
+		gids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		must(err)
+		for _, gid := range gids {
+			end := "ROLLBACK PREPARED"
+			if commit(gid) {
+				end = "COMMIT PREPARED"
+			}
+			_, err := conn.Exec(ctx, end+" '"+gid+"'")
+			must(err)
+			fmt.Println("port", conn.Config().Port, end, gid)
+		}
+	}
+}
+
+func Open(ctx context.Context, crash func(string)) *Coordinator {
+	payments, err := pgx.Connect(ctx, "port=5601")
+	must(err)
+	stock, err := pgx.Connect(ctx, "port=5602")
+	must(err)
+	return &amp;Coordinator{payments, stock, crash}
+}
+
+func main() {
+	ctx := context.Background()
+	c := Open(ctx, func(point string) {
+		if point == os.Getenv("CRASH") {
+			os.Exit(1)
+		}
+	})
+	if os.Args[1] == "recover" {
+		c.Recover(ctx, decided)
+		return
+	}
+	if err := c.Buy(ctx, os.Args[1], os.Args[2]); err != nil {
+		fmt.Println(os.Args[1], "aborted:", err)
+		return
+	}
+	fmt.Println(os.Args[1], "committed")
+}
+</code></pre>
+<pre data-file="state.sh"><code class="language-bash">#!/bin/bash
+q="SELECT coalesce(string_agg(gid, ', ' ORDER BY gid), 'none') FROM pg_prepared_xacts"
+echo "payments: balance $(psql -p 5601 -Atc "SELECT balance FROM accounts"), prepared: $(psql -p 5601 -Atc "$q")"
+echo "stock: phones $(psql -p 5602 -Atc "SELECT stock FROM items WHERE name = 'phone'"), prepared: $(psql -p 5602 -Atc "$q")"
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGUSER=shop PGDATABASE=shop
+$ go build -o coordinator .
+$ ./coordinator order-17 phone
+order-17 committed
+$ ./coordinator order-18 laptop
+order-18 aborted: ERROR: new row for relation "items" violates check constraint "items_stock_check" (SQLSTATE 23514)
+$ bash state.sh
+payments: balance 1200, prepared: none
+stock: phones 4, prepared: none
+$ CRASH=all-prepared ./coordinator order-19 phone || echo "the coordinator died"
+the coordinator died
+$ ./coordinator order-20 phone
+order-20 aborted: ERROR: canceling statement due to lock timeout (SQLSTATE 55P03)
+$ ./coordinator recover
+port 5601 ROLLBACK PREPARED order-19
+port 5602 ROLLBACK PREPARED order-19
+$ CRASH=one-committed ./coordinator order-21 phone || echo "the coordinator died"
+the coordinator died
+$ bash state.sh
+payments: balance 900, prepared: none
+stock: phones 4, prepared: order-21
+$ cat decisions.log
+order-17
+order-21
+$ ./coordinator recover
+port 5602 COMMIT PREPARED order-21
+$ bash state.sh
+payments: balance 900, prepared: none
+stock: phones 3, prepared: none
+</code></pre>
+<p>الطلبية 17 سارت كما يجب. والطلبية 18 رفضها المخزون لأن القيد <code>CHECK</code> منع العدد السالب، فألغى المنسق ما جهّزته خدمة الدفع، وبقي الرصيد 1200.</p>
+<p>ثم مات المنسق بعد تجهيز الطلبية 19. لاحظ ما حدث للطلبية 20: لم تكن لها علاقة بالعطل، وفشلت لأن رصيد لينا مقفل بمعاملة ميتة. بدون <code>lock_timeout</code> كانت ستنتظر بلا نهاية. ولم يجد <code>recover</code> سطراً للطلبية 19 في السجل، فألغاها في الجهتين.</p>
+<p>الطلبية 21 هي الحالة الأصعب: مات المنسق بين التأكيدين، فالمال خُصم (900) والهواتف ما زالت 4. لو رأيت هذا في المثال الأول لما عرفت ماذا تفعل. هنا يوجد سطر <code>order-21</code> في السجل، فأكد <code>recover</code> النصف الباقي. لاحظ أيضاً أن الجهتين اختلفتا مدة: 2PC يضمن أن يصل الجميع إلى القرار نفسه، ولا يضمن أن يراه القارئ في اللحظة نفسها.</p>
+<p>نشغّل <code>recover</code> ولا يعمل معه منسق آخر. لو جهّز منسق حي معاملة الدفع ولم يكتب سطر قراره بعد، لألغى <code>recover</code> الخصم لأنه لا يجد له سطراً، ثم أكمل المنسق الحي وأخرج القطعة بلا ثمن.</p>
+<p>والمعرّف يُلصق في نص الأمر لأن <code>PREPARE TRANSACTION</code> يطلب نصاً ثابتاً ولا يقبل متغيراً مثل <code>$1</code>، فيجب أن ينشئه المنسق نفسه ولا يأخذه من العميل.</p>
+<h2 id="example-3">مثال: ثلاث سياسات للعودة، وخمس نقاط موت</h2>
+<p>نقتل المنسق في خمس نقاط، ثم نعود بثلاث سياسات: إلغاء كل ما نجده، وتأكيد كل ما نجده، وسؤال السجل. القاعدة المفحوصة: عدد الهواتف المدفوعة يساوي عدد الهواتف الخارجة من المخزون.</p>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"os"
+	"testing"
+)
+
+func check(t *testing.T, commit func(gid string) bool) {
+	for _, point := range []string{"one-prepared", "all-prepared", "decided", "one-committed", "none"} {
+		t.Run(point, func(t *testing.T) {
+			ctx := t.Context()
+			os.Remove("decisions.log")
+			c := Open(ctx, func(p string) {
+				if p == point {
+					panic("crash")
+				}
+			})
+			c.payments.Exec(ctx, "UPDATE accounts SET balance = 1500")
+			c.stock.Exec(ctx, "UPDATE items SET stock = 5 WHERE name = 'phone'")
+			func() {
+				defer func() { recover() }()
+				c.Buy(ctx, "order-1", "phone")
+			}()
+			c.Recover(ctx, commit)
+			var balance, stock int
+			c.payments.QueryRow(ctx, "SELECT balance FROM accounts").Scan(&amp;balance)
+			c.stock.QueryRow(ctx, "SELECT stock FROM items WHERE name = 'phone'").Scan(&amp;stock)
+			if (1500-balance)/300 != 5-stock {
+				t.Fatalf("paid for %d phones, took %d", (1500-balance)/300, 5-stock)
+			}
+		})
+	}
+}
+
+func TestAlwaysRollback(t *testing.T) { check(t, func(string) bool { return false }) }
+func TestAlwaysCommit(t *testing.T)   { check(t, func(string) bool { return true }) }
+func TestAskTheLog(t *testing.T)      { check(t, decided) }
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGUSER=shop PGDATABASE=shop
+$ go test . | grep -v -e ^FAIL -e PREPARED
+--- FAIL: TestAlwaysRollback (0.07s)
+    --- FAIL: TestAlwaysRollback/one-committed (0.01s)
+        main_test.go:29: paid for 1 phones, took 0
+--- FAIL: TestAlwaysCommit (0.07s)
+    --- FAIL: TestAlwaysCommit/one-prepared (0.01s)
+        main_test.go:29: paid for 1 phones, took 0
+$ go test -v -run AskTheLog . | grep -e PASS: -e ^ok
+--- PASS: TestAskTheLog (0.07s)
+    --- PASS: TestAskTheLog/one-prepared (0.01s)
+    --- PASS: TestAskTheLog/all-prepared (0.01s)
+    --- PASS: TestAskTheLog/decided (0.01s)
+    --- PASS: TestAskTheLog/one-committed (0.01s)
+    --- PASS: TestAskTheLog/none (0.01s)
+ok  	demo	0.077s
+$ kill -INT $(head -qn1 payments/postmaster.pid stock/postmaster.pid)
+</code></pre>
+<p>السياستان الأوليان هما ما يفعله إنسان مستعجل في منتصف الليل. «ألغِ كل شيء» تكسر الحالة التي أكدت فيها خدمة واحدة: خُصم المال ولم تخرج القطعة. و«أكد كل شيء» تكسر الحالة التي مات فيها المنسق قبل أن يسأل المخزون: يؤكَّد الخصم وحده. كل سياسة نجحت في أربع نقاط من خمس، وهذا يجعلها خطيرة لأنها تبدو صحيحة في أغلب المرات. من يسأل السجل نجح في الخمس.</p>
+<p>السطر الأخير يوقف الخادمين: الملف <code>postmaster.pid</code> يبدأ برقم العملية، والإشارة <code>INT</code> تطلب إيقافاً سريعاً. لتشغيلهما من جديد في التمارين نفّذ <code>pg_ctl -D payments -l payments.log start</code> ثم الأمر نفسه مع <code>stock</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: خادم تطبيقات قديم يستعمل معاملات موزعة عبر XA، ويُستبدل الخادم بآخر. بعد ساعة تنتهي مهلات طلبات كثيرة على صف واحد، ولا تجد في <code>pg_stat_activity</code> جلسة تقفله. السبب معاملة جهّزها الخادم القديم ومات معه سجل قراراته.</p>
+<p>الاستعلام الذي يحسم الأمر: <code>SELECT gid, prepared, database FROM pg_prepared_xacts ORDER BY prepared</code>. في نظام سليم تعيش المعاملة المجهّزة أجزاء من الثانية، فنبّه على كل صف عمره أكثر من دقيقة. والعلامات المساندة: قيمة <code>{0}</code> من <code>pg_blocking_pids</code>، وصفوف في <code>pg_locks</code> عمودها <code>pid</code> فارغ مع <code>granted</code>.</p>
+<p>ولا تتركها بحجة أن صفها غير مهم. المعاملة المجهّزة تمنع <code>VACUUM</code> من تنظيف الصفوف القديمة في القاعدة كلها، فتكبر الجداول. لذلك توصي وثائق PostgreSQL بإبقاء <code>max_prepared_transactions</code> على 0 إن لم يكن عندك مدير معاملات يتابعها. وقبل أن تقرر بيدك ابحث عن قرار المنسق في سجله، أو انظر ماذا فعل المشارك الآخر.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>2PC</td><td>قواعد تملكها أنت وتدعمه كلها، والحالة الوسيطة مرفوضة</td><td>أقفال تبقى طوال البروتوكول، وتوقف عند موت المنسق، وتوافر أقل من أضعف مشارك</td></tr><tr><td><a href="lesson-03.html">Saga</a></td><td>خطوات في خدمات مستقلة، أو في خدمة خارجية لا تعرف 2PC مثل بوابة دفع</td><td>حالات وسيطة مرئية، وتعويض تكتبه لكل خطوة وقد يفشل</td></tr><tr><td><a href="lesson-05.html">Outbox</a></td><td>الخطوة الثانية لا ترفض: إشعار أو فهرس بحث أو خدمة ستلحق</td><td>اتساق نهائي، ورسائل قد تتكرر، ولا طريق للتراجع</td></tr><tr><td>قاعدة واحدة و<code>BEGIN</code></td><td>البيانات تتغير معاً دائماً والفريق واحد</td><td>الخدمتان مرتبطتان في المخطط والنشر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إلغاء كل معاملة مجهّزة قديمة لأنها «عالقة»</strong> قد يكون المشارك الآخر أكد. ابحث عن القرار في سجل المنسق أولاً، ثم أكد أو ألغِ.</li><li><strong>كتابة القرار في ذاكرة المنسق ثم إبلاغ المشاركين</strong> إذا مات ضاع القرار وبعضهم نفّذه. القرار يُكتب على القرص قبل أول <code>COMMIT PREPARED</code>.</li><li><strong>انتظار أن يحل إغلاق الاتصال أو إعادة التشغيل المشكلة</strong> المعاملة المجهّزة محفوظة على القرص وتعود مع الخادم. لا ينهيها إلا <code>COMMIT PREPARED</code> أو <code>ROLLBACK PREPARED</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثاني اقتل المنسق عند <code>decided</code>، واطبع الحالة قبل <code>recover</code> وبعدها. كم خادماً فيه معاملة مجهّزة، وماذا يصير لها؟</li><li>اكتب استعلاماً يطبع المعاملات المجهّزة التي مضى عليها أكثر من 5 ثوانٍ، وجرّبه بعد قتل المنسق عند <code>all-prepared</code>.</li><li>أضف مشاركاً ثالثاً هو جدول <code>shipments</code> في خادم المخزون بمعرّف مجهّز مختلف. أين يجب أن يكون سطر القرار، وكم نقطة موت جديدة ظهرت؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>اشرح 2PC، ولماذا يقال إنه يحجز؟</summary><div><p>في المرحلة الأولى يجهّز كل مشارك معاملته ويتعهد بأنه يستطيع التأكيد، وفي الثانية يبلغه المنسق بالقرار. المشارك الذي تعهد لا يستطيع أن يقرر وحده، لأن غيره قد يكون أكد، فإذا مات المنسق بقي ينتظر وأقفاله معه. في PostgreSQL تراها في <code>pg_prepared_xacts</code>، وتبقى حتى بعد إعادة تشغيل الخادم. العلاج سجل قرارات دائم يُقرأ عند عودة المنسق، وهو يقصّر الانتظار ولا يلغيه.</p></div></details><details class="qa"><summary>متى تختار 2PC ومتى تختار Saga؟</summary><div><p>أختار 2PC حين أملك كل المشاركين، وكلهم يدعمه، والمعاملة قصيرة، والحالة الوسيطة غير مقبولة: وهذا أقرب إلى داخل قاعدة موزعة منه إلى خدمات مستقلة. بين خدمات لفرق مختلفة، أو مع بوابة دفع خارجية، أختار Saga: كل خطوة تؤكد وحدها ولا تقفل غيرها، والثمن حالات وسيطة مرئية وتعويضات أكتبها وأختبرها.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/sql-prepare-transaction.html">PostgreSQL: PREPARE TRANSACTION</a></li><li><a href="https://www.postgresql.org/docs/18/view-pg-prepared-xacts.html">PostgreSQL: pg_prepared_xacts</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/05/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"مات المنسق بعد أن جهّز المشاركان، ثم أعيد تشغيل خادم المخزون. ما حال الصف المقفل؟","options":["يتحرر لأن الاتصال الذي قفله أُغلق منذ مدة","يبقى مقفلاً حتى تنتهي مهلة \u003ccode>lock_timeout\u003c/code>","يبقى مقفلاً حتى يصل قرار بالتأكيد أو الإلغاء","يتحرر لأن المعاملات المفتوحة تُلغى عند الإقلاع"],"answer":2,"why":"المعاملة المجهّزة محفوظة على القرص مع أقفالها، ومصيرها بيد المنسق وحده، ومهلة القفل تخص من ينتظر لا من يملك."},{"q":"وجد المنسق بعد عودته معاملة مجهّزة ليس لها سطر في سجل القرارات. لماذا يحق له إلغاؤها؟","options":["لأن المشاركين يلغون من أنفسهم بعد مدة","لأن الإلغاء لا يضر حتى لو أكد مشارك آخر","لأن المعاملة بلا سطر لم تقفل أي صف بعد","لأن أحداً لم يؤكد قبل كتابة سطر القرار"],"answer":3,"why":"السطر يُكتب قبل أول \u003ccode>COMMIT PREPARED\u003c/code>، فغيابه دليل على أن كل المشاركين ما زالوا مجهّزين أو لم يجهّزوا أصلاً."},{"q":"الخطوة الثانية في عمليتك طلب إلى بوابة دفع خارجية عبر HTTP. أي وصف صحيح؟","options":["2PC يصلح إذا كان رد البوابة أسرع من مهلة القفل","2PC يصلح إذا كتب المنسق رد البوابة في سجله","2PC لا يصلح لأن البوابة تعمل على قاعدة غير PostgreSQL","2PC لا يصلح لأن البوابة لا تجهّز ثم تنتظر قرارك"],"answer":3,"why":"شرط البروتوكول أن يقدر كل مشارك على التعهد ثم الانتظار، وخدمة خارجية تنفذ الطلب فوراً لا تقدم هذه المرحلة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/05/lesson-01.html">السابق · الكتابة المزدوجة: لا توجد BEGIN بين خدمتين</a><a href="../../distributed-systems/05/lesson-03.html">التالي · Saga بمنسق: خطوات وتعويضات</a></nav></main>
+</div></div>
+</body></html>

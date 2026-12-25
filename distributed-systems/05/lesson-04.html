@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saga بالأحداث: خدمات تتفاعل بلا منسق · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="في الدرس السابق كان المنسق يعرف كل شيء ويأمر الجميع. الصورة الأخرى من Saga بلا منسق: خدمة الطلبيات تعلن «أُنشئت طلبية»، فيسمعها المخزون ويحجز ويعلن «ح">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معاملة عبر خدمات</a></nav>
+<h1>Saga بالأحداث: خدمات تتفاعل بلا منسق</h1><p class="term" lang="en" dir="ltr">Choreographed saga</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كل خدمة راضية، والطلبية واقفة</a></li><li><a href="#example-2">مثال: رقم للقصة، ورقم للسبب، ومن يقرأ الجميع</a></li><li><a href="#example-3">مثال: اختبار يبحث عن حدث لا يسمعه أحد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في <a href="lesson-03.html">الدرس السابق</a> كان المنسق يعرف كل شيء ويأمر الجميع. الصورة الأخرى من Saga بلا منسق: خدمة الطلبيات تعلن «أُنشئت طلبية»، فيسمعها المخزون ويحجز ويعلن «حُجزت القطعة»، فيسمعه الدفع ويخصم ويعلن. كل خدمة تعرف الحدث الذي تنتظره والحدث الذي تنشره، ولا تعرف من يسمعها.</p>
+<p>البداية سهلة، وإضافة خدمة جديدة لا تغيّر سطراً في غيرها. ثم تسأل لينا: أين طلبيتي رقم 17؟ وتكتشف أن لا أحد في النظام كله يملك الجواب.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبني عملية شراء بالأحداث وحدها، وترى أين تقف حين ينشر أحد حدثاً لا يسمعه أحد.</li><li>تعيد بناء قصة طلبية واحدة من رقم القصة ورقم السبب في كل حدث.</li><li>تختار بين المنسق والأحداث حسب عدد الخطوات وطرق الرفض ومن يحتاج أن يعرف الحالة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في المنسق ترتيب الخطوات مكتوب في مكان واحد. مع الأحداث لا يوجد هذا المكان: الترتيب ناتج من اشتراكات متفرقة في خدمات متفرقة. من يريد أن يعرف ما يحدث بعد الخصم يبحث في كود كل الخدمات عمن يشترك في <code>payment.charged</code>.</p>
+<p>لهذا يسهل أن تنقطع السلسلة دون خطأ. الناشر نجح لأنه نشر، ولا يعنيه من سمع. فإذا نشرت خدمة الشحن <code>shipment.refused</code> ولم يشترك فيه أحد، فكل خدمة قامت بواجبها والطلبية واقفة. طريق الرجوع هو أول ما يُنسى، لأن كل رفض يحتاج سلسلة أحداث معاكسة خاصة به.</p>
+<p>العلاج أن يحمل كل حدث رقمين. رقم القصة correlation id ثابت من أول حدث إلى آخره، وهو هنا رقم الطلبية. ورقم السبب causation id هو رقم الحدث الذي أدى إلى هذا الحدث. بالأول تجمع أحداث طلبية واحدة من بين الآلاف، وبالثاني ترتبها ولو وصلت مختلطة. ثم يأتي متتبع tracker يشترك في كل الأنواع ويسجل، ولا يأمر أحداً.</p>
+<p>الناقل في أمثلة هذا الدرس محاكاة داخل برنامج واحد: طابور في الذاكرة يسلّم كل حدث مرة واحدة بالترتيب. الوسيط الحقيقي قد يكرر الحدث ويؤخره، وهذا موضوع <a href="../06/lesson-01.html">المرحلة التالية</a>.</p>
+<h2 id="example-1">مثال: كل خدمة راضية، والطلبية واقفة</h2>
+<p>أربع خدمات، ولكل خدمة جدول <code>map</code> لا يراه غيرها. الطلبية 16 هاتف، والطلبية 17 بيانو ترفض خدمة الشحن نقله. وفي آخر الاشتراكات خدمة إشعارات أضيفت لاحقاً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type Event struct {
+	Type  string
+	Order int
+	Item  string
+}
+
+type Bus struct {
+	handlers map[string][]func(Event)
+	queue    []Event
+}
+
+func (b *Bus) On(typ string, h func(Event)) { b.handlers[typ] = append(b.handlers[typ], h) }
+
+func (b *Bus) Publish(typ string, e Event) {
+	e.Type = typ
+	b.queue = append(b.queue, e)
+}
+
+func (b *Bus) Run() {
+	for len(b.queue) &gt; 0 {
+		e := b.queue[0]
+		b.queue = b.queue[1:]
+		for _, h := range b.handlers[e.Type] {
+			h(e)
+		}
+	}
+}
+
+func main() {
+	bus := &amp;Bus{handlers: map[string][]func(Event){}}
+	// Each service sees only its own map.
+	orders, stock := map[int]string{}, map[int]string{}
+	payments, shipping := map[int]string{}, map[int]string{}
+
+	bus.On("order.placed", func(e Event) {
+		stock[e.Order] = "reserved"
+		bus.Publish("item.reserved", e)
+	})
+	bus.On("item.reserved", func(e Event) {
+		payments[e.Order] = "charged"
+		bus.Publish("payment.charged", e)
+	})
+	bus.On("payment.charged", func(e Event) {
+		if e.Item == "piano" {
+			shipping[e.Order] = "refused"
+			bus.Publish("shipment.refused", e)
+			return
+		}
+		shipping[e.Order] = "sent"
+		bus.Publish("shipment.sent", e)
+	})
+	bus.On("shipment.sent", func(e Event) { orders[e.Order] = "completed" })
+	// Added a month later. No other service had to change.
+	bus.On("shipment.sent", func(e Event) { fmt.Println("email: your", e.Item, "is on the way") })
+
+	orders[16], orders[17] = "placed", "placed"
+	bus.Publish("order.placed", Event{Order: 16, Item: "phone"})
+	bus.Publish("order.placed", Event{Order: 17, Item: "piano"})
+	bus.Run()
+
+	fmt.Println("orders:  ", orders)
+	fmt.Println("stock:   ", stock)
+	fmt.Println("payments:", payments)
+	fmt.Println("shipping:", shipping)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+email: your phone is on the way
+orders:   map[16:completed 17:placed]
+stock:    map[16:reserved 17:reserved]
+payments: map[16:charged 17:charged]
+shipping: map[16:sent 17:refused]
+</code></pre>
+<p>الطلبية 16 اكتملت، وخدمة الإشعارات أُضيفت باشتراك واحد دون أن تعرف بها خدمة أخرى. هذه هي ميزة هذا الأسلوب.</p>
+<p>اسأل الآن كل خدمة عن الطلبية 17. المخزون: حجزتُ. الدفع: خصمتُ. الشحن: رفضتُ وأعلنت ذلك. الطلبيات: ما زالت <code>placed</code>. كل جواب صحيح، ولا خطأ في أي سجل، والمال مخصوم. الحدث <code>shipment.refused</code> خرج إلى الناقل ولم يشترك فيه أحد، فاختفى.</p>
+<h2 id="example-2">مثال: رقم للقصة، ورقم للسبب، ومن يقرأ الجميع</h2>
+<p>صار الحدث يحمل <code>Order</code> و<code>Cause</code>، والناقل يحتفظ بنسخة مما نُشر للمتتبع. الملف <code>services.go</code> يصف كل خدمة بسطر: ماذا تسمع، وماذا تحفظ، وماذا تنشر. و<code>Refusals</code> تضيف طريق الرجوع. نسأل عن الطلبية 17 قبل إضافته وبعدها، ثم نوقف خدمة الدفع ونسأل عن 18.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// Status answers "where is my order?" from the events alone.
+func (b *Bus) Status(order int) string {
+	var last Event
+	for _, e := range b.Log {
+		if e.Order == order {
+			last = e
+		}
+	}
+	switch last.Type {
+	case "order.completed", "order.cancelled":
+		return "ended: " + last.Type
+	}
+	return "open: last event " + last.Type + ", waiting for " + b.Listeners(last.Type)
+}
+
+func (b *Bus) Trace(order int) {
+	for _, e := range b.Log {
+		if e.Order == order {
+			fmt.Printf("  event %2d, caused by %2d: %-8s says %s\n", e.ID, e.Cause, e.From, e.Type)
+		}
+	}
+}
+
+func main() {
+	s := NewShop() // the shop of the previous example, without a way back
+	s.Place(16, "phone")
+	s.Place(17, "piano")
+	s.bus.Run()
+	fmt.Println("16", s.bus.Status(16))
+	fmt.Println("17", s.bus.Status(17))
+	s.bus.Trace(17)
+
+	s = NewShop().Refusals()
+	s.Place(17, "piano")
+	s.bus.Run()
+	fmt.Println("17", s.bus.Status(17))
+	s.bus.Trace(17)
+
+	s.bus.Down = "payments"
+	s.Place(18, "phone")
+	s.bus.Run()
+	fmt.Println("18", s.bus.Status(18))
+}
+</code></pre>
+<pre data-file="bus.go"><code class="language-go">package main
+
+import (
+	"slices"
+	"strings"
+)
+
+type Event struct {
+	ID    int
+	Cause int // ID of the event that led to this one
+	Order int // correlation id: the same number in the whole story
+	Type  string
+	From  string
+	Item  string
+}
+
+type subscription struct {
+	service string
+	handle  func(Event)
+}
+
+type Bus struct {
+	subs   map[string][]subscription
+	queue  []Event
+	lastID int
+	Down   string  // this service receives nothing
+	Log    []Event // what the tracker received: it listens to every type
+}
+
+func (b *Bus) On(service, typ string, h func(Event)) {
+	b.subs[typ] = append(b.subs[typ], subscription{service, h})
+}
+
+// Publish copies the order number from the cause and remembers its ID.
+func (b *Bus) Publish(from, typ string, cause Event) {
+	b.lastID++
+	b.queue = append(b.queue, Event{b.lastID, cause.ID, cause.Order, typ, from, cause.Item})
+}
+
+func (b *Bus) Run() {
+	for len(b.queue) &gt; 0 {
+		e := b.queue[0]
+		b.queue = b.queue[1:]
+		b.Log = append(b.Log, e)
+		for _, s := range b.subs[e.Type] {
+			if s.service != b.Down {
+				s.handle(e)
+			}
+		}
+	}
+}
+
+func (b *Bus) Listeners(typ string) string {
+	var names []string
+	for _, s := range b.subs[typ] {
+		names = append(names, s.service)
+	}
+	if names == nil {
+		return "nobody"
+	}
+	return strings.Join(slices.Compact(names), ", ")
+}
+</code></pre>
+<pre data-file="services.go"><code class="language-go">package main
+
+type Shop struct {
+	bus                               *Bus
+	orders, stock, payments, shipping map[int]string // one map per service
+}
+
+// step makes one service react to one event: change its own state, then tell the world.
+func (s *Shop) step(service, on string, state map[int]string, value, publish string) {
+	s.bus.On(service, on, func(e Event) {
+		state[e.Order] = value
+		s.bus.Publish(service, publish, e)
+	})
+}
+
+// decide is a step that may refuse one item.
+func (s *Shop) decide(service, on string, state map[int]string, value, publish, refuses, refusal string) {
+	s.bus.On(service, on, func(e Event) {
+		if e.Item == refuses {
+			s.bus.Publish(service, refusal, e)
+			return
+		}
+		state[e.Order] = value
+		s.bus.Publish(service, publish, e)
+	})
+}
+
+func NewShop() *Shop {
+	s := &amp;Shop{&amp;Bus{subs: map[string][]subscription{}}, map[int]string{}, map[int]string{}, map[int]string{}, map[int]string{}}
+	s.decide("stock", "order.placed", s.stock, "reserved", "item.reserved", "lamp", "item.sold_out")
+	s.decide("payments", "item.reserved", s.payments, "charged", "payment.charged", "yacht", "payment.declined")
+	s.decide("shipping", "payment.charged", s.shipping, "sent", "shipment.sent", "piano", "shipment.refused")
+	s.step("orders", "shipment.sent", s.orders, "completed", "order.completed")
+	return s
+}
+
+// Refusals is the way back: every refusal has someone who listens to it.
+func (s *Shop) Refusals() *Shop {
+	s.step("payments", "shipment.refused", s.payments, "refunded", "payment.refunded")
+	s.step("stock", "payment.refunded", s.stock, "released", "item.released")
+	s.step("stock", "payment.declined", s.stock, "released", "item.released")
+	s.step("orders", "item.released", s.orders, "cancelled", "order.cancelled")
+	s.step("orders", "item.sold_out", s.orders, "cancelled", "order.cancelled")
+	return s
+}
+
+func (s *Shop) Place(order int, item string) {
+	s.orders[order] = "placed"
+	s.bus.Publish("orders", "order.placed", Event{Order: order, Item: item})
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+16 ended: order.completed
+17 open: last event shipment.refused, waiting for nobody
+  event  2, caused by  0: orders   says order.placed
+  event  4, caused by  2: stock    says item.reserved
+  event  6, caused by  4: payments says payment.charged
+  event  8, caused by  6: shipping says shipment.refused
+17 ended: order.cancelled
+  event  1, caused by  0: orders   says order.placed
+  event  2, caused by  1: stock    says item.reserved
+  event  3, caused by  2: payments says payment.charged
+  event  4, caused by  3: shipping says shipment.refused
+  event  5, caused by  4: payments says payment.refunded
+  event  6, caused by  5: stock    says item.released
+  event  7, caused by  6: orders   says order.cancelled
+18 open: last event item.reserved, waiting for payments
+</code></pre>
+<p>الجواب الأول يحدد العيب: آخر ما حدث للطلبية 17 هو <code>shipment.refused</code>، ومن ينتظره <code>nobody</code>. لاحظ أن أرقام أحداثها 2 و4 و6 و8، لأن أحداث الطلبية 16 تخللتها. رقم القصة أخرجها من بينها، و<code>caused by</code> يصل كل حدث بما قبله.</p>
+<p>بعد <code>Refusals</code> صار للرفض من يسمعه: الدفع يعيد المبلغ، ثم المخزون يحرر القطعة، ثم الطلبيات تلغي. هذه هي تعويضات الدرس السابق بالترتيب نفسه، لكنها موزعة على ثلاث خدمات. واحتجنا خمسة اشتراكات جديدة لثلاثة أنواع من الرفض، بينما كان المنسق يكتفي بحلقة واحدة تعود إلى الخلف.</p>
+<p>الطلبية 18 واقفة لسبب آخر: <code>waiting for payments</code>. الاشتراك موجود والخدمة متوقفة. مع وسيط حقيقي ينتظر الحدث في الطابور، وتكمل الطلبية حين تعود الخدمة.</p>
+<p>المتتبع يعرف المشتركين هنا من الناقل نفسه. في نظام حقيقي يأخذهم من الوسيط، أو من وثيقة يحتفظ بها الفريق عمن ينشر ومن يسمع.</p>
+<h2 id="example-3">مثال: اختبار يبحث عن حدث لا يسمعه أحد</h2>
+<p>أربعة أصناف، صنف لكل نهاية ممكنة: نجاح، ونفاد، وبطاقة مرفوضة، وشحن مرفوض. يفحص الاختبار أن كل حدث منشور له من يسمعه أو أنه نهاية. ثم يوقف كل خدمة بدورها ويتأكد أن المتتبع يسمّيها.</p>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import "testing"
+
+var items = []string{"phone", "lamp", "yacht", "piano"} // all is well, sold out, declined, refused
+
+func check(t *testing.T, build func() *Shop) {
+	for i, item := range items {
+		s := build()
+		s.Place(i, item)
+		s.bus.Run()
+		for _, e := range s.bus.Log {
+			end := e.Type == "order.completed" || e.Type == "order.cancelled"
+			if !end &amp;&amp; s.bus.Listeners(e.Type) == "nobody" {
+				t.Errorf("%s: %s publishes %s and nobody listens", item, e.From, e.Type)
+			}
+		}
+		if s.orders[i] == "cancelled" &amp;&amp; (s.stock[i] == "reserved" || s.payments[i] == "charged") {
+			t.Errorf("%s: cancelled, but stock is %q and payment is %q", item, s.stock[i], s.payments[i])
+		}
+	}
+}
+
+func TestWithoutRefusals(t *testing.T) { check(t, NewShop) }
+func TestWithRefusals(t *testing.T)    { check(t, func() *Shop { return NewShop().Refusals() }) }
+
+func TestStuckOrderIsNamed(t *testing.T) {
+	for service, want := range map[string]string{
+		"stock":    "open: last event order.placed, waiting for stock",
+		"payments": "open: last event item.reserved, waiting for payments",
+		"shipping": "open: last event payment.charged, waiting for shipping",
+		"orders":   "open: last event shipment.sent, waiting for orders",
+	} {
+		s := NewShop().Refusals()
+		s.bus.Down = service
+		s.Place(1, "phone")
+		s.bus.Run()
+		if got := s.bus.Status(1); got != want {
+			t.Errorf("%s is down, status says %q", service, got)
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v . | grep -e _test.go -e "^---"
+    main_test.go:15: lamp: stock publishes item.sold_out and nobody listens
+    main_test.go:15: yacht: payments publishes payment.declined and nobody listens
+    main_test.go:15: piano: shipping publishes shipment.refused and nobody listens
+--- FAIL: TestWithoutRefusals (0.00s)
+--- PASS: TestWithRefusals (0.00s)
+--- PASS: TestStuckOrderIsNamed (0.00s)
+</code></pre>
+<p>وجد الاختبار ثلاث نهايات مسدودة، واحدة لكل خدمة ترفض، ولم نكن رأينا منها إلا واحدة. الفحص لا يحتاج معرفة ترتيب الخطوات، بل قاعدة واحدة: كل نوع حدث إما نهاية معلنة وإما له مستمع.</p>
+<p>الشرط الثاني في <code>check</code> يفحص المعنى: طلبية ملغاة لا يبقى لها حجز ولا خصم. احذف سطر <code>payment.declined</code> من <code>Refusals</code> وستسقط القاعدة الأولى، واجعله ينشر <code>item.released</code> دون أن يحرر وستسقط الثانية.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: بدأ النظام بثلاثة أحداث، وبعد سنتين صارت أربعين نوعاً في تسع خدمات. يسأل الدعم الفني عن طلبية متأخرة، فيفتح مهندس سجلات خمس خدمات ويقارن الأوقات بيده. وتضيف خدمة سبباً جديداً للرفض، فتقف طلبيات كل يوم دون أن يتغير معدل الأخطاء.</p>
+<p>ثلاثة أشياء تكشف ذلك. الأول استعلام عند صاحب القصة: <code>SELECT count(*) FROM orders WHERE status = 'placed' AND created_at &lt; now() - interval '15 minutes'</code>. الثاني رقم القصة في كل سطر سجل وفي ترويسة كل رسالة، مع الترويسة <code>traceparent</code> التي يستعملها OpenTelemetry لترى الرحلة كلها في أداة تتبع. الثالث مقارنة دورية بين أنواع الأحداث المنشورة والأنواع التي لها مستهلك.</p>
+<p>واجعل لخدمة الطلبيات مهلة على كل قصة مفتوحة. إذا مضت دون نهاية تعلن هي <code>order.expired</code> وتبدأ الرجوع. ويجب أن تسمعه خدمة الشحن أيضاً: إن كانت متوقفة فستعود وتجد <code>payment.charged</code> قديماً ينتظرها، فلا ترسل طلبية انتهت مهلتها. بدون مهلة لا يوجد في هذا الأسلوب من يلاحظ أن شيئاً <strong>لم</strong> يحدث.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>أحداث بلا منسق</td><td>خطوتان أو ثلاث في خط مستقيم، أو ردود فعل مستقلة مثل البريد والتحليلات</td><td>لا مكان واحداً للحالة، وكل رفض يحتاج سلسلة رجوع خاصة</td></tr><tr><td>أحداث مع متتبع يقرأ ولا يأمر</td><td>نظام قائم بالأحداث وتحتاج أن ترى أين تقف القصص</td><td>خدمة إضافية يجب أن تعرف كل أنواع الأحداث</td></tr><tr><td><a href="lesson-03.html">منسق</a></td><td>أكثر من ثلاث خطوات، أو طرق رفض كثيرة، أو من يسأل عن الحالة دائماً</td><td>خدمة مركزية تعرف الجميع، وتغيير الترتيب يمر بها</td></tr><tr><td>منسق للشراء وأحداث لمن حوله</td><td>أغلب المتاجر: الشراء عملية واحدة، والبريد والتقارير تسمع نهايتها</td><td>أسلوبان في نظام واحد، وتحتاج حداً واضحاً بينهما</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاكتفاء بتجربة الشراء الناجح لأن الأحداث «تصل»</strong> النجاح مسار واحد من أربعة. جرّب كل رفض، وافحص أن له من يسمعه ونهاية يصل إليها.</li><li><strong>إنشاء رقم قصة جديد في كل خدمة</strong> ينقطع الخيط عند أول قفزة. انسخ الرقم من الحدث الذي أيقظك، وضع رقم ذلك الحدث سبباً.</li><li><strong>تسمية الأحداث أوامر مثل <code>payment.do_charge</code></strong> صار الناشر يأمر خدمة بعينها، وعندك منسق مخفي. الحدث خبر عما حدث، والمستمع يقرر.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف خدمة نقاط تسمع <code>order.completed</code> وتحفظ 10 نقاط. كم سطراً من سطور الخدمات الأخرى غيّرت؟</li><li>اعكس ترتيب أحداث الطلبية قبل أن تطبعها <code>Trace</code>، ثم أعد ترتيبها بلا فرز: ابدأ بالحدث الذي سببه 0، ثم ابحث في كل مرة عن الحدث الذي سببه رقم الحدث الحالي. يجب أن تعود القصة كما كانت.</li><li>أضف الحدث <code>order.expired</code> يُنشر حين تبقى الطلبية مفتوحة بعد <code>Run</code>، واجعل المخزون والدفع يتراجعان عند سماعه. اختبره والشحن متوقف.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تختار Saga بالأحداث ومتى تختار منسقاً؟</summary><div><p>الأحداث تناسب سلسلة قصيرة أو ردود فعل مستقلة، لأن إضافة مستمع لا تغيّر الناشر. حين تزيد الخطوات عن ثلاث أو تتعدد طرق الرفض أختار منسقاً، لأن الترتيب والحالة والتعويض تصير في مكان واحد أستطيع قراءته واختباره. وكثيراً ما أجمعهما: منسق للشراء نفسه، وأحداث للبريد والتقارير.</p></div></details><details class="qa"><summary>طلبية واقفة في نظام يعمل بالأحداث. كيف تعرف أين توقفت؟</summary><div><p>أجمع أحداثها برقم القصة، وأصلها برقم السبب، فآخر حدث يقول أين وصلت. ثم أسأل من يشترك في نوعه: إذا لم يوجد أحد فالخلل في التصميم، وإذا وُجد فالخدمة متوقفة أو فشلت في معالجته. هذا يحتاج أن تنسخ كل خدمة الرقمين منذ البداية، وأن يوجد مكان يجمع الأحداث.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://microservices.io/patterns/data/saga.html">Pattern: Saga</a></li><li><a href="https://www.w3.org/TR/trace-context/">W3C: Trace Context</a></li><li><a href="https://github.com/cloudevents/spec">CloudEvents: مواصفة شكل الحدث</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/05/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول نجحت كل خدمة وبقيت الطلبية 17 واقفة. ما السبب؟","options":["خدمة الشحن توقفت قبل أن تنشر حدثها","حدث الرفض نُشر ولم يشترك فيه أحد","خدمة الإشعارات أخذت حدث الشحن من الطلبيات","الطابور سلّم حدث الرفض قبل حدث الخصم"],"answer":1,"why":"الناشر لا يعرف من يسمعه، فحدث بلا مستمع لا يسبب خطأ عند أحد، والسلسلة تنقطع بصمت."},{"q":"ما الذي يضيفه رقم السبب فوق رقم القصة؟","options":["يصل كل حدث بالحدث الذي أدى إليه","يحدد الخدمة التي يجب أن تسمع الحدث","يجمع أحداث الطلبية من بين غيرها","يمنع الوسيط من تسليم الحدث مرتين"],"answer":0,"why":"رقم القصة يجمع الأحداث، ورقم السبب يعطي ترتيبها وتفرعها حتى لو وصلت مختلطة."},{"q":"عملية تستغرق أياماً، فيها ست خطوات وخمس طرق رفض، والدعم الفني يسأل عن حالتها دائماً. ما الأنسب؟","options":["منسق يحفظ الحالة، لأن الترتيب والرجوع يصيران في مكان واحد","أحداث بلا منسق، لأن كل خدمة تبقى مستقلة عن غيرها","أحداث مع أسماء أوضح، حتى يفهم كل فريق متى يتدخل","معاملة 2PC بين الخدمات الست، حتى لا توجد حالة وسيطة"],"answer":0,"why":"كثرة الخطوات وطرق الرفض والسؤال عن الحالة كلها تحتاج مكاناً واحداً، وهذا ما يقدمه المنسق. و2PC يبقي الصفوف مقفلة طوال تلك الأيام."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/05/lesson-03.html">السابق · Saga بمنسق: خطوات وتعويضات</a><a href="../../distributed-systems/05/lesson-05.html">التالي · Outbox: الحدث والتغيير معاً</a></nav></main>
+</div></div>
+</body></html>

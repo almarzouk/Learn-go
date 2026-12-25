@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تضارب النسخ: LWW وCRDT · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="أضافت لينا مصباحاً إلى سلتها من الهاتف، وكرسياً من الحاسوب، وكل جهاز متصل بنسخة مختلفة. قبلت النسختان، وكل منهما كتبت سلة كاملة. حين تبادلتا ما عندهما">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/03/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">النسخ والاتساق</a></nav>
+<h1>تضارب النسخ: LWW وCRDT</h1><p class="term" lang="en" dir="ltr">Conflicting writes: LWW and CRDTs</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: سلتان وكتابة ترمى</a></li><li><a href="#example-2">مثال: ثلاثة أنواع تُدمج وحدها</a></li><li><a href="#example-3">مثال: ترتيب عشوائي ورسائل مكررة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>أضافت لينا مصباحاً إلى سلتها من الهاتف، وكرسياً من الحاسوب، وكل جهاز متصل بنسخة مختلفة. قبلت النسختان، وكل منهما كتبت سلة كاملة. حين تبادلتا ما عندهما كان على النظام أن يختار سلة واحدة، فاختار صاحبة الوقت الأكبر. فتحت لينا السلة فلم تجد الكرسي.</p>
+<p>كل مخزن يقبل الكتابة في مكانين سيقابل هذا، ولا يستطيع أن يمنعه. ما تختاره هو ما يحدث عند اللقاء: ترمي إحدى الكتابتين، أو تحتفظ بهما وتسأل، أو تختار شكلاً للبيانات يُدمج دون أن يضيع شيء.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى قاعدة «آخر كتابة تفوز» ترمي كتابة مؤكدة، وتعرف متى يُقبل ذلك.</li><li>تكتب ثلاثة أنواع CRDT: عدّاداً يزيد، وعدّاداً يزيد وينقص، ومجموعة إضافة وحذف.</li><li>تختبر الدمج بترتيب عشوائي ورسائل مكررة، وتثبت أن النسخ تتفق وأن شيئاً لم يضع.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الكتابتان متزامنتان concurrent إذا لم يعرف صاحب أي منهما بالأخرى، ولو فصلت بينهما دقائق. لا توجد «الأصح» بينهما، ولا «الأخيرة» بمعنى يعتمد عليه: لكل نسخة ساعتها، و<a href="../02/lesson-01.html">الساعات تنحرف</a>. <a href="../02/lesson-04.html">الساعات المتجهة</a> تكشف أن الكتابتين متزامنتان، ولا تقول ماذا تفعل بهما.</p>
+<p>القاعدة الأولى last write wins، واختصارها LWW: لكل كتابة طابع زمن، والأكبر يبقى. تتفق النسخ دائماً، بشرط قاعدة ثابتة حين يتساوى الطابعان. والثمن أن كتابة أكدتها للعميل تُرمى بلا خطأ. والقاعدة الثانية أن تحتفظ بالقيمتين، وتسميان siblings، حتى يدمجهما من يفهم معناهما: المستخدم أو كود التطبيق.</p>
+<p>والقاعدة الثالثة أن تغيّر ما تخزنه. نوع البيانات CRDT، وعرّفه Shapiro وزملاؤه سنة 2011، يأتي معه دمج لا يحتاج قراراً. يشترط في الدمج ثلاث صفات: الترتيب لا يهم (commutative)، والتجميع لا يهم (associative)، وتكرار الرسالة لا يغيّر شيئاً (idempotent). فإذا وصلت الأخبار نفسها إلى نسختين، بأي ترتيب وأي عدد من المرات، تساوتا.</p>
+<p>والحيلة في كل الأنواع واحدة: لا تخزن النتيجة، خزّن من فعل ماذا. بدل «الإعجابات 5» تخزن «النسخة A سجلت 3 وB سجلت 2»، وكل نسخة تكتب خانتها وحدها، فلا يوجد ما يتضارب.</p>
+<h2 id="example-1">مثال: سلتان وكتابة ترمى</h2>
+<p>محاكاة بلا شبكة: نسختان قبلتا سلتين مختلفتين، وعندنا الآن لحظة اللقاء. الحاسوب كتب بعد الهاتف فعلاً، لكن ساعة نسخته متأخرة. القائمة <code>seen</code> هي الكتابات التي عرفها صاحب الكتابة، وتقوم هنا مقام الساعة المتجهة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+// Version is one accepted write. Seen lists the writes its author knew about.
+type Version struct {
+	id    string
+	cart  []string
+	clock int // the wall clock of the replica that accepted it
+	seen  []string
+}
+
+// LWW keeps the write with the largest clock and throws the other away.
+func LWW(a, b Version) Version {
+	if a.clock &gt; b.clock {
+		return a
+	}
+	return b
+}
+
+// Siblings drops a write only when the other one was made after seeing it.
+func Siblings(a, b Version) []Version {
+	switch {
+	case slices.Contains(b.seen, a.id):
+		return []Version{b}
+	case slices.Contains(a.seen, b.id):
+		return []Version{a}
+	}
+	return []Version{a, b}
+}
+
+func main() {
+	start := []string{"book"}
+	phone := Version{"w1", append(slices.Clone(start), "lamp"), 905, []string{"w0"}}
+	laptop := Version{"w2", append(slices.Clone(start), "chair"), 900, []string{"w0"}} // later, but its clock is behind
+
+	fmt.Println("phone, on replica A: ", phone.cart)
+	fmt.Println("laptop, on replica B:", laptop.cart)
+	fmt.Println("last write wins:     ", LWW(phone, laptop).cart)
+	for _, v := range Siblings(phone, laptop) {
+		fmt.Println("sibling", v.id, "kept:    ", v.cart)
+	}
+	later := Version{"w3", []string{"book", "lamp", "chair"}, 950, []string{"w0", "w1", "w2"}}
+	fmt.Println("w3 has seen both:    ", len(Siblings(phone, later)), "version left,", later.cart)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+phone, on replica A:  [book lamp]
+laptop, on replica B: [book chair]
+last write wins:      [book lamp]
+sibling w1 kept:     [book lamp]
+sibling w2 kept:     [book chair]
+w3 has seen both:     1 version left, [book lamp chair]
+</code></pre>
+<p>اختارت <code>LWW</code> سلة الهاتف واختفى الكرسي، مع أن إضافته هي الأخيرة في الواقع. القاعدة لا تختار آخر كتابة، تختار صاحبة أكبر رقم ساعة. ولو كانت الساعات مضبوطة لاختفى المصباح بدلاً منه: ضبط الساعة يغيّر أي الكتابتين تضيع، ولا يمنع الضياع.</p>
+<p>أما <code>Siblings</code> فسألت سؤالاً آخر: هل رأى أحدهما الآخر؟ لم يحدث، فاحتفظت بالاثنين. والكتابة <code>w3</code> رأت كلتيهما قبل أن تُكتب، فحلّت محل أي منهما بلا خلاف. الثمن أن أحداً يجب أن يكتب <code>w3</code>: صفحة تعرض السلتين، أو كود يجمعهما.</p>
+<h2 id="example-2">مثال: ثلاثة أنواع تُدمج وحدها</h2>
+<p>الملف <code>crdt.go</code> فيه الأنواع الثلاثة. لاحظ في كل <code>Merge</code> أنها إما تأخذ الأكبر أو تجمع مجموعتين، ولا تجمع أرقاماً. وفي <code>main.go</code> ثلاث قصص: إعجابات، ومخزون بيع منه في نسختين معاً، وسلة حُذف منها المصباح في نسخة وأضيف في الأخرى.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="crdt.go"><code class="language-go">package main
+
+import (
+	"maps"
+	"slices"
+)
+
+// GCounter only grows. Each replica writes its own entry and nobody else's.
+type GCounter map[string]int
+
+func (g GCounter) Add(replica string, n int) { g[replica] += n }
+
+func (g GCounter) Merge(other GCounter) {
+	for replica, n := range other {
+		g[replica] = max(g[replica], n)
+	}
+}
+
+func (g GCounter) Value() (sum int) {
+	for _, n := range g {
+		sum += n
+	}
+	return sum
+}
+
+// PNCounter goes both ways: one counter for what was added, one for what was taken.
+type PNCounter struct{ plus, minus GCounter }
+
+func (c PNCounter) Merge(other PNCounter) {
+	c.plus.Merge(other.plus)
+	c.minus.Merge(other.minus)
+}
+
+func (c PNCounter) Value() int { return c.plus.Value() - c.minus.Value() }
+
+// ORSet gives every Add its own tag. Remove deletes only the tags this replica has seen.
+type ORSet struct {
+	added   map[string]string // tag -&gt; item
+	removed map[string]bool   // tag
+}
+
+func (s ORSet) Add(item, tag string) { s.added[tag] = item }
+
+func (s ORSet) Remove(item string) {
+	for tag, name := range s.added {
+		if name == item {
+			s.removed[tag] = true
+		}
+	}
+}
+
+func (s ORSet) Merge(other ORSet) {
+	maps.Copy(s.added, other.added)
+	maps.Copy(s.removed, other.removed)
+}
+
+func (s ORSet) Items() []string {
+	set := map[string]bool{}
+	for tag, item := range s.added {
+		if !s.removed[tag] {
+			set[item] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(set))
+}
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func NewPN() PNCounter { return PNCounter{GCounter{}, GCounter{}} }
+func NewSet() ORSet    { return ORSet{map[string]string{}, map[string]bool{}} }
+
+func main() {
+	likesA, likesB := GCounter{}, GCounter{}
+	likesA.Add("A", 3)
+	likesB.Add("B", 2)
+	likesA.Merge(likesB)
+	likesA.Merge(likesB) // the same message twice
+	fmt.Println("likes:", likesA.Value(), likesA)
+
+	stockA, stockB := NewPN(), NewPN()
+	stockA.plus.Add("A", 10)
+	stockB.Merge(stockA)
+	stockA.minus.Add("A", 1) // sold at A
+	stockB.minus.Add("B", 2) // sold at B, at the same time
+	stockA.Merge(stockB)
+	fmt.Println("stock:", stockA.Value())
+
+	cartA, cartB := NewSet(), NewSet()
+	cartA.Add("lamp", "A1")
+	cartB.Merge(cartA)
+	cartA.Remove("lamp") // removes tag A1
+	fmt.Println("A removed the lamp:", cartA.Items())
+	cartB.Add("lamp", "B1") // added again at the same time
+	cartB.Add("chair", "B2")
+	cartA.Merge(cartB)
+	cartB.Merge(cartA)
+	fmt.Println("cart on A:", cartA.Items(), " cart on B:", cartB.Items())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+likes: 5 map[A:3 B:2]
+stock: 7
+A removed the lamp: []
+cart on A: [chair lamp]  cart on B: [chair lamp]
+</code></pre>
+<p>الإعجابات 5 مع أن الرسالة وصلت مرتين، لأن <code>max</code> بين 2 و2 هو 2. لو جمعت <code>Merge</code> الأرقام لصارت 7. والمخزون 7: عشرة أضيفت، وواحدة بيعت عند A، واثنتان عند B في الوقت نفسه. <code>PNCounter</code> عدّادان يزيدان، لأن عدّاداً واحداً ينقص لا يعمل معه <code>max</code>: كان سيعيد القيمة الأكبر ويلغي البيع.</p>
+<p>وفي السلة حذفت A المصباح، أي حذفت العلامة <code>A1</code> التي رأتها، ففرغت سلتها. وأضافته B في الوقت نفسه بعلامة جديدة <code>B1</code> لم يرها الحذف، فبقي. هذه قاعدة مكتوبة في النوع: الإضافة المتزامنة تغلب الحذف. ولو كانت السلة مجموعة عادية تُدمج بالاتحاد لعاد كل منتج محذوف مع أول مزامنة.</p>
+<p>وانتبه إلى ما لا يعطيه <code>PNCounter</code>: لا يمنع المخزون أن يصير سالباً. إن بقيت قطعة واحدة تعرفها النسختان، وباعتها كل منهما، صار الناتج بعد الدمج سالب واحد. القاعدة «لا تبع ما ليس عندك» تحتاج أن يسأل أحدهما الآخر، وهذا اختيار <a href="lesson-05.html">CP</a>.</p>
+<h2 id="example-3">مثال: ترتيب عشوائي ورسائل مكررة</h2>
+<p>في كل تجربة تعمل ثلاث نسخ عشر خطوات مع رسائل قليلة بينها، ثم تتبادل حالاتها بترتيب عشوائي، وكل حالة تصل مرتين. نعيد هذا ألف مرة ببذور مختلفة. وفي آخر الجلسة نفسد <code>Merge</code> عمداً لنرى الاختبار يفشل. نشترط شرطين: أن تتساوى النسخ، وأن يكون الناتج هو ما فعله المستخدمون حقاً.</p>
+<pre data-file="crdt_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"math/rand/v2"
+	"slices"
+	"testing"
+)
+
+// shuffle lets three replicas work alone with a few early messages in between, and then
+// delivers every state to everyone, twice, in a random order.
+func shuffle[T any](r *rand.Rand, replicas []T, work func(i int, at T), merge func(into, from T)) {
+	for range 10 {
+		i := r.IntN(3)
+		work(i, replicas[i])
+		if r.IntN(3) == 0 {
+			merge(replicas[r.IntN(3)], replicas[r.IntN(3)])
+		}
+	}
+	for range 2 {
+		for _, pair := range r.Perm(9) {
+			merge(replicas[pair/3], replicas[pair%3])
+		}
+	}
+}
+
+type cell struct{ clock, likes int }
+
+func TestLWW(t *testing.T) {
+	agree, lost := 0, 0
+	for seed := range uint64(1000) {
+		r := rand.New(rand.NewPCG(seed, 1))
+		replicas, now := []*cell{{}, {}, {}}, 0
+		shuffle(r, replicas, func(_ int, at *cell) {
+			now++
+			at.clock, at.likes = now, at.likes+1
+		}, func(into, from *cell) {
+			if from.clock &gt; into.clock {
+				*into = *from
+			}
+		})
+		if *replicas[0] == *replicas[1] &amp;&amp; *replicas[1] == *replicas[2] {
+			agree++
+		}
+		if replicas[0].likes != 10 {
+			lost++
+		}
+	}
+	if lost &gt; 0 {
+		t.Errorf("replicas agree in %d of 1000 runs, likes were lost in %d", agree, lost)
+	}
+}
+
+func TestPNCounter(t *testing.T) {
+	for seed := range uint64(1000) {
+		r := rand.New(rand.NewPCG(seed, 1))
+		replicas, want := []PNCounter{NewPN(), NewPN(), NewPN()}, 0
+		shuffle(r, replicas, func(i int, at PNCounter) {
+			if r.IntN(3) == 0 {
+				at.minus.Add(fmt.Sprint(i), 1)
+				want--
+			} else {
+				at.plus.Add(fmt.Sprint(i), 1)
+				want++
+			}
+		}, PNCounter.Merge)
+		for _, c := range replicas {
+			if c.Value() != want {
+				t.Fatalf("seed %d: value %d, want %d", seed, c.Value(), want)
+			}
+		}
+	}
+}
+
+func TestORSet(t *testing.T) {
+	for seed := range uint64(1000) {
+		r := rand.New(rand.NewPCG(seed, 1))
+		replicas, tag := []ORSet{NewSet(), NewSet(), NewSet()}, 0
+		alive := map[string]string{} // tag -&gt; item: every Add that no Remove has seen
+		shuffle(r, replicas, func(_ int, at ORSet) {
+			item := []string{"book", "lamp", "chair"}[r.IntN(3)]
+			if r.IntN(3) == 0 {
+				maps.DeleteFunc(alive, func(tag, name string) bool { return name == item &amp;&amp; at.added[tag] == item })
+				at.Remove(item)
+			} else {
+				tag++
+				alive[fmt.Sprint(tag)] = item
+				at.Add(item, fmt.Sprint(tag))
+			}
+		}, ORSet.Merge)
+		want := slices.Compact(slices.Sorted(maps.Values(alive)))
+		for _, s := range replicas {
+			if !slices.Equal(s.Items(), want) {
+				t.Fatalf("seed %d: %v, want %v", seed, s.Items(), want)
+			}
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestLWW . | grep -v '^FAIL'
+--- FAIL: TestLWW (0.00s)
+    crdt_test.go:51: replicas agree in 1000 of 1000 runs, likes were lost in 1000
+$ go test -run 'TestPNCounter|TestORSet' -v . | grep -v RUN
+--- PASS: TestPNCounter (0.01s)
+--- PASS: TestORSet (0.01s)
+PASS
+ok  	demo	0.027s
+$ sed -i 's/= max(g\[replica\], n)/+= n/' crdt.go
+$ go test -run TestPNCounter . | grep -v '^FAIL'
+--- FAIL: TestPNCounter (0.00s)
+    crdt_test.go:70: seed 0: value 112, want 2
+</code></pre>
+<p>انظر إلى سطر <code>TestLWW</code> جيداً: اتفقت النسخ في ألف تجربة من ألف، وضاعت إعجابات في الألف كلها. من يختبر الاتفاق وحده سيقول إن LWW سليمة. الاتفاق نصف المطلوب، والنصف الثاني أن تكون القيمة المتفق عليها هي الصحيحة.</p>
+<p>ويفحص الاختباران الآخران النصفين. يقارن <code>TestPNCounter</code> كل نسخة بما زيد وما نقص فعلاً. ويحتفظ <code>TestORSet</code> خارج النسخ بالقائمة <code>alive</code>، وفيها كل إضافة لم يرها أي حذف، ثم يقارن بها كل سلة. لو نسيت <code>Remove</code> أن تكتب العلامات لاتفقت النسخ على سلة خاطئة، ولأمسكها هذا الاختبار وحده.</p>
+<p>والأمر <code>sed</code> يضع الجمع مكان <code>max</code> في <code>GCounter.Merge</code>. فشل الاختبار من البذرة الأولى بقيمة أكبر بكثير من الصحيحة: كل رسالة مكررة عُدّت من جديد.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: قاعدتان في منطقتين، كل منهما تقبل الكتابة وتنسخ إلى الأخرى. يشتكي عميل من أن رقم هاتفه عاد إلى القديم. كلا التعديلين موجود في سجل التطبيق وكلاهما ناجح. لا يظهر هذا كخطأ في أي لوحة، لأن رمي الكتابة هو السلوك المطلوب من القاعدة التي اختارها أحد قبل سنة.</p>
+<p>في النسخ المنطقي لـ PostgreSQL 18 تعدّ <code>pg_stat_subscription_stats</code> التضاربات. العمود <code>confl_update_origin_differs</code> يعني أن تعديلاً قادماً طُبّق فوق صف عدّله غيره، ويُطبّق دائماً، فراقب ارتفاعه. ولا يُكتشف هذا النوع إلا إذا كان <code>track_commit_timestamp</code> مفعّلاً على المشترك. ويظهر في السجل سطر يبدأ بـ <code>conflict detected on relation</code> وفيه القيمة المحلية والقادمة. أما <code>confl_insert_exists</code> فأشد: يوقف النسخ حتى تتدخل.</p>
+<p>وفي Cassandra كل خلية تعمل بقاعدة LWW، والدالة <code>WRITETIME(column)</code> في <code>SELECT</code> تعطيك طابع الزمن الذي فازت به القيمة. يضع هذا الطابع العميل، أو العقدة التي استقبلت الطلب إن لم يرسله العميل. قيمة طابعها في المستقبل تعني أن ساعة أحدهما كانت متقدمة، وكل تعديل صحيح بعدها يخسر أمامها حتى يلحق الوقت بها.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>آخر كتابة تفوز LWW</td><td>قيمة تُستبدل كاملة ويكتبها واحد: آخر ظهور، وحالة جهاز</td><td>كتابة مؤكدة تُرمى بصمت، والفائز تحدده ساعة قد تكون منحرفة</td></tr><tr><td>الاحتفاظ بالقيمتين siblings</td><td>تعديل نادر التضارب ويفهمه صاحبه: مستند، وعنوان</td><td>شاشة أو كود للدمج، وقيم تتراكم إن لم يدمجها أحد</td></tr><tr><td>نوع CRDT</td><td>عدّادات، وسلال، ومجموعات، وعمل بلا اتصال</td><td>حجم أكبر، وعلامات حذف تتراكم، ولا يحمي قاعدة مثل «المخزون لا يقل عن صفر»</td></tr><tr><td>منع التضارب: قائد واحد لكل صف</td><td>دفع، وخصم مخزون، وكل ما فيه شرط</td><td>من لا يصل إلى القائد لا يكتب، وزمن الرحلة إليه</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«LWW تحفظ آخر كتابة»</strong> تحفظ صاحبة أكبر طابع زمن، وترمي الأخرى بعد أن أكدتها. استعملها حيث لا يحزن أحد على القيمة المرمية.</li><li><strong>تخزين الناتج ثم محاولة دمجه</strong> من الرقمين 5 و6 لا تعرف كم زاد كل طرف. خزّن مساهمة كل نسخة وحدها، والناتج يُحسب عند القراءة.</li><li><strong>استعمال CRDT لمنع البيع الزائد</strong> الدمج لا يرفض شيئاً، بل يجمع ما حدث. القاعدة التي يجب ألا تُكسر تحتاج تنسيقاً قبل القبول.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل الرقمين <code>clock</code> متساويين في المثال الأول، ثم استدعِ <code>LWW(phone, laptop)</code> و<code>LWW(laptop, phone)</code>. لماذا هذا أخطر من ضياع كتابة؟ أصلحه بمقارنة <code>id</code> عند التساوي.</li><li>أضف إلى مثال المخزون قطعة واحدة بدل عشر، وبِعها في النسختين قبل الدمج. ما القيمة بعد الدمج؟ واكتب ما يجب أن يفعله المتجر حين يراها.</li><li>أضف إلى <code>ORSet</code> دالة تعدّ العلامات في <code>removed</code>، واطبعها بعد مئة إضافة وحذف للمنتج نفسه. متى يكون حذف هذه العلامات آمناً؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما عيب last write wins، ومتى تقبله؟</summary><div><p>يرمي كتابة أكدتها للعميل، ويختار الفائز بطابع زمن من ساعة قد تكون منحرفة، ولا يظهر ذلك كخطأ. ميزته أن النسخ تتفق دائماً دون كود للدمج. أقبله لقيمة تُستبدل كاملة ولا يهم سابقها، مثل آخر ظهور للمستخدم، وأرفضه للسلة والعدادات حيث الكتابتان معاً مطلوبتان.</p></div></details><details class="qa"><summary>ما هو CRDT، وما الذي لا يحله؟</summary><div><p>نوع بيانات دمجه لا يتأثر بالترتيب ولا بالتكرار، فتتساوى كل النسخ التي وصلتها الأخبار نفسها دون منسق. مثاله عدّاد تكتب كل نسخة خانتها فيه، والدمج يأخذ الأكبر لكل خانة. لا يحل القواعد التي تحتاج موافقة مسبقة، فنسختان تبيعان آخر قطعة وتندمجان إلى سالب واحد، ويدفع أيضاً حجماً يزيد مع عدد النسخ وعلامات الحذف.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://inria.hal.science/inria-00555588">Shapiro وآخرون 2011: دراسة شاملة لأنواع CRDT</a></li><li><a href="https://www.postgresql.org/docs/18/logical-replication-conflicts.html">PostgreSQL 18: تضاربات النسخ المنطقي</a></li><li><a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf">DeCandia وآخرون 2007: Dynamo وسلة التسوق</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/03/lesson-07.html"></div><script type="application/json" id="quiz-data">[{"q":"نسختان قبلتا كتابتين متزامنتين، وساعات الخوادم مضبوطة تماماً. ماذا تفعل LWW؟","options":["تحتفظ بالكتابتين لأن الوقتين متقاربان جداً","تجمع القيمتين لأن كلتيهما وصلت في وقتها","ترفض الثانية وتعيد خطأ إلى صاحبها ليعيد","ترمي إحداهما، ولو كانت الاثنتان مؤكدتين"],"answer":3,"why":"الساعة المضبوطة تغيّر من يفوز، والقاعدة تبقي قيمة واحدة في كل الأحوال."},{"q":"لماذا يأخذ \u003ccode>GCounter.Merge\u003c/code> الأكبر لكل خانة بدل أن يجمع؟","options":["لأن الأكبر هو آخر قيمة بحسب ساعة النسخة","لأن كل نسخة ترسل الزيادة الجديدة وحدها","لأن الجمع يفشل إذا كانت إحدى الخانات صفراً","لأن الرسالة قد تصل مرتين فتُحسب مرتين"],"answer":3,"why":"النسخة ترسل حالتها كاملة، و\u003ccode>max\u003c/code> مع القيمة نفسها لا يغيّر شيئاً مهما تكررت."},{"q":"حذفت نسخة المصباح، وأضافته أخرى في الوقت نفسه. لماذا بقي في \u003ccode>ORSet\u003c/code> بعد الدمج؟","options":["لأن الحذف يشمل العلامات التي رآها وحدها","لأن ساعة النسخة التي أضافته كانت متقدمة","لأن النسخة الثانية رفضت طلب الحذف القادم","لأن الحذف لا ينتقل بين النسخ في هذا النوع"],"answer":0,"why":"لكل إضافة علامة خاصة، وعلامة الإضافة المتزامنة لم تكن عند من حذف فلم يحذفها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/03/lesson-06.html">السابق · PACELC: الثمن حين لا يوجد انقسام</a><a href="../../distributed-systems/04/lesson-01.html">التالي · الإجماع consensus: لماذا يصعب الاتفاق</a></nav></main>
+</div></div>
+</body></html>

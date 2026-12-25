@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>etcd عملياً: عقد إيجار وقفل وانتخاب · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="مهمة ترسل ملخص المبيعات كل دقيقة، وثلاث نسخ من الخدمة حتى لا تتوقف إذا تعطل خادم. واحدة فقط يجب أن ترسل. كتبت النسخة الأولى في مكان مشترك «أنا القائدة">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/04/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الإجماع والقيادة</a></nav>
+<h1>etcd عملياً: عقد إيجار وقفل وانتخاب</h1><p class="term" lang="en" dir="ltr">etcd in practice</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مفتاح بلا عقد إيجار يبقى بعد موت صاحبه</a></li><li><a href="#example-2">مثال: انتخاب بعقد إيجار مدته ثانيتان</a></li><li><a href="#example-3">مثال: قفل يتجمد صاحبه، ورمز يرفضه</a></li><li><a href="#example-4">مثال: ثلاثة ملاك يختفون واحداً بعد الآخر</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>مهمة ترسل ملخص المبيعات كل دقيقة، وثلاث نسخ من الخدمة حتى لا تتوقف إذا تعطل خادم. واحدة فقط يجب أن ترسل. كتبت النسخة الأولى في مكان مشترك «أنا القائدة»، وقُتلت العملية بعد ساعة. بقي السطر في مكانه، والنسختان الأخريان تقرآنه كل ثانية وتنتظران قائدة لن تعود.</p>
+<p>تحتاج الآن إلى ما تعلمته في هذه المرحلة مجتمعاً: قرار واحد، ومدة تنتهي، ورقم يكشف القديم. لن تكتبه بنفسك. etcd مخزن مفاتيح صغير مبني على Raft، ومكتبته في Go تعطيك الانتخاب والقفل جاهزين فوق عقد الإيجار lease.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشغّل etcd حقيقياً داخل برنامج Go، وتنتخب قائداً بين عمليات منفصلة.</li><li>تقتل القائد مرة وتوقفه بهدوء مرة، وترى الفرق في زمن انتقال القيادة.</li><li>تستعمل رقم إنشاء المفتاح create revision رمز تسييج يرفض القائد القديم.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>عقد الإيجار اتفاق بين العميل وetcd: «هذه المفاتيح باقية ما دمت أجدد العقد». تنشئ عقداً بمدة، وتربط به مفتاحاً، وترسل المكتبة رسالة تجديد keep-alive قبل انتهاء المدة. إذا مات العميل توقف التجديد، وانتهت المدة، وحذف etcd المفتاح. لا يقرر العميل متى يُعدّ ميتاً، بل يقرر ذلك etcd.</p>
+<p>الانتخاب في <code>concurrency.NewElection</code> طابور. كل مرشح ينشئ تحت البادئة <code>/leader/</code> مفتاحاً اسمه رقم عقده وقيمته اسم المرشح، ويربطه بالعقد. والقائد هو صاحب أقدم مفتاح باقٍ. ومن ليس الأول يراقب المفتاح الذي قبله مباشرة وينتظر حذفه، فلا يسأل كل ثانية ولا يستيقظ الجميع عند كل تغيير. والقفل <code>concurrency.NewMutex</code> هو البنية نفسها باسم آخر.</p>
+<p>ولكل كتابة في etcd رقم يزيد دائماً اسمه المراجعة revision، وهو محفوظ عند أغلبية العقد. كل مفتاح يتذكر المراجعة التي أُنشئ فيها. من يأتي لاحقاً ينشئ مفتاحه لاحقاً، فرقمه أكبر حتماً. هذا هو <a href="lesson-05.html">رمز التسييج</a> دون أي عدّاد تكتبه أنت.</p>
+<p>الأمثلة تشغّل عقدة etcd واحدة على جهازك حتى تبقى قصيرة. هي عملية حقيقية تكتب على القرص، لكنها لا تحتمل عطلاً. في الإنتاج ثلاث عقد أو خمس كما في <a href="lesson-01.html">الدرس الأول</a>.</p>
+<h2 id="example-1">مثال: مفتاح بلا عقد إيجار يبقى بعد موت صاحبه</h2>
+<p>ثلاث عمليات حقيقية من البرنامج نفسه: خادم etcd، والعاملان A وB. يكتب العامل المفتاح <code>leader</code> إن لم يكن موجوداً. نقتل A بـ <code>kill -9</code> وننتظر 5 ثوانٍ. بناء البرنامج أول مرة يستغرق دقيقة تقريباً لأن etcd كبير، ثم يصير سريعاً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get go.etcd.io/etcd/server/v3@v3.7.5 go.etcd.io/etcd/client/v3@v3.7.5
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+)
+
+func connect() *clientv3.Client {
+	cli, err := clientv3.New(clientv3.Config{Endpoints: []string{endpoint}})
+	if err != nil {
+		panic(err)
+	}
+	return cli
+}
+
+// lead writes the leader key only if nobody has it. In one transaction: check and take.
+func lead(ctx context.Context, cli *clientv3.Client, name string) {
+	for {
+		res, err := cli.Txn(ctx).
+			If(clientv3.Compare(clientv3.CreateRevision("leader"), "=", 0)).
+			Then(clientv3.OpPut("leader", name)).
+			Else(clientv3.OpGet("leader")).Commit()
+		if err != nil {
+			panic(err)
+		}
+		if res.Succeeded {
+			fmt.Println(name, "is the leader")
+			return
+		}
+		fmt.Printf("%s waits: the leader is %s\n", name, res.Responses[0].GetResponseRange().Kvs[0].Value)
+		time.Sleep(time.Second)
+	}
+}
+
+func main() {
+	if os.Args[1] == "etcd" {
+		if _, err := startEtcd("data"); err != nil {
+			panic(err)
+		}
+	} else {
+		lead(context.Background(), connect(), os.Args[1])
+	}
+	select {} // stay alive until we are killed
+}
+</code></pre>
+<pre data-file="etcd.go"><code class="language-go">package main
+
+import (
+	"net/url"
+
+	"go.etcd.io/etcd/server/v3/embed"
+)
+
+const endpoint = "http://127.0.0.1:8001"
+
+// startEtcd runs a real etcd server with one node inside this process.
+func startEtcd(dir string) (*embed.Etcd, error) {
+	client, _ := url.Parse(endpoint)
+	peer, _ := url.Parse("http://127.0.0.1:8002")
+	cfg := embed.NewConfig()
+	cfg.Dir = dir
+	cfg.LogLevel = "fatal"
+	cfg.ListenClientUrls, cfg.AdvertiseClientUrls = []url.URL{*client}, []url.URL{*client}
+	cfg.ListenPeerUrls, cfg.AdvertisePeerUrls = []url.URL{*peer}, []url.URL{*peer}
+	cfg.InitialCluster = cfg.InitialClusterFromName(cfg.Name)
+	server, err := embed.StartEtcd(cfg)
+	if err != nil {
+		return nil, err
+	}
+	&lt;-server.Server.ReadyNotify()
+	return server, nil
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ ./app etcd &gt; etcd.log 2&gt;&amp;1 &amp; ETCD=$!
+$ sleep 3
+$ ./app A &gt; a.log 2&gt;&amp;1 &amp; A=$!
+$ sleep 1
+$ ./app B &gt; b.log 2&gt;&amp;1 &amp; B=$!
+$ sleep 1
+$ kill -9 $A; wait $A 2&gt;/dev/null || true
+$ sleep 5
+$ cat a.log b.log
+A is the leader
+B waits: the leader is A
+B waits: the leader is A
+B waits: the leader is A
+B waits: the leader is A
+B waits: the leader is A
+B waits: the leader is A
+$ kill $B $ETCD
+</code></pre>
+<p>الاختيار نفسه سليم. <code>Txn</code> تفحص وتكتب في خطوة واحدة، و<code>CreateRevision</code> يساوي 0 تعني أن المفتاح غير موجود، فلا يمكن أن يفوز اثنان. الناقص هو النهاية: ماتت A في أول القائمة، وB ما زالت تنتظرها في آخرها.</p>
+<p>لا يفيد أن تحذف A المفتاح قبل خروجها، لأن <code>kill -9</code> ونفاد الذاكرة وانقطاع الكهرباء لا تعطي البرنامج فرصة لينفذ شيئاً.</p>
+<h2 id="example-2">مثال: انتخاب بعقد إيجار مدته ثانيتان</h2>
+<p>نبقي <code>etcd.go</code> ونغيّر <code>main.go</code>. ثلاثة مرشحين A وB وC. نقتل A بـ <code>kill -9</code> فلا تترك رسالة، ثم نوقف B بـ <code>kill</code> العادي فتستقيل. نقرأ السجلات بعد كل خطوة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+	"go.etcd.io/etcd/client/v3/concurrency"
+)
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+// work campaigns, leads until it is stopped, then resigns.
+func work(name string) {
+	stop, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	defer cancel()
+	cli, err := clientv3.New(clientv3.Config{Endpoints: []string{endpoint}})
+	check(err)
+	session, err := concurrency.NewSession(cli, concurrency.WithTTL(2)) // a lease of 2 seconds, renewed for us
+	check(err)
+	election := concurrency.NewElection(session, "/leader")
+
+	fmt.Println(name, "is a candidate")
+	check(election.Campaign(context.Background(), name)) // blocks until we lead
+	fmt.Printf("%s leads with token %d\n", name, election.Rev())
+
+	select {
+	case &lt;-stop.Done():
+		check(election.Resign(context.Background()))
+		fmt.Println(name, "resigns")
+	case &lt;-session.Done():
+		fmt.Println(name, "lost its lease and stops working")
+	}
+}
+
+func main() {
+	if os.Args[1] == "etcd" {
+		_, err := startEtcd("data")
+		check(err)
+		select {}
+	}
+	work(os.Args[1])
+}
+</code></pre>
+<pre class="terminal"><code>$ rm -rf data; go build -o app .
+$ ./app etcd &gt; etcd.log 2&gt;&amp;1 &amp; ETCD=$!
+$ sleep 3
+$ ./app A &gt; a.log 2&gt;&amp;1 &amp; A=$!
+$ sleep 1
+$ ./app B &gt; b.log 2&gt;&amp;1 &amp; B=$!
+$ sleep 1
+$ ./app C &gt; c.log 2&gt;&amp;1 &amp; C=$!
+$ sleep 1
+$ kill -9 $A; wait $A 2&gt;/dev/null || true
+$ cat a.log b.log c.log
+A is a candidate
+A leads with token 2
+B is a candidate
+C is a candidate
+$ sleep 5; cat b.log c.log
+B is a candidate
+B leads with token 3
+C is a candidate
+$ kill $B; sleep 0.5; cat b.log c.log
+B is a candidate
+B leads with token 3
+B resigns
+C is a candidate
+C leads with token 4
+$ kill $C; wait $C; kill $ETCD
+</code></pre>
+<p>بعد القتل مباشرة لا يوجد قائد جديد: B وC مرشحتان، وetcd لا يعرف بعد أن A ماتت. بعد انتهاء عقدها حُذف مفتاحها، فصارت B قائدة لأنها الثانية في الطابور. هذه هي الثغرة التي تدفعها مع كل موت مفاجئ، وطولها نحو مدة العقد.</p>
+<p>ثم أوقفنا B بهدوء. استقبلت الإشارة واستدعت <code>Resign</code> التي تحذف المفتاح، فتولت C القيادة في أقل من نصف ثانية دون أن تنتظر انتهاء العقد. لذلك عالج <code>SIGTERM</code> في كل خدمة لها قائد: أغلب التوقفات في الإنتاج نشر نسخة جديدة، لا أعطال.</p>
+<p>والرمز يزيد مع كل قائد. هو رقم المراجعة التي كتب فيها المرشح مفتاحه، أي رقمه في الطابور.</p>
+<h2 id="example-3">مثال: قفل يتجمد صاحبه، ورمز يرفضه</h2>
+<p>برنامج واحد يشغّل etcd داخله. <code>Orphan</code> توقف تجديد العقد دون أن تحذف المفتاح، وهذا ما يحدث حين تتجمد الآلة. الملف <code>lock.go</code> فيه القفل مع رمزه، و<code>Storage</code> التي تمثل قاعدة بيانات خارج etcd.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+)
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func main() {
+	ctx := context.Background()
+	dir, err := os.MkdirTemp("", "etcd")
+	check(err)
+	defer os.RemoveAll(dir)
+	server, err := startEtcd(dir)
+	check(err)
+	defer server.Close()
+	cli, err := clientv3.New(clientv3.Config{Endpoints: []string{endpoint}})
+	check(err)
+	defer cli.Close()
+	storage := &amp;Storage{}
+
+	session1, mutex1, token1, err := Lock(ctx, cli)
+	check(err)
+	fmt.Println("job-1 has the lock, token", token1)
+	session1.Orphan() // stops the keep-alive, as if the machine froze
+	fmt.Println("job-1 freezes, job-2 asks for the lock and waits")
+
+	session2, _, token2, err := Lock(ctx, cli)
+	check(err)
+	defer session2.Close()
+	fmt.Println("job-2 has the lock, token", token2)
+	fmt.Println("job-2 writes 7, accepted:", storage.Write(token2, "7"))
+
+	fmt.Println("job-1 wakes up")
+	fmt.Println("job-1 writes 10, accepted:", storage.Write(token1, "10"))
+	res, err := cli.Txn(ctx).If(mutex1.IsOwner()).Then(clientv3.OpPut("report", "10")).Commit()
+	check(err)
+	fmt.Println("job-1 writes 10 in etcd itself, accepted:", res.Succeeded)
+	fmt.Println("the report says", storage.value)
+}
+</code></pre>
+<pre data-file="lock.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+	"go.etcd.io/etcd/client/v3/concurrency"
+)
+
+// Lock takes /lock/report with a lease of 2 seconds and returns the fencing token:
+// the revision in which etcd created our lock key.
+func Lock(ctx context.Context, cli *clientv3.Client) (*concurrency.Session, *concurrency.Mutex, int64, error) {
+	session, err := concurrency.NewSession(cli, concurrency.WithTTL(2))
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	mutex := concurrency.NewMutex(session, "/lock/report")
+	if err := mutex.Lock(ctx); err != nil {
+		return nil, nil, 0, err
+	}
+	res, err := cli.Get(ctx, mutex.Key())
+	if err != nil {
+		return nil, nil, 0, err
+	}
+	if len(res.Kvs) == 0 {
+		return nil, nil, 0, errors.New("the lease ended before we could use the lock")
+	}
+	return session, mutex, res.Kvs[0].CreateRevision, nil
+}
+
+// Storage stands for a database or a file service outside etcd.
+type Storage struct {
+	token int64
+	value string
+}
+
+func (s *Storage) Write(token int64, value string) bool {
+	if token &lt; s.token {
+		return false
+	}
+	s.token, s.value = token, value
+	return true
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+job-1 has the lock, token 2
+job-1 freezes, job-2 asks for the lock and waits
+job-2 has the lock, token 3
+job-2 writes 7, accepted: true
+job-1 wakes up
+job-1 writes 10, accepted: false
+job-1 writes 10 in etcd itself, accepted: false
+the report says 7
+</code></pre>
+<p>انتظرت <code>job-2</code> حتى انتهى عقد <code>job-1</code>، ثم أخذت القفل برمز أكبر وكتبت. وحين استيقظت <code>job-1</code> رُفضت مرتين بطريقتين.</p>
+<p>في <code>Storage</code> قارنّا الرمز كما في الدرس السابق. أما داخل etcd فلا تحتاج أن تحفظ رمزاً: <code>IsOwner</code> شرط يقول «مفتاح قفلي ما زال موجوداً بمراجعة إنشائه نفسها»، ووضعه في <code>If</code> يجعل الفحص والكتابة خطوة واحدة. إذا كان ما تحميه مفتاحاً في etcd فهذا أقصر طريق وأقواه.</p>
+<h2 id="example-4">مثال: ثلاثة ملاك يختفون واحداً بعد الآخر</h2>
+<p>يأخذ كل مالك القفل ثم يُغلق عميله دون تحرير، وهو ما يراه etcd حين تموت العملية. يجب أن يحصل التالي على القفل خلال 6 ثوانٍ، وبرمز أكبر. نجرّب المفتاح بلا عقد ثم القفل بعقد.</p>
+<pre data-file="takeover_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	clientv3 "go.etcd.io/etcd/client/v3"
+)
+
+type lockFunc func(ctx context.Context, cli *clientv3.Client) (token int64, err error)
+
+func withLease(ctx context.Context, cli *clientv3.Client) (int64, error) {
+	_, _, token, err := Lock(ctx, cli)
+	return token, err
+}
+
+// withoutLease creates the key once and never lets it expire, like the first example.
+func withoutLease(ctx context.Context, cli *clientv3.Client) (int64, error) {
+	for ctx.Err() == nil {
+		res, err := cli.Txn(context.Background()).
+			If(clientv3.Compare(clientv3.CreateRevision("leader"), "=", 0)).
+			Then(clientv3.OpPut("leader", "me")).Commit()
+		if err != nil {
+			return 0, err
+		}
+		if res.Succeeded {
+			return res.Header.Revision, nil
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	return 0, ctx.Err()
+}
+
+// checkTakeover lets three owners in a row disappear without a release. Each time the next one
+// must get the lock within 6 seconds, and with a bigger token.
+func checkTakeover(t *testing.T, lock lockFunc) {
+	server, err := startEtcd(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	last := int64(0)
+	for owner := 1; owner &lt;= 4; owner++ {
+		cli, err := clientv3.New(clientv3.Config{Endpoints: []string{endpoint}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+		token, err := lock(ctx, cli)
+		cancel()
+		if err != nil {
+			t.Fatalf("owner %d: no lock after 6 seconds", owner)
+		}
+		if token &lt;= last {
+			t.Fatalf("owner %d: token %d after token %d", owner, token, last)
+		}
+		last = token
+		cli.Close() // the process is gone: no more keep-alive, and no release
+	}
+}
+
+func TestWithoutLease(t *testing.T) { checkTakeover(t, withoutLease) }
+func TestWithLease(t *testing.T)    { checkTakeover(t, withLease) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestWithoutLease .
+--- FAIL: TestWithoutLease (6.32s)
+    takeover_test.go:53: owner 2: no lock after 6 seconds
+FAIL
+FAIL	demo	6.337s
+FAIL
+$ go test -run TestWithLease .
+ok  	demo	6.022s
+</code></pre>
+<p>الاختبار الأول توقف عند المالك الثاني، والثاني مر على أربعة ملاك. القاعدة المفحوصة اثنتان: القيادة تنتقل خلال مدة معلومة، والرمز يزيد في كل مرة.</p>
+<p>المدة في الاختبار، 6 ثوانٍ، ثلاثة أضعاف العقد. لو جعلتها ثانيتين بالضبط لفشل الاختبار والقفل سليم، لأن etcd يحذف المفتاح بعد انتهاء المدة بقليل، لا في لحظتها.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>قد تستعمل هذا كل يوم دون أن تراه. مكونات Kubernetes مثل <code>kube-scheduler</code> تعمل بأكثر من نسخة وواحدة منها قائدة، والقيادة كائن من نوع <code>Lease</code>. الأمر <code>kubectl get lease -n kube-system</code> يعرض صاحب كل عقد، وفي تفاصيل الكائن <code>renewTime</code> لآخر تجديد و<code>leaseTransitions</code> لعدد مرات انتقال القيادة. رقم يزيد كل ساعة يعني أن القائد يفقد عقده تكراراً، غالباً لأن الحاوية تُحرم من المعالج أو لأن etcd بطيء.</p>
+<p>في خدمتك أنت صدّر مقياسين: هل أنا القائد (0 أو 1)، ومتى نجح آخر تنفيذ للمهمة. مجموع الأول على كل النسخ يجب أن يكون 1. صفر لأطول من مدة العقد يعني أن لا أحد يعمل، والثاني يكشف قائداً حياً لا ينجز شيئاً، وهي حالة لا يراها عقد الإيجار.</p>
+<p>ومن جهة etcd، يعرض <code>etcdctl lease list</code> العقود القائمة، و<code>etcdctl lease timetolive ID --keys</code> ما بقي من مدة العقد والمفاتيح المربوطة به. وإذا فقد etcd أغلبيته لم يستطع أحد أن يجدد، فيتوقف قائدك السليم أيضاً. قرر مسبقاً هل هذا مقبول للمهمة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>عقد قصير، ثوانٍ قليلة</td><td>مهمة يجب أن تنتقل بسرعة بعد موت القائد</td><td>بطء عابر في الشبكة أو المعالج يُسقط قائداً سليماً</td></tr><tr><td>عقد أطول، 15 إلى 30 ثانية</td><td>أغلب المهام الدورية</td><td>توقف أطول بعد موت مفاجئ، ولا يتأثر التوقف الهادئ إذا استعملت <code>Resign</code></td></tr><tr><td>قفل استشاري في PostgreSQL بدل etcd</td><td>عندك PostgreSQL ولا تشغّل etcd لسبب آخر</td><td>قائد متجمد واتصاله مفتوح يبقى قائداً، والقفل مرتبط بخادم واحد</td></tr><tr><td><code>Lease</code> في Kubernetes</td><td>خدمتك تعمل فيه أصلاً</td><td>مكتبتها لا تعطي رمز تسييج جاهزاً، فاجعل المهمة متكررة النتيجة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إهمال <code>session.Done()</code> بعد الفوز</strong> إذا انتهى العقد يبقى برنامجك يعمل كقائد. راقب القناة وأوقف العمل عند إغلاقها، ومعها التسييج للحالة التي يتجمد فيها البرنامج كله.</li><li><strong>عقد إيجار بمدة أقل من ثانيتين</strong> خادم etcd له حد أدنى يحسبه من مهلة الانتخاب، وهو ثانيتان بالإعداد الافتراضي، ويرفع مدتك إليه. اقرأ المدة التي أعادها لا التي طلبتها.</li><li><strong>حفظ بيانات المتجر في etcd لأنه «متسق»</strong> هو لبيانات تنسيق صغيرة: من القائد، وما الإعداد. كل كتابة فيه تمر على أغلبية وتُكتب على أقراصها، وحجمه الافتراضي محدود بـ 2 غيغابايت.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثاني استبدل السطر الذي فيه <code>kill -9 $A</code> كاملاً، مع <code>wait</code>، بالأمر <code>kill -STOP $A</code>، ثم انتظر 5 ثوانٍ ونفّذ <code>kill -CONT $A</code>. ماذا يوجد في <code>a.log</code>؟ وكم قائداً كان يظن نفسه قائداً في لحظة الاستيقاظ؟</li><li>غيّر المدة في <code>WithTTL</code> إلى 10، وقِس زمن انتقال القيادة بعد <code>kill -9</code> وبعد <code>kill</code>. أي الرقمين تغيّر؟</li><li>في المثال الثالث استبدل <code>session1.Orphan()</code> بـ <code>session1.Close()</code>. هل ما زالت <code>job-2</code> تنتظر؟ وهل ما زالت كتابة <code>job-1</code> مرفوضة؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تضمن أن نسخة واحدة من الخدمة تنفذ مهمة دورية، وأن أخرى تتولاها إذا ماتت؟</summary><div><p>أستعمل انتخاباً بعقد إيجار في etcd أو Kubernetes: القائد يجدد عقده، وإذا مات انتهت المدة وتولى المرشح التالي. أختار المدة موازنة بين سرعة الانتقال والانتخابات الكاذبة، وأستقيل عند <code>SIGTERM</code> حتى يكون النشر بلا انتظار. ولأن قائداً متجمداً قد يستيقظ ويعمل لحظة، أجعل المهمة متكررة النتيجة أو أرسل رمز تسييج مع كل كتابة.</p></div></details><details class="qa"><summary>لماذا يصلح create revision رمز تسييج، ولا يصلح رقم العقد lease ID؟</summary><div><p>المراجعة رقم واحد يزيد مع كل كتابة في etcd وتحفظه أغلبية العقد، فمن أنشأ مفتاحه لاحقاً يحمل رقماً أكبر حتماً. أما رقم العقد فمعرّف فريد لا يدل على الترتيب، فلا يقول من الأحدث. ويبقى الشرط أن مكان التخزين هو الذي يقارن الرقم ويرفض الأصغر.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/go.etcd.io/etcd/client/v3/concurrency">etcd: حزمة concurrency</a></li><li><a href="https://etcd.io/docs/v3.7/learning/why/">etcd: لماذا etcd، والقفل وعقد الإيجار</a></li><li><a href="https://kubernetes.io/docs/concepts/architecture/leases/">Kubernetes: Leases</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/04/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"بعد \u003ccode>kill -9\u003c/code> للقائدة A، لماذا لم تصبح B قائدة فوراً؟","options":["لأن المفتاح يبقى حتى تنتهي مدة عقد A دون تجديد","لأن etcd يجري انتخاب Raft جديداً بين عقده أولاً","لأن B تسأل etcd كل ثانيتين فقط عن وجود مفتاح A","لأن B تنتظر أن تنسحب C من الطابور قبل أن تتقدم"],"answer":0,"why":"لا يعلم etcd بموت العملية، ويحذف مفتاحها حين تنتهي مدة العقد بلا تجديد."},{"q":"ماذا يحدث لو كان \u003ccode>Resign\u003c/code> هو الوسيلة الوحيدة لترك القيادة، بلا عقد إيجار؟","options":["يستطيع مرشحان أن يفوزا معاً في اللحظة نفسها أحياناً","يرفض etcd إنشاء المفتاح لأنه غير مربوط بعقد إيجار","تنتقل القيادة أبطأ قليلاً، لكنها تنتقل في كل الحالات","موت مفاجئ واحد يترك المهمة بلا قائد إلى أن يتدخل أحد"],"answer":3,"why":"\u003ccode>Resign\u003c/code> كود يجب أن يعمل، والعملية المقتولة لا تنفذ أي كود، فيبقى المفتاح كما في المثال الأول."},{"q":"استيقظت \u003ccode>job-1\u003c/code> بعد أن انتهى عقدها، ونفّذت \u003ccode>Txn\u003c/code> بشرط \u003ccode>mutex1.IsOwner()\u003c/code>. لماذا فشل الشرط؟","options":["لأن رمزها أصغر من الرمز المحفوظ داخل \u003ccode>Storage\u003c/code>","لأن العميل أغلق الاتصال تلقائياً عند انتهاء العقد","لأن مفتاح قفلها حُذف، فلم تعد مراجعة إنشائه تطابق","لأن ساعتها متأخرة عن ساعة خادم etcd بثانيتين"],"answer":2,"why":"\u003ccode>IsOwner\u003c/code> يقارن مراجعة إنشاء مفتاح القفل، والمفتاح حُذف مع انتهاء العقد، فالمقارنة تفشل داخل etcd نفسه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/04/lesson-05.html">السابق · القفل الموزع ورمز التسييج fencing token</a><a href="../../distributed-systems/05/lesson-01.html">التالي · الكتابة المزدوجة: لا توجد BEGIN بين خدمتين</a></nav></main>
+</div></div>
+</body></html>

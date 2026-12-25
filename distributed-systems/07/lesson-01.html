@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقسيم sharding على عدة خوادم · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="كبر المتجر حتى صار خادم PostgreSQL الواحد لا يلحق بالكتابة. جرّبت النسخ المتماثلة فخفّت القراءة، أما الكتابة فلم تتغير، لأن كل نسخة تنفّذ كل كتابة. بق">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/07/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">توزيع البيانات والخدمات</a></nav>
+<h1>التقسيم sharding على عدة خوادم</h1><p class="term" lang="en" dir="ltr">Sharding</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاث إجابات ناقصة بلا خطأ واحد</a></li><li><a href="#example-2">مثال: موجّه يعرف أين يعيش كل صف</a></li><li><a href="#example-3">مثال: القاعدة الواحدة هي الحَكَم</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-sharding" lang="en" dir="ltr">Sharding</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كبر المتجر حتى صار خادم PostgreSQL الواحد لا يلحق بالكتابة. جرّبت النسخ المتماثلة فخفّت القراءة، أما الكتابة فلم تتغير، لأن كل نسخة تنفّذ كل كتابة. بقي حل واحد لهذا النوع من الحمل: أن يحمل كل خادم جزءاً من الصفوف بدل أن يحملها كلها. هذا هو التقسيم sharding، وكل جزء اسمه قسم shard.</p>
+<p>قسّم الفريق جدول العملاء وجدول الطلبيات على ثلاثة خوادم، وغيّر عنوان الاتصال، وترك الاستعلامات كما هي. لم يظهر خطأ واحد. ظهرت صفحة طلبيات ناقصة، وتقرير مبيعات أقل من الحقيقة، وحسابان بالبريد الإلكتروني نفسه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى ثلاث ضمانات تفقدها حين ينقسم الجدول بين خوادم: JOIN وUNIQUE والعدد الكامل.</li><li>تكتب موجّهاً router يرسل السؤال ذا المفتاح إلى قسم واحد، ويجمع التقرير من كل الأقسام.</li><li>تختبر المخزن المقسّم بمقارنته بقاعدة واحدة فيها البيانات نفسها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل قسم قاعدة بيانات كاملة لا تعرف أن لها أخوات. قيد <code>UNIQUE</code> يفحص صفوف قاعدته، و<code>JOIN</code> يربط صفوف قاعدته، والمعاملة <code>BEGIN</code> و<code>COMMIT</code> تخص قاعدته. إذا سألت قسماً سؤالاً يخص الجميع فلن يقول «لا أعرف»، بل يجيب إجابة صحيحة عن ثلث البيانات. لذلك يأتي الخطأ هنا صامتاً.</p>
+<p>القرار الأهم هو مفتاح التقسيم shard key: العمود الذي يحدد في أي قسم يعيش الصف. القاعدة أن ما يُسأل عنه معاً يعيش معاً. إذا قسّمت الطلبيات برقم العميل، فالعميل وكل طلبياته في قاعدة واحدة، ويبقى <code>JOIN</code> والمفتاح الأجنبي والمعاملة بينهما كما كانت. وإذا قسّمتها برقم الطلبية تفرّقت طلبيات العميل الواحد على كل الخوادم.</p>
+<p>السؤال الذي يحمل المفتاح يذهب إلى قسم واحد، فتزيد قدرته كلما زدت الأقسام. والسؤال الذي لا يحمله يذهب إلى الجميع، واسمه scatter-gather: وزّع ثم اجمع. هذا يعمل على كل الأقسام في كل مرة، وزمنه زمن أبطئها، ويفشل إذا غاب أحدها.</p>
+<p>لا تخلطه بـ <a href="../../databases/07/lesson-06.html">تقسيم الجداول الكبيرة</a> داخل خادم واحد. هناك قاعدة واحدة ترى كل الأقسام وتخفي عنك التقسيم، وهنا أنت من يكتب هذه الطبقة. في أمثلة هذا الدرس ثلاث قواعد PostgreSQL 18 حقيقية على خادم واحد في جهازك. في الإنتاج يكون لكل منها خادم، ولا يتغير في الكود إلا عنوان الاتصال.</p>
+<h2 id="example-1">مثال: ثلاث إجابات ناقصة بلا خطأ واحد</h2>
+<p>كل جدول مقسّم برقمه هو: العميل 1 في القسم 1، والطلبية 5 في القسم 2. نضع ست طلبيات كلها للينا، ثم نسأل الأسئلة التي كانت تعمل على قاعدة واحدة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const schema = `
+CREATE TABLE customers (id int PRIMARY KEY, name text, email text UNIQUE);
+CREATE TABLE orders (id int PRIMARY KEY, customer_id int, total int);`
+
+func count(db *pgxpool.Pool, query string, args ...any) (n int) {
+	check(db.QueryRow(ctx, query, args...).Scan(&amp;n))
+	return n
+}
+
+func main() {
+	shards := openShards("shard", 3, schema)
+	at := func(id int) *pgxpool.Pool { return shards[id%3] } // every table is split by its own id
+
+	for id, name := range []string{"Omar", "Lina", "Sara"} {
+		_, err := at(id).Exec(ctx, "INSERT INTO customers VALUES ($1, $2, $2 || '@shop.test')", id, name)
+		check(err)
+	}
+	for id := range 6 { // six orders, all of them from Lina
+		_, err := at(id).Exec(ctx, "INSERT INTO orders VALUES ($1, 1, 20)", id)
+		check(err)
+	}
+
+	lina := at(1)
+	fmt.Println("orders of Lina, truth: 6")
+	fmt.Println("  her database says:", count(lina, "SELECT count(*) FROM orders WHERE customer_id = 1"))
+	for i, db := range shards {
+		n := count(db, "SELECT count(*) FROM orders o JOIN customers c ON c.id = o.customer_id")
+		fmt.Printf("  JOIN on shard%d: %d rows\n", i, n)
+	}
+
+	_, err := at(5).Exec(ctx, "INSERT INTO customers VALUES (5, 'Lina', 'Lina@shop.test')")
+	fmt.Println("second account with the email of Lina, error:", err)
+}
+</code></pre>
+<pre data-file="shards.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+var ctx = context.Background()
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+// openShards creates n empty databases: prefix0, prefix1 ... In production each one is a server of its own.
+func openShards(prefix string, n int, schema string) []*pgxpool.Pool {
+	admin, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+	check(err)
+	defer admin.Close(ctx)
+	var shards []*pgxpool.Pool
+	for i := range n {
+		name := fmt.Sprint(prefix, i)
+		_, err = admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+		check(err)
+		_, err = admin.Exec(ctx, "CREATE DATABASE "+name)
+		check(err)
+		cfg, err := pgxpool.ParseConfig(os.Getenv("DATABASE_URL"))
+		check(err)
+		cfg.ConnConfig.Database = name
+		db, err := pgxpool.NewWithConfig(ctx, cfg)
+		check(err)
+		_, err = db.Exec(ctx, schema)
+		check(err)
+		shards = append(shards, db)
+	}
+	return shards
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+orders of Lina, truth: 6
+  her database says: 2
+  JOIN on shard0: 0 rows
+  JOIN on shard1: 2 rows
+  JOIN on shard2: 0 rows
+second account with the email of Lina, error: &lt;nil&gt;
+</code></pre>
+<p>للينا ست طلبيات، والقاعدة التي تعيش فيها لينا تقول 2. لم تكذب: هاتان هما الطلبيتان 1 و4 اللتان وقعتا عندها. والأربع الباقية في قاعدتين لا تعرفان من هو العميل 1، فيعيد <code>JOIN</code> فيهما صفراً من الصفوف. ولو أضفت مفتاحاً أجنبياً من <code>orders</code> إلى <code>customers</code> لرُفضت الطلبيات الأربع عند الكتابة.</p>
+<p>السطر الأخير أخطرها. البريد <code>Lina@shop.test</code> مسجل في القسم 1، والحساب الجديد رقمه 5 فذهب إلى القسم 2، وقيد <code>UNIQUE</code> هناك لم يجد ما يمنعه. الخطأ <code>&lt;nil&gt;</code>، وصار عندك حسابان ببريد واحد.</p>
+<h2 id="example-2">مثال: موجّه يعرف أين يعيش كل صف</h2>
+<p>نبقي <code>shards.go</code>. الطلبيات الآن تتبع رقم العميل، ولكل بريد صف في جدول <code>emails</code> يعيش في قسم البريد نفسه. راقب في السطرين الأخيرين ما يحدث حين يغيب القسم 2.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	s := &amp;Store{shards: openShards("shard", 3, schema)}
+	for id, name := range []string{"Omar", "Lina", "Sara", "Noor"} {
+		check(s.Register(id, name, name+"@shop.test"))
+		fmt.Printf("%s lives on shard%d, the email on shard%d\n", name, s.shardOf(id), s.shardOf(name+"@shop.test"))
+	}
+	fmt.Println("second account:", s.Register(9, "Lina", "Lina@shop.test"))
+
+	for i := range 6 {
+		check(s.AddOrder(1, "cup", 20)) // Lina
+		check(s.AddOrder(i%4, "lamp", 30))
+	}
+	name, n, err := s.OrdersOf(1)
+	check(err)
+	fmt.Printf("one shard asked:  %s has %d orders\n", name, n)
+	orders, total, err := s.Revenue()
+	check(err)
+	fmt.Printf("all shards asked: %d orders, revenue %d\n", orders, total)
+
+	s.shards[2].Close() // one server is gone
+	_, _, err = s.OrdersOf(1)
+	fmt.Println("Lina:", err)
+	_, _, err = s.Revenue()
+	fmt.Println("report:", err)
+}
+</code></pre>
+<pre data-file="store.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"hash/fnv"
+	"sync"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const schema = `
+CREATE TABLE emails (email text PRIMARY KEY, customer_id int);
+CREATE TABLE customers (id int PRIMARY KEY, name text);
+CREATE TABLE orders (id uuid PRIMARY KEY DEFAULT uuidv7(),
+	customer_id int REFERENCES customers, product text, total int);`
+
+// Store is the router: the only code that knows there is more than one database.
+type Store struct {
+	shards []*pgxpool.Pool
+}
+
+func (s *Store) shardOf(key any) int {
+	h := fnv.New32a()
+	fmt.Fprint(h, key)
+	return int(h.Sum32() % uint32(len(s.shards)))
+}
+
+func (s *Store) db(key any) *pgxpool.Pool { return s.shards[s.shardOf(key)] }
+
+// Register takes the email first, in the shard of the email. The customer lives in the shard of the id.
+func (s *Store) Register(id int, name, email string) error {
+	tag, err := s.db(email).Exec(ctx, "INSERT INTO emails VALUES ($1, $2) ON CONFLICT DO NOTHING", email, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s is taken", email)
+	}
+	_, err = s.db(id).Exec(ctx, "INSERT INTO customers VALUES ($1, $2)", id, name)
+	return err
+}
+
+func (s *Store) AddOrder(customer int, product string, total int) error {
+	_, err := s.db(customer).Exec(ctx,
+		"INSERT INTO orders (customer_id, product, total) VALUES ($1, $2, $3)", customer, product, total)
+	return err
+}
+
+// OrdersOf asks one database: the customer and the orders share a shard.
+func (s *Store) OrdersOf(customer int) (name string, n int, err error) {
+	err = s.db(customer).QueryRow(ctx, `SELECT c.name, count(*) FROM customers c
+		JOIN orders o ON o.customer_id = c.id WHERE c.id = $1 GROUP BY c.name`, customer).Scan(&amp;name, &amp;n)
+	return name, n, err
+}
+
+// Revenue asks every database at the same time, then adds the parts.
+func (s *Store) Revenue() (orders, total int, err error) {
+	parts := make([][2]int, len(s.shards))
+	errs := make([]error, len(s.shards))
+	var wg sync.WaitGroup
+	for i, db := range s.shards {
+		wg.Go(func() {
+			errs[i] = db.QueryRow(ctx, "SELECT count(*), coalesce(sum(total), 0) FROM orders").
+				Scan(&amp;parts[i][0], &amp;parts[i][1])
+		})
+	}
+	wg.Wait()
+	for i, part := range parts {
+		if errs[i] != nil {
+			return 0, 0, fmt.Errorf("shard%d: %w", i, errs[i]) // a missing part is not a smaller answer
+		}
+		orders, total = orders+part[0], total+part[1]
+	}
+	return orders, total, nil
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+Omar lives on shard0, the email on shard1
+Lina lives on shard1, the email on shard0
+Sara lives on shard1, the email on shard2
+Noor lives on shard2, the email on shard2
+second account: Lina@shop.test is taken
+one shard asked:  Lina has 8 orders
+all shards asked: 12 orders, revenue 300
+Lina: &lt;nil&gt;
+report: shard2: closed pool
+</code></pre>
+<p>الدالة <code>shardOf</code> تحسب بصمة hash من المفتاح ثم باقي القسمة على عدد الأقسام. المفتاح نفسه يعطي القسم نفسه دائماً، فلا يحتاج الموجّه إلى جدول يحفظ فيه الأماكن. لاحظ أن لينا في قسم وبريدها في قسم آخر، لأن كلاً منهما وُزّع بمفتاحه.</p>
+<p>عاد UNIQUE بحيلة: كل نسخة من البريد نفسه تصل إلى القسم نفسه، فيستطيع المفتاح الأساسي هناك أن يمنع الثانية. الثمن أن التسجيل صار كتابتين في قاعدتين بلا معاملة تجمعهما. إذا توقف البرنامج بينهما بقي بريد محجوز بلا عميل، وهذه هي <a href="../05/lesson-01.html">الكتابة المزدوجة</a> التي رأيتها. كتبنا البريد أولاً لأن الأثر الباقي هكذا أخف: بريد محجوز يمكن تنظيفه، لا حسابان.</p>
+<p>ثم أغلقنا الاتصال بالقسم 2 لنمثّل خادماً اختفى. لينا لم تشعر بشيء لأن قسمها سليم، والتقرير فشل كله. الدالة <code>Revenue</code> تعيد خطأ ولا تجمع ما وصل، لأن مجموع قسمين رقم يبدو صحيحاً ولا يدل على نقصه. ولاحظ رقم الطلبية <code>uuidv7()</code>: لو استعملت عدّاداً <code>serial</code> لبدأ كل قسم من 1 وتكررت الأرقام، كما رأيت في <a href="../02/lesson-05.html">درس المعرّفات</a>.</p>
+<h2 id="example-3">مثال: القاعدة الواحدة هي الحَكَم</h2>
+<p>نكتب 200 طلبية في مخزن من قسم واحد وفي مخزن من ثلاثة، ونطلب من الاثنين تقريراً فيه متوسط الطلبية وأكثر المنتجات مبيعاً. <code>naive</code> تشغّل التقرير الجاهز على كل قسم ثم تجمع النتائج، و<code>merged</code> تطلب الأجزاء ثم تحسب.</p>
+<pre data-file="report_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"testing"
+)
+
+// Two reports about the same orders: the average order and the product that sold most.
+const (
+	average = "SELECT avg(total)::float8 FROM orders"
+	best    = "SELECT product, sum(total) FROM orders GROUP BY product ORDER BY 2 DESC LIMIT 1"
+	parts   = "SELECT product, sum(total), count(*) FROM orders GROUP BY product"
+)
+
+// naive runs the finished report on every shard, then combines the answers.
+func naive(s *Store) string {
+	var sum float64
+	var winner string
+	var most int
+	for _, db := range s.shards {
+		var avg float64
+		var product string
+		var total int
+		check(db.QueryRow(ctx, average).Scan(&amp;avg))
+		check(db.QueryRow(ctx, best).Scan(&amp;product, &amp;total))
+		sum += avg
+		if total &gt; most {
+			winner, most = product, total
+		}
+	}
+	return fmt.Sprintf("average %.2f, best product %s", sum/float64(len(s.shards)), winner)
+}
+
+// merged brings the parts of every group, and computes the report after adding them.
+func merged(s *Store) string {
+	totals := map[string]int{}
+	var sum, n int
+	for _, db := range s.shards {
+		rows, err := db.Query(ctx, parts)
+		check(err)
+		for rows.Next() {
+			var product string
+			var total, orders int
+			check(rows.Scan(&amp;product, &amp;total, &amp;orders))
+			totals[product] += total
+			sum, n = sum+total, n+orders
+		}
+		check(rows.Err())
+	}
+	var winner string
+	for product, total := range totals {
+		if total &gt; totals[winner] {
+			winner = product
+		}
+	}
+	return fmt.Sprintf("average %.2f, best product %s", float64(sum)/float64(n), winner)
+}
+
+// compare writes the same 200 orders to one database and to three, and expects one answer.
+func compare(t *testing.T, report func(*Store) string) {
+	one := &amp;Store{shards: openShards("single", 1, schema)}
+	three := &amp;Store{shards: openShards("shard", 3, schema)}
+	for _, s := range []*Store{one, three} {
+		rng := rand.New(rand.NewPCG(3, 0))
+		for id := range 12 {
+			check(s.Register(id, "customer", fmt.Sprint(id, "@shop.test")))
+		}
+		for range 200 {
+			customer := min(rng.IntN(20), 11) // customer 11 is a company with many orders
+			product := []string{"cup", "lamp", "desk", "chair"}[(customer+rng.IntN(3))%4]
+			check(s.AddOrder(customer, product, 10+customer*customer))
+		}
+	}
+	if want, got := report(one), report(three); want != got {
+		t.Fatalf("\none database: %s\nthree shards: %s", want, got)
+	}
+}
+
+func TestNaive(t *testing.T)  { compare(t, naive) }
+func TestMerged(t *testing.T) { compare(t, merged) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestNaive .
+--- FAIL: TestNaive (0.19s)
+    report_test.go:76:
+        one database: average 82.17, best product cup
+        three shards: average 61.74, best product chair
+FAIL
+FAIL	demo	0.192s
+FAIL
+$ go test -run TestMerged .
+ok  	demo	0.189s
+$ for i in 0 1 2; do dropdb shard$i; done; dropdb single0
+</code></pre>
+<p>المخزن المكوّن من قسم واحد هو الحقيقة: الكود نفسه والبيانات نفسها دون تقسيم. أخطأت <code>naive</code> في الرقمين معاً، ولأسباب مختلفة. متوسط المتوسطات يعطي قسماً فيه 21 طلبية وزن قسم فيه 139 (اطبع <code>count(*)</code> من كل قسم لترى الرقمين). وأول منتج في كل قسم قد لا يكون الأول في المجموع: تصدّر الكرسي القسم الأكبر بفارق صغير، ثم أضاف القسمان الآخران إلى الكوب أكثر مما أضافا إلى الكرسي فسبقه.</p>
+<p>القاعدة: يعيد كل قسم ما يمكن جمعه، مثل المجموع والعدد لكل مجموعة، والحساب الأخير يحدث مرة واحدة بعد الجمع. والاختبار يمسك أي تقرير جديد يخالفها، لأنه لا يعرف القاعدة أصلاً، بل يقارن إجابتين. والأمر الأخير يحذف القواعد التي أنشأناها.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: يعمل التقسيم أسابيع بهدوء، ثم يلاحظ قسم المالية أن تقرير المبيعات لا يطابق كشف بوابة الدفع. لا يوجد خطأ في السجل، لأن كل استعلام نجح. ابحث أولاً عن كل استعلام لا يحمل مفتاح التقسيم.</p>
+<p>الأداة الأقرب هي <code>pg_stat_statements</code> في كل قسم. قارن العمود <code>calls</code> للاستعلام نفسه بعدد المرات التي طلبته فيها الخدمة. إذا كان الاستعلام يحمل المفتاح فعدده موزع: مجموع <code>calls</code> في الأقسام يساوي عدد الخدمة. وإذا وجدت العدد كاملاً في كل قسم فهو scatter-gather، ويأكل من قدرة كل الخوادم في كل طلب. وسجّل في الموجّه عدد الأقسام التي سألها كل طلب، فارتفاع p99 يسير غالباً مع هذا الرقم. وشغّل مهمة دورية تبحث عن المكرر عبر الأقسام في كل عمود كان عليه <code>UNIQUE</code>، فلا أحد غيرها سيخبرك.</p>
+<p>وقبل التقسيم كله تأكد أنك تحتاجه. العلامة أن القائد مشغول بالكتابة نفسها: القرص عند حده، والعمود <code>replay_lag</code> في <code>pg_stat_replication</code> يكبر لأن النسخ لا تلحق بما يُكتب. نسخة إضافية لا تفيد هنا، فهي تنفّذ الكتابات نفسها. أما إذا كان الحمل قراءة فالحل <a href="../../databases/07/lesson-03.html">نسخة للقراءة</a> أو فهرس، وهو أرخص بكثير.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>خادم واحد أكبر مع فهارس ونسخ للقراءة</td><td>أغلب المتاجر، ما دامت الكتابة تتسع لها آلة واحدة</td><td>سقف في الحجم، والسعر يرتفع أسرع من القدرة</td></tr><tr><td>تقسيم بمفتاح مع موجّه داخل التطبيق</td><td>أغلب الأسئلة تحمل المفتاح نفسه، مثل رقم العميل</td><td>تكتب بنفسك التقارير والفرادة ونقل البيانات بين الأقسام</td></tr><tr><td>طبقة تقسيم جاهزة: Citus لـ PostgreSQL أو Vitess لـ MySQL</td><td>فريق يحتاج SQL فوق أقسام كثيرة ويستطيع تشغيل النظام</td><td>مكوّن إضافي تتعلمه وتراقبه، وقيود على بعض الاستعلامات</td></tr><tr><td>قاعدة مستقلة لكل خدمة، بلا تقسيم أي جدول</td><td>الجداول مستقلة ولكل خدمة جداولها</td><td>لا يفيد إذا كان جدول واحد هو الذي كبر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اختيار مفتاح يوزع الصفوف بالتساوي دون النظر إلى الاستعلامات</strong> التوزيع المتساوي نصف الشرط. إذا لم يحمل الاستعلام المتكرر هذا المفتاح فسيسأل كل الأقسام في كل مرة.</li><li><strong>جمع نتائج جاهزة من الأقسام: متوسط المتوسطات أو أول كل قسم</strong> اطلب من كل قسم المجموع والعدد لكل مجموعة، واحسب المتوسط والترتيب بعد الجمع.</li><li><strong>إعادة تقرير من الأقسام التي أجابت وإخفاء القسم الغائب</strong> الرقم الناقص يشبه الرقم الصحيح. أعد خطأ، أو اكتب في الرد أي الأقسام غاب.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر عدد الأقسام في المثال الثاني من 3 إلى 4 وقارن أماكن العملاء الأربعة قبل التغيير وبعده. كم عميلاً تغيّر قسمه؟ هذا سؤال الدرس التالي.</li><li>اكتب <code>ChangeEmail(id, old, new)</code> بالترتيب الذي لا يسمح أبداً بحسابين على بريد واحد، حتى لو توقف البرنامج بين خطوتين. اكتب ما يبقى بعد كل توقف.</li><li>أضف <code>LastOrders(n)</code> تعيد أحدث <code>n</code> طلبيات في المتجر كله. اطلب <code>n</code> من كل قسم ثم ادمجها بترتيب <code>id</code>، وقارن المنتجات والمبالغ بمخزن القسم الواحد في اختبار (الأرقام نفسها تختلف بين المخزنين).</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تختار مفتاح التقسيم لجدول الطلبيات في متجر؟</summary><div><p>أبدأ من الاستعلامات لا من الجدول: إذا كان أكثر ما نسأله «طلبيات هذا العميل» فالمفتاح رقم العميل، فتعيش طلبياته معه ويبقى JOIN والمعاملة داخل قاعدة واحدة. ثم أفحص التوزيع: هل يوجد عميل واحد يملأ قسماً وحده؟ الثمن أن الأسئلة التي لا تحمل رقم العميل، مثل مبيعات اليوم، تذهب إلى كل الأقسام أو تحتاج نسخة منفصلة للتقارير.</p></div></details><details class="qa"><summary>كيف تضمن أن البريد الإلكتروني فريد بعد أن قسّمت جدول العملاء برقم العميل؟</summary><div><p>قيد UNIQUE يعمل داخل قسم واحد، فأجعل للبريد جدولاً مقسّماً بالبريد نفسه، والبريد فيه مفتاح أساسي: كل محاولتين للبريد نفسه تلتقيان في القسم نفسه وتفشل الثانية. أكتب فيه أولاً ثم أنشئ العميل في قسمه. الثمن كتابتان بلا معاملة واحدة، فأحتاج مهمة تنظف بريداً محجوزاً لم يكتمل تسجيله.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/pgstatstatements.html">PostgreSQL: pg_stat_statements</a></li><li><a href="https://docs.citusdata.com/en/stable/get_started/concepts.html">Citus: Concepts</a></li><li><a href="https://vitess.io/docs/reference/features/vindexes">Vitess: Vindexes</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/07/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"قسّمت الطلبيات برقم العميل على ثلاثة أقسام. أي سؤال يحتاج أن يصل إلى الأقسام الثلاثة؟","options":["أكثر عشرة منتجات مبيعاً في المتجر اليوم","إضافة طلبية جديدة للعميل 7 في معاملة واحدة","أحدث خمس طلبيات في صفحة العميل رقم 7","اسم العميل 7 مع عدد كل طلبياته في المتجر"],"answer":0,"why":"الثلاثة الأخرى تحمل رقم العميل فيعرف الموجّه قسمها، أما ترتيب المنتجات فأجزاؤه موزعة على الجميع."},{"q":"لماذا قبل القسم 2 حساباً ثانياً بالبريد نفسه رغم وجود \u003ccode>UNIQUE\u003c/code>؟","options":["لأن الاتصال عبر \u003ccode>pgxpool\u003c/code> يتجاوز قيود الجداول كلها","لأن حالة الأحرف في البريد تختلف بين الحسابين هنا","لأن القيد يفحص صفوف قاعدته، والصف الأول في غيرها","لأن القيد يتعطل حين يكتب برنامجان في الوقت نفسه"],"answer":2,"why":"كل قسم قاعدة مستقلة، وفهرس الفرادة فيها لا يرى إلا صفوفها."},{"q":"متوسط الطلبية في القسم A هو 10 من 90 طلبية، وفي القسم B هو 100 من 10 طلبيات. ما المتوسط الصحيح في المتجر؟","options":["هو 55، لأن متوسط الرقمين 10 و100 يساوي 55 تماماً","لا يمكن حسابه إلا بنقل كل الصفوف إلى مكان واحد","هو 100، لأن الأقسام تعيد أكبر قيمة وصلت إليها","هو 19، لأن المجموع 1900 مقسوم على 100 طلبية"],"answer":3,"why":"يكفي أن يعيد كل قسم مجموعه وعدد طلبياته: 900 و1000 على 90 و10، فالناتج 1900 على 100."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/06/lesson-05.html">السابق · تأخر المستهلك والضغط العكسي بين الخدمات</a><a href="../../distributed-systems/07/lesson-02.html">التالي · التجزئة المتسقة consistent hashing</a></nav></main>
+</div></div>
+</body></html>

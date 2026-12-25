@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outbox: الحدث والتغيير معاً · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="طلبية تُحفظ، وخبر عنها يجب أن يصل إلى خدمات أخرى. الجمع بينهما كتابة مزدوجة، وقد رأيت أن لا ترتيب ينقذها. صندوق الصادر outbox يغيّر السؤال: لا تنشر ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/05/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">معاملة عبر خدمات</a></nav>
+<h1>Outbox: الحدث والتغيير معاً</h1><p class="term" lang="en" dir="ltr">Transactional outbox</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: الناقل يموت بين النشر والتعليم</a></li><li><a href="#example-2">مثال: المستهلك يتذكر ما عالجه</a></li><li><a href="#example-3">مثال: استعلام كل نصف ثانية، أو إشعار عند COMMIT</a></li><li><a href="#example-4">مثال: معاملتان متداخلتان وحدث لا يُنشر أبداً</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-outbox-pattern" lang="en" dir="ltr">Outbox Pattern</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>طلبية تُحفظ، وخبر عنها يجب أن يصل إلى خدمات أخرى. الجمع بينهما كتابة مزدوجة، وقد رأيت أن لا ترتيب ينقذها. صندوق الصادر outbox يغيّر السؤال: لا تنشر الآن، بل اكتب الخبر صفاً بجانب الطلبية وفي معاملتها، ودع عملية أخرى تنشره.</p>
+<p>أساس النمط مشروح في <a href="../../phases/08/lesson-19.html">درس Outbox من مسار Go</a>، ومطبّق على PostgreSQL في <a href="../../rest-api/08/lesson-04.html">درس الأحداث غير المتزامنة</a>. هنا نعمل على ما بعده: الناقل نفسه برنامج يموت، والحدث يصل مرتين، والاستعلام المتكرر يتأخر، وطريقة شائعة في كتابة الناقل تضيّع أحداثاً دون أن يلاحظ أحد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقتل الناقل بين النشر والتعليم، وترى التكرار، وتجعل المستهلك يتحمله بمعاملة واحدة في قاعدته.</li><li>توقظ الناقل بـ <code>LISTEN</code> و<code>NOTIFY</code>، وتعرف ما الذي يغطيه الاستعلام الدوري بعدهما.</li><li>تكشف باختبار ناقلاً يتخطى أحداثاً حين تتداخل معاملتان.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الصف في <code>outbox</code> يخضع لـ <code>COMMIT</code> الطلبية نفسها: إما أن يوجدا معاً وإما ألا يوجد أي منهما. بهذا اختفت الكتابة المزدوجة من طريق الطلب. وبقيت فجوة واحدة في مكان آخر: الناقل relay ينشر في الوسيط ثم يعلّم الصف منشوراً، وهذان نظامان.</p>
+<p>لكن الفجوة الجديدة أرحم. الناقل يستطيع أن يعيد، لأن الصف محفوظ وينتظره. فإذا نشر أولاً ثم علّم، فأسوأ ما يحدث أن يُنشر الحدث أكثر من مرة. وإذا عكس الترتيب فقد يضيع الحدث. نختار التكرار لأن له علاجاً: المستهلك يحفظ رقم الحدث مع أثره في معاملة واحدة في قاعدته، ويتجاهل ما رآه. هذا الضمان اسمه «مرة على الأقل»، وله <a href="../06/lesson-01.html">درسه</a>.</p>
+<p>ومتى ينظر الناقل في الجدول؟ الاستعلام كل نصف ثانية polling سهل، وثمنه تأخر واستعلامات فارغة. و<code>NOTIFY</code> يوقظ الناقل لحظة <code>COMMIT</code>، لكنه نداء لا يُحفظ: إن لم يكن أحد يستمع ضاع. لذلك هو منبّه، والجدول هو الحقيقة.</p>
+<h2 id="example-1">مثال: الناقل يموت بين النشر والتعليم</h2>
+<p>برنامج واحد بثلاثة أدوار: <code>order</code> يحفظ الطلبية والحدث في القاعدة <code>shop</code>، و<code>relay</code> ينشر في سيل Redis اسمه <code>events</code>، و<code>notify</code> خدمة إشعارات لها قاعدتها <code>notify</code>. الخدمات حقيقية: PostgreSQL 18 وRedis 7. نقتل الناقل بعد النشر وقبل التعليم.</p>
+<p class="aside">أمثلة هذا الدرس تعمل على PostgreSQL 18. يتصل به <code>psql</code> والبرامج بمتغيرات البيئة المعتادة (<code>PGHOST</code> و<code>PGUSER</code>)، وبعض البرامج يقرأ العنوان من <code>DATABASE_URL</code>. القاعدة الأولى اسمها <code>shop</code>، وتنشئها بالأمر <code>createdb shop</code>.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0 github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"cmp"
+	"context"
+	"fmt"
+	"log"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+)
+
+type Event struct{ ID, Order int }
+
+// order writes the change and the news about it in one transaction.
+func order(ctx context.Context, db *pgx.Conn, id string) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "INSERT INTO orders VALUES ($1, 'phone')", id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, "INSERT INTO outbox (type, order_id) VALUES ('order.placed', $1)", id)
+		return err
+	})
+}
+
+func relay(ctx context.Context, db *pgx.Conn, rdb *redis.Client) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		// FOR UPDATE: a second relay waits here until the first one ends.
+		rows, _ := tx.Query(ctx, `SELECT id, order_id FROM outbox WHERE published_at IS NULL
+			ORDER BY id LIMIT 100 FOR UPDATE`)
+		events, err := pgx.CollectRows(rows, pgx.RowToStructByPos[Event])
+		if err != nil {
+			return err
+		}
+		for _, e := range events {
+			values := map[string]any{"event_id": e.ID, "order_id": e.Order}
+			if err := rdb.XAdd(ctx, &amp;redis.XAddArgs{Stream: "events", Values: values}).Err(); err != nil {
+				return err
+			}
+			fmt.Println("relay: event", e.ID, "published")
+			if os.Getenv("CRASH") == "relay" {
+				os.Exit(1)
+			}
+			if _, err := tx.Exec(ctx, "UPDATE outbox SET published_at = now() WHERE id = $1", e.ID); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func main() {
+	ctx := context.Background()
+	connect := func(name string) *pgx.Conn {
+		db, err := pgx.Connect(ctx, "dbname="+name)
+		if err != nil {
+			log.Fatal(err)
+		}
+		return db
+	}
+	opts, err := redis.ParseURL(cmp.Or(os.Getenv("REDIS_URL"), "redis://127.0.0.1:6379"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	rdb := redis.NewClient(opts)
+	switch os.Args[1] {
+	case "order":
+		err = order(ctx, connect("shop"), os.Args[2])
+	case "relay":
+		err = relay(ctx, connect("shop"), rdb)
+	case "notify":
+		err = notify(ctx, rdb, connect("notify"))
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+</code></pre>
+<pre data-file="notify.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+)
+
+// notify reads first what it took before and did not acknowledge, then what is new.
+func notify(ctx context.Context, rdb *redis.Client, db *pgx.Conn) error {
+	rdb.XGroupCreateMkStream(ctx, "events", "notify", "0")
+	for _, from := range []string{"0", "&gt;"} {
+		streams, err := rdb.XReadGroup(ctx, &amp;redis.XReadGroupArgs{
+			Group: "notify", Consumer: "n1", Streams: []string{"events", from}, Block: -1}).Result()
+		if err != nil &amp;&amp; err != redis.Nil {
+			return err
+		}
+		for _, stream := range streams {
+			for _, m := range stream.Messages {
+				if err := handle(ctx, db, m.Values["event_id"].(string), m.Values["order_id"].(string)); err != nil {
+					return err
+				}
+				if os.Getenv("CRASH") == "notify" {
+					os.Exit(1)
+				}
+				rdb.XAck(ctx, "events", "notify", m.ID)
+			}
+		}
+	}
+	return nil
+}
+
+func handle(ctx context.Context, db *pgx.Conn, event, order string) error {
+	_, err := db.Exec(ctx, "INSERT INTO emails (order_id) VALUES ($1)", order)
+	fmt.Println("notify: event", event, "received, email for order", order)
+	return err
+}
+</code></pre>
+<pre data-file="shop.sql"><code class="language-sql">CREATE TABLE orders (id int PRIMARY KEY, item text);
+CREATE TABLE outbox (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  type text NOT NULL,
+  order_id int NOT NULL,
+  published_at timestamptz
+);
+</code></pre>
+<pre class="terminal"><code>$ createdb notify
+$ psql -q -f shop.sql
+$ psql -q -d notify -c "CREATE TABLE emails (order_id int)"
+$ go build -o shop .
+$ ./shop order 17
+$ CRASH=relay ./shop relay || echo "the relay died"
+relay: event 1 published
+the relay died
+$ psql -c "SELECT id, type, order_id, published_at FROM outbox"
+ id |     type     | order_id | published_at
+----+--------------+----------+--------------
+  1 | order.placed |       17 |
+(1 row)
+$ ./shop relay
+relay: event 1 published
+$ ./shop notify
+notify: event 1 received, email for order 17
+notify: event 1 received, email for order 17
+</code></pre>
+<p>بعد موت الناقل كان الحدث في Redis، والعمود <code>published_at</code> فارغ لأن المعاملة التي ستعلّمه ماتت معه. حين عاد الناقل رأى صفاً غير منشور، ففعل الصواب الوحيد الممكن: نشره. ووصلت إلى عميل الطلبية 17 رسالتان.</p>
+<p>الناقل لا يستطيع أن يعرف هل نُشر الحدث أم لا، فالسؤال عنده هو <a href="../01/lesson-03.html">سؤال المهلة</a> نفسه. لذلك لا يُحل التكرار عنده. لاحظ أن الرسالتين تحملان الرقم نفسه <code>event 1</code>، وهذا ما سيستعمله المستهلك.</p>
+<p>و<code>FOR UPDATE</code> تجعل ناقلاً ثانياً ينتظر الأول، فيبقى الترتيب. إضافة <code>SKIP LOCKED</code> تسمح بعدة ناقلين معاً، وثمنها أن حدثين للطلبية نفسها قد يُنشران بعكس ترتيبهما.</p>
+<h2 id="example-2">مثال: المستهلك يتذكر ما عالجه</h2>
+<p>تتغير الدالة <code>handle</code> وحدها. تكتب رقم الحدث في <code>processed</code> والبريد في <code>emails</code> بمعاملة واحدة. نعيد التجربة مع الطلبية 18، ونقتل المستهلك أيضاً بعد عمله وقبل أن يرسل الإقرار <code>XACK</code>.</p>
+<pre data-file="notify.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
+)
+
+// notify reads first what it took before and did not acknowledge, then what is new.
+func notify(ctx context.Context, rdb *redis.Client, db *pgx.Conn) error {
+	rdb.XGroupCreateMkStream(ctx, "events", "notify", "0")
+	for _, from := range []string{"0", "&gt;"} {
+		streams, err := rdb.XReadGroup(ctx, &amp;redis.XReadGroupArgs{
+			Group: "notify", Consumer: "n1", Streams: []string{"events", from}, Block: -1}).Result()
+		if err != nil &amp;&amp; err != redis.Nil {
+			return err
+		}
+		for _, stream := range streams {
+			for _, m := range stream.Messages {
+				if err := handle(ctx, db, m.Values["event_id"].(string), m.Values["order_id"].(string)); err != nil {
+					return err
+				}
+				if os.Getenv("CRASH") == "notify" {
+					os.Exit(1)
+				}
+				rdb.XAck(ctx, "events", "notify", m.ID)
+			}
+		}
+	}
+	return nil
+}
+
+// handle does its work and remembers the event in one transaction of its own database.
+func handle(ctx context.Context, db *pgx.Conn, event, order string) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, "INSERT INTO processed VALUES ($1) ON CONFLICT DO NOTHING", event)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			fmt.Println("notify: event", event, "was handled before, skipped")
+			return nil
+		}
+		fmt.Println("notify: event", event, "received, email for order", order)
+		_, err = tx.Exec(ctx, "INSERT INTO emails (order_id) VALUES ($1)", order)
+		return err
+	})
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -d notify -c "CREATE TABLE processed (event_id bigint PRIMARY KEY)"
+$ go build -o shop .
+$ ./shop order 18
+$ CRASH=relay ./shop relay || echo "the relay died"
+relay: event 2 published
+the relay died
+$ ./shop relay
+relay: event 2 published
+$ CRASH=notify ./shop notify || echo "the consumer died"
+notify: event 2 received, email for order 18
+the consumer died
+$ ./shop notify
+notify: event 2 was handled before, skipped
+notify: event 2 was handled before, skipped
+$ psql -d notify -c "SELECT order_id, count(*) AS emails FROM emails GROUP BY 1 ORDER BY 1"
+ order_id | emails
+----------+--------
+       17 |      2
+       18 |      1
+(2 rows)
+$ dropdb notify
+</code></pre>
+<p>دخل الحدث 2 إلى <code>handle</code> ثلاث مرات. النسخة الأولى دخلت مرتين، لأن المستهلك مات قبل <code>XACK</code> فسلّمها Redis من جديد. ودخلت بعدها النسخة الثانية التي نشرها الناقل حين عاد. وفي <code>emails</code> رسالة واحدة للطلبية 18، مقابل رسالتين للطلبية 17 من المثال السابق.</p>
+<p>السر في المعاملة الواحدة. لو كُتب الرقم في معاملة والأثر في أخرى لعادت الكتابة المزدوجة داخل المستهلك: إما أثر بلا رقم فيتكرر، وإما رقم بلا أثر فيضيع.</p>
+<p>و<code>emails</code> هنا جدول ينتظر من يرسله. الإرسال الفعلي خطوة خارج القاعدة، فإما أن يقبل المزود مفتاح تكرار وإما أن تقبل رسالة مكررة نادرة. التفاصيل في <a href="../06/lesson-02.html">المستهلك الذي لا يضره التكرار</a>.</p>
+<h2 id="example-3">مثال: استعلام كل نصف ثانية، أو إشعار عند COMMIT</h2>
+<p>ناقلان على الجدول نفسه: <code>Poll</code> يستعلم كل 500 جزء من الألف من الثانية، و<code>Listen</code> ينتظر إشعاراً أو مرور 30 ثانية. الطلبية 17 تُكتب قبل أن يبدأ الناقل، والطلبية 18 بعد بدئه بـ 200 جزء من الألف. نقيس تأخر 18 وعدد الاستعلامات في نحو ثانيتين.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func connect(ctx context.Context) *pgx.Conn {
+	conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	return conn
+}
+
+// place writes an event. pg_notify is part of the transaction: it is sent at COMMIT or never.
+func place(ctx context.Context, conn *pgx.Conn, order int) time.Time {
+	tx, _ := conn.Begin(ctx)
+	tx.Exec(ctx, "INSERT INTO outbox (order_id) VALUES ($1)", order)
+	tx.Exec(ctx, "SELECT pg_notify('outbox', '')")
+	if err := tx.Commit(ctx); err != nil {
+		log.Fatal(err)
+	}
+	return time.Now()
+}
+
+type Relay struct {
+	conn    *pgx.Conn
+	queries int
+	at      map[int]time.Time // when each order was published
+}
+
+func (r *Relay) drain(ctx context.Context) {
+	r.queries++
+	rows, _ := r.conn.Query(ctx, "UPDATE outbox SET published_at = now() WHERE published_at IS NULL RETURNING order_id")
+	orders, _ := pgx.CollectRows(rows, pgx.RowTo[int]) // publishing to the broker is left out here
+	for _, order := range orders {
+		r.at[order] = time.Now()
+	}
+}
+
+func (r *Relay) Poll(ctx context.Context, every time.Duration) {
+	for ctx.Err() == nil {
+		r.drain(ctx)
+		select {
+		case &lt;-time.After(every):
+		case &lt;-ctx.Done():
+		}
+	}
+}
+
+func (r *Relay) Listen(ctx context.Context, fallback time.Duration) {
+	r.conn.Exec(ctx, "LISTEN outbox") // before the first drain, so nothing falls between them
+	for ctx.Err() == nil &amp;&amp; !r.conn.IsClosed() {
+		r.drain(ctx)
+		wait, cancel := context.WithTimeout(ctx, fallback)
+		r.conn.WaitForNotification(wait) // a notification or the timeout: both mean "look again"
+		cancel()
+	}
+}
+
+func run(name string, loop func(*Relay, context.Context)) {
+	ctx := context.Background()
+	shop, relay := connect(ctx), &amp;Relay{conn: connect(ctx), at: map[int]time.Time{}}
+	shop.Exec(ctx, "TRUNCATE outbox")
+	place(ctx, shop, 17) // nobody listens yet
+
+	ctx, stop := context.WithCancel(ctx)
+	var wg sync.WaitGroup
+	wg.Go(func() { loop(relay, ctx) })
+	time.Sleep(200 * time.Millisecond)
+	committed := place(ctx, shop, 18)
+	time.Sleep(2050 * time.Millisecond)
+	stop()
+	wg.Wait()
+	_, found := relay.at[17]
+	fmt.Printf("%s: order 17 published: %t, order 18 after %v, %d queries\n",
+		name, found, relay.at[18].Sub(committed).Round(100*time.Millisecond), relay.queries)
+}
+
+func main() {
+	run("polling", func(r *Relay, ctx context.Context) { r.Poll(ctx, 500*time.Millisecond) })
+	run("LISTEN ", func(r *Relay, ctx context.Context) { r.Listen(ctx, 30*time.Second) })
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -c "CREATE TABLE outbox (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, order_id int, published_at timestamptz)"
+$ go run main.go
+polling: order 17 published: true, order 18 after 300ms, 5 queries
+LISTEN : order 17 published: true, order 18 after 0s, 2 queries
+</code></pre>
+<p>الاستعلام الدوري أخّر الحدث حتى دورته التالية، ونفّذ خمسة استعلامات لم يفد منها إلا اثنان. و<code>LISTEN</code> نفّذ استعلامين: واحداً عند البدء وواحداً عند الإشعار، والتأخر بعد التقريب صفر.</p>
+<p>الطلبية 17 أُرسل إشعارها ولم يكن أحد يستمع، فضاع الإشعار ولم يضع الحدث، لأن الناقل ينظر في الجدول أول ما يبدأ. والترتيب داخل <code>Listen</code> مقصود: <code>LISTEN</code> ثم <code>drain</code>. لو عكسته لأمكن أن يُؤكَّد بينهما حدث لا يراه الاستعلام ولا يصل إشعاره. والمهلة الطويلة شبكة أمان لإشعار ضاع.</p>
+<p>في <code>place</code> يعمل <code>pg_notify</code> داخل المعاملة، فلا يخرج إلا بعد <code>COMMIT</code>، وإذا تراجعت المعاملة لم يخرج. ولم ينقل الإشعار الحدث نفسه، بل قال «انظر» وحسب. والناقل الحقيقي يعيد الاتصال إذا انقطع، ثم يكرر الخطوتين.</p>
+<h2 id="example-4">مثال: معاملتان متداخلتان وحدث لا يُنشر أبداً</h2>
+<p>ناقلان: <code>byCursor</code> يحفظ آخر رقم رآه ويطلب ما بعده، و<code>byMark</code> يطلب كل صف غير معلَّم. معاملة لينا تأخذ الرقم 1 وتتأخر، ومعاملة عمر تأخذ 2 وتؤكد، وثالثة تأخذ 3 وتتراجع. والناقل يموت بعد أول نشر. القاعدة: كل حدث مؤكَّد يُنشر، ولا يُنشر غيره.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="relay_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"os"
+	"slices"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type relay func(ctx context.Context, db *pgx.Conn, publish func(id int))
+
+// byCursor remembers the last ID it saw and asks for what is after it.
+func byCursor(ctx context.Context, db *pgx.Conn, publish func(id int)) {
+	rows, _ := db.Query(ctx, "SELECT id FROM outbox WHERE id &gt; (SELECT last_id FROM cursor) ORDER BY id")
+	ids, _ := pgx.CollectRows(rows, pgx.RowTo[int])
+	for _, id := range ids {
+		publish(id)
+		db.Exec(ctx, "UPDATE cursor SET last_id = $1", id)
+	}
+}
+
+// byMark asks for every row that is not marked as published.
+func byMark(ctx context.Context, db *pgx.Conn, publish func(id int)) {
+	rows, _ := db.Query(ctx, "SELECT id FROM outbox WHERE published_at IS NULL ORDER BY id")
+	ids, _ := pgx.CollectRows(rows, pgx.RowTo[int])
+	for _, id := range ids {
+		publish(id)
+		db.Exec(ctx, "UPDATE outbox SET published_at = now() WHERE id = $1", id)
+	}
+}
+
+func connect(t *testing.T) *pgx.Conn {
+	db, err := pgx.Connect(t.Context(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close(context.Background()) })
+	return db
+}
+
+func check(t *testing.T, r relay) {
+	ctx := t.Context()
+	lina, omar, db := connect(t), connect(t), connect(t)
+	db.Exec(ctx, "TRUNCATE outbox RESTART IDENTITY; UPDATE cursor SET last_id = 0")
+
+	insert := func(tx pgx.Tx) { tx.Exec(ctx, "INSERT INTO outbox (order_id) VALUES (1)") }
+	slow, _ := lina.Begin(ctx)
+	insert(slow) // takes ID 1 and does not commit yet
+	fast, _ := omar.Begin(ctx)
+	insert(fast) // takes ID 2
+	fast.Commit(ctx)
+	cancelled, _ := omar.Begin(ctx)
+	insert(cancelled) // takes ID 3
+	cancelled.Rollback(ctx)
+
+	var published []int
+	func() { // the relay dies after its first publish
+		defer func() { recover() }()
+		r(ctx, db, func(id int) { published = append(published, id); panic("crash") })
+	}()
+	r(ctx, db, func(id int) { published = append(published, id) })
+	slow.Commit(ctx)
+	r(ctx, db, func(id int) { published = append(published, id) })
+
+	t.Log("published, in order:", published)
+	slices.Sort(published)
+	if got := slices.Compact(published); !slices.Equal(got, []int{1, 2}) {
+		t.Fatalf("committed events [1 2], published %v", got)
+	}
+}
+
+func TestByCursor(t *testing.T) { check(t, byCursor) }
+func TestByMark(t *testing.T)   { check(t, byMark) }
+</code></pre>
+<pre class="terminal"><code>$ psql -q -c "CREATE TABLE outbox (id int GENERATED ALWAYS AS IDENTITY PRIMARY KEY, order_id int, published_at timestamptz)"
+$ psql -q -c "CREATE TABLE cursor (last_id int)" -c "INSERT INTO cursor VALUES (0)"
+$ go test -v . | grep -e _test.go -e "^---"
+    relay_test.go:67: published, in order: [2 2]
+    relay_test.go:70: committed events [1 2], published [2]
+--- FAIL: TestByCursor (0.01s)
+    relay_test.go:67: published, in order: [2 2 1]
+--- PASS: TestByMark (0.01s)
+</code></pre>
+<p>الناقل بالمؤشر نشر 2 وحفظه آخر رقم رآه. ثم أكدت لينا الحدث 1، وهو أصغر من المؤشر، فلن يُطلب أبداً. الأرقام تُعطى عند <code>INSERT</code>، والصفوف تظهر عند <code>COMMIT</code>، والترتيبان مختلفان كلما تداخلت معاملتان. هذا الخطأ نادر على جهازك ويومي تحت الحمل، وضحاياه أبطأ المعاملات.</p>
+<p>الناقل بالعلامة نشر الاثنين. ظهر 2 مرتين بسبب الموت، وهذا مسموح، وظهر 1 بعد 2، وهذا مسموح لأنهما من معاملتين متزامنتين. أما حدثان للطلبية نفسها فيبقيان بالترتيب إذا حدّثت كل معاملة صف الطلبية قبل أن تكتب الحدث: قفل الصف يجعل الثانية تنتظر الأولى. ولم يُنشر الرقم 3 لأن معاملته تراجعت.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: توقف الناقل ليلة الجمعة بسبب كلمة مرور تغيّرت في الوسيط. الطلبيات تُحفظ والواجهة ترد 201، ولا يصل بريد ولا تُحدَّث شاشة المستودع. من جهة العميل كل شيء سليم حتى الصباح.</p>
+<p>المقياس الأول هو عمر أقدم حدث ينتظر. أضف <code>created_at</code> إلى الجدول وراقب <code>SELECT count(*), now() - min(created_at) FROM outbox WHERE published_at IS NULL</code>. في نظام سليم لا يتجاوز بضع ثوانٍ. إذا كبر العمر دقيقة كل دقيقة فالناقل متوقف أو الوسيط يرفض. وإذا كبر أبطأ من ذلك والعدد يزيد فالناقل يعمل، لكن الكتابة أسرع منه.</p>
+<p>والجدول نفسه يحتاج عناية. أضف فهرساً جزئياً <code>CREATE INDEX ON outbox (id) WHERE published_at IS NULL</code> حتى لا يبطؤ الاستعلام مع كبر الجدول، واحذف المنشور القديم دورياً على دفعات. وإذا استعملت <code>LISTEN</code> خلف PgBouncer في وضع transaction pooling فلن تصل الإشعارات، فأعط الناقل اتصالاً مباشراً. واعلم أن المعاملات التي ترسل <code>NOTIFY</code> تصطف خلف قفل واحد لحظة <code>COMMIT</code>، وتحت كتابة كثيفة يظهر ذلك في <code>pg_stat_activity</code> بالقيمتين <code>Lock</code> و<code>object</code> في <code>wait_event_type</code> و<code>wait_event</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>صندوق صادر واستعلام دوري</td><td>تأخر بنصف ثانية مقبول، وهو أغلب الحالات</td><td>استعلامات فارغة، وجدول يحتاج فهرساً وتنظيفاً</td></tr><tr><td>صندوق صادر مع <code>LISTEN</code> و<code>NOTIFY</code></td><td>تريد تأخراً قليلاً والكتابة ليست كثيفة جداً</td><td>اتصال مباشر دائم، وقفل مشترك عند <code>COMMIT</code>، والاستعلام الدوري يبقى احتياطاً</td></tr><tr><td>قراءة سجل القاعدة بأداة CDC مثل Debezium</td><td>معدل كبير، أو نظام لا تستطيع تغيير كوده</td><td>أداة تشغّلها، وفتحة نسخ replication slot متوقفة تملأ القرص بسجل WAL</td></tr><tr><td>النشر المباشر بعد <code>COMMIT</code></td><td>خبر لا يضر ضياعه، مثل تحديث كاش له مدة</td><td>يضيع عند كل عطل بين السطرين، بلا أثر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تعليم الحدث منشوراً قبل نشره حتى لا يتكرر</strong> إذا مات الناقل بينهما ضاع الحدث نهائياً. انشر أولاً ثم علّم، واجعل المستهلك يتحمل التكرار.</li><li><strong>حفظ آخر رقم منشور والسؤال عما بعده</strong> معاملة بطيئة تؤكد رقماً أصغر فيُتخطى. اسأل عن الصفوف غير المعلَّمة.</li><li><strong>الاعتماد على <code>NOTIFY</code> وحده لنقل الأحداث</strong> الإشعار يضيع إذا انقطع الاتصال لحظة. اجعله منبّهاً، واقرأ الجدول عند البدء وبعد كل اتصال جديد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اعكس الترتيب: علّم الصف وأكّد المعاملة ثم انشر، واقتل الناقل بينهما. كم رسالة وصلت إلى الطلبية 17؟</li><li>في المثال الثالث انقل <code>LISTEN</code> إلى ما بعد أول <code>drain</code>، وضع بينهما <code>time.Sleep</code> مدته 300 جزء من الألف، واجعل المهلة ثانية بدل 30. متى تُنشر الطلبية 18، ولماذا؟</li><li>اكتب أمراً <code>cleanup</code> يحذف المنشور الأقدم من يوم بدفعات من 1000 صف، واختبر أنه لا يلمس صفاً غير منشور.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الذي يضمنه نمط outbox وما الذي لا يضمنه؟</summary><div><p>يضمن أن الحدث موجود إذا وفقط إذا أُكدت الطلبية، لأنهما في معاملة واحدة، وأنه سيُنشر مرة على الأقل. لا يضمن مرة واحدة: إذا مات الناقل بعد النشر وقبل التعليم نشره ثانية. لذلك يحمل كل حدث رقماً، ويحفظ المستهلك الرقم مع أثره في معاملة واحدة. ولا يضمن وصولاً فورياً، فالتأخر قد يبلغ دورة كاملة للناقل، ويزيد إن توقف.</p></div></details><details class="qa"><summary>ناقل يقرأ <code>WHERE id &gt; last_id ORDER BY id</code>. ما المشكلة؟</summary><div><p>الرقم يؤخذ عند <code>INSERT</code> والصف يظهر عند <code>COMMIT</code>. إذا أخذت معاملة بطيئة الرقم 1 وأكدت أخرى الرقم 2 قبلها، يتقدم المؤشر إلى 2 ولا يرى الناقل 1 أبداً. الحل أن يسأل عن الصفوف غير المعلَّمة، أو أن يقرأ سجل القاعدة بأداة CDC تتبع ترتيب التأكيد. وأثبته باختبار من اتصالين يتداخلان عمداً.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/sql-notify.html">PostgreSQL: NOTIFY</a></li><li><a href="https://www.postgresql.org/docs/18/sql-listen.html">PostgreSQL: LISTEN</a></li><li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Pattern: Transactional outbox</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/05/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"مات الناقل بعد أن قبل الوسيط الحدث وقبل تعليم الصف. ماذا يحدث حين يعود؟","options":["ينشر الحدث مرة ثانية ثم يعلّم الصف","يسأل الوسيط عن الحدث ثم يعلّم الصف","يتخطى الحدث لأن معاملته الأولى تراجعت","يحذف الحدث لأن الطلبية نفسها أُلغيت معه"],"answer":0,"why":"الصف ما زال غير معلَّم، والناقل لا يعرف أن النشر تم، فالإعادة هي التصرف الآمن والتكرار يعالجه المستهلك."},{"q":"المستهلك يكتب رقم الحدث في \u003ccode>processed\u003c/code> ثم يؤكد، ثم يكتب البريد في معاملة ثانية. ما الخطأ؟","options":["الوسيط لن يقبل \u003ccode>XACK\u003c/code> بعد معاملتين منفصلتين","الجدول \u003ccode>processed\u003c/code> سيرفض الحدث في المرة الأولى","العطل بينهما يترك رقماً بلا بريد فتضيع الرسالة","الحدث المكرر سينتج رسالتين في كل مرة"],"answer":2,"why":"الرقم المحفوظ يجعل كل إعادة تتخطى الحدث، فلا يُكتب البريد أبداً. الرقم والأثر يجب أن يكونا في معاملة واحدة."},{"q":"ناقل يعتمد على \u003ccode>LISTEN\u003c/code> انقطع اتصاله عشر ثوانٍ ثم عاد. ما الذي يجعله لا يفقد شيئاً؟","options":["أن الإشعار يحمل رقم الحدث فيطلب الناقل ما فاته","أنه ينفذ \u003ccode>LISTEN\u003c/code> ثم يقرأ الصفوف غير المعلَّمة","أن PostgreSQL يحفظ الإشعارات حتى يعود المستمع","أن \u003ccode>pg_notify\u003c/code> يُعاد من كل معاملة لم يسمعها أحد"],"answer":1,"why":"الإشعارات أثناء الانقطاع ضاعت، والأحداث محفوظة في الجدول، فقراءته بعد \u003ccode>LISTEN\u003c/code> تلتقط كل ما فات."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/05/lesson-04.html">السابق · Saga بالأحداث: خدمات تتفاعل بلا منسق</a><a href="../../distributed-systems/05/lesson-06.html">التالي · Event Sourcing: الأحداث مصدر الحالة</a></nav></main>
+</div></div>
+</body></html>

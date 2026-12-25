@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ثلاث عقد وسجل واحد بـ Raft · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="عقدة الدرس السابق لا تنسى ما أكّدته، لكنها واحدة. قُتلت الساعة الثالثة فجراً، وبقي المخزن متوقفاً حتى استيقظ أحدهم. الملف سليم على القرص، ولا أحد يستط">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/09/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">مشروع: مخزن بيانات منسوخ</a></nav>
+<h1>ثلاث عقد وسجل واحد بـ Raft</h1><p class="term" lang="en" dir="ltr">Three nodes, one replicated log</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: الملف سليم ولا أحد يجيب</a></li><li><a href="#example-2">مثال: ثلاث عمليات تقتل منها واحدة ثم أخرى</a></li><li><a href="#example-3">مثال: أسوأ لحظة لموت القائد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>عقدة الدرس السابق لا تنسى ما أكّدته، لكنها واحدة. قُتلت الساعة الثالثة فجراً، وبقي المخزن متوقفاً حتى استيقظ أحدهم. الملف سليم على القرص، ولا أحد يستطيع أن يقرأه. ولو كان القرص هو الذي تعطل لما بقي شيء ليُقرأ.</p>
+<p>نضع آلة الحالة نفسها على ثلاث عمليات، ونجعل سجلاً واحداً يغذيها. في مرحلة <a href="../04/lesson-03.html">الإجماع</a> كتبت أجزاء Raft بيدك لتفهمها. هنا نستعمل مكتبة <code>hashicorp/raft</code> التي يعتمد عليها Consul وNomad، ونرى ماذا يبقى علينا أن نكتبه وأين يمكن أن نفسد ضمانها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشغّل عنقوداً من ثلاث عمليات فوق مكتبة Raft جاهزة، وآلة الحالة فيه هي كود الدرس الأول دون تغيير.</li><li>تقتل القائد وترى قائداً جديداً يكمل، ثم تقتل ثانياً وترى العقدة الباقية ترفض بدل أن تخمّن.</li><li>تصنع أسوأ لحظة لموت القائد، وتثبت أن انتظار <code>Error()</code> هو الفرق بين ضياع الكتابات وبقائها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المكتبة تتولى الانتخاب ونسخ السجل، وتطلب منك خمسة أشياء. آلة حالة <code>FSM</code> فيها دالة <code>Apply</code>، وهي عندنا جاهزة. ومكان يحفظ السجل. ومكان يحفظ الفترة الحالية ولمن صوّتت العقدة. ومكان للقطات snapshot، وهي صورة من الخريطة تُغني عن السجل القديم حين يطول. وناقل <code>Transport</code> يصل بين العقد. لا تعرف المكتبة شيئاً عن HTTP ولا عن عملائك.</p>
+<p>تسير الكتابة هكذا: يرسلها <code>Do</code> إلى <code>raft.Apply</code>، فيضيفها القائد إلى سجله ويرسلها إلى التابعين. حين تصير عند الأغلبية، أي عقدتين من ثلاث، تصبح مؤكدة، وتنفذها دالة <code>Apply</code> في آلة الحالة عند القائد. عندها فقط تعود <code>Error()</code> بقيمة <code>nil</code>، وتجد نتيجة الأمر في <code>Response()</code>. والتابعون ينفذون الأمر نفسه بعد لحظات.</p>
+<p><code>raft.Apply</code> لا تنتظر. تعيد فوراً كائناً يمثل نتيجة ستأتي، اسمه future، والانتظار يحدث حين تستدعي <code>Error()</code>. والمهلة التي تأخذها <code>raft.Apply</code> تخص دخول الأمر إلى طابور القائد وحده، ولا تحد زمن الوصول إلى الأغلبية.</p>
+<p>وقراران يخصان العنقود. ينشأ العنقود مرة واحدة في عمره، على عقدة واحدة، بالخيار <code>-bootstrap</code> الذي يكتب قائمة الأعضاء. العقدتان الأخريان تبدآن بلا قائمة، فلا ترشحان نفسيهما حتى يتصل بهما قائد. والتابع لا يكتب ولا يجيب: يحوّل العميل إلى القائد بالرمز 307. هذا الرمز يُبقي طريقة الطلب وجسمه كما هما، ويعني تحويلاً مؤقتاً لا يحفظه العميل، لأن القائد سيتغير.</p>
+<h2 id="example-1">مثال: الملف سليم ولا أحد يجيب</h2>
+<p>برنامج الدرس السابق كما هو: <code>kv.go</code> و<code>api.go</code> و<code>wal.go</code> و<code>main.go</code> مع الخيار <code>-wal</code>. نقتل العقدة مرة ونترك لها ملفها، ثم نحذف الملف كأن القرص تعطل.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre class="terminal"><code>$ go build -o kv .
+$ (./kv -wal kv.wal &amp; echo $! &gt; pid) &gt; kv.log 2&gt;&amp;1; sleep 0.5
+$ curl -sS -X PUT -d 5 localhost:8001/kv/stock
+ok
+$ kill -9 $(cat pid)
+$ curl -sS localhost:8001/kv/stock || true
+curl: (7) Failed to connect to localhost port 8001 after 0 ms: Couldn't connect to server
+$ cat kv.wal
+{"Op":"put","Key":"stock","Value":"5"}
+$ rm kv.wal
+$ (./kv -wal kv.wal &amp; echo $! &gt; pid) &gt; kv.log 2&gt;&amp;1; sleep 0.5
+$ curl -sS localhost:8001/kv/stock
+not found
+$ kill $(cat pid)
+</code></pre>
+<p>عطلان مختلفان. في الأول البيانات سليمة والخدمة غائبة، وهذه مشكلة توافر. وفي الثاني عادت الخدمة وغابت البيانات، وهذه مشكلة ضياع. نسخ الملف إلى جهاز آخر كل ساعة يخفف الثاني ولا يلمس الأول، وتشغيل العملية آلياً بعد موتها يخفف الأول ولا يلمس الثاني. نريد حلاً واحداً لهما: نسختين أخريين، عند إحداهما على الأقل كل ما أُكد، وتستطيع أن تكمل مكان الأولى.</p>
+<h2 id="example-2">مثال: ثلاث عمليات تقتل منها واحدة ثم أخرى</h2>
+<p>الملفان <code>kv.go</code> و<code>api.go</code> من الدرس السابق دون تغيير، ويحل <code>node.go</code> و<code>fsm.go</code> محل <code>wal.go</code>. المنافذ 8001 إلى 8003 للعملاء، و7001 إلى 7003 بين العقد. الملف <code>cluster.sh</code> فيه أوامر قصيرة للطرفية، والدالة <code>leader</code> تنتظر حتى تجد قائداً وتطبع رقمه.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/hashicorp/raft@v1.8.0
+</code></pre>
+<pre data-file="node.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/hashicorp/raft"
+)
+
+const nodes = 3
+
+func httpAddr(id int) string { return fmt.Sprint("127.0.0.1:", 8000+id) }
+func raftAddr(id int) string { return fmt.Sprint("127.0.0.1:", 7000+id) }
+
+// Node is one of the three processes. The API sees it as a Store.
+type Node struct {
+	kv   *KV
+	raft *raft.Raft
+}
+
+func OpenNode(id int, bootstrap bool) (*Node, error) {
+	cfg := raft.DefaultConfig()
+	cfg.LocalID = raft.ServerID(fmt.Sprint(id))
+	cfg.LogOutput = io.Discard
+	transport, err := raft.NewTCPTransport(raftAddr(id), nil, 3, time.Second, io.Discard)
+	if err != nil {
+		return nil, err
+	}
+	n := &amp;Node{kv: NewKV()}
+	store, snapshots := raft.NewInmemStore(), raft.NewInmemSnapshotStore()
+	n.raft, err = raft.NewRaft(cfg, fsm{n.kv}, store, store, snapshots, transport)
+	if err != nil || !bootstrap {
+		return n, err // a new node waits here until a leader contacts it
+	}
+	var all raft.Configuration
+	for i := 1; i &lt;= nodes; i++ {
+		all.Servers = append(all.Servers, raft.Server{ID: raft.ServerID(fmt.Sprint(i)), Address: raft.ServerAddress(raftAddr(i))})
+	}
+	return n, n.raft.BootstrapCluster(all).Error()
+}
+
+// Do returns after a majority has the command and this node has applied it.
+func (n *Node) Do(c Command) (Result, error) {
+	data, err := json.Marshal(c)
+	if err != nil {
+		return Result{}, err
+	}
+	f := n.raft.Apply(data, time.Second)
+	if err := f.Error(); err != nil {
+		return Result{}, err
+	}
+	return f.Response().(Result), nil
+}
+
+func (n *Node) Get(key string) (Result, error) { return n.kv.Get(key), nil }
+</code></pre>
+<pre data-file="fsm.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"io"
+
+	"github.com/hashicorp/raft"
+)
+
+// fsm lets Raft drive the state machine of lesson 1.
+type fsm struct{ kv *KV }
+
+func (f fsm) Apply(l *raft.Log) any {
+	var c Command
+	if err := json.Unmarshal(l.Data, &amp;c); err != nil {
+		panic(err) // a command that only some nodes can read would split them
+	}
+	return f.kv.Apply(c)
+}
+
+func (f fsm) Snapshot() (raft.FSMSnapshot, error) {
+	f.kv.mu.RLock()
+	defer f.kv.mu.RUnlock()
+	data, err := json.Marshal(f.kv.state)
+	return snapshot(data), err
+}
+
+func (f fsm) Restore(r io.ReadCloser) error {
+	defer r.Close()
+	var s state // empty: nothing of the old state may survive
+	if err := json.NewDecoder(r).Decode(&amp;s); err != nil {
+		return err
+	}
+	f.kv.mu.Lock()
+	defer f.kv.mu.Unlock()
+	f.kv.state = s
+	return nil
+}
+
+type snapshot []byte
+
+func (s snapshot) Persist(sink raft.SnapshotSink) error {
+	if _, err := sink.Write(s); err != nil {
+		sink.Cancel()
+		return err
+	}
+	return sink.Close()
+}
+
+func (snapshot) Release() {}
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+
+	"github.com/hashicorp/raft"
+)
+
+func main() {
+	id := flag.Int("id", 1, "number of this node: 1, 2 or 3")
+	bootstrap := flag.Bool("bootstrap", false, "create the cluster; once in its life, on one node")
+	flag.Parse()
+	n, err := OpenNode(*id, *bootstrap)
+	if err != nil {
+		log.Fatal(err)
+	}
+	api := API(n)
+	http.HandleFunc("/kv/", func(w http.ResponseWriter, r *http.Request) {
+		_, leader := n.raft.LeaderWithID()
+		switch {
+		case n.raft.State() == raft.Leader:
+			api.ServeHTTP(w, r)
+		case leader == "":
+			http.Error(w, "no leader", http.StatusServiceUnavailable)
+		default: // 307 keeps the method and the body
+			http.Redirect(w, r, "http://127.0.0.1:800"+string(leader)+r.URL.RequestURI(), http.StatusTemporaryRedirect)
+		}
+	})
+	http.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "node %d %-9v term %d, applied %d\n", *id, n.raft.State(), n.raft.CurrentTerm(), n.raft.AppliedIndex())
+	})
+	log.Fatal(http.ListenAndServe(httpAddr(*id), nil))
+}
+</code></pre>
+<pre data-file="cluster.sh"><code class="language-bash"># Load it with: . ./cluster.sh
+start()  { ("${KV:-./kv}" -id $* &gt; node$1.log 2&gt;&amp;1 &amp; echo $! &gt; node$1.pid); }
+crash()  { kill -9 $(cat node$1.pid); }
+pause()  { kill -STOP $(cat node$1.pid); }
+resume() { kill -CONT $(cat node$1.pid); }
+status() { curl -s -m 1 localhost:800{1,2,3}/status; true; }
+# leader waits until some node says that it leads, and prints its number
+leader() { until status | grep -m1 Leader &gt; leader; do sleep 0.2; done; sleep 0.2; cut -c6 leader; }
+</code></pre>
+<pre class="terminal"><code>$ go build -o kv . &amp;&amp; . ./cluster.sh
+$ start 1 -bootstrap; start 2; start 3; leader
+1
+$ curl -sS -X PUT -d 5 -o /dev/null -w '%{http_code} %{redirect_url}\n' localhost:8002/kv/stock
+307 http://127.0.0.1:8001/kv/stock
+$ curl -sS -L -X PUT -d 5 localhost:8002/kv/stock
+ok
+$ curl -sS -L -X PUT -d 4 "localhost:8003/kv/stock?if=5"; sleep 0.3
+ok
+$ status
+node 1 Leader    term 2, applied 4
+node 2 Follower  term 2, applied 4
+node 3 Follower  term 2, applied 4
+$ crash 1
+$ curl -sS -L localhost:8002/kv/stock || true
+curl: (7) Failed to connect to 127.0.0.1 port 8001 after 0 ms: Couldn't connect to server
+$ L=$(leader); status
+node 2 Leader    term 3, applied 5
+node 3 Follower  term 3, applied 5
+$ curl -sS -L localhost:8002/kv/stock
+4
+$ curl -sS -L -X PUT -d 3 "localhost:8003/kv/stock?if=4"
+ok
+$ crash $L; sleep 4; status
+node 3 Candidate term 3, applied 5
+$ curl -sS -w '%{http_code}\n' localhost:800$((5-L))/kv/stock
+no leader
+503
+$ crash $((5-L))
+</code></pre>
+<p>كتبنا عن طريق العقدتين 2 و3، والكتابتان ذهبتا إلى العقدة 1. السطر الذي فيه 307 هو ما يراه عميل لا يتبع التحويل، والخيار <code>-L</code> يجعل <code>curl</code> يتبعه. وأظهر <code>status</code> أن العقد الثلاث نفّذت العدد نفسه من مدخلات السجل. العدد أكبر من كتاباتنا، لأن قائمة الأعضاء وبداية كل فترة مدخلات أيضاً.</p>
+<p>بعد موت القائد مباشرة بقيت العقدة 2 تحوّل إلى عنوان لا يجيب. هي لا تعرف أنه مات، وتعرف أنها سمعت منه قبل أقل من ثانية. بعد ثانية إلى ثانيتين من الصمت، وقد تزيد إذا تفرقت الأصوات، ترشحت إحدى العقدتين وفازت بصوتين من ثلاثة، وارتفعت الفترة. القيمة 4 موجودة، والشرط <code>if=4</code> نجح: القائد الجديد يعرف كل ما أُكد قبله.</p>
+<p>ثم قتلنا القائد الثاني، وأجابت العقدة الباقية 503 و<code>no leader</code>. انظر إلى رقمها: نفّذت حتى المدخل 5، والكتابة الأخيرة رقمها 6. المدخل السادس في سجلها، لكن القائد مات قبل أن يخبرها أنه مؤكد، فما زالت خريطتها تقول 4 والقيمة التي سمع العميل تأكيدها 3. لو أجابت من خريطتها لأجابت خطأ، وهي لا تملك طريقة لتعرف ذلك وحدها. ولا تستطيع أيضاً أن تميّز بين موت الاثنتين وانقطاعها هي عنهما وهما تكتبان الآن. الرفض هنا هو الوعد الثالث من <a href="lesson-01.html">المواصفات</a>.</p>
+<h2 id="example-3">مثال: أسوأ لحظة لموت القائد</h2>
+<p>نجمّد التابعين بإشارة <code>SIGSTOP</code>، ونكتب خمس طلبيات أخرى، ثم نقتل القائد ونوقظهما. نجرّب ذلك على نسختين: الصحيحة، ونسخة أضفنا إلى دالتها <code>Do</code> سطراً واحداً يجيب بعد <code>raft.Apply</code> مباشرة دون أن ينتظر <code>Error()</code>.</p>
+<pre data-file="check.sh"><code class="language-bash"># usage: bash check.sh BINARY
+KV=$1; . ./cluster.sh; : &gt; confirmed
+write() { for k in $*; do curl -s -L -m 3 -X PUT -d paid localhost:8001/kv/$k | grep -q ok &amp;&amp; echo $k &gt;&gt; confirmed; done; }
+start 1 -bootstrap; start 2; start 3; leader &gt; leader1
+write order-1 order-2 order-3 order-4 order-5
+pause 2; pause 3                            # the followers hear nothing now
+write order-6 order-7 order-8 order-9 order-10
+crash 1; resume 2; resume 3
+echo "node 1 confirmed $(wc -l &lt; confirmed) orders and died, node $(leader) took over"
+lost=0
+for k in $(cat confirmed); do curl -s -L localhost:8002/kv/$k | grep -q paid || lost=$((lost + 1)); done
+crash 2; crash 3
+echo "lost: $lost"; [ $lost = 0 ]
+</code></pre>
+<pre class="terminal"><code>$ cp node.go node.ok
+$ sed -i '/f := n.raft.Apply/a return Result{OK: true}, nil' node.go
+$ go build -o kv-early .; mv node.ok node.go
+$ bash check.sh ./kv-early
+node 1 confirmed 10 orders and died, node 3 took over
+lost: 3
+$ bash check.sh ./kv
+node 1 confirmed 5 orders and died, node 2 took over
+lost: 0
+</code></pre>
+<p>النسخة المستعجلة أكّدت الطلبيات العشر، وماتت، ولم يجد القائد الجديد بعضها. النسخة الصحيحة أكّدت خمساً فقط، ووجدها كلها. أما الخمس التي كُتبت والتابعان متجمدان فلم تقل عنها <code>ok</code>، لأنها لم تصل إلى أغلبية.</p>
+<p>لم تفقد النسخة المستعجلة الخمس كلها. ترسل المكتبة إلى كل تابع رسالتين على الأكثر قبل أن تنتظر رده، وهو الإعداد <code>MaxRPCsInFlight</code>، فوصل أول ما كُتب إلى ذاكرة النظام عند التابعين المتجمدين، وقرآه حين استيقظا. هذه نجاة بالحظ لا بالتصميم: لو كان العطل في الشبكة لا في العملية لضاعت الخمس كلها.</p>
+<p>السطر الخاطئ سهل الكتابة. لا يعترض المترجم على إهمال ما تعيده <code>raft.Apply</code>، والعنقود السليم يعمل مع النسختين بلا فرق، بل إن الخاطئة أسرع. لا يفرّق بينهما إلا اختبار يقتل القائد في اللحظة التي بين الكتابة والأغلبية.</p>
+<p>وانتبه إلى حدّ في هذه النسخة: <code>raft.NewInmemStore</code> يحفظ السجل في الذاكرة. يكفي هذا ما دامت الأغلبية حية، ولا يكفي إذا توقفت العقد الثلاث معاً، أو إذا عادت عقدة بعد موتها وقد نسيت ما وافقت عليه. لذلك لم نُعد تشغيل عقدة هنا. نفعل ذلك في <a href="lesson-04.html">الدرس الرابع</a>، ونرى ما يحدث.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو الأخطر ليس موت عقدة بل صيانة عقدتين معاً. فريق يحدّث الخوادم واحداً بعد آخر، ولم ينتظر أن تلحق الأولى قبل أن يوقف الثانية. العقدة الثالثة تعمل، ومعالجها فارغ، ولوحة المراقبة تقول إنها <code>up</code>، وكل كتابة تعود بـ 503. في Kubernetes يلتزم <code>kubectl drain</code> بما يحدده <code>PodDisruptionBudget</code>، والقيمة <code>maxUnavailable: 1</code> تمنع هذا بشرط واحد: ألا ينجح فحص readiness حتى تلحق العقدة بالسجل.</p>
+<p>راقب القيادة لا العمليات. في مكتبة <code>hashicorp/raft</code> يقيس <code>raft.leader.lastContact</code> كم مضى منذ سمع القائد من التابعين، واقترابه من <code>LeaderLeaseTimeout</code> (نصف ثانية افتراضياً) ينذر بفقدان القيادة. ويزيد العدّاد <code>raft.state.candidate</code> مع كل ترشح: زيادته في يوم هادئ تعني شبكة متقطعة أو قرصاً بطيئاً. و<code>raft.commitTime</code> هو زمن وصول الكتابة إلى الأغلبية. والمقابل في etcd هو <code>etcd_server_has_leader</code> و<code>etcd_server_leader_changes_seen_total</code> و<code>etcd_server_proposals_failed_total</code>.</p>
+<p>وفي سجل خدمتك ابحث عن النص <code>leadership lost while committing log</code>. هو يعني أن القائد فقد القيادة وكتابتك في منتصف الطريق، ونتيجتها غير معروفة. لا تترجمه إلى «فشلت الكتابة».</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>ثلاث عقد وسجل واحد</td><td>حالة صغيرة لا يجوز أن تضيع ولا أن تتوقف: قيادة، إعدادات، مخزون حساس</td><td>كل كتابة تنتظر أسرع تابع، والقدرة على الكتابة قدرة عقدة واحدة</td></tr><tr><td>خمس عقد</td><td>تريد أن تحتمل عطلاً أثناء صيانة عقدة</td><td>نسختان إضافيتان من كل كتابة، والأغلبية ثلاث</td></tr><tr><td>عقدة واحدة تعود آلياً ونسخة احتياطية</td><td>خدمة داخلية تحتمل دقائق من التوقف</td><td>توقف مع كل عطل، وضياع ما كُتب بعد آخر نسخة احتياطية</td></tr><tr><td>استعمال etcd أو Consul بدل بناء مخزنك</td><td>أغلب الحالات: لا تحتاج آلة حالة خاصة بك</td><td>خدمة أخرى تشغلها وتراقبها، وواجهة لا تختارها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إهمال ما تعيده <code>raft.Apply</code> أو تسجيل خطئه دون إرجاعه</strong> العميل يسمع <code>ok</code> عن كتابة عند عقدة واحدة. لا تجب إلا بعد أن تعود <code>Error()</code> بقيمة <code>nil</code>.</li><li><strong>تشغيل العقد الثلاث بالخيار <code>-bootstrap</code> بعد كل إعادة تشغيل</strong> الإنشاء يحدث مرة في عمر العنقود، وإعادته بقائمة مختلفة قد تصنع عنقودين. العقدة العائدة تنتظر القائد.</li><li><strong>قراءة الساعة أو توليد معرّف داخل <code>Apply</code></strong> كل عقدة تنفذها وحدها فتختلف الخرائط الثلاث بلا خطأ. ضع القيمة في <code>Command</code> قبل أن يدخل السجل.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>nodes</code> إلى 5 وأضف المنافذ في <code>cluster.sh</code>، ثم اقتل عقدتين. يجب أن تنجح الكتابة، وأن تفشل بعد قتل الثالثة.</li><li>اجعل <code>HeartbeatTimeout</code> و<code>ElectionTimeout</code> عند 300 جزء من الألف و<code>LeaderLeaseTimeout</code> عند 150، وقس زمن ظهور القائد الجديد خمس مرات قبل التغيير وبعده. ثم اذكر ما قد يسوء في شبكة بطيئة.</li><li>أضف إلى <code>Apply</code> في <code>kv.go</code> سطراً يحفظ <code>time.Now().String()</code> مع القيمة، ثم أوقف القائد وقارن ما تراه قبل موته وبعده. اشرح الفرق ثم أصلحه.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لديك ثلاث عقد Raft ومات القائد. ماذا يرى العملاء، وماذا يضمن أن الكتابات المؤكدة لم تضع؟</summary><div><p>تتوقف الكتابة مدة قصيرة، هي مهلة النبضات مع زمن الانتخاب، ثم تكمل عند قائد جديد. الكتابة المؤكدة موجودة عند عقدتين من ثلاث، والفائز يحتاج صوتين، ولا تصوّت عقدة لمن سجله أقدم من سجلها، فلا يفوز من تنقصه كتابة مؤكدة. الثمن أن كل كتابة تنتظر رحلة إلى تابع، وأن ما كان في الطريق لحظة الموت نتيجته غير معروفة وعلى العميل أن يعيد بمفتاح.</p></div></details><details class="qa"><summary>بقيت عقدة واحدة من ثلاث وسجلها كامل. لماذا ترفض القراءة أيضاً؟</summary><div><p>لأنها لا تعرف هل ماتت الأخريان أم انقطعت هي عنهما. لو كانت هي المنقطعة فقد يكون بينهما قائد يؤكد كتابات لا تراها، وجوابها عندها قديم. أفضّل الرفض حين يعدّ المخزن بالاتساق القوي. وإذا كان القارئ يحتمل قيمة قديمة، مثل عرض وصف منتج، أضيف قراءة منفصلة يطلبها العميل صراحة ويعرف أنها قد تكون متأخرة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/github.com/hashicorp/raft">hashicorp/raft</a></li><li><a href="https://raft.github.io/raft.pdf">Ongaro and Ousterhout: In Search of an Understandable Consensus Algorithm (2014)</a></li><li><a href="https://etcd.io/docs/v3.7/metrics/">etcd: Metrics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/09/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"عادت \u003ccode>f.Error()\u003c/code> بقيمة \u003ccode>nil\u003c/code> عند القائد. ما الذي صار مؤكداً في تلك اللحظة؟","options":["أن العقد الثلاث نفّذت الأمر في خرائطها","أن الأمر كُتب على قرص كل عقدة في العنقود","أن الأمر دخل طابور القائد وسيُرسل قريباً","أن الأمر في سجل عقدتين من ثلاث على الأقل"],"answer":3,"why":"التأكيد يعني الأغلبية. التابع الثالث قد يكون متأخراً أو متوقفاً، والتخزين في هذه النسخة في الذاكرة."},{"q":"مات القائد قبل لحظة، ويسأل العميل العقدة 2 فتحوّله إلى العقدة الميتة. ما التفسير؟","options":["لم تنقضِ بعد مهلة الصمت التي تترشح بعدها","العقدة 2 كانت مجمّدة ولم تقرأ خبر الموت","عنوان القائد مكتوب ثابتاً في كود التحويل","الرمز 307 يحفظه العميل من تحويل سابق"],"answer":0,"why":"التابع يعرف آخر قائد سمع منه، ولا يعدّه ميتاً حتى يطول الصمت، وهي \u003ca href=\"../01/lesson-05.html\">نبضات القلب\u003c/a> نفسها."},{"q":"لماذا نضع \u003ccode>Command\u003c/code> في السجل بدل أن نرسل الخريطة كلها بعد كل تغيير؟","options":["لأن المكتبة ترفض أن يحمل المدخل أكثر من قيمة واحدة","لأن الخريطة في Go لا يمكن تحويلها إلى نص وإرسالها","لأن التابع يحتاج الأوامر ليصوّت على كل واحد منها","لأن تنفيذ الأوامر نفسها بالترتيب يعطي الخريطة نفسها"],"answer":3,"why":"آلة الحالة تعتمد على الأوامر وترتيبها وحدهما، فيكفي أن يتفق الجميع على السجل. واللقطة موجودة لتختصر سجلاً طال."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/09/lesson-01.html">السابق · المواصفات والعقدة الواحدة</a><a href="../../distributed-systems/09/lesson-03.html">التالي · عميل يتحمل تغيّر القائد</a></nav></main>
+</div></div>
+</body></html>

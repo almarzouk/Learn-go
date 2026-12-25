@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التجزئة المتسقة consistent hashing · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="أمام قاعدة المتجر أربعة خوادم كاش، والموجّه يختار الخادم بباقي القسمة: hash(key) % 4 . زاد الحمل فأضفت خادماً خامساً، وصارت القاعدة % 5 . الخوادم الأر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/07/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">توزيع البيانات والخدمات</a></nav>
+<h1>التجزئة المتسقة consistent hashing</h1><p class="term" lang="en" dir="ltr">Consistent hashing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خادم خامس يفرغ الكاش</a></li><li><a href="#example-2">مثال: حلقة تنقل نصيب العقدة وحده</a></li><li><a href="#example-3">مثال: نقطة واحدة أم مئة؟</a></li><li><a href="#example-4">مثال: حدّان: كم ينتقل، وكم تحمل عقدة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>أمام قاعدة المتجر أربعة خوادم كاش، والموجّه يختار الخادم بباقي القسمة: <code>hash(key) % 4</code>. زاد الحمل فأضفت خادماً خامساً، وصارت القاعدة <code>% 5</code>. الخوادم الأربعة ما زالت تعمل وذاكرتها مليئة، ومع ذلك وصلت إلى القاعدة ثمانية آلاف قراءة من كل عشرة آلاف، كأنك أفرغت الكاش بيدك.</p>
+<p>تغيير رقم واحد نقل أغلب المفاتيح إلى خوادم لا تعرفها. المطلوب طريقة توزيع لا ينتقل فيها عند إضافة خادم إلا نصيب هذا الخادم.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعدّ المفاتيح التي تنتقل عند إضافة عقدة مع <code>hash % N</code>، وتعرف لماذا هي الأغلبية.</li><li>تبني حلقة بعقد افتراضية virtual nodes، وترى أن المنتقل نحو 1 من N.</li><li>تكتب اختباراً يضع حداً للمفاتيح المنتقلة وحداً لعدم التوازن.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>باقي القسمة يعتمد على N في كل مفتاح. المفتاح الذي بصمته 7 مكانه <code>7 % 4 = 3</code> ثم <code>7 % 5 = 2</code>. يبقى المفتاح في مكانه فقط إذا أعطى العددان الباقي نفسه، وهذا يحدث لمفتاح واحد تقريباً من كل خمسة. الأربعة الباقية تنتقل، ومعظمها ينتقل بين خوادم قديمة، أي حركة لا فائدة منها.</p>
+<p>التجزئة المتسقة consistent hashing تضع العقد والمفاتيح على الدائرة نفسها. تحسب بصمة اسم العقدة فتصير نقطة على الدائرة، وتحسب بصمة المفتاح فيصير نقطة، وصاحب المفتاح هو أول عقدة تلقاها وأنت تسير إلى الأمام. إذا أضفت عقدة أخذت القوس الذي قبلها مباشرة، وبقيت كل الأقواس الأخرى كما هي. وإذا أزلت عقدة ذهب قوسها إلى التي بعدها.</p>
+<p>تبقى مشكلة: نقاط قليلة على دائرة تقطعها أقواساً غير متساوية، فقد تأخذ عقدة ضعف نصيبها. الحل أن تظهر كل عقدة في أماكن كثيرة بأسماء مثل <code>node1#0</code> و<code>node1#1</code>، وهي العقد الافتراضية virtual nodes. مجموع مئة قوس صغير أقرب إلى المتوسط من قوس واحد كبير.</p>
+<p>الفكرة نفسها تصلح للكاش ولأقسام قاعدة البيانات. الفرق في ثمن الانتقال: مفتاح الكاش المنتقل يعني قراءة إضافية من القاعدة، وصف القاعدة المنتقل يعني نسخ بيانات، وهذا موضوع <a href="lesson-03.html">الدرس التالي</a>. الأمثلة هنا محاكاة داخل برنامج واحد، والخوادم فيها خرائط في الذاكرة.</p>
+<h2 id="example-1">مثال: خادم خامس يفرغ الكاش</h2>
+<p>أربعة خوادم كاش أمام قاعدة. الدالة <code>visit</code> تقرأ عشرة آلاف منتج مرة، وتعيد عدد القراءات التي وصلت إلى القاعدة. راقب السطر الثالث.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+)
+
+// hash gives the same number for the same key in every process and on every machine.
+func hash(key string) uint64 {
+	sum := sha256.Sum256([]byte(key))
+	return binary.BigEndian.Uint64(sum[:8])
+}
+
+// Cache is a group of cache servers in front of one database.
+type Cache struct {
+	servers []map[string]string
+	queries int // reads that reached the database
+}
+
+func (c *Cache) AddServer() { c.servers = append(c.servers, map[string]string{}) }
+
+func (c *Cache) Get(key string) string {
+	server := c.servers[hash(key)%uint64(len(c.servers))]
+	if value, ok := server[key]; ok {
+		return value
+	}
+	c.queries++
+	server[key] = "row of " + key
+	return server[key]
+}
+
+// visit reads 10000 products once and tells how many reads reached the database.
+func (c *Cache) visit() int {
+	c.queries = 0
+	for i := range 10000 {
+		c.Get(fmt.Sprint("product:", i))
+	}
+	return c.queries
+}
+
+func main() {
+	c := &amp;Cache{}
+	for range 4 {
+		c.AddServer()
+	}
+	fmt.Println("4 servers, empty caches:  ", c.visit(), "database queries")
+	fmt.Println("4 servers, full caches:   ", c.visit())
+	c.AddServer()
+	fmt.Println("5 servers, first minute:  ", c.visit())
+	fmt.Println("5 servers, second minute: ", c.visit())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+4 servers, empty caches:   10000 database queries
+4 servers, full caches:    0
+5 servers, first minute:   8023
+5 servers, second minute:  0
+</code></pre>
+<p>بعد امتلاء الكاش لا يصل شيء إلى القاعدة. ثم أضفنا خادماً لتخفيف الحمل، فوصلت 8023 قراءة، أي أربع من كل خمس. في الإنتاج تصل هذه القراءات في الثواني نفسها إلى قاعدة اعتادت أن يحميها الكاش.</p>
+<p>البيانات لم تُحذف من أي خادم. ما زالت في الذاكرة القديمة تشغل مكاناً، والموجّه يبحث عنها في مكان آخر. ومع عدد أكبر من الخوادم يزداد الأمر سوءاً: من 10 إلى 11 ينتقل نحو 91% من المفاتيح.</p>
+<h2 id="example-2">مثال: حلقة تنقل نصيب العقدة وحده</h2>
+<p>الملف <code>ring.go</code> هو الحلقة كاملة: <code>Add</code> و<code>Remove</code> و<code>Node</code>. البرنامج يحفظ أصحاب عشرة آلاف مفتاح، ويضيف عقدة، ثم يزيل أخرى، ويطبع من أين انتقل المفتاح وإلى أين.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+)
+
+// owners remembers which node has each of 10000 keys.
+func owners(r *Ring) map[string]string {
+	m := map[string]string{}
+	for i := range 10000 {
+		key := fmt.Sprint("product:", i)
+		m[key] = r.Node(key)
+	}
+	return m
+}
+
+// moves counts the keys that changed their node, by "from -&gt; to".
+func moves(before, after map[string]string) (int, map[string]int) {
+	total, routes := 0, map[string]int{}
+	for key, from := range before {
+		if to := after[key]; to != from {
+			total++
+			routes[from+" -&gt; "+to]++
+		}
+	}
+	return total, routes
+}
+
+func show(title string, before, after map[string]string) {
+	total, routes := moves(before, after)
+	fmt.Println(title, "moved", total, "of 10000 keys")
+	for _, route := range slices.Sorted(maps.Keys(routes)) {
+		fmt.Println("  ", route, routes[route])
+	}
+}
+
+func main() {
+	r := newRing(100, 4)
+	four := owners(r)
+	r.Add("node4")
+	five := owners(r)
+	show("add node4:", four, five)
+	r.Remove("node1")
+	show("remove node1:", five, owners(r))
+}
+</code></pre>
+<pre data-file="ring.go"><code class="language-go">package main
+
+import (
+	"cmp"
+	"crypto/sha256"
+	"encoding/binary"
+	"fmt"
+	"slices"
+)
+
+func hash(key string) uint64 {
+	sum := sha256.Sum256([]byte(key))
+	return binary.BigEndian.Uint64(sum[:8])
+}
+
+type point struct {
+	at   uint64
+	node string
+}
+
+// Ring puts every node on a circle of numbers, at `virtual` places.
+type Ring struct {
+	virtual int
+	points  []point // sorted by at
+}
+
+func (r *Ring) Add(node string) {
+	for i := range r.virtual {
+		r.points = append(r.points, point{hash(fmt.Sprint(node, "#", i)), node})
+	}
+	slices.SortFunc(r.points, func(a, b point) int { return cmp.Compare(a.at, b.at) })
+}
+
+func (r *Ring) Remove(node string) {
+	r.points = slices.DeleteFunc(r.points, func(p point) bool { return p.node == node })
+}
+
+// Node returns the owner of the key: the first point at or after it, going around the circle.
+func (r *Ring) Node(key string) string {
+	i, _ := slices.BinarySearchFunc(r.points, hash(key), func(p point, h uint64) int { return cmp.Compare(p.at, h) })
+	return r.points[i%len(r.points)].node
+}
+
+func newRing(virtual, nodes int) *Ring {
+	r := &amp;Ring{virtual: virtual}
+	for i := range nodes {
+		r.Add(fmt.Sprint("node", i))
+	}
+	return r
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+add node4: moved 2214 of 10000 keys
+   node0 -&gt; node4 433
+   node1 -&gt; node4 601
+   node2 -&gt; node4 471
+   node3 -&gt; node4 709
+remove node1: moved 1901 of 10000 keys
+   node1 -&gt; node0 464
+   node1 -&gt; node2 454
+   node1 -&gt; node3 571
+   node1 -&gt; node4 412
+</code></pre>
+<p>انتقل 2214 مفتاحاً بدل 8023، والنصيب العادل للعقدة الخامسة 2000. وانظر إلى الاتجاه: كل الأسطر تنتهي بـ <code>node4</code>. لم ينتقل مفتاح واحد بين عقدتين قديمتين، وهذه هي الخاصية المهمة، لا الرقم.</p>
+<p>وعند إزالة <code>node1</code> انتقلت مفاتيحها وحدها، وتوزعت على العقد الأربع الباقية بأجزاء متقاربة. هذا أثر العقد الافتراضية: مع نقطة واحدة لكل عقدة كان الجار التالي سيستقبل حمل العقدة الميتة كله، وقد يسقط بعدها.</p>
+<p>البحث عن صاحب المفتاح بحث ثنائي في قائمة مرتبة من 500 نقطة، أي نحو تسع مقارنات. والدالة <code>hash</code> مبنية على SHA-256 لأن نتيجتها واحدة في كل عملية وعلى كل جهاز، لا لسبب أمني.</p>
+<h2 id="example-3">مثال: نقطة واحدة أم مئة؟</h2>
+<p>خمس عقد ومئة ألف مفتاح، والنصيب العادل 20000. نغيّر عدد النقاط لكل عقدة ونطبع ما أخذته كل واحدة. نبقي <code>ring.go</code> كما هو.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("5 nodes, 100000 keys, a fair share is 20000")
+	for _, virtual := range []int{1, 10, 100, 1000} {
+		r := newRing(virtual, 5)
+		load := map[string]int{}
+		for i := range 100000 {
+			load[r.Node(fmt.Sprint("product:", i))]++
+		}
+		fmt.Printf("%4d virtual: ", virtual)
+		for i := range 5 {
+			fmt.Printf("%7d", load[fmt.Sprint("node", i)])
+		}
+		fmt.Println()
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+5 nodes, 100000 keys, a fair share is 20000
+   1 virtual:   20270  19196  43665   5869  11000
+  10 virtual:   23563   8394  21178  26478  20387
+ 100 virtual:   18051  18915  20925  20142  21967
+1000 virtual:   18800  20903  19628  20488  20181
+</code></pre>
+<p>مع نقطة واحدة أخذت عقدة 43665 مفتاحاً وأخرى 5869، أي أن الأولى تحمل أكثر من سبعة أضعاف الثانية. مع عشر نقاط تحسن التوزيع وبقيت عقدة عند أقل من نصف نصيبها. مع مئة نقطة صار أكبر فرق عن النصيب العادل نحو 10%، ومع ألف نحو 6%.</p>
+<p>الثمن في الحلقة نفسها: ألف نقطة لخمس عقد تعني خمسة آلاف سطر تُرتّب عند كل تغيير وتُحفظ في كل عميل. مئة أو مئتان بداية معقولة، وقِس بعدها.</p>
+<h2 id="example-4">مثال: حدّان: كم ينتقل، وكم تحمل عقدة</h2>
+<p><code>checkMoves</code> تضيف عقدة إلى عناقيد من 2 إلى 20 عقدة، وترفض أن ينتقل أكثر من مرة ونصف من النصيب العادل، أو أن ينتقل مفتاح بين عقدتين قديمتين. و<code>checkBalance</code> ترفض عقدة تحمل أكثر من مرة ونصف من نصيبها.</p>
+<pre data-file="ring_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"testing"
+)
+
+const keys = 20000
+
+// A locate function answers one question: which node has this key?
+type locate func(key string) string
+
+func modulo(nodes int) locate {
+	return func(key string) string { return fmt.Sprint("node", hash(key)%uint64(nodes)) }
+}
+
+func ring(virtual int) func(nodes int) locate {
+	return func(nodes int) locate { return newRing(virtual, nodes).Node }
+}
+
+// checkMoves adds one node to clusters of 2 to 20 nodes.
+func checkMoves(t *testing.T, build func(nodes int) locate) {
+	for n := 2; n &lt;= 20; n++ {
+		before, after := build(n), build(n+1)
+		added := fmt.Sprint("node", n)
+		moved, lost := 0, 0
+		for i := range keys {
+			from, to := before(fmt.Sprint(i)), after(fmt.Sprint(i))
+			if from != to {
+				moved++
+				if to != added {
+					lost++
+				}
+			}
+		}
+		if limit := keys / (n + 1) * 3 / 2; moved &gt; limit {
+			t.Fatalf("%d nodes + 1: moved %d keys, the limit is %d", n, moved, limit)
+		}
+		if lost &gt; 0 {
+			t.Fatalf("%d nodes + 1: %d keys moved between old nodes", n, lost)
+		}
+	}
+}
+
+// checkBalance looks for a node with more than 1.5 times its fair share.
+func checkBalance(t *testing.T, build func(nodes int) locate) {
+	for n := 2; n &lt;= 20; n++ {
+		where, load := build(n), map[string]int{}
+		for i := range keys {
+			load[where(fmt.Sprint(i))]++
+		}
+		for node, got := range load {
+			if limit := keys / n * 3 / 2; got &gt; limit {
+				t.Fatalf("%d nodes: %s has %d keys, the limit is %d", n, node, got, limit)
+			}
+		}
+	}
+}
+
+func TestModuloMoves(t *testing.T)     { checkMoves(t, modulo) }
+func TestModuloBalance(t *testing.T)   { checkBalance(t, modulo) }
+func TestOnePointBalance(t *testing.T) { checkBalance(t, ring(1)) }
+func TestRingMoves(t *testing.T)       { checkMoves(t, ring(100)) }
+func TestRingBalance(t *testing.T)     { checkBalance(t, ring(100)) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'Modulo|OnePoint' .
+--- FAIL: TestModuloMoves (0.02s)
+    ring_test.go:37: 2 nodes + 1: moved 13403 keys, the limit is 9999
+--- FAIL: TestOnePointBalance (0.01s)
+    ring_test.go:54: 2 nodes: node0 has 16197 keys, the limit is 15000
+FAIL
+FAIL	demo	0.180s
+FAIL
+$ go test -v -run TestRing .
+=== RUN   TestRingMoves
+--- PASS: TestRingMoves (0.36s)
+=== RUN   TestRingBalance
+--- PASS: TestRingBalance (0.18s)
+PASS
+ok  	demo	0.536s
+</code></pre>
+<p>فشل باقي القسمة في اختبار الانتقال عند أصغر عنقود، ونجح في اختبار التوازن، فلم يظهر في القائمة. وحلقة بنقطة واحدة فشلت في التوازن. لذلك تحتاج الاختبارين معاً: كل واحد منهما وحده يقبل طريقة سيئة.</p>
+<p>الحد «مرة ونصف» اختيار منا. القيم ثابتة لأن البصمة لا تتغير بين تشغيل وآخر، فلن يفشل الاختبار بالمصادفة. سيفشل إذا عاد أحد إلى باقي القسمة، أو قلّل النقاط إلى عشر، أو استبدل البصمة بأخرى أضعف. جرّب <code>fnv.New64a</code> من المكتبة القياسية: الأسماء المتشابهة مثل <code>node1#0</code> و<code>node1#1</code> تأخذ فيها نقاطاً متقاربة على الدائرة، فيرفضها الاختبار رغم المئة نقطة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: ترتفع القراءات مساء الجمعة، فيضيف المناوب خادم Redis سادساً. بعد دقيقة يصل معالج PostgreSQL إلى 100% وتبدأ المهلات. الخادم الجديد سليم، والقديمة سليمة، والنشر «لم يغيّر شيئاً في القاعدة».</p>
+<p>انظر إلى <code>keyspace_misses</code> و<code>keyspace_hits</code> في خرج <code>INFO stats</code> من كل خادم Redis. قفزة في الإخفاقات على كل الخوادم معاً عند لحظة تغيير القائمة تعني أن المفاتيح انتقلت كلها. وإذا كانت القفزة على الخادم الجديد وحده فهذا هو الثمن الطبيعي. وقارن <code>DBSIZE</code> بين الخوادم لترى التوازن.</p>
+<p>عطل أهدأ من هذا: نسختان من التطبيق عندهما قائمتان مختلفتان للخوادم، لأن إحداهما لم تُحدّث إعداداتها. تكتب الأولى المفتاح في مكان وتقرؤه الثانية من مكان آخر، فترى قيمة قديمة أو لا ترى شيئاً. اطبع في سجل البدء بصمة لقائمة العقد وعدد النقاط، وقارنها بين النسخ.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>باقي القسمة <code>hash % N</code></td><td>عدد العقد ثابت لا يتغير، أو فقدان الكاش كله مقبول</td><td>أغلب المفاتيح تنتقل عند أي تغيير في العدد</td></tr><tr><td>حلقة بعقد افتراضية</td><td>كاش أو مخزن تدخله العقد وتخرج منه، كما في Cassandra</td><td>توازن تقريبي، وكل عميل يحتاج قائمة العقد نفسها</td></tr><tr><td>عدد كبير ثابت من الخانات وجدول يربط كل خانة بعقدة، كما في Redis Cluster</td><td>تريد أن تقرر بنفسك أي خانة تنتقل ومتى</td><td>الجدول حالة يجب حفظها ونشرها على الجميع</td></tr><tr><td>جدول صريح يحفظ عقدة كل مفتاح</td><td>عدد المفاتيح صغير، مثل مئات المستأجرين</td><td>قراءة إضافية في كل طلب، والجدول نفسه يصير نقطة حرجة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استعمال <code>hash/maphash</code> أو أي بصمة ببذرة عشوائية لاختيار العقدة</strong> البذرة تختلف بين عملية وأخرى، فيختار كل خادم عقدة مختلفة للمفتاح نفسه. استعمل بصمة ثابتة النتيجة.</li><li><strong>بناء حلقة بنقطة واحدة لكل عقدة والاكتفاء بأن «المفاتيح لا تنتقل»</strong> التوازن شرط ثانٍ مستقل. قِس نصيب أكبر عقدة، وزد النقاط حتى يصير مقبولاً.</li><li><strong>الظن أن الحلقة توزع الحمل لأنها توزع المفاتيح</strong> هي تساوي بين أعداد المفاتيح. مفتاح واحد تأتيه نصف الطلبات يبقى على عقدة واحدة مهما زدت العقد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ضع <code>Ring</code> مكان باقي القسمة في المثال الأول، بمئة نقطة وأسماء من <code>node0</code> إلى <code>node4</code>. يجب أن يصل إلى القاعدة 2214 قراءة بعد إضافة الخامسة.</li><li>أضف <code>Nodes(key, n)</code> تعيد أول <code>n</code> عقد مختلفة بعد المفتاح، لتحفظ عندها النسخ. تحقق أنها لا تعيد العقدة نفسها مرتين رغم تجاور نقاطها.</li><li>أعط <code>node0</code> مئتي نقطة ولكل عقدة أخرى مئة. اكتب اختباراً يتحقق أن حملها بين 1.6 و2.4 من متوسط الأخريات.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لماذا لا نستعمل <code>hash(key) % N</code> لتوزيع المفاتيح على خوادم الكاش؟</summary><div><p>لأن الباقي يعتمد على N في كل مفتاح، فالانتقال من 4 خوادم إلى 5 ينقل نحو 80% من المفاتيح ويصل حملها إلى القاعدة دفعة واحدة. مع حلقة التجزئة المتسقة تأخذ العقدة الجديدة نصيبها وحده، نحو 20%، ولا يتحرك مفتاح بين عقدتين قديمتين. الثمن توازن تقريبي وقائمة عقد يجب أن تتطابق عند كل العملاء.</p></div></details><details class="qa"><summary>ما فائدة العقد الافتراضية في حلقة التجزئة المتسقة؟</summary><div><p>شيئان. الأول التوازن: نقطة واحدة لكل عقدة تعطي أقواساً غير متساوية قد يزيد أكبرها على ضعف النصيب، ومئة نقطة تقرّب المجموع من المتوسط. والثاني توزيع الأثر: حين تموت عقدة تذهب مفاتيحها إلى كل العقد الباقية بدل جار واحد قد يسقط تحت الحمل. الثمن حلقة أكبر تُرتّب وتُحفظ عند كل عميل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://people.csail.mit.edu/karger/Papers/web.pdf">Karger et al. 1997: Consistent Hashing and Random Trees</a></li><li><a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">Apache Cassandra: Dynamo (token ring)</a></li><li><a href="https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/">Redis Cluster specification</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/07/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"عنقود كاش من 9 خوادم يستعمل حلقة بمئة نقطة لكل خادم، وأضفت العاشر. كم مفتاحاً ينتقل تقريباً؟","options":["نحو عُشر المفاتيح، وكلها إلى الخادم العاشر","نحو واحد بالمئة، لأن لكل خادم مئة نقطة هنا","نحو نصف المفاتيح، وكلها إلى جاري العاشر","نحو تسعة أعشار المفاتيح، وتتوزع على الجميع"],"answer":0,"why":"العقدة الجديدة تأخذ نصيبها العادل، أي 1 من 10، ولا يتغير صاحب أي مفتاح آخر."},{"q":"توقف خادم في حلقة لكل عقدة فيها نقطة واحدة، ثم توقف الخادم الذي بعده بدقائق. ما التفسير الأقرب؟","options":["فقدت الحلقة ترتيبها فذهبت المفاتيح إلى خادم متوقف","اختلفت دالة البصمة بين الخادمين فتكرر الحمل عليهما","أعادت الحلقة توزيع كل المفاتيح على الجميع عشوائياً","ورث الخادم التالي حمل المتوقف كله فلم يحتمله"],"answer":3,"why":"بنقطة واحدة يذهب القوس كله إلى الجار التالي، ومع نقاط كثيرة كان سيتوزع على كل الباقين."},{"q":"نسختان من الخدمة تقرآن من الكاش نفسه، وإحداهما ما زالت تعرف القائمة القديمة بأربع عقد بدل خمس. ماذا يحدث؟","options":["تفشل كل قراءات النسخة القديمة حتى يعاد تشغيلها","تختلف النسختان في مكان بعض المفاتيح فقط","ترفض العقد طلبات النسخة القديمة لأن حلقتها ناقصة","لا شيء، فالمفتاح في الحلقة له عقدة واحدة لا تتغير"],"answer":1,"why":"الصاحب يُحسب من القائمة عند كل عميل، فالمفاتيح التي أخذتها العقدة الخامسة لها مكانان مختلفان في نظر النسختين."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/07/lesson-01.html">السابق · التقسيم sharding على عدة خوادم</a><a href="../../distributed-systems/07/lesson-03.html">التالي · القسم الساخن وإعادة التوازن</a></nav></main>
+</div></div>
+</body></html>

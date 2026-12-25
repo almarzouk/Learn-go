@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التدهور المنظم graceful degradation · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="سقطت خدمة التقييمات، فصارت صفحة المنتج كلها ترد «حدث خطأ». المنتج موجود، والسعر معروف، وزر الشراء يعمل، والزائر لا يستطيع أن يشتري لأن المتجر لم يجد ر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/08/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">حين تتعطل الأجزاء</a></nav>
+<h1>التدهور المنظم graceful degradation</h1><p class="term" lang="en" dir="ltr">Graceful degradation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كل خدمة أساسية دون أن يقصد أحد</a></li><li><a href="#example-2">مثال: القرار مكتوب قبل العطل</a></li><li><a href="#example-3">مثال: علم يطفئ الميزة</a></li><li><a href="#example-4">مثال: اختبار يُسقط كل خدمة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-graceful-degradation" lang="en" dir="ltr">Graceful Degradation</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>سقطت خدمة التقييمات، فصارت صفحة المنتج كلها ترد «حدث خطأ». المنتج موجود، والسعر معروف، وزر الشراء يعمل، والزائر لا يستطيع أن يشتري لأن المتجر لم يجد رأي زبون سابق في القطعة.</p>
+<p>لم يقرر أحد أن التقييمات شرط للبيع. قررها السطر <code>if err != nil { return err }</code> في آخر الدالة. التدهور المنظم graceful degradation هو أن تقرر قبل العطل ما الذي لا تعمل الصفحة بدونه، وما الذي يُعرض قديماً، وما الذي يختفي.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تصنف أجزاء الصفحة قبل العطل: أساسي، أو يقبل نسخة قديمة، أو يختفي.</li><li>تعرض آخر قيمة معروفة مع عمرها، وتطفئ ميزة بعلم دون نشر نسخة جديدة.</li><li>تجعل التدهور مرئياً للزائر وللمراقبة، وتختبره بإسقاط كل خدمة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الكود الذي يجمع بيانات من عدة خدمات يعامل كل خطأ بالطريقة نفسها: أي فشل يُسقط الطلب. هكذا تصير كل خدمة تضيفها إلى الصفحة سبباً جديداً لسقوطها، ولو كانت زينة. وكلما نجح المتجر وأضاف ميزات زادت أسباب سقوطه.</p>
+<p>العلاج قرار يُكتب في جدول، لا مهارة في الكود. اسأل عن كل جزء ثلاثة أسئلة. هل يمكن للزائر أن يكمل ما جاء من أجله بدونه؟ إن لم يمكن فهو أساسي core، وفشله فشل الصفحة. هل النسخة القديمة منه مفيدة، وحتى أي عمر؟ تقييمات الأمس مفيدة، وسعر الأمس وعد لا تستطيع الوفاء به. وإذا لم تكن مفيدة، فهل تختفي دون أن يلاحظ الزائر أن شيئاً نقص؟</p>
+<p>والقرار تجاري قبل أن يكون هندسياً، ولهذا يُتخذ في يوم هادئ. من يكتبه أثناء العطل يكتبه تحت الضغط، ويجرّبه لأول مرة على الزوار.</p>
+<p>ويبقى شرطان. أن تكون لكل جزء غير أساسي مهلة قصيرة، فخدمة معلّقة بلا مهلة تُسقط الصفحة كما لو كانت أساسية. وأن يقول النظام إنه متدهور: الصفحة ترد 200 والمستخدم راض، فإن لم تعدّ هذه الصفحات بقيت خدمة التقييمات ساقطة أسبوعاً دون أن يعرف أحد.</p>
+<h2 id="example-1">مثال: كل خدمة أساسية دون أن يقصد أحد</h2>
+<p>خادما HTTP حقيقيان في برنامج واحد: واحد يمثّل الخدمات الأربع، والآخر المتجر الذي يجمع الصفحة منها. نُسقط خدمة واحدة في كل مرة ونطلب الصفحة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+)
+
+var names = []string{"product", "price", "reviews", "suggestions"}
+
+func main() {
+	dead := "" // the service that is down now
+	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if name := r.URL.Path[1:]; name == dead {
+			w.WriteHeader(500)
+		} else {
+			fmt.Fprintf(w, "%s ok", name)
+		}
+	}))
+	shop := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		page := ""
+		for _, name := range names {
+			resp, err := http.Get(backend.URL + "/" + name)
+			if err == nil {
+				defer resp.Body.Close()
+			}
+			if err != nil || resp.StatusCode != 200 {
+				http.Error(w, "something went wrong", 500)
+				return
+			}
+			body, _ := io.ReadAll(resp.Body)
+			page += string(body) + "\n"
+		}
+		io.WriteString(w, page)
+	}))
+	for _, dead = range append([]string{"nothing"}, names...) {
+		resp, err := http.Get(shop.URL)
+		if err != nil {
+			panic(err)
+		}
+		resp.Body.Close()
+		fmt.Printf("down: %-12s product page: %d\n", dead, resp.StatusCode)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+down: nothing      product page: 200
+down: product      product page: 500
+down: price        product page: 500
+down: reviews      product page: 500
+down: suggestions  product page: 500
+</code></pre>
+<p>أربع خدمات، وأربع طرق لإسقاط الصفحة. سقوط خدمة الاقتراحات له الأثر نفسه الذي لسقوط خدمة المنتج، ولا يوجد في الكود سطر يقول إن بينهما فرقاً.</p>
+<p>لاحظ أن الكود يفحص كل خطأ كما تعلّمت. الخطأ في أنه يملك جواباً واحداً لكل الأخطاء.</p>
+<h2 id="example-2">مثال: القرار مكتوب قبل العطل</h2>
+<p>المتغير <code>plan</code> في <code>shop.go</code> هو الجدول: المنتج والسعر أساسيان، والتقييمات تُعرض قديمة حتى يوم، والاقتراحات تختفي. والملف <code>backend.go</code> يمثّل الخدمات الأربع ويعطّل ما نطلبه منه. الساعة يحركها البرنامج، فلا ننتظر يوماً حقيقياً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"time"
+)
+
+// show requests the page and prints what the customer gets.
+func show(event, url string) {
+	resp, err := http.Get(url)
+	if err != nil {
+		panic(err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Printf("%s\n  %d %s", event, resp.StatusCode, body)
+	if d := resp.Header.Get("X-Degraded"); d != "" {
+		fmt.Println("  X-Degraded:", d)
+	}
+}
+
+func main() {
+	backend := NewBackend()
+	clock := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	shop := NewShop(backend.URL, plan, func() time.Time { return clock })
+	page := httptest.NewServer(shop).URL
+
+	show("09:00 all healthy", page)
+	clock = clock.Add(10 * time.Minute)
+	backend.Break("reviews", "down")
+	show("09:10 reviews is down", page)
+	backend.Break("suggestions", "hangs")
+	show("09:10 suggestions hangs too", page)
+	clock = clock.Add(25 * time.Hour)
+	show("next day, still down", page)
+	backend.Break("price", "down")
+	show("price is down", page)
+	fmt.Println("metric degraded pages:", shop.degraded)
+}
+</code></pre>
+<pre data-file="shop.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Part is one piece of the product page, with the decision taken in advance.
+type Part struct {
+	Name   string
+	Core   bool          // without it there is no page
+	MaxAge time.Duration // an optional part may be this old; 0 means hide it
+}
+
+var plan = []Part{
+	{Name: "product", Core: true},
+	{Name: "price", Core: true},
+	{Name: "reviews", MaxAge: 24 * time.Hour},
+	{Name: "suggestions"},
+}
+
+type saved struct {
+	body string
+	at   time.Time
+}
+
+type Shop struct {
+	plan     []Part
+	backend  string // URL of the services
+	now      func() time.Time
+	mu       sync.Mutex
+	lastGood map[string]saved
+	off      map[string]bool // flags: parts switched off by hand
+	degraded map[string]int  // metric: part and mode -&gt; pages
+}
+
+func NewShop(backend string, plan []Part, now func() time.Time) *Shop {
+	return &amp;Shop{plan: plan, backend: backend, now: now, lastGood: map[string]saved{},
+		off: map[string]bool{}, degraded: map[string]int{}}
+}
+
+// Switch turns a part off or on while the shop is running.
+func (s *Shop) Switch(name string, off bool) { s.mu.Lock(); s.off[name] = off; s.mu.Unlock() }
+func (s *Shop) isOff(name string) bool       { s.mu.Lock(); defer s.mu.Unlock(); return s.off[name] }
+
+func (s *Shop) fetch(ctx context.Context, name string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", s.backend+"/"+name, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		return "", errors.New(resp.Status)
+	}
+	return string(body), err
+}
+
+// load returns the text of a part and its mode: live, stale, hidden or off.
+func (s *Shop) load(ctx context.Context, p Part) (body, mode string, err error) {
+	if s.isOff(p.Name) {
+		return "", "off", nil // not even asked
+	}
+	body, err = s.fetch(ctx, p.Name)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	old, found := s.lastGood[p.Name]
+	switch age := s.now().Sub(old.at); {
+	case err == nil:
+		s.lastGood[p.Name] = saved{body, s.now()}
+		return body, "live", nil
+	case p.Core:
+		return "", "", err
+	case found &amp;&amp; age &lt; p.MaxAge:
+		return fmt.Sprintf("%s (from %v ago)", old.body, age), "stale", nil
+	}
+	return "", "hidden", nil
+}
+
+func (s *Shop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var lines, degraded []string
+	for _, p := range s.plan {
+		body, mode, err := s.load(r.Context(), p)
+		if err != nil {
+			http.Error(w, "the page is not available, try again soon", http.StatusServiceUnavailable)
+			return
+		}
+		if body != "" {
+			lines = append(lines, body)
+		}
+		if mode != "live" {
+			degraded = append(degraded, p.Name+"="+mode)
+			s.mu.Lock()
+			s.degraded[p.Name+"="+mode]++
+			s.mu.Unlock()
+		}
+	}
+	if degraded != nil {
+		w.Header().Set("X-Degraded", strings.Join(degraded, ","))
+	}
+	fmt.Fprintln(w, strings.Join(lines, " | "))
+}
+</code></pre>
+<pre data-file="backend.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+)
+
+// Backend plays the four services. Break makes one of them fail or hang.
+type Backend struct {
+	*httptest.Server
+	mu    sync.Mutex
+	state map[string]string // name -&gt; "", "down" or "hangs"
+	calls map[string]int
+}
+
+func NewBackend() *Backend {
+	b := &amp;Backend{state: map[string]string{}, calls: map[string]int{}}
+	b.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name := r.URL.Path[1:]
+		b.mu.Lock()
+		state := b.state[name]
+		b.calls[name]++
+		b.mu.Unlock()
+		switch state {
+		case "down":
+			w.WriteHeader(500)
+		case "hangs":
+			&lt;-r.Context().Done()
+		default:
+			fmt.Fprint(w, name+" ok")
+		}
+	}))
+	return b
+}
+
+func (b *Backend) Break(name, state string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.state[name] = state
+}
+
+func (b *Backend) Calls(name string) int {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.calls[name]
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+09:00 all healthy
+  200 product ok | price ok | reviews ok | suggestions ok
+09:10 reviews is down
+  200 product ok | price ok | reviews ok (from 10m0s ago) | suggestions ok
+  X-Degraded: reviews=stale
+09:10 suggestions hangs too
+  200 product ok | price ok | reviews ok (from 10m0s ago)
+  X-Degraded: reviews=stale,suggestions=hidden
+next day, still down
+  200 product ok | price ok
+  X-Degraded: reviews=hidden,suggestions=hidden
+price is down
+  503 the page is not available, try again soon
+metric degraded pages: map[reviews=hidden:1 reviews=stale:2 suggestions=hidden:2]
+</code></pre>
+<p>في 09:10 بقيت الصفحة تعمل، والتقييمات فيها من قبل عشر دقائق، والنص يقول ذلك للزائر. ثم علقت الاقتراحات فاختفت، بعد أن انتظرتها الصفحة 200 جزء من الألف من الثانية، وهي مهلتها. بعد يوم تجاوزت التقييمات عمرها المسموح فاختفت هي أيضاً، وبقي ما يكفي للشراء.</p>
+<p>وحين سقطت خدمة السعر ردت الصفحة <code>503</code>. هذا أيضاً قرار صحيح: صفحة بسعر خاطئ أسوأ من صفحة تعتذر. التدهور المنظم لا يعني أن ترد 200 دائماً.</p>
+<p>السطر الأخير هو ما يراه فريق المراقبة. من خمس زيارات كانت ثلاث ناقصة، والعدّاد يذكر كل نقص باسمه وحالته. الترويسة <code>X-Degraded</code> اسم اخترناه نحن وليست معياراً. وهذا الكود يطلب الأجزاء واحداً بعد آخر ليبقى قصيراً، وصفحة حقيقية تطلبها معاً حتى لا تُجمع المهل.</p>
+<h2 id="example-3">مثال: علم يطفئ الميزة</h2>
+<p>الاقتراحات معلّقة، وكل صفحة تنتظر مهلتها كاملة قبل أن تكمل بدونها. نطفئها بالعلم من غير نشر، ثم نعيدها بعد الإصلاح. نعدّ الصفحات التي تأخرت وما وصل إلى الخدمة المريضة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"time"
+)
+
+func main() {
+	backend := NewBackend()
+	shop := NewShop(backend.URL, plan, time.Now)
+	page := httptest.NewServer(shop).URL
+	backend.Break("suggestions", "hangs")
+
+	visit := func(event string) {
+		before, slow := backend.Calls("suggestions"), 0
+		for range 5 {
+			start := time.Now()
+			resp, err := http.Get(page)
+			if err != nil {
+				panic(err)
+			}
+			resp.Body.Close()
+			if time.Since(start) &gt; 150*time.Millisecond {
+				slow++
+			}
+		}
+		fmt.Printf("%-24s 5 pages, %d slow, calls to suggestions: %d\n", event, slow, backend.Calls("suggestions")-before)
+	}
+	visit("suggestions hangs")
+	shop.Switch("suggestions", true)
+	visit("switched off by hand")
+	backend.Break("suggestions", "")
+	shop.Switch("suggestions", false)
+	visit("repaired, switched on")
+	fmt.Println("metric:", shop.degraded)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+suggestions hangs        5 pages, 5 slow, calls to suggestions: 5
+switched off by hand     5 pages, 0 slow, calls to suggestions: 0
+repaired, switched on    5 pages, 0 slow, calls to suggestions: 5
+metric: map[suggestions=hidden:5 suggestions=off:5]
+</code></pre>
+<p>الخطة وحدها أبقت الصفحة حية، ولم تجعلها سريعة: كل زائر دفع ثمن المهلة، وكل زيارة أرسلت طلباً آخر إلى خدمة تحاول أن تنهض. العلم أوقف الأمرين، لأن الصفحة لم تعد تسأل أصلاً.</p>
+<p>هذا ما يفعله قاطع الدائرة آلياً. والعلم يبقى مفيداً معه: يعمل قبل العطل، كأن تطفئ الاقتراحات في ساعة تخفيضات تعرف موعدها، ويعمل حين تكون الخدمة سريعة وترد بيانات خاطئة، وهو ما لا يكتشفه القاطع. والمقياس يفرّق بين <code>hidden</code> و<code>off</code>، فلا ينسى أحد علماً أطفأه قبل شهر.</p>
+<h2 id="example-4">مثال: اختبار يُسقط كل خدمة</h2>
+<p>الجدول <code>promise</code> هو الوعد: أي خدمة يجوز أن تُسقط الصفحة. الاختبار يُسقط كل خدمة ثم يعلّقها، ويفحص رمز الصفحة، والإعلان عن النقص، والزمن. ثم نجرّبه على خطة جعل فيها أحدهم التقييمات أساسية.</p>
+<pre data-file="plan_test.go"><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// check breaks every service in turn and compares the page with the promise.
+func check(t *testing.T, plan []Part) {
+	promise := map[string]int{"product": 503, "price": 503, "reviews": 200, "suggestions": 200}
+	for name, want := range promise {
+		for _, state := range []string{"down", "hangs"} {
+			backend := NewBackend()
+			backend.Break(name, state)
+			page := httptest.NewServer(NewShop(backend.URL, plan, time.Now))
+			start := time.Now()
+			resp, err := http.Get(page.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			if resp.StatusCode != want {
+				t.Errorf("%s %s: page answers %d, want %d", name, state, resp.StatusCode, want)
+			}
+			if want == 200 &amp;&amp; !strings.Contains(resp.Header.Get("X-Degraded"), name) {
+				t.Errorf("%s %s: the page is degraded and does not say so", name, state)
+			}
+			if time.Since(start) &gt; time.Second {
+				t.Errorf("%s %s: the page took more than a second", name, state)
+			}
+			page.Close()
+			backend.Close()
+		}
+	}
+}
+
+func TestPlan(t *testing.T) { check(t, plan) }
+
+func TestReviewsMadeCore(t *testing.T) {
+	check(t, []Part{{Name: "product", Core: true}, {Name: "price", Core: true},
+		{Name: "reviews", Core: true}, {Name: "suggestions"}})
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestReviewsMadeCore .
+--- FAIL: TestReviewsMadeCore (0.81s)
+    plan_test.go:26: reviews down: page answers 503, want 200
+    plan_test.go:29: reviews down: the page is degraded and does not say so
+    plan_test.go:26: reviews hangs: page answers 503, want 200
+    plan_test.go:29: reviews hangs: the page is degraded and does not say so
+FAIL
+FAIL	demo	0.815s
+FAIL
+$ go test -run TestPlan .
+ok  	demo	0.815s
+</code></pre>
+<p>الجدول مكرر عمداً: مرة في الكود ومرة في الاختبار. من يغير <code>Core</code> في الخطة سيفشل عنده الاختبار، فيعرف أنه يغير وعداً لا تفصيلاً. وكل ميزة جديدة في الصفحة تحتاج سطراً في <code>promise</code>، وكتابته هي لحظة اتخاذ القرار.</p>
+<p>الحالة <code>hangs</code> هي التي تُنسى. جزء يختفي عند الخطأ ويُسقط الصفحة عند التعليق ما زال أساسياً، مهما قالت الخطة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: لوحة الأخطاء خضراء، ونسبة 200 كاملة، وانخفضت المبيعات. اختفى قسم من الصفحة منذ ثلاثة أيام، والرد 200 أخفى ذلك. لذلك سجّل عدّاداً لكل نقص، مثل <code>page_degraded_total</code> بعلامتين للجزء وللحالة، ونبّه على نسبته من الصفحات لا على وجوده: صفحة ناقصة كل ألف أمر عادي، وعُشر الصفحات عطل لا يراه الزائر بعد.</p>
+<p>بعض الأدوات تعطيك النسخة القديمة دون كود. الترويسة <code>Cache-Control: max-age=60, stale-if-error=86400</code> تسمح لذاكرة وسيطة تدعمها أن تعرض نسخة عمرها يوم إذا فشل الخادم. وفي Nginx يفعل <code>proxy_cache_use_stale error timeout http_500</code> الشيء نفسه، ويظهر <code>STALE</code> في المتغير <code>$upstream_cache_status</code> إذا أضفته إلى السجل.</p>
+<p>واسأل عن البديل نفسه: ماذا يستهلك؟ بديل يعمل مرة في السنة هو أقل كود اختباراً عندك، وإذا كان يقرأ من القاعدة حين يسقط الكاش فقد ينقل العطل إليها. البديل الجيد أرخص من الأصل: قيمة محفوظة، أو قائمة ثابتة، أو لا شيء.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>إخفاء الجزء</td><td>زينة لا يفتقدها الزائر</td><td>خسارة صامتة، ولا يلاحظها إلا مقياس</td></tr><tr><td>قيمة قديمة مع حد للعمر</td><td>بيانات تتغير ببطء كالوصف والتقييمات</td><td>ذاكرة لكل قيمة، وخطر عرض ما لم يعد صحيحاً</td></tr><tr><td>علم يطفئ الميزة</td><td>ذروة معروفة الموعد، أو بيانات خاطئة</td><td>يحتاج من يضغطه، وأعلام منسية تتراكم</td></tr><tr><td>قائمة ثابتة بدل الحية</td><td>اقتراحات وترتيب نتائج</td><td>محتوى عام لا يناسب كل زائر، ويحتاج تحديثاً</td></tr><tr><td>إسقاط الصفحة كلها</td><td>الدفع، والأرصدة، وكل ما خطؤه أسوأ من غيابه</td><td>الزائر لا يكمل، ويجب أن تقول له متى يعود</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اتخاذ القرار أثناء العطل</strong> يكتبه شخص واحد على عجل، ويجرّبه على الزوار. اكتب الجدول مع صاحب المنتج، واختبره في كل بناء.</li><li><strong>عرض قيمة قديمة بلا حد للعمر</strong> خدمة ساقطة منذ شهر تبدو سليمة. لكل قيمة عمر أقصى، وبعده تختفي.</li><li><strong>معاملة 200 كدليل على السلامة</strong> الصفحة الناقصة ترد 200 أيضاً. عدّ الصفحات المتدهورة بمقياس مستقل ونبّه على نسبتها.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى الخطة جزءاً خامساً <code>delivery</code> لموعد التوصيل. قرر نوعه، واكتب سطره في <code>promise</code>، وشغّل الاختبار.</li><li>اطلب الأجزاء معاً بمهام متوازية بدل الحلقة. علّق خدمتين غير أساسيتين، وتأكد أن الصفحة تنتظر مهلة واحدة لا مهلتين.</li><li>اجعل العلم يعود وحده بعد ساعة من إطفائه، واكتب اختباراً بالساعة المتحركة يثبت ذلك.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>صفحة تجمع بيانات من ست خدمات. كيف تقرر ما يحدث حين تسقط واحدة منها؟</summary><div><p>أسأل عن كل خدمة هل يكمل المستخدم مهمته بدونها. الأساسي يُفشل الصفحة برد واضح، وغير الأساسي يأخذ مهلة قصيرة ثم قيمة قديمة بعمر محدد أو يختفي. أكتب القرار في جدول، ويفحصه في كل بناء اختبار يُسقط كل خدمة بدورها. الثمن حالات أكثر للصفحة نفسها، وخطر أن يختفي جزء دون أن يلاحظه أحد إن لم أعدّه بمقياس.</p></div></details><details class="qa"><summary>ما خطر أن يكون عندك بديل fallback لكل شيء؟</summary><div><p>البديل كود نادر العمل، فأخطاؤه تظهر يوم العطل نفسه. وقد يكون أثقل من الأصل، كالقراءة من القاعدة حين يسقط الكاش، فينقل العطل إلى جزء كان سليماً. أختار بديلاً أرخص من الأصل، وأشغّله بانتظام في الاختبار، وأترك الخطأ يظهر حيث لا يوجد بديل صادق.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.rfc-editor.org/rfc/rfc5861.html">RFC 5861: stale-while-revalidate and stale-if-error</a></li><li><a href="https://builder.aws.com/content/3EuS9Sakq7L3VLQIF3qzfMfke1Y/avoiding-fallback-in-distributed-systems">AWS Builders' Library: Avoiding fallback in distributed systems</a></li><li><a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale">NGINX: proxy_cache_use_stale</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/08/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"خدمة الاقتراحات غير أساسية، وعلقت دون أن ترد. ما الذي يمنعها من إسقاط الصفحة؟","options":["أن تُطلب في آخر الصفحة بعد كل الأجزاء الأساسية","أن يكون فشلها مكتوباً في السجل بدل أن يعود خطأ","أن تكون لها مهلة قصيرة تكمل الصفحة بعدها بدونها","أن تُعرض آخر نسخة محفوظة منها مهما كان عمرها"],"answer":2,"why":"خدمة معلّقة لا تعيد خطأ أصلاً، وكل ما بعد الخطأ من بدائل لا يعمل حتى تنتهي مهلة."},{"q":"لماذا لا يكفي أن تراقب نسبة الردود 200 في صفحة تتدهور تدهوراً منظماً؟","options":["لأن المتصفح يحول الصفحة الناقصة إلى رمز آخر","لأن الصفحات القديمة ترد 304 ولا تدخل في الحساب","لأن العلم يوقف إرسال المقاييس مع إيقاف الميزة","لأن الصفحة الناقصة ترد 200 مثل الصفحة الكاملة"],"answer":3,"why":"هدف التدهور أن تبقى الصفحة صالحة، فيختفي العطل من مقاييس الأخطاء، ولا يظهر إلا في عدّاد خاص به."},{"q":"خدمة السعر ساقطة، وعندك سعر محفوظ من الأمس. أي تصرف يوافق ما في الدرس؟","options":["عرض سعر الأمس، لأن الصفحة يجب أن ترد 200 دائماً","عرض متوسط أسعار القطع المشابهة حتى تعود الخدمة","إخفاء السعر وإبقاء زر الشراء كما هو في الصفحة","رد 503 واضح، لأن سعراً خاطئاً وعد لا تفي به"],"answer":3,"why":"السعر أساسي للشراء، والبديل غير الصحيح أسوأ من الاعتذار، ولهذا يحمل في الخطة العلامة \u003ccode>Core\u003c/code>."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/08/lesson-04.html">السابق · إسقاط الحمل load shedding</a><a href="../../distributed-systems/08/lesson-06.html">التالي · نقطة الفشل الوحيدة والتحويل failover</a></nav></main>
+</div></div>
+</body></html>

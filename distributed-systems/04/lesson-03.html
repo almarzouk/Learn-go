@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نسخ السجل في Raft · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="صار للعنقود قائد ، وهو يستقبل طلبية لينا. كتبها في سجله وأجاب: تم. بعد لحظة انقطع عن بقية العقد، فاختارت العقد قائداً جديداً لا يعرف شيئاً عن لينا. حي">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/04/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الإجماع والقيادة</a></nav>
+<h1>نسخ السجل في Raft</h1><p class="term" lang="en" dir="ltr">Log replication in Raft</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: القائد يؤكد قبل أن يسمع من أحد</a></li><li><a href="#example-2">مثال: إضافة، ثم مطابقة، ثم تأكيد بالأغلبية</a></li><li><a href="#example-3">مثال: يوم سيئ من 200 خطوة، بألفي بذرة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>صار للعنقود <a href="lesson-02.html">قائد</a>، وهو يستقبل طلبية لينا. كتبها في سجله وأجاب: تم. بعد لحظة انقطع عن بقية العقد، فاختارت العقد قائداً جديداً لا يعرف شيئاً عن لينا. حين عاد القائد القديم صار تابعاً وأخذ سجل الجديد، واختفت الطلبية التي أُكدت.</p>
+<p>انتخاب القائد وحده لا يحفظ البيانات. بقي أن نعرف متى يجوز للقائد أن يقول «تم»، وكيف تلحق عقدة فاتها جزء من السجل، ومن يحق له أن يصير قائداً أصلاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشرح لماذا يؤكد القائد بعد أن تحفظ الأغلبية المدخل، لا بعد أن يحفظه هو.</li><li>تتبع إصلاح تابع متأخر خطوة خطوة حتى يتطابق سجله مع سجل القائد.</li><li>تكتب اختباراً عشوائياً يفحص أن المدخل المؤكد لا يضيع بعد أي انتخاب.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في Raft تسير الكتابة في اتجاه واحد: من القائد إلى التابعين. يضيف القائد الأمر إلى سجله مع رقم فترته، ثم يرسله. حين تحفظه أغلبية العقد يصير مؤكداً committed: يطبّقه القائد على آلة الحالة ويجيب العميل، ثم يخبر التابعين مع الرسالة التالية إلى أي خانة وصل التأكيد. المدخل الذي لم يبلغ الأغلبية موجود في السجل لكنه معلّق، وقد يُحذف.</p>
+<p>كيف يعرف القائد أن سجل التابع يطابق سجله؟ لا يقارن السجلين كاملين. يرسل مع المدخلات الجديدة رقم الخانة التي قبلها وفترتها، والتابع يرفض إن لم يجد عنده المدخل نفسه في ذلك المكان. عند الرفض يتراجع القائد خانة ويعيد، حتى يصل إلى نقطة اتفاق، ومن بعدها يحذف التابع ما يخالف ويأخذ ما عند القائد. رقم الخانة ورقم الفترة معاً يحددان المدخل، لأن في كل فترة قائداً واحداً يكتب كل خانة مرة واحدة.</p>
+<p>ويبقى سؤال القائد الجديد. لو فاز تابع متأخر لفرض سجله الناقص على الجميع. لذلك يضيف Raft شرطاً على التصويت: العقدة ترفض مرشحاً سجلّه أقدم من سجلها، والأقدم هو من كانت فترة آخر مدخل عنده أصغر، أو تساوت الفترتان وسجله أقصر. المدخل المؤكد عند أغلبية، والفائز يحتاج أصوات أغلبية، فتوجد عقدة في المجموعتين تحمل المدخل ولا تصوّت لمن ينقصه.</p>
+<h2 id="example-1">مثال: القائد يؤكد قبل أن يسمع من أحد</h2>
+<p>محاكاة صغيرة بلا فترات ولا أصوات: القائد يكتب عنده، ويؤكد للعميل، ثم ينسخ سجله إلى من يسمعه. لاحظ أين تذهب طلبية لينا.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type Node struct {
+	name string
+	side int // nodes hear each other only on the same side of the network
+	log  []string
+}
+
+// Put writes to the leader's own log, confirms, and copies the log to whoever hears it.
+func Put(cluster []*Node, leader *Node, cmd string) {
+	leader.log = append(leader.log, cmd)
+	fmt.Printf("%s: %q is confirmed to the client\n", leader.name, cmd)
+	Copy(cluster, leader)
+}
+
+func Copy(cluster []*Node, leader *Node) {
+	for _, n := range cluster {
+		if n != leader &amp;&amp; n.side == leader.side {
+			n.log = append([]string(nil), leader.log...)
+		}
+	}
+}
+
+func main() {
+	a, b, c := &amp;Node{name: "A"}, &amp;Node{name: "B"}, &amp;Node{name: "C"}
+	cluster := []*Node{a, b, c}
+
+	Put(cluster, a, "add 2 items")
+	fmt.Println("-- the leader A is cut off, but does not know it --")
+	a.side = 1
+	Put(cluster, a, "sell to Lina")
+	fmt.Println("-- B and C choose B as the new leader --")
+	Put(cluster, b, "sell to Omar")
+	fmt.Println("-- A is back and follows B --")
+	a.side = 0
+	Copy(cluster, b)
+	for _, n := range cluster {
+		fmt.Printf("%s: %q\n", n.name, n.log)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+A: "add 2 items" is confirmed to the client
+-- the leader A is cut off, but does not know it --
+A: "sell to Lina" is confirmed to the client
+-- B and C choose B as the new leader --
+B: "sell to Omar" is confirmed to the client
+-- A is back and follows B --
+A: ["add 2 items" "sell to Omar"]
+B: ["add 2 items" "sell to Omar"]
+C: ["add 2 items" "sell to Omar"]
+</code></pre>
+<p>في المخزون قطعتان، وتلقى كل من لينا وعمر تأكيداً، وفي السجلات الثلاثة طلبية عمر وحدها. السجلات متطابقة تماماً، فلو قارنت العقد ببعضها لما وجدت خطأ.</p>
+<p>ليس الخطأ في حذف مدخل A عند عودتها، فلا بد أن يفوز سجل واحد. الخطأ في كلمة «تم» التي قيلت والمدخل على عقدة واحدة.</p>
+<h2 id="example-2">مثال: إضافة، ثم مطابقة، ثم تأكيد بالأغلبية</h2>
+<p>دوال الملف <code>raft.go</code> تقابل فقرات الشرح: <code>Replicate</code> للتأكيد بالأغلبية، و<code>Sync</code> عند القائد مع <code>Append</code> عند التابع لإصلاح السجل، و<code>Elect</code> لشرط التصويت. الاستدعاءات مباشرة بلا تأخير حتى تتابع السجل وحده. في الخرج: القوسان <code>[ ]</code> مدخل مؤكد، و<code>( )</code> معلّق، والرقم فترته.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	c := NewCluster("A", "B", "C")
+	a, b := c[0], c[1]
+	show := func(title string) {
+		fmt.Println(title)
+		for _, n := range c {
+			fmt.Println("  ", n)
+		}
+	}
+	put := func(leader *Node, cmd string) {
+		fmt.Printf("%s: put %q, confirmed: %t\n", leader.name, cmd, c.Put(leader, cmd))
+	}
+
+	fmt.Println("A wins term 1:", c.Elect(a))
+	put(a, "add 2")
+	c[2].side = 1
+	put(a, "sell Lina")
+	show("-- C was cut off and missed an entry --")
+
+	a.side, c[2].side = 2, 0
+	put(a, "sell Sara")
+	fmt.Println("-- now A is alone, and C is back with B --")
+	fmt.Println("C wins an election:", c.Elect(c[2]))
+	fmt.Println("B wins an election:", c.Elect(b))
+	put(b, "sell Omar")
+	show("-- C is repaired --")
+
+	a.side = 0
+	put(b, "add 5")
+	show("-- A is back: its unconfirmed entry is gone --")
+}
+</code></pre>
+<pre data-file="raft.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"strings"
+)
+
+var verbose = true
+
+type Entry struct {
+	Term int
+	Cmd  string
+}
+
+type Node struct {
+	name    string
+	side    int // nodes hear each other only on the same side of the network
+	term    int
+	leading bool
+	log     []Entry // the entry with index 1 is log[0]
+	commit  int     // entries up to this index are final
+}
+
+type Cluster []*Node
+
+func NewCluster(names ...string) (c Cluster) {
+	for _, name := range names {
+		c = append(c, &amp;Node{name: name})
+	}
+	return c
+}
+
+func (n *Node) termAt(index int) int {
+	if index == 0 {
+		return 0
+	}
+	return n.log[index-1].Term
+}
+
+// Append is the follower's side. prev is the index just before the new entries: the two logs must match there.
+func (n *Node) Append(leader *Node, prev int, entries []Entry) bool {
+	if prev &gt; len(n.log) || n.termAt(prev) != leader.termAt(prev) {
+		return false
+	}
+	for i, e := range entries {
+		index := prev + 1 + i
+		if index &lt;= len(n.log) &amp;&amp; n.termAt(index) != e.Term {
+			n.log = n.log[:index-1] // a conflict: drop this entry and all that follow
+		}
+		if index &gt; len(n.log) {
+			n.log = append(n.log, e)
+		}
+	}
+	n.commit = max(n.commit, min(leader.commit, prev+len(entries)))
+	return true
+}
+
+// Sync brings one follower up to date: it steps back until the two logs match, then sends the rest.
+func (leader *Node) Sync(f *Node) {
+	prev := len(leader.log)
+	for !f.Append(leader, prev, leader.log[prev:]) {
+		prev--
+	}
+	if back := len(leader.log) - prev; back &gt; 1 &amp;&amp; verbose {
+		fmt.Printf("   %s matches %s at index %d, and receives %d entries\n", f.name, leader.name, prev, back)
+	}
+}
+
+// Replicate syncs every reachable follower, then commits if a majority holds the whole log.
+func (c Cluster) Replicate(leader *Node) {
+	if !leader.leading {
+		return
+	}
+	holders := 1
+	for _, f := range c {
+		if f == leader || f.side != leader.side {
+			continue
+		}
+		if f.term &gt; leader.term { // a newer leader exists: step down
+			leader.term, leader.leading = f.term, false
+			return
+		}
+		f.term, f.leading = leader.term, false
+		leader.Sync(f)
+		holders++
+	}
+	if holders &gt; len(c)/2 {
+		leader.commit = len(leader.log)
+	}
+}
+
+// Put is the client's request. It answers true only when the entry is final.
+func (c Cluster) Put(leader *Node, cmd string) bool {
+	leader.log = append(leader.log, Entry{leader.term, cmd})
+	index := len(leader.log)
+	c.Replicate(leader)
+	c.Replicate(leader) // the next heartbeat tells the followers what is final
+	return leader.leading &amp;&amp; leader.commit &gt;= index
+}
+
+// Elect starts a new term. A voter refuses a candidate whose log is older than its own.
+func (c Cluster) Elect(n *Node) bool {
+	n.term++
+	votes := 1
+	for _, voter := range c {
+		if voter.side != n.side || voter.term &gt;= n.term { // no answer, or no vote left in this term
+			continue
+		}
+		voter.term, voter.leading = n.term, false
+		if !newer(voter, n) {
+			votes++
+		}
+	}
+	n.leading = votes &gt; len(c)/2
+	return n.leading
+}
+
+// newer compares the last term first, then the length.
+func newer(a, b *Node) bool {
+	lastA, lastB := a.termAt(len(a.log)), b.termAt(len(b.log))
+	return lastA &gt; lastB || lastA == lastB &amp;&amp; len(a.log) &gt; len(b.log)
+}
+
+func (n *Node) String() string {
+	var s []string
+	for i, e := range n.log {
+		format := "(%d %s)"
+		if i &lt; n.commit {
+			format = "[%d %s]"
+		}
+		s = append(s, fmt.Sprintf(format, e.Term, e.Cmd))
+	}
+	return n.name + ": " + strings.Join(s, " ")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+A wins term 1: true
+A: put "add 2", confirmed: true
+A: put "sell Lina", confirmed: true
+-- C was cut off and missed an entry --
+   A: [1 add 2] [1 sell Lina]
+   B: [1 add 2] [1 sell Lina]
+   C: [1 add 2]
+A: put "sell Sara", confirmed: false
+-- now A is alone, and C is back with B --
+C wins an election: false
+B wins an election: true
+   C matches B at index 1, and receives 2 entries
+B: put "sell Omar", confirmed: true
+-- C is repaired --
+   A: [1 add 2] [1 sell Lina] (1 sell Sara)
+   B: [1 add 2] [1 sell Lina] [3 sell Omar]
+   C: [1 add 2] [1 sell Lina] [3 sell Omar]
+   A matches B at index 2, and receives 2 entries
+B: put "add 5", confirmed: true
+-- A is back: its unconfirmed entry is gone --
+   A: [1 add 2] [1 sell Lina] [3 sell Omar] [3 add 5]
+   B: [1 add 2] [1 sell Lina] [3 sell Omar] [3 add 5]
+   C: [1 add 2] [1 sell Lina] [3 sell Omar] [3 add 5]
+</code></pre>
+<p>طلبية لينا وصلت إلى A وB، وهما أغلبية، فأُكدت رغم غياب C. وطلبية سارة بقيت على A وحدها، فلم تُؤكد.</p>
+<p>ثم طلبت C القيادة ورُفضت: سجلها فيه مدخل واحد، وسجل B فيه اثنان. لو فازت لضاعت طلبية لينا. وفازت B بصوتها وصوت C.</p>
+<p>أول كتابة من B أصلحت C: رفضت C ما أُرسل إليها أولاً لأن الخانة السابقة غير موجودة عندها، فتراجعت B حتى الخانة 1، ثم أرسلت المدخلين. ولما عادت A تطابقت مع B حتى الخانة 2، وحُذف من سجلها <code>(1 sell Sara)</code> لأن فترته 1 وفترة الخانة نفسها عند B هي 3. وهذا سليم، لأن أحداً لم يقل لسارة «تم».</p>
+<p>لكن انتبه إلى معنى <code>confirmed: false</code>. هو لا يعني «لم يُكتب»، بل «لا أعرف». لو عادت A وفازت بالانتخاب قبل B لبقي مدخل سارة وتأكد لاحقاً. هذه هي <a href="../01/lesson-03.html">المهلة التي لا تخبرك بما حدث</a>، ولذلك يعيد العميل طلبه بمعرّف يمنع التكرار.</p>
+<p>بسّط المحاكي ثلاثة أشياء. القائد الحقيقي يحفظ لكل تابع آخر خانة متطابقة، لأن الردود تصل متفرقة. وكل عقدة تكتب المدخل على القرص قبل أن ترد. والقائد لا يعدّ الأغلبية إلا لمدخل من فترته، وما قبله يتأكد معه. هذا الشرط الأخير يتحقق هنا دون أن نكتبه، لأن <code>Put</code> تضيف مدخلاً من فترة القائد قبل كل إرسال.</p>
+<h2 id="example-3">مثال: يوم سيئ من 200 خطوة، بألفي بذرة</h2>
+<p><code>badDay</code> تقطع العقد وتعيدها وتجري انتخابات وكتابات بترتيب عشوائي على خمس عقد، وتحفظ كل ما أُكد للعميل في <code>promised</code>. بعد كل انتخاب تسأل: هل عند القائد الجديد كل ما وعدنا به؟ نجرّب نسختين خاطئتين ثم Raft.</p>
+<pre data-file="raft_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"testing"
+)
+
+// badDay cuts, heals, elects and writes at random. After every election it looks
+// for confirmed entries that the new leader does not have.
+func badDay(seed uint64, elect func(Cluster, *Node) bool, confirmed func(ok bool) bool) error {
+	random := rand.New(rand.NewPCG(seed, 0))
+	c := NewCluster("A", "B", "C", "D", "E")
+	promised := map[int]string{} // index -&gt; the entry that we confirmed to a client
+	for step := range 200 {
+		n := c[random.IntN(len(c))]
+		switch random.IntN(4) {
+		case 0:
+			n.side = random.IntN(2)
+		case 1:
+			if !elect(c, n) {
+				continue
+			}
+			for index, cmd := range promised {
+				if index &gt; len(n.log) || n.log[index-1].Cmd != cmd {
+					return fmt.Errorf("seed %d, step %d: a confirmed entry is lost", seed, step)
+				}
+			}
+		default:
+			cmd := fmt.Sprint("order ", step)
+			if n.leading &amp;&amp; confirmed(c.Put(n, cmd)) {
+				promised[len(n.log)] = cmd
+			}
+		}
+	}
+	return nil
+}
+
+func check(t *testing.T, elect func(Cluster, *Node) bool, confirmed func(ok bool) bool) {
+	t.Helper()
+	verbose = false
+	for seed := range uint64(2000) {
+		if err := badDay(seed, elect, confirmed); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func majority(ok bool) bool { return ok }
+func always(bool) bool      { return true }
+
+// blind counts votes but never compares logs.
+func blind(c Cluster, n *Node) bool {
+	n.term++
+	votes := 1
+	for _, voter := range c {
+		if voter.side == n.side &amp;&amp; voter.term &lt; n.term {
+			voter.term, voter.leading = n.term, false
+			votes++
+		}
+	}
+	n.leading = votes &gt; len(c)/2
+	return n.leading
+}
+
+func TestConfirmAtOnce(t *testing.T) { check(t, Cluster.Elect, always) }
+func TestBlindVote(t *testing.T)     { check(t, blind, majority) }
+func TestRaft(t *testing.T)          { check(t, Cluster.Elect, majority) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestConfirmAtOnce .
+--- FAIL: TestConfirmAtOnce (0.00s)
+    raft_test.go:66: seed 2, step 66: a confirmed entry is lost
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestBlindVote .
+--- FAIL: TestBlindVote (0.00s)
+    raft_test.go:67: seed 0, step 28: a confirmed entry is lost
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestRaft .
+ok  	demo	0.051s
+</code></pre>
+<p><code>TestConfirmAtOnce</code> يؤكد للعميل دون انتظار الأغلبية، وهو خطأ المثال الأول. و<code>TestBlindVote</code> يعد الأصوات ولا يقارن السجلات، فتفوز عقدة متأخرة وتمحو مدخلاً عند الأغلبية. كلاهما يفشل بعد بذور قليلة، و<code>TestRaft</code> يمر على 2000 بذرة.</p>
+<p>القاعدة المفحوصة جملة واحدة: ما أُكد موجود عند كل قائد لاحق. لا يفحص الاختبار تطابق السجلات في كل لحظة، لأنها تختلف فعلاً أثناء الانقطاع، وهذا مسموح. اختبار يطلب أكثر مما تضمنه الخوارزمية يفشل مع الكود الصحيح.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>لا ترى السجل في الإنتاج، بل ترى أثره: كل كتابة في etcd أو Consul تنتظر أن تصل إلى أغلبية وأن تُكتب على أقراصها. إذا كان زمن الكتابة يرتفع والقراءة سريعة، فقارن في etcd بين <code>etcd_disk_wal_fsync_duration_seconds</code> و<code>etcd_network_peer_round_trip_time_seconds</code>: الأول للقرص والثاني للشبكة بين العقد.</p>
+<p>المقياسان <code>etcd_server_proposals_committed_total</code> و<code>etcd_server_proposals_applied_total</code> يقولان إلى أي خانة وصل التأكيد وإلى أي خانة وصل التطبيق. الفرق بينهما صغير عادة، وإذا ظل يكبر فالعقدة تؤكد أسرع مما تطبّق، ومعه غالباً في السجل <code>apply request took too long</code>. وإذا كان المؤكد في عقدة أقل بكثير منه في غيرها فهذه عقدة تلحق بالبقية. والسجل لا ينمو إلى الأبد: تحفظ العقدة لقطة snapshot من الحالة وتحذف ما قبلها، والتابع الذي تأخر أكثر مما بقي من السجل يتلقى اللقطة كاملة.</p>
+<p>وفكرة التأكيد نفسها موجودة خارج Raft. في PostgreSQL، الإعداد <code>synchronous_standby_names = 'ANY 1 (s1, s2)'</code> يجعل <code>COMMIT</code> ينتظر نسخة واحدة على الأقل من اثنتين، وتظهر القيمة <code>quorum</code> في العمود <code>sync_state</code> من <code>pg_stat_replication</code>. لكنه لا يختار قائداً، ولا يمنع نسخة متأخرة من الترقية: هذا عمل الأداة التي تدير التحويل.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>تأكيد بعد الأغلبية</td><td>طلبيات ومدفوعات وإعدادات لا يجوز أن تضيع</td><td>كل كتابة تنتظر أسرع أغلبية: رحلة شبكة وكتابة قرص</td></tr><tr><td>تأكيد بعد الكتابة عند القائد وحده</td><td>سجلات وإحصاءات تحتمل ضياع الثواني الأخيرة</td><td>ما أُكد قد يختفي عند التحويل، دون أي رسالة خطأ</td></tr><tr><td>تأكيد بعد وصول المدخل إلى كل العقد</td><td>عدد قليل من العقد وصيانة نادرة</td><td>أبطأ عقدة تحدد زمن الكتابة، وتوقف أي عقدة يوقف الكتابة</td></tr><tr><td>إرسال الأوامر المنتظرة معاً في دفعة واحدة، كما تفعل مكتبات Raft المعروفة</td><td>كتابات كثيرة صغيرة متزامنة</td><td>الأمر الصغير ينتظر كتابة الدفعة كلها، وفشل الإرسال يصيب كل ما فيها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>معاملة الخطأ أو انتهاء المهلة كأن الكتابة لم تحدث</strong> قد يكون المدخل معلقاً عند القائد ثم يتأكد لاحقاً. أعد الطلب بمعرّف ثابت حتى لا تتكرر الطلبية.</li><li><strong>الظن أن كل مدخل في السجل مؤكد</strong> ما بعد خانة التأكيد معلّق وقد يُحذف. لا تطبّق على آلة الحالة إلا المؤكد.</li><li><strong>ترقية النسخة الأقرب أو الأقوى عتاداً عند التحويل</strong> اختر النسخة التي وصل سجلها إلى أبعد نقطة، وإلا ضاع ما أُكد. في PostgreSQL قارن <code>pg_last_wal_receive_lsn()</code> بين النسخ.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>احذف من <code>Replicate</code> الشرط الأول الذي يخرج إذا لم تعد العقدة قائدة، وشغّل <code>TestRaft</code>. سيفشل. اتبع في <code>Put</code> ما يفعله قائد قديم في الإرسال الثاني، واشرح السبب.</li><li>في المثال الثاني أعد A إلى الشبكة قبل الانتخاب، واجعلها هي من يفوز بدل B، ثم اكتب أمراً جديداً. هل بقيت طلبية سارة رغم <code>confirmed: false</code>؟</li><li>اجعل المثال الثاني بخمس عقد، واقطع ثلاثاً عن القائد. يجب ألا تُؤكد أي كتابة، ثم أعد واحدة وتحقق أن الكتابة التالية تُؤكد ومعها كل ما قبلها.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى يعد المدخل مؤكداً في Raft، ولماذا لا تكفي كتابته عند القائد؟</summary><div><p>حين يحفظه على القرص أغلبية العقد، والقائد يعد لذلك مدخلات فترته هو. نسخة القائد وحدها قد تختفي معه، والقائد الجديد لن يعرف بوجودها. مع الأغلبية يضمن شرط التصويت أن كل قائد لاحق يحمل المدخل، لأن من ينقصه لن يجمع أصواتاً كافية. الثمن أن كل كتابة تنتظر رحلة شبكة وكتابة على قرص عقدة أخرى.</p></div></details><details class="qa"><summary>تابع كان مقطوعاً وفي سجله مدخلات تخالف القائد. كيف يُصلَح سجله؟</summary><div><p>يرسل القائد مع المدخلات رقم الخانة السابقة وفترتها، فيرفض التابع لأن المدخل عنده مختلف. يتراجع القائد حتى يجد خانة متطابقة، ثم يحذف التابع كل ما بعدها مما يخالف ويأخذ مدخلات القائد. لا يضيع بهذا شيء مؤكد، لأن المدخلات المخالفة لم تُؤكد قط، وإلا لكانت عند القائد الجديد.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://raft.github.io/raft.pdf">Ongaro and Ousterhout (2014)، القسمان 5.3 و5.4</a></li><li><a href="https://www.postgresql.org/docs/18/warm-standby.html#SYNCHRONOUS-REPLICATION">PostgreSQL: Synchronous Replication</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/04/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"عنقود من 5 عقد. كتب القائد مدخلاً ووصل إلى تابع واحد فقط، ثم توقف القائد. ما مصير المدخل؟","options":["يُحذف حتماً لأنه لم يصل إلى أغلبية العقد","قد يبقى أو يُحذف، بحسب من يفوز بالانتخاب","يبقى معلقاً حتى يعود القائد الأول ويؤكده بنفسه","يُحفظ حتماً لأنه موجود على أكثر من عقدة واحدة"],"answer":1,"why":"المدخل غير مؤكد: إذا فاز التابع الذي يحمله بقي، وإذا فازت عقدة لا تحمله حُذف."},{"q":"لماذا رُفضت C حين طلبت القيادة في المثال الثاني؟","options":["لأن B كانت قد أعطت صوتها لنفسها في الفترة 2","لأنها كانت مقطوعة ففقدت حق الترشح في الفترة","لأن سجلها أقصر من سجل B في الفترة نفسها","لأن عقدتين من ثلاث لا تكفيان لإجراء انتخاب"],"answer":2,"why":"العقدة لا تصوّت لمرشح سجلّه أقدم من سجلها، وبهذا لا يفوز من ينقصه مدخل مؤكد."},{"q":"ما الذي يسمح للقائد أن يكتشف الاختلاف دون أن يقارن السجلين كاملين؟","options":["أن القائد يحتفظ بنسخة كاملة من سجل كل تابع لديه","أن رقم الخانة والفترة معاً يحددان مدخلاً واحداً","أن التابع يرسل نسخة من سجله مع كل رد على القائد","أن كل عقدة تحسب بصمة لسجلها وترسلها مع النبضة"],"answer":1,"why":"يكفي أن تتطابق الخانة السابقة في الرقم والفترة ليكون كل ما قبلها متطابقاً، ويُبنى هذا رسالة بعد رسالة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/04/lesson-02.html">السابق · انتخاب القائد في Raft</a><a href="../../distributed-systems/04/lesson-04.html">التالي · Split brain: قائدان في وقت واحد</a></nav></main>
+</div></div>
+</body></html>
