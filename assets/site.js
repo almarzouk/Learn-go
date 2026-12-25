@@ -86,7 +86,7 @@ const tracks = [
   {id: 'databases', name: 'Databases', prefix: 'databases/', lessons: 48},
   {id: 'devops', name: 'DevOps', prefix: 'devops/', lessons: 44},
   {id: 'system-design', name: 'System Design', prefix: 'system-design/', lessons: 39},
-  {id: 'ai-engineering', name: 'AI Engineering'},
+  {id: 'ai-engineering', name: 'AI Engineering', prefix: 'ai-engineering/', lessons: 12},
   {id: 'ai-automation', name: 'AI Automation'},
   {id: 'core-concepts', name: 'Core Concepts', ar: 'مفاهيم كل مبرمج', group: 'حِرفة البرمجة', icon: 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4', prefix: 'core-concepts/', lessons: 54},
   {id: 'clean-code', name: 'Clean Code', ar: 'الكود النظيف', group: 'حِرفة البرمجة', icon: 'M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5', prefix: 'clean-code/', lessons: 53},
