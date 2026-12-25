@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>السجل الموزع مثل Kafka · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="الطابور يحذف الرسالة بعد أن تُنجز. وهذا مناسب لمهمة: أرسل هذا البريد. ولكن «بيع كتاب» ليس مهمة، بل خبر، ويهم أكثر من جهة: التحليلات، والتوصيات، والمخز">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/05/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الرسائل والأحداث</a></nav>
+<h1>السجل الموزع مثل Kafka</h1><p class="term" lang="en" dir="ltr">Event logs like Kafka</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: قارئان وإعادة من البداية</a></li><li><a href="#example-2">مثال: المفتاح وعدد الأقسام</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الطابور يحذف الرسالة بعد أن تُنجز. وهذا مناسب لمهمة: أرسل هذا البريد. ولكن «بيع كتاب» ليس مهمة، بل خبر، ويهم أكثر من جهة: التحليلات، والتوصيات، والمخزون، وفريق قادم بعد سنة لم يولد بعد.</p>
+<p><strong>السجل الموزع</strong> event log، وأشهره Kafka، يحفظ الأحداث بالترتيب ولا يحذفها عند القراءة. وكل قارئ يتذكر أين وصل فقط. فتستطيع جهة جديدة أن تقرأ من البداية، وتستطيع جهة أخطأت أن تعود وتعيد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تختار بين الطابور والسجل من طبيعة الرسالة: مهمة أم خبر.</li><li>تختار مفتاح التقسيم وعدد الأقسام بحساب.</li><li>تعرف متى يكون السجل أكبر من حاجتك.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السجل ملف يُضاف إلى آخره فقط، مقسم إلى <strong>أقسام</strong> partitions حتى يتوزع على أجهزة. ولكل حدث <strong>مفتاح</strong>، والمفتاح يحدد القسم. والترتيب مضمون داخل القسم الواحد فقط، فأحداث الطلب 812 مرتبة إن كان المفتاح رقم الطلب. والقارئ ينتمي إلى <strong>مجموعة</strong> consumer group، وكل قسم يقرؤه عضو واحد من المجموعة. فعدد الأقسام هو سقف التوازي: مجموعة من عشرين على اثني عشر قسماً فيها ثمانية بلا عمل. وموقع القراءة اسمه <strong>الإزاحة</strong> offset.</p>
+<p>والقرارات ثلاثة. المفتاح: ما الشيء الذي يجب أن تبقى أحداثه مرتبة؟ اختر أصغر شيء، رقم الطلب وليس رقم المتجر، وإلا صار قسم واحد ساخناً. وعدد الأقسام: معدل الذروة مقسوماً على ما ينجزه عضو واحد، ثم ضاعف للنمو، لأن زيادة الأقسام لاحقاً تنقل المفاتيح إلى أقسام أخرى وتكسر الترتيب القديم. ومدة الحفظ: كم يوماً إلى الوراء تريد أن تعيد؟ وأخيراً: لا تبدأ بسجل موزع لترسل بريد التأكيد. تشغيله عمل دائم، وجدول أو طابور بسيط يكفي حتى تحتاج فعلاً قراءة متعددة أو إعادة.</p>
+<h2 id="example-1">مثال: قارئان وإعادة من البداية</h2>
+<p>سجل صغير حقيقي في ملف. مجموعتان تقرآن بسرعتين مختلفتين، ثم نكتشف خطأ في التحليلات فنصلحه ونعيد القراءة من أوله.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+)
+
+// Log is one partition: a file that only grows. A reader's offset is a line number.
+type Log struct{ path string }
+
+func (l Log) Append(event string) {
+	f, err := os.OpenFile(l.path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+	fmt.Fprintln(f, event)
+}
+
+func (l Log) Read(from, limit int) []string {
+	f, err := os.Open(l.path)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+	var events []string
+	lines := bufio.NewScanner(f)
+	for n := 0; lines.Scan() &amp;&amp; len(events) &lt; limit; n++ {
+		if n &gt;= from {
+			events = append(events, lines.Text())
+		}
+	}
+	return events
+}
+
+func main() {
+	sales := Log{"sales.log"}
+	for _, e := range []string{"sold Dune 9", "sold Emma 7", "returned Dune 9", "sold Ulysses 12", "sold Dune 9"} {
+		sales.Append(e)
+	}
+	offsets := map[string]int{}
+	read := func(group string, limit int) []string {
+		events := sales.Read(offsets[group], limit)
+		offsets[group] += len(events)
+		return events
+	}
+
+	fmt.Println("warehouse reads:", read("warehouse", 2))
+	revenue := func(countReturns bool) (total int) {
+		for _, e := range read("analytics", 100) {
+			var verb, book string
+			var price int
+			fmt.Sscan(e, &amp;verb, &amp;book, &amp;price)
+			if strings.HasPrefix(verb, "sold") {
+				total += price
+			} else if countReturns {
+				total -= price
+			}
+		}
+		return total
+	}
+	fmt.Println("analytics revenue:", revenue(false))
+	fmt.Println("offsets:", offsets)
+
+	offsets["analytics"] = 0 // the bug is fixed: read the same events again
+	fmt.Println("analytics revenue after the fix:", revenue(true))
+	fmt.Println("warehouse continues:", read("warehouse", 2))
+	fmt.Println("offsets:", offsets)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+warehouse reads: [sold Dune 9 sold Emma 7]
+analytics revenue: 37
+offsets: map[analytics:5 warehouse:2]
+analytics revenue after the fix: 28
+warehouse continues: [returned Dune 9 sold Ulysses 12]
+offsets: map[analytics:5 warehouse:4]
+</code></pre>
+<p>قراءة التحليلات لم تأخذ شيئاً من المستودع، فلكل منهما إزاحته. وحين اكتشفنا أن المرتجعات لم تُحسب، أصلحنا الكود وأعدنا الإزاحة إلى صفر، وصححنا الماضي كله من 37 إلى 28. وفي الطابور كانت الرسائل قد حُذفت، والماضي الخاطئ يبقى خاطئاً. هذه هي القيمة الحقيقية للسجل. وثمنها أن إعادة القراءة تعيد كل أثر أيضاً: لا تعد قراءة مجموعة ترسل بريداً دون أن تفكر في ذلك.</p>
+<h2 id="example-2">مثال: المفتاح وعدد الأقسام</h2>
+<p>مليون حدث في الدقيقة من متاجر مختلفة الأحجام. نقارن مفتاحين: رقم المتجر ورقم الطلب، ثم نعد كم عضواً يعمل فعلاً حين نزيد الأعضاء.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"hash/fnv"
+	"math"
+	"math/rand/v2"
+	"slices"
+)
+
+func partition(key string, partitions int) int {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+	return int(h.Sum32()) % partitions
+}
+
+func main() {
+	const events, partitions = 1_000_000, 12
+	random := rand.New(rand.NewPCG(1, 2))
+	byShop, byOrder := make([]int, partitions), make([]int, partitions)
+	for range events {
+		shop := int(200 * math.Pow(random.Float64(), 4)) // a few shops sell most of the books
+		byShop[partition(fmt.Sprint("shop-", shop), partitions)]++
+		byOrder[partition(fmt.Sprint("order-", random.IntN(400_000)), partitions)]++
+	}
+	average := float64(events) / partitions
+	fmt.Println("key        busiest partition   compared to the average")
+	fmt.Printf("shop id  %19d %20.1fx\n", slices.Max(byShop), float64(slices.Max(byShop))/average)
+	fmt.Printf("order id %19d %20.1fx\n\n", slices.Max(byOrder), float64(slices.Max(byOrder))/average)
+
+	const each = 2500.0 // events one member handles per second
+	perSecond := float64(events) / 60
+	fmt.Printf("%.0f events/s, one member handles %.0f/s\n", perSecond, each)
+	fmt.Println("members   working   busiest member's load")
+	for _, members := range []int{4, 6, 8, 12, 20} {
+		load := make([]int, members)
+		for p, n := range byOrder {
+			load[p%members] += n
+		}
+		working := 0
+		for _, n := range load {
+			if n &gt; 0 {
+				working++
+			}
+		}
+		fmt.Printf("%7d %9d %22.0f%%\n", members, working, float64(slices.Max(load))/60/each*100)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+key        busiest partition   compared to the average
+shop id               310911                  3.7x
+order id               83694                  1.0x
+
+16667 events/s, one member handles 2500/s
+members   working   busiest member's load
+      4         4                    167%
+      6         6                    112%
+      8         8                    111%
+     12        12                     56%
+     20        12                     56%
+</code></pre>
+<p>بمفتاح المتجر حمل قسم واحد أضعاف المتوسط، لأن متجراً كبيراً يذهب كله إلى قسم واحد، ولا ينفع أن تزيد الأعضاء. وبمفتاح الطلب توزعت الأحداث بالتساوي. والمهم أن أحداث الطلب الواحد ما زالت مرتبة، وهذا كل ما كنا نحتاجه. وفي الجدول الثاني ستة أعضاء فوق طاقتهم، وثمانية ليسوا أفضل من ستة، لأن اثني عشر قسماً لا تنقسم على ثمانية: أربعة منهم يحملون قسمين. واثنا عشر يعملون بهدوء. والعشرون يعمل منهم اثنا عشر فقط. اختر عدد أقسام يقبل القسمة على أعداد كثيرة، مثل 12 و24 و48.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>سجل موزع لإرسال بريد التأكيد</strong> طابور بسيط أو جدول، حتى تحتاج إعادة القراءة أو قراء كثيرين.</li><li><strong>مفتاح كبير مثل رقم المتجر أو البلد</strong> أصغر شيء يجب أن تبقى أحداثه مرتبة.</li><li><strong>عدد أقسام يساوي حاجة اليوم</strong> ضاعفه من البداية، فالزيادة لاحقاً تكسر ترتيب المفاتيح.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الأول مجموعة ثالثة تبدأ من آخر السجل وترى الجديد فقط.</li><li>في المثال الثاني غيّر الأقسام إلى 24، واحسب أقل عدد أعضاء يبقي الحمل تحت 70%.</li><li>اكتب ثلاثة أحداث وثلاث مهام في نظام تعرفه، وقل أيها يذهب إلى سجل وأيها إلى طابور.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/05/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"متى يناسب السجل أكثر من الطابور؟","options":["حين يكون عندك مستهلك واحد ومهام قليلة في اليوم","حين لا يهم إن ضاعت الرسالة أو تأخرت","حين تريد أن تُحذف الرسالة بعد إنجازها مباشرة","حين يقرأ الحدث نفسه أكثر من جهة"],"answer":3,"why":"الأحداث لا تُحذف عند القراءة، ولكل مجموعة إزاحتها."},{"q":"مجموعة فيها 20 عضواً على موضوع من 12 قسماً. كم عضواً يعمل؟","options":["20","240","12","8"],"answer":2,"why":"كل قسم يقرؤه عضو واحد من المجموعة، فالبقية تنتظر."},{"q":"أين يضمن السجل ترتيب الأحداث؟","options":["بين كل الأقسام في الموضوع كله","داخل القسم الواحد فقط","في أي مكان ما دامت ساعات الأجهزة مضبوطة","داخل المجموعة مهما كان عدد أعضائها"],"answer":1,"why":"لهذا نختار مفتاحاً يجمع ما يجب ترتيبه في قسم واحد."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/05/lesson-04.html">السابق · نمط outbox</a><a href="../../system-design/05/lesson-06.html">التالي · الضغط العكسي</a></nav></main>
+</div></div>
+</body></html>

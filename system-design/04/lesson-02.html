@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cache-aside وwrite-through · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="وضعت Redis بين التطبيق والقاعدة. فمن يملؤه؟ ومن يحدّثه حين يتغير السعر؟ هذه أسئلة عن الترتيب، وترتيب خاطئ يترك في الذاكرة قيمة قديمة لا يصلحها شيء. وا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التخزين المؤقت</a></nav>
+<h1>cache-aside وwrite-through</h1><p class="term" lang="en" dir="ltr">Cache-aside and write-through</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: احذف ولا تحدّث</a></li><li><a href="#example-2">مثال: أي نمط لأي حمل</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>وضعت Redis بين التطبيق والقاعدة. فمن يملؤه؟ ومن يحدّثه حين يتغير السعر؟ هذه أسئلة عن الترتيب، وترتيب خاطئ يترك في الذاكرة قيمة قديمة لا يصلحها شيء.</p>
+<p>والنمطان المشهوران: <strong>cache-aside</strong>، وفيه يسأل التطبيق الذاكرة أولاً، فإن لم يجد سأل القاعدة وحفظ. و<strong>write-through</strong>، وفيه تمر كل كتابة بالذاكرة والقاعدة معاً. والأول هو الافتراض في معظم التطبيقات، والثاني لحالات بعينها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب cache-aside، وتعرف لماذا تحذف المفتاح عند الكتابة بدل أن تحدّثه.</li><li>تعيد إنتاج سباق يترك قيمة قديمة، وتقيس كم مرة يحدث.</li><li>تقارن النمطين على حمل قراءة وحمل كتابة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في cache-aside تقرأ هكذا: اسأل الذاكرة، فإن أخطأت فاسأل القاعدة واحفظ مع مدة. وتكتب هكذا: غيّر القاعدة، ثم <strong>احذف</strong> المفتاح. ولماذا الحذف وليس التحديث؟ لأن كتابتين متزامنتين قد تصلان إلى القاعدة بترتيب وإلى الذاكرة بترتيب آخر، فتبقى القيمة الأقدم. والحذف يترك القراءة التالية تأخذ الحقيقة من القاعدة. وميزته أنه لا يخزن إلا ما قُرئ، وأن سقوط Redis يعني بطئاً وليس توقفاً.</p>
+<p>وفي write-through تكتب الذاكرة والقاعدة معاً، فأول قراءة بعد الكتابة سريعة. وثمنه أن كل كتابة أبطأ، وأنك تحفظ أشياء لن يقرأها أحد. وهناك نمط ثالث خطر اسمه write-behind: تكتب في الذاكرة وتؤجل القاعدة. وهو سريع جداً، وسقوط الذاكرة يضيع كتابات قلت للمستخدم إنها حُفظت. ولا تنسَ في كل الأنماط أن الذاكرة والقاعدة نظامان، ولا توجد معاملة تجمعهما. ستختلفان أحياناً، ولهذا تضع لكل مفتاح مدة انتهاء، ولو كانت طويلة: هي الشبكة التي تلتقط ما أفلت.</p>
+<h2 id="example-1">مثال: احذف ولا تحدّث</h2>
+<p>كتاب واحد تتغير قيمته كثيراً من خادمين. نحاكي عشرين ألف زوج من الكتابات المتزامنة بخطوات متداخلة عشوائياً، ونعد كم مرة بقيت في الذاكرة قيمة تخالف القاعدة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+type world struct {
+	database, cache int
+	cached          bool
+}
+
+// Each writer is a list of steps. The two lists are mixed at random, as two servers would mix them.
+type step func(w *world)
+
+func interleave(random *rand.Rand, w *world, a, b []step) {
+	for len(a)+len(b) &gt; 0 {
+		if len(b) == 0 || (len(a) &gt; 0 &amp;&amp; random.IntN(2) == 0) {
+			a[0](w)
+			a = a[1:]
+		} else {
+			b[0](w)
+			b = b[1:]
+		}
+	}
+}
+
+func setDatabase(v int) step { return func(w *world) { w.database = v } }
+func setCache(v int) step    { return func(w *world) { w.cache, w.cached = v, true } }
+func dropCache() step        { return func(w *world) { w.cached = false } }
+
+func main() {
+	const rounds = 20_000
+	for _, plan := range []struct {
+		name  string
+		write func(v int) []step
+	}{
+		{"cache first, then database", func(v int) []step { return []step{setCache(v), setDatabase(v)} }},
+		{"database, then update cache", func(v int) []step { return []step{setDatabase(v), setCache(v)} }},
+		{"database, then delete key", func(v int) []step { return []step{setDatabase(v), dropCache()} }},
+	} {
+		random := rand.New(rand.NewPCG(1, 2))
+		wrong := 0
+		for range rounds {
+			w := &amp;world{database: 1, cache: 1, cached: true}
+			interleave(random, w, plan.write(2), plan.write(3))
+			if w.cached &amp;&amp; w.cache != w.database {
+				wrong++
+			}
+		}
+		fmt.Printf("%-28s old value left in the cache: %4.1f%%\n", plan.name, float64(wrong)*100/rounds)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+cache first, then database   old value left in the cache: 24.3%
+database, then update cache  old value left in the cache: 24.3%
+database, then delete key    old value left in the cache:  0.0%
+</code></pre>
+<p>في ربع الحالات تقريباً بقيت في الذاكرة قيمة تخالف القاعدة حين كان الكاتبان يحدّثانها. والترتيب بين القاعدة والذاكرة لم يغيّر ذلك، لأن المشكلة تداخل الكاتبين. ومع الحذف لا توجد قيمة لتكون خاطئة. والنسبة هنا عالية لأننا جعلنا كل كتابتين متزامنتين، وفي الواقع هي نادرة جداً. وهذا أسوأ: تحدث مرة في الأسبوع، ولا يستطيع أحد أن يعيد إنتاجها. ويبقى مع الحذف سباق أندر: قارئ أخذ القيمة القديمة من القاعدة، ثم كتب كاتب وحذف، ثم حفظ القارئ القديمة. ومدة الانتهاء هي ما ينظف هذا.</p>
+<h2 id="example-2">مثال: أي نمط لأي حمل</h2>
+<p>مئة ألف عملية على ألف كتاب. نقارن النمطين حين تكون العمليات قراءة في معظمها، وحين تكون كتابة في معظمها. نعد عمليات القاعدة وعمليات الذاكرة، ونسبة الإصابة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+type counters struct{ database, cache, reads, hits, unread int }
+
+func simulate(writeThrough bool, writeShare float64) counters {
+	random := rand.New(rand.NewPCG(1, 2))
+	cached := map[int]bool{}  // key -&gt; present
+	wasRead := map[int]bool{} // key -&gt; read since it was stored
+	var c counters
+	for range 100_000 {
+		key := min(random.IntN(1000), random.IntN(1000), random.IntN(1000))
+		if random.Float64() &lt; writeShare {
+			c.database++
+			c.cache++
+			if writeThrough {
+				if cached[key] &amp;&amp; !wasRead[key] {
+					c.unread++ // the value we stored was replaced before anyone read it
+				}
+				cached[key], wasRead[key] = true, false
+			} else {
+				delete(cached, key)
+			}
+			continue
+		}
+		c.reads++
+		c.cache++
+		if cached[key] {
+			c.hits++
+			wasRead[key] = true
+			continue
+		}
+		c.database++
+		c.cache++ // store what we found
+		cached[key], wasRead[key] = true, true
+	}
+	return c
+}
+
+func main() {
+	fmt.Println("                         hit ratio   database ops   cache ops   stored but never read")
+	for _, load := range []struct {
+		name  string
+		share float64
+	}{{"5% writes", 0.05}, {"70% writes", 0.70}} {
+		for _, through := range []bool{false, true} {
+			name := "cache-aside"
+			if through {
+				name = "write-through"
+			}
+			c := simulate(through, load.share)
+			fmt.Printf("%-10s %-13s %8.1f%% %14d %11d %23d\n", load.name, name, float64(c.hits)*100/float64(c.reads), c.database, c.cache, c.unread)
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+                         hit ratio   database ops   cache ops   stored but never read
+5% writes  cache-aside       94.1%          10693      105648                       0
+5% writes  write-through     99.1%           5940      100895                     239
+70% writes cache-aside       29.8%          90995      121167                       0
+70% writes write-through     99.1%          70093      100265                   48260
+</code></pre>
+<p>في موقع يقرأ أكثر مما يكتب الفرق خمس نقاط في الإصابة، والأبسط يكفي غالباً: cache-aside. وحين تكثر الكتابة يظهر الفرق في الاتجاهين. مع cache-aside تُحذف القيم قبل أن تُقرأ، فتهبط الإصابة. ومع write-through تبقى الإصابة كاملة تقريباً، والثمن في العمود الأخير: عشرات الآلاف من القيم حُفظت ثم استُبدلت دون أن يقرأها أحد. فاختره حين تعرف أن ما يُكتب سيُقرأ فوراً، مثل ملف المستخدم بعد تعديله. وإن كان الحمل كتابة في معظمه، فاسأل أولاً هل تحتاج ذاكرة مؤقتة من الأصل.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تحديث الذاكرة بعد كل كتابة في cache-aside</strong> احذف المفتاح ودع القراءة التالية تملؤه.</li><li><strong>الحذف قبل تغيير القاعدة</strong> القاعدة أولاً ثم الحذف، وإلا ملأه قارئ بالقيمة القديمة.</li><li><strong>مفاتيح بلا مدة انتهاء</strong> مدة لكل مفتاح، ولو يوماً، فتصحح ما أفلت.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الأول قارئاً يخطئ ثم يحفظ، وعد كم مرة يبقى القديم مع الحذف.</li><li>في المثال الثاني أضف مدة انتهاء بعد ألف عملية، وقارن نسبة الإصابة.</li><li>اكتب دالة <code>GetBook</code> بنمط cache-aside لا تفشل حين لا يجيب Redis.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"تغيّر سعر كتاب، وتستعمل cache-aside. ما الترتيب الصحيح؟","options":["احذف المفتاح ثم غيّر القاعدة بعد ثانية","غيّر الذاكرة ثم غيّر القاعدة إن بقي وقت","غيّر القاعدة واترك المفتاح كما هو حتى يُطلب","غيّر القاعدة ثم احذف المفتاح"],"answer":3,"why":"القاعدة هي الحقيقة، والحذف يجعل القراءة التالية تأخذ منها."},{"q":"متى يكون write-through أنسب؟","options":["حين يُقرأ ما كُتب فور كتابته","حين تكون الكتابة أكثر من القراءة بعشرات المرات","حين نريد أن تكون الكتابة أسرع ما يمكن","حين نقبل أن تضيع كتابات أكدناها للمستخدم"],"answer":0,"why":"يدفع ثمناً عند كل كتابة ليجعل القراءة التالية سريعة."},{"q":"ما خطر write-behind؟","options":["أن القاعدة تُكتب مرتين لكل تعديل واحد","بطء القراءة من الذاكرة في كل مرة","ضياع كتابات أكدناها إن سقطت الذاكرة","أنه لا يعمل إلا مع قواعد البيانات غير العلائقية"],"answer":2,"why":"القيمة تبقى في الذاكرة وحدها حتى تُكتب في القاعدة لاحقاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/04/lesson-01.html">السابق · أين نضع الذاكرة المؤقتة</a><a href="../../system-design/04/lesson-03.html">التالي · الإبطال والصلاحية</a></nav></main>
+</div></div>
+</body></html>

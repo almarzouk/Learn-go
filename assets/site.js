@@ -85,7 +85,7 @@ const tracks = [
   {id: 'rest-api', name: 'REST API', prefix: 'rest-api/', lessons: 47},
   {id: 'databases', name: 'Databases', prefix: 'databases/', lessons: 48},
   {id: 'devops', name: 'DevOps', prefix: 'devops/', lessons: 44},
-  {id: 'system-design', name: 'System Design', prefix: 'system-design/', lessons: 16},
+  {id: 'system-design', name: 'System Design', prefix: 'system-design/', lessons: 33},
   {id: 'ai-engineering', name: 'AI Engineering'},
   {id: 'ai-automation', name: 'AI Automation'},
   {id: 'core-concepts', name: 'Core Concepts', ar: 'مفاهيم كل مبرمج', group: 'حِرفة البرمجة', icon: 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4', prefix: 'core-concepts/', lessons: 54},

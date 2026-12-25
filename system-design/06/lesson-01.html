@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المهلات وإعادة المحاولة مع jitter · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="تنادي خدمتك خدمة أخرى، ولا يأتي جواب. كم تنتظر؟ وإن فشلت، هل تعيد؟ ومتى؟ وكم مرة؟ كل من كتب http.Get أجاب عن هذه الأسئلة، ومعظمنا أجاب دون أن ينتبه: ا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/06/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تحمّل الأعطال</a></nav>
+<h1>المهلات وإعادة المحاولة مع jitter</h1><p class="term" lang="en" dir="ltr">Timeouts and retries with jitter</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كم تنتظر</a></li><li><a href="#example-2">مثال: عودة منظمة أم موجات</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تنادي خدمتك خدمة أخرى، ولا يأتي جواب. كم تنتظر؟ وإن فشلت، هل تعيد؟ ومتى؟ وكم مرة؟ كل من كتب <code>http.Get</code> أجاب عن هذه الأسئلة، ومعظمنا أجاب دون أن ينتبه: انتظر إلى الأبد، ولا تعد.</p>
+<p><strong>المهلة</strong> timeout و<strong>إعادة المحاولة</strong> retry أول ما يحمي نظاماً من أعطال غيره. وهما أيضاً أشهر طريقة ليُسقط نظام نفسه: إعادة محاولات من آلاف العملاء في اللحظة نفسها تمنع خدمة متعبة من أن تتعافى.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تختار المهلة من توزيع الزمن الحقيقي ومن عدد العمال عندك.</li><li>تعيد المحاولة بتباعد متزايد مع عشوائية <strong>jitter</strong>.</li><li>تحسب كم يتضاعف الحمل حين تعيد كل طبقة وحدها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المهلة اختيار بين ضررين. القصيرة تقطع طلبات كانت ستنجح، والطويلة تحبس عندك عمالاً ينتظرون خدمة ميتة. ابدأ من المئين 99.9 للخدمة المنادَاة وأضف هامشاً، ثم احسب: معدل الطلبات مضروباً في المهلة هو عدد العمال المحبوسين عند التوقف الكامل. إن كان أكبر مما عندك فالمهلة طويلة مهما كان التوزيع. ومرّر ما بقي من الوقت إلى الأسفل: إن بقي للمستخدم 300 ميلي ثانية فلا معنى لمهلة ثانيتين في الخدمة التالية. في Go يفعل <code>context.WithTimeout</code> ذلك وحده.</p>
+<p>وللإعادة أربعة شروط. أن يكون الخطأ عابراً: 503 وانقطاع اتصال نعم، و400 و404 لا. وأن تكون العملية آمنة التكرار. وأن تتباعد المحاولات أضعافاً: 100 ثم 200 ثم 400 ميلي ثانية، مع <strong>jitter</strong>، أي انتظار عشوائي بين الصفر وهذا الرقم، حتى لا يعود الجميع معاً. وأن يكون هناك سقف: محاولتان أو ثلاث، و<strong>ميزانية</strong> للإعادة، مثلاً لا تزيد الإعادات عن عُشر الطلبات. فإن فشل النصف توقفت الإعادة وحدها، لأنها عندها تزيد المرض. وأعد في طبقة واحدة فقط، الأقرب إلى الخطأ عادة.</p>
+<h2 id="example-1">مثال: كم تنتظر</h2>
+<p>خدمة وسيطها 40 ميلي ثانية ولها ذيل طويل. لكل مهلة نحسب كم طلباً سليماً نقطع، وكم عاملاً يُحبس لو توقفت الخدمة تماماً ونحن نتلقى 200 طلب في الثانية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand/v2"
+	"slices"
+)
+
+func main() {
+	const requests, perSecond, workers = 200_000, 200, 100
+	random := rand.New(rand.NewPCG(1, 2))
+	took := make([]float64, requests) // milliseconds
+	for i := range took {
+		took[i] = 40 * math.Exp(random.NormFloat64()*0.7)
+	}
+	slices.Sort(took)
+	at := func(p float64) float64 { return took[int(p*requests)] }
+	fmt.Printf("p50 %.0f ms   p99 %.0f ms   p99.9 %.0f ms   slowest %.0f ms\n\n", at(0.5), at(0.99), at(0.999), took[requests-1])
+
+	fmt.Println("timeout   good answers cut   workers stuck when it hangs (we have 100)")
+	for _, timeout := range []float64{100, 250, 450, 1000, 5000, 30000} {
+		cut := requests - sorted(took, timeout)
+		stuck := perSecond * timeout / 1000
+		verdict := ""
+		if stuck &gt; workers {
+			verdict = "  everything stops"
+		}
+		fmt.Printf("%5.0f ms %16.2f%% %14.0f%s\n", timeout, float64(cut)*100/requests, stuck, verdict)
+	}
+}
+
+func sorted(values []float64, limit float64) int {
+	n, _ := slices.BinarySearch(values, limit)
+	return n
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+p50 40 ms   p99 203 ms   p99.9 345 ms   slowest 879 ms
+
+timeout   good answers cut   workers stuck when it hangs (we have 100)
+  100 ms             9.52%             20
+  250 ms             0.45%             50
+  450 ms             0.03%             90
+ 1000 ms             0.00%            200  everything stops
+ 5000 ms             0.00%           1000  everything stops
+30000 ms             0.00%           6000  everything stops
+</code></pre>
+<p>مهلة 100 ميلي ثانية تقطع طلباً سليماً من كل عشرة تقريباً. ومهلة 30 ثانية، وهي افتراضية في مكتبات كثيرة، تحتاج ستة آلاف عامل لتصمد. وبين 250 و450 يوجد مكان مريح: لا نقطع إلا القليل، ونبقى تحت المئة حتى لو ماتت الخدمة. انظر كيف أن الثانية الواحدة، وهي تبدو قصيرة، تكفي لتحبس كل العمال. لم نختر الرقم من الذوق، بل من عمودين. والتوزيع هنا مفترض، فاستعمل توزيع خدمتك من المقاييس.</p>
+<h2 id="example-2">مثال: عودة منظمة أم موجات</h2>
+<p>خدمة تنجز 300 طلب كل عُشر ثانية، توقفت ثانيتين ثم عادت. خمسة آلاف عميل فشلوا معاً في البداية. نقارن ثلاث طرق للإعادة، ثم نعد ما تفعله الإعادة في كل طبقة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+func simulate(name string, wait func(attempt int, r *rand.Rand) int) {
+	const clients, capacity, back = 5000, 300, 20 // slots of 100 ms, the service is back at slot 20
+	random := rand.New(rand.NewPCG(1, 2))
+	slots := make([][]int, 2000) // which attempt number arrives in each slot
+	for range clients {
+		slots[0] = append(slots[0], 1)
+	}
+	sent, busiest, last, waiting := 0, 0, 0, clients
+	for t, arriving := range slots {
+		sent += len(arriving)
+		if t &gt;= back {
+			busiest = max(busiest, len(arriving))
+		}
+		// Under overload a server wastes work: what it refuses still costs it a tenth of an answer.
+		served := 0
+		if t &gt;= back {
+			served = min(len(arriving), max(0, capacity-max(0, len(arriving)-capacity)/10))
+		}
+		if served &gt; 0 {
+			last = t
+			waiting -= served
+		}
+		for _, attempt := range arriving[served:] {
+			next := t + 1 + wait(attempt, random)
+			if next &lt; len(slots) {
+				slots[next] = append(slots[next], attempt+1)
+			}
+		}
+	}
+	done := fmt.Sprintf("everyone served at %.1f s", float64(last+1)/10)
+	if waiting &gt; 0 {
+		done = fmt.Sprintf("%d still waiting after 200 s", waiting)
+	}
+	fmt.Printf("%-21s sent %8d   busiest 100 ms after it came back %4d   %s\n", name, sent, busiest, done)
+}
+
+func call(layers int, attempts int) int { // every layer tries again by itself, the last one always fails
+	if layers == 0 {
+		return 1
+	}
+	calls := 0
+	for range attempts {
+		calls += call(layers-1, attempts)
+	}
+	return calls
+}
+
+func main() {
+	simulate("again after 100 ms", func(int, *rand.Rand) int { return 0 })
+	simulate("doubling", func(attempt int, _ *rand.Rand) int { return min(1&lt;&lt;attempt, 64) })
+	simulate("doubling with jitter", func(attempt int, r *rand.Rand) int { return r.IntN(min(1&lt;&lt;attempt, 64) + 1) })
+
+	fmt.Println()
+	for layers := 1; layers &lt;= 4; layers++ {
+		fmt.Printf("%d layers, 3 attempts in each: one click becomes %2d calls to the last service\n", layers, call(layers, 3))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+again after 100 ms    sent 10000000   busiest 100 ms after it came back 5000   5000 still waiting after 200 s
+doubling              sent   175000   busiest 100 ms after it came back 5000   5000 still waiting after 200 s
+doubling with jitter  sent    28480   busiest 100 ms after it came back  393   everyone served at 9.0 s
+
+1 layers, 3 attempts in each: one click becomes  3 calls to the last service
+2 layers, 3 attempts in each: one click becomes  9 calls to the last service
+3 layers, 3 attempts in each: one click becomes 27 calls to the last service
+4 layers, 3 attempts in each: one click becomes 81 calls to the last service
+</code></pre>
+<p>انتبه إلى السطر الأول والثاني: عادت الخدمة إلى العمل بعد ثانيتين، ولم يُخدم أحد حتى بعد مئتي ثانية. السبب في الافتراض المكتوب في الكود: رفض طلب يكلف الخدمة عُشر ما تكلفه إجابته. فخمسة آلاف طلب معاً فيها 4700 رفض، وثمنها 470 جواباً، والسعة كلها 300. الخدمة مشغولة بالرفض عن العمل. والتباعد المضاعف وحده لم ينقذها، لأن الجميع بدأ معاً فيعود معاً، كل مرة بعد وقت أطول. ومع jitter تفرقوا، فكان أعلى ما وصل 393، وخُدم الجميع. هذا العطل الذي يستمر بعد زوال سببه حقيقي ومعروف، ولا يخرج منه النظام غالباً إلا بقطع الحمل عنه. والجزء الثاني يقول لماذا تعيد طبقة واحدة فقط: أربع طبقات بثلاث محاولات تحوّل نقرة إلى 81 نداء، وتفعل ذلك في أسوأ لحظة.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>ترك المهلة الافتراضية</strong> مهلة محسوبة من المئين 99.9 ومن عدد العمال.</li><li><strong>إعادة فورية بلا تباعد</strong> تباعد يتضاعف مع jitter وسقف لعدد المحاولات.</li><li><strong>كل طبقة تعيد ثلاث مرات</strong> طبقة واحدة تعيد، والبقية تنقل الخطأ.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ابحث في مشروع عن كل <code>http.Client</code> بلا <code>Timeout</code>، واحسب مهلة لكل واحد.</li><li>أضف إلى المثال الثاني ميزانية: من بلغ خمس محاولات يستسلم. كم عميلاً يخسر؟</li><li>أي هذه الأخطاء تعيد بعدها: 400، و429، و500، و503، و404، وانقطاع الاتصال؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/06/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"تتلقى 100 طلب في الثانية والمهلة 3 ثوانٍ. كم عاملاً يُحبس حين تتوقف الخدمة المنادَاة؟","options":["100","300","3","33"],"answer":1,"why":"المعدل في المهلة: كل طلب يحبس عاملاً ثلاث ثوانٍ."},{"q":"ما فائدة jitter؟","options":["يجعل كل محاولة أسرع من التي قبلها بقليل","يضمن أن المحاولة الثانية تنجح دائماً","يخفي عنوان العميل عن الخدمة المنادَاة","يوزع المحاولات فلا تعود كلها في لحظة واحدة"],"answer":3,"why":"التباعد وحده يؤخر الموجة ولا يفرقها، لأن الجميع بدأ معاً."},{"q":"أربع طبقات، وكل طبقة تحاول ثلاث مرات. كم نداءً يصل إلى الأخيرة من نقرة واحدة؟","options":["12","64","7","81"],"answer":3,"why":"ثلاثة مضروبة في نفسها أربع مرات. لهذا نعيد في طبقة واحدة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/05/lesson-06.html">السابق · الضغط العكسي</a><a href="../../system-design/06/lesson-02.html">التالي · قاطع الدائرة</a></nav></main>
+</div></div>
+</body></html>
