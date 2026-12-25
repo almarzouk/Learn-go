@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نقطة الفشل الوحيدة والتحويل failover · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="اشتريت خادمين إضافيين للمتجر، فصار عندك نسختان من الواجهة ونسختان من خدمة الطلبيات. ثم توقف جهاز واحد، فتوقف المتجر كله. نسختا خدمة الطلبيات كانتا على">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/08/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">حين تتعطل الأجزاء</a></nav>
+<h1>نقطة الفشل الوحيدة والتحويل failover</h1><p class="term" lang="en" dir="ltr">Single point of failure and failover</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: احذف كل جزء واسأل</a></li><li><a href="#example-2">مثال: مراقب يحوّل بعد ثلاثة فحوص</a></li><li><a href="#example-3">مثال: الأساسي حي والمراقب لا يسمعه</a></li><li><a href="#example-4">مثال: اختبار من ثلاثة أسئلة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-single-point-of-failure" lang="en" dir="ltr">Single Point of Failure</a>، <a href="../../concepts/index.html#c-failover" lang="en" dir="ltr">Failover</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>اشتريت خادمين إضافيين للمتجر، فصار عندك نسختان من الواجهة ونسختان من خدمة الطلبيات. ثم توقف جهاز واحد، فتوقف المتجر كله. نسختا خدمة الطلبيات كانتا على الجهاز نفسه، ولم ينتبه أحد لأن المخطط يرسمهما مربعين منفصلين.</p>
+<p>نقطة الفشل الوحيدة single point of failure جزء يكفي أن يتوقف وحده ليتوقف كل شيء. والعلاج المعتاد نسخة ثانية وتحويل failover إليها. وللعلاج خطره: تحويل متعجل قد يترك نسختين تعملان معاً، وتبيعان القطعة نفسها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب قائمة نقاط الفشل الوحيدة بالتجربة، لا بالنظر إلى المخطط.</li><li>تحسب توافر سلسلة من الخدمات، وما تضيفه نسخة ثانية من كل منها.</li><li>تبني مراقباً يحوّل بين خادمين، وتمنع أن يبيع الاثنان معاً.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الطريقة المباشرة لإيجاد نقاط الفشل أن تحذف: احذف كل جزء وحده واسأل هل ما زال الشراء ممكناً. والجزء ليس خدمة فحسب. هو أيضاً الجهاز، والرف، ومبدّل الشبكة switch، وشهادة TLS، والشخص الوحيد الذي يعرف كلمة المرور. نسختان تشتركان في شيء واحد تسقطان معه.</p>
+<p>والتوافر يُضرب. إذا كان الشراء يحتاج أربع خدمات، وكل منها تعمل 99% من الوقت، فالشراء يعمل 0.99 أُس 4، أي نحو 96%. والنسخة الثانية تقلب الحساب: لا تتوقف الخدمة إلا إذا توقفت النسختان معاً، واحتمال ذلك 0.01 × 0.01. هذا بشرط أن تفشلا باستقلال، وجهاز مشترك يلغي الشرط.</p>
+<p>النسخة الثانية لا تعمل وحدها إذا كان لها حالة. خادما ويب يعملان معاً خلف موازن، أما قاعدة البيانات فواحدة تكتب والأخرى تنتظر. تحتاج من يقرر أن الأولى ماتت، ويرقّي الثانية، ويوجه العملاء إليها. أطول توقف متوقع = الفترة بين فحصين × عدد الفحوص الفاشلة المطلوبة + زمن الترقية.</p>
+<p>وتقصير هذه المدة مغرٍ وخطر. «لم يرد عليّ» لا تعني «مات»، كما رأيت في <a href="../01/lesson-05.html">كشف الأعطال</a>. إذا رقّيت الثانية والأولى حية فعندك أساسيان، وهو <a href="../04/lesson-04.html">split brain</a>. الحماية هنا عقد إيجار lease: لا يبيع الأساسي إلا ما دام المراقب يجدد له، ولا يرقّي المراقب غيره إلا بعد أن تنتهي مدة آخر تجديد.</p>
+<h2 id="example-1">مثال: احذف كل جزء واسأل</h2>
+<p>النظام هنا قائمة: كل عملية وعلى أي جهاز تعمل. البرنامج يحذف كل عملية وحدها، ثم كل جهاز وحده، ويسأل هل بقي من كل خدمة نسخة حية. ثم يحسب التوافر. هذا حساب، بلا خوادم.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"slices"
+)
+
+type Instance struct{ service, host string }
+
+const services = 4 // balancer, shop, orders, postgres
+
+// works tells if every service still has a living instance.
+func works(system []Instance, dead func(n int, i Instance) bool) bool {
+	alive := map[string]bool{}
+	for n, i := range system {
+		if !dead(n, i) {
+			alive[i.service] = true
+		}
+	}
+	return len(alive) == services
+}
+
+func main() {
+	system := []Instance{
+		{"balancer", "host-1"},
+		{"shop", "host-1"}, {"shop", "host-2"},
+		{"orders", "host-3"}, {"orders", "host-3"},
+		{"postgres", "host-2"},
+	}
+	copies := map[string]int{}
+	var hosts []string
+	fmt.Println("kill one process:")
+	for v, victim := range system {
+		copies[victim.service]++
+		if !slices.Contains(hosts, victim.host) {
+			hosts = append(hosts, victim.host)
+		}
+		name := fmt.Sprintf("%s #%d", victim.service, copies[victim.service])
+		ok := works(system, func(n int, _ Instance) bool { return n == v })
+		fmt.Printf("  %-12s checkout works: %v\n", name, ok)
+	}
+	fmt.Println("kill one host:")
+	for _, host := range hosts {
+		ok := works(system, func(_ int, i Instance) bool { return i.host == host })
+		fmt.Printf("  %-12s checkout works: %v\n", host, ok)
+	}
+
+	fmt.Println("each process is up 99% of the time:")
+	year := func(name string, a float64) {
+		fmt.Printf("  %-32s %.4f, down %3.0f hours a year\n", name, a, (1-a)*365*24)
+	}
+	pair := 1 - math.Pow(0.01, 2) // down only when both are down
+	year("one of each of the 4 services", math.Pow(0.99, 4))
+	year("two of shop and orders", 0.99*0.99*pair*pair)
+	year("two of all four", math.Pow(pair, 4))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+kill one process:
+  balancer #1  checkout works: false
+  shop #1      checkout works: true
+  shop #2      checkout works: true
+  orders #1    checkout works: true
+  orders #2    checkout works: true
+  postgres #1  checkout works: false
+kill one host:
+  host-1       checkout works: false
+  host-2       checkout works: false
+  host-3       checkout works: false
+each process is up 99% of the time:
+  one of each of the 4 services    0.9606, down 345 hours a year
+  two of shop and orders           0.9799, down 176 hours a year
+  two of all four                  0.9996, down   4 hours a year
+</code></pre>
+<p>القسم الأول هو ما تراه في المخطط: الموازن وPostgreSQL نقطتا فشل، والمتجر والطلبيات بخير. والقسم الثاني يغير الصورة: كل جهاز من الثلاثة نقطة فشل. <code>host-3</code> عليه نسختا الطلبيات معاً، فالنسخة الثانية تحمي من خطأ في العملية ولا تحمي من توقف الجهاز.</p>
+<p>والأرقام في الأسفل تفترض 99% لكل عملية. أربع خدمات بلا نسخ تتوقف 345 ساعة في السنة، أي أكثر من 14 يوماً. تكرار نصفها خفّض الرقم إلى النصف، لأن الخدمتين الباقيتين تحددان الناتج. ولا يصير الرقم 4 ساعات إلا حين لا يبقى جزء وحيد. ابدأ بالجزء الوحيد، لا بالجزء السهل.</p>
+<h2 id="example-2">مثال: مراقب يحوّل بعد ثلاثة فحوص</h2>
+<p>خادما HTTP حقيقيان في برنامج واحد: <code>a</code> أساسي و<code>b</code> ينتظر. المراقب يفحص الأساسي مرة في الثانية ويجدد له عقد إيجار مدته 3 ثوان. الثواني هنا يحركها البرنامج، فالقصة نفسها في كل تشغيل. يموت <code>a</code> عند الثانية 3.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	a, b := NewStore("a", 10), NewStore("b", 10)
+	m := &amp;Monitor{active: a, standby: b, limit: 3, lease: true}
+	m.call(a, "/promote")
+	for second := 1; second &lt;= 7; second++ {
+		if second == 3 {
+			a.Close() // the server dies
+		}
+		state := m.Tick()
+		answer, _ := ask(m.active.URL + "/sell?to=Lina")
+		fmt.Printf("second %d   monitor: %-15s customer: %s\n", second, state, answer)
+	}
+}
+</code></pre>
+<pre data-file="pair.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+var now atomic.Int64 // seconds, moved forward by the program
+
+// Store sells items when it is active. It is a real HTTP server.
+type Store struct {
+	*httptest.Server
+	name       string
+	mu         sync.Mutex
+	active     bool
+	stock      int
+	leaseUntil int64 // 0 means it never has to stop
+	deaf       bool  // checks of the monitor do not arrive, customers do
+}
+
+func NewStore(name string, stock int) *Store {
+	s := &amp;Store{name: name, stock: stock}
+	s.Server = httptest.NewServer(s)
+	return s
+}
+
+func (s *Store) SetDeaf(deaf bool) { s.mu.Lock(); s.deaf = deaf; s.mu.Unlock() }
+
+func (s *Store) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var lease int64
+	fmt.Sscan(r.FormValue("lease"), &amp;lease)
+	switch {
+	case r.URL.Path != "/sell" &amp;&amp; s.deaf:
+		panic(http.ErrAbortHandler) // the connection breaks
+	case r.URL.Path != "/sell": // /check or /promote
+		s.active = s.active || r.URL.Path == "/promote"
+		if lease &gt; 0 {
+			s.leaseUntil = now.Load() + lease
+		}
+	case !s.active:
+		http.Error(w, s.name+" is on standby", 503)
+	case s.leaseUntil &gt; 0 &amp;&amp; now.Load() &gt;= s.leaseUntil:
+		http.Error(w, s.name+" lost its lease and stopped selling", 503)
+	case s.stock == 0:
+		http.Error(w, s.name+" is sold out", 409)
+	default:
+		s.stock--
+		fmt.Fprintf(w, "%s sold to %s", s.name, r.FormValue("to"))
+	}
+}
+
+// ask returns the answer of a store, and false if it is not a 200.
+func ask(url string) (string, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "no answer", false
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	return strings.TrimSpace(string(body)), resp.StatusCode == 200
+}
+
+// Monitor checks the active store every second and replaces it with the other.
+type Monitor struct {
+	active, standby *Store
+	limit           int  // checks missed in a row before the failover
+	lease           bool // the active store must stop after limit seconds without a check
+	missed          int
+}
+
+func (m *Monitor) call(s *Store, path string) bool {
+	if m.lease {
+		path += fmt.Sprint("?lease=", m.limit)
+	}
+	_, ok := ask(s.URL + path)
+	return ok
+}
+
+// Tick moves the clock one second and does one check.
+func (m *Monitor) Tick() string {
+	now.Add(1)
+	if m.call(m.active, "/check") {
+		m.missed = 0
+		return m.active.name + " ok"
+	}
+	m.missed++
+	if m.missed &lt; m.limit {
+		return fmt.Sprintf("%s missed %d of %d", m.active.name, m.missed, m.limit)
+	}
+	if !m.call(m.standby, "/promote") {
+		return "nobody to promote"
+	}
+	m.active, m.standby, m.missed = m.standby, m.active, 0
+	return "FAILOVER to " + m.active.name
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+second 1   monitor: a ok            customer: a sold to Lina
+second 2   monitor: a ok            customer: a sold to Lina
+second 3   monitor: a missed 1 of 3 customer: no answer
+second 4   monitor: a missed 2 of 3 customer: no answer
+second 5   monitor: FAILOVER to b   customer: b sold to Lina
+second 6   monitor: b ok            customer: b sold to Lina
+second 7   monitor: b ok            customer: b sold to Lina
+</code></pre>
+<p>توقف البيع ثانيتين، الثالثة والرابعة، ثم عاد من خادم آخر دون أن يتدخل أحد. هذا ثمن الحد 3: قد يقصر بحد أصغر، وسنرى في المثال التالي ما يحدث عندها.</p>
+<p>العميل هنا يسأل المراقب عن العنوان في كل طلب. في الأنظمة الحقيقية يعرفه من عنوان IP ينتقل بين الجهازين، أو من وسيط أمامهما، أو من سجل DNS له مدة صلاحية. وفي PostgreSQL يقبل نص الاتصال عدة خوادم مع <code>target_session_attrs=read-write</code>، فيختار العميل منها من يقبل الكتابة.</p>
+<p>والمثال يبسّط أمراً مهماً: مخزون <code>b</code> مستقل عن مخزون <code>a</code>. في الواقع تنسخ <code>b</code> عن <code>a</code>، وما لم يصلها قبل الموت يضيع إن كان النسخ <a href="../03/lesson-01.html">غير متزامن</a>.</p>
+<h2 id="example-3">مثال: الأساسي حي والمراقب لا يسمعه</h2>
+<p>بقيت قطعة واحدة. لم يمت <code>a</code>، بل لا تصله فحوص المراقب، والعملاء يصلونه. لينا على هاتفها العنوان القديم، وعمر يأخذ العنوان من المراقب. نعيد اليوم بأربعة إعدادات.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// day: one item is left. The checks stop reaching a, and a itself is healthy.
+func day(name string, limit int, lease bool, missedChecks int) {
+	a, b := NewStore("a", 1), NewStore("b", 1)
+	m := &amp;Monitor{active: a, standby: b, limit: limit, lease: lease}
+	m.call(a, "/promote")
+	fmt.Println(name)
+	a.SetDeaf(true)
+	for range missedChecks {
+		fmt.Println("  monitor:", m.Tick())
+	}
+	lina, _ := ask(a.URL + "/sell?to=Lina") // Lina's phone still has the old address
+	omar, _ := ask(m.active.URL + "/sell?to=Omar")
+	fmt.Printf("  Lina: %s\n  Omar: %s\n", lina, omar)
+}
+
+func main() {
+	day("one missed check, limit 1, no lease", 1, false, 1)
+	day("one missed check, limit 3, no lease", 3, false, 1)
+	day("four missed checks, limit 3, no lease", 3, false, 4)
+	day("four missed checks, limit 3, lease", 3, true, 4)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+one missed check, limit 1, no lease
+  monitor: FAILOVER to b
+  Lina: a sold to Lina
+  Omar: b sold to Omar
+one missed check, limit 3, no lease
+  monitor: a missed 1 of 3
+  Lina: a sold to Lina
+  Omar: a is sold out
+four missed checks, limit 3, no lease
+  monitor: a missed 1 of 3
+  monitor: a missed 2 of 3
+  monitor: FAILOVER to b
+  monitor: b ok
+  Lina: a sold to Lina
+  Omar: b sold to Omar
+four missed checks, limit 3, lease
+  monitor: a missed 1 of 3
+  monitor: a missed 2 of 3
+  monitor: FAILOVER to b
+  monitor: b ok
+  Lina: a lost its lease and stopped selling
+  Omar: b sold to Omar
+</code></pre>
+<p>في اليوم الأول ضاع فحص واحد، فحوّل المراقب فوراً، وبيعت القطعة مرتين. لم يكن هناك عطل أصلاً: التحويل هو الذي صنعه. وفي اليوم الثاني مر الفحص الضائع نفسه بلا أثر، لأن الحد 3 ينتظر دليلاً أقوى.</p>
+<p>والحد وحده لا يكفي. في اليوم الثالث طال الانقطاع أربعة فحوص، فحوّل المراقب كما يجب، و<code>a</code> ما زال حياً يبيع. رفع الحد يجعل هذه الحالة أندر ولا يمنعها، مهما رفعته.</p>
+<p>اليوم الرابع يختلف في سطر واحد: <code>a</code> لم يصله تجديد منذ ثلاث ثوان، فتوقف عن البيع من نفسه. ولأن مدة العقد تساوي مدة الانتظار قبل التحويل، فلا توجد لحظة يبيع فيها الاثنان. في نظام حقيقي لكل جهاز ساعته، فأضف بين المدتين هامشاً، وقس المدة <a href="../02/lesson-02.html">بالساعة الرتيبة</a>.</p>
+<p>لهذه الحماية ثمن يجب أن تراه: إذا مات المراقب نفسه توقف <code>a</code> عن البيع وهو سليم. صار المراقب نقطة الفشل الوحيدة. لذلك تضع الأنظمة الحقيقية مكانه مجموعة تتفق بالأغلبية، مثل etcd.</p>
+<h2 id="example-4">مثال: اختبار من ثلاثة أسئلة</h2>
+<p>ثلاث قواعد لأي تحويل: فحص ضائع واحد لا يحوّل، ولا تُباع قطعة مرتين، وإذا مات الأساسي عاد البيع خلال ثلاث ثوان. نجرّبها على مراقب متعجل، ثم بلا عقد، ثم مع العقد.</p>
+<pre data-file="pair_test.go"><code class="language-go">package main
+
+import "testing"
+
+func start(limit int, lease bool) (a, b *Store, m *Monitor) {
+	a, b = NewStore("a", 1), NewStore("b", 1)
+	m = &amp;Monitor{active: a, standby: b, limit: limit, lease: lease}
+	m.call(a, "/promote")
+	return a, b, m
+}
+
+func check(t *testing.T, limit int, lease bool) {
+	a, b, m := start(limit, lease)
+	a.SetDeaf(true)
+	m.Tick()
+	if m.active != a {
+		t.Error("one missed check caused a failover")
+	}
+
+	a, b, m = start(limit, lease)
+	a.SetDeaf(true)
+	for m.active == a {
+		m.Tick()
+	}
+	_, lina := ask(a.URL + "/sell?to=Lina")
+	_, omar := ask(b.URL + "/sell?to=Omar")
+	if lina &amp;&amp; omar {
+		t.Error("two active stores sold the same item")
+	}
+
+	a, _, m = start(limit, lease)
+	a.Close()
+	for range 3 {
+		m.Tick()
+	}
+	if _, ok := ask(m.active.URL + "/sell?to=Noor"); !ok {
+		t.Error("a died 3 seconds ago and nobody sells")
+	}
+}
+
+func TestHasty(t *testing.T)   { check(t, 1, false) }
+func TestNoLease(t *testing.T) { check(t, 3, false) }
+func TestLease(t *testing.T)   { check(t, 3, true) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'TestHasty|TestNoLease' .
+--- FAIL: TestHasty (0.00s)
+    pair_test.go:17: one missed check caused a failover
+    pair_test.go:28: two active stores sold the same item
+--- FAIL: TestNoLease (0.00s)
+    pair_test.go:28: two active stores sold the same item
+FAIL
+FAIL	demo	0.011s
+FAIL
+$ go test -run TestLease .
+ok  	demo	0.008s
+</code></pre>
+<p>القاعدة الثالثة وحدها نجحت في كل الإعدادات، وهي التي يختبرها الناس عادة: أطفئ الأساسي وانظر هل عاد النظام. الأخطار في القاعدتين الأخريين، حيث الأساسي حي.</p>
+<p>واكتب القواعد كأسئلة عن النتيجة: كم مرة بيعت القطعة؟ لا كأسئلة عن المراقب. بهذا يبقى الاختبار صالحاً إذا استبدلت المراقب بأداة جاهزة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: تجمّد الأساسي 12 ثانية بسبب قرص بطيء، فحوّل المراقب بعد 10، ثم استيقظ القديم وفيه اتصالات مفتوحة من نصف خوادم التطبيق. أسرع كاشف استعلام واحد تنفذه على كل خادم PostgreSQL: <code>SELECT pg_is_in_recovery()</code>. يجب أن يعيد خادم واحد <code>false</code>. إذا أعادها اثنان فعندك أساسيان، وكل دقيقة تأخير تزيد ما ستجمعه يدوياً.</p>
+<p>لا تكتب مراقباً لقاعدة بيانات في الإنتاج. Patroni يفعل ما رأيته بـ PostgreSQL: مفتاح القائد في etcd عقد إيجار مدته <code>ttl</code>، والأساسي الذي لا يستطيع تجديده ينزل عن القيادة. وRedis Sentinel ينتظر <code>down-after-milliseconds</code>، ثم اتفاق <code>quorum</code> من المراقبين على أن الأساسي لا يرد، ثم تفويض أغلبيتهم لمن ينفذ التحويل، ويسجل التحويل بالحدث <code>+switch-master</code>. راقب عدد مرات التحويل نفسه: تحويل كل أسبوع بلا موت جهاز يعني أن المهلة أقصر من تجمّد معتاد عندك.</p>
+<p>وجرّب التحويل في يوم عمل، كل شهر. نسخة ثانية لم يُحوَّل إليها أحد منذ سنة قد تكون متأخرة، أو بلا كلمة المرور الجديدة، أو أصغر من أن تحمل الذروة. لا تعرف أن عندك نسختين حتى تعمل بالثانية.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>نسخة ثانية وتحويل آلي</td><td>خدمة توقفها دقائق يكلف أكثر من جهاز</td><td>تعقيد يجلب أعطاله، وخطر أساسيين معاً</td></tr><tr><td>تحويل يدوي بعد إنذار</td><td>توقف نصف ساعة مقبول، والفريق صغير</td><td>يعتمد على من يستيقظ، والخطوات تُنسى إن لم يُتدرب عليها</td></tr><tr><td>نسختان تعملان معاً خلف موازن</td><td>خدمات بلا حالة</td><td>لا يصلح لقاعدة تكتب، والموازن نفسه يحتاج نسخة</td></tr><tr><td>حد أعلى للفحوص قبل التحويل</td><td>شبكة متقلبة أو تجمّدات معتادة</td><td>كل فحص إضافي يطيل التوقف بفترة فحص في العطل الحقيقي</td></tr><tr><td>قبول نقطة فشل مكتوبة ومعروفة</td><td>خدمة داخلية، ومعها نسخ احتياطي مجرّب</td><td>توقف حتى الاستعادة، ويجب أن يعرف به صاحب العمل</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>عدّ النسخ في المخطط</strong> نسختان على جهاز واحد أو قرص واحد نسخة واحدة. اسأل عما تشتركان فيه، ووزعهما على أجهزة مختلفة.</li><li><strong>تقليل المهلة حتى يصير التحويل سريعاً</strong> يزيد التحويل بلا سبب، وكل تحويل خطر. قس أطول تجمّد معتاد، واجعل المهلة أكبر منه.</li><li><strong>ترقية الثانية قبل التأكد من توقف الأولى</strong> عقدتان تكتبان. انتظر انتهاء عقد الإيجار، أو اعزل القديمة قبل الترقية.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>عدّل قائمة المثال الأول بأقل تغيير حتى يصير كل سطر <code>true</code>. كم عملية وكم جهازاً احتجت؟</li><li>في المثال الثالث اجعل مدة العقد أطول من الحد بثانيتين في <code>call</code>. أي قاعدة من قواعد الاختبار تنكسر، ولماذا؟</li><li>أوقف المراقب بدل <code>a</code>: لا تستدعِ <code>Tick</code> وحرّك <code>now</code> خمس ثوان. ماذا يحصل العميل؟ اكتب جملة تقترح فيها حلاً.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عندك خدمة تعتمد على خمس خدمات توافر كل منها 99.9%. ما أعلى توافر لها، وكيف ترفعه؟</summary><div><p>إذا كانت الخمس شرطاً لكل طلب فالأعلى 0.999 أُس 5، نحو 99.5%، أي أقل من أي واحدة منها. أرفعه بنسخ مستقلة من كل خدمة، أو بجعل بعضها غير أساسي ببديل حين يغيب، وهذا أرخص غالباً. وأفحص الاستقلال: نسختان على جهاز واحد أو خلف مبدّل شبكة واحد لا تعطيان ما يعد به الحساب.</p></div></details><details class="qa"><summary>كيف تختار مهلة التحويل بين أساسي ونسخته، وماذا يحدث إن أخطأت في كل اتجاه؟</summary><div><p>المهلة القصيرة تحوّل عند كل تجمّد عابر، وقد تترك أساسيين معاً، والطويلة تطيل التوقف في العطل الحقيقي. أبدأ من أطول تجمّد مقيس وأضيف هامشاً. ولا أعتمد على المهلة وحدها لمنع أساسيين: أستخدم عقد إيجار يتوقف القديم بانتهائه، أو أعزله قبل الترقية.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/warm-standby-failover.html">PostgreSQL: Failover</a></li><li><a href="https://patroni.github.io/latest/dcs_failsafe_mode.html">Patroni: DCS failsafe mode</a></li><li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/sentinel/">Redis Sentinel</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/08/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"نسختا خدمة الطلبيات تعملان، والجهاز الذي عليه كلتاهما توقف. ماذا يكشف هذا عن حساب التوافر 1 - 0.01 × 0.01؟","options":["أنه صحيح للأجهزة وغير صحيح للعمليات التي تعمل عليها","أنه يحتاج ثلاث نسخ على الأقل حتى يعطي رقماً صحيحاً","أنه يقيس سرعة التحويل ولا يقيس احتمال التوقف نفسه","أنه يفترض أن النسختين تفشلان لأسباب لا علاقة بينها"],"answer":3,"why":"الضرب صحيح لحدثين مستقلين، والجهاز المشترك سبب واحد يُسقط الاثنتين معاً."},{"q":"في اليوم الثالث كان الحد 3 وبيعت القطعة مرتين. ما الذي كان ينقص؟","options":["شيء يوقف الأساسي القديم حين يُرقّى غيره","حد أكبر، لأن الانقطاع زاد على ثلاثة فحوص","فحص أسرع حتى يعرف المراقب بعودة \u003ccode>a\u003c/code> قبل البيع","أن يرقّي المراقب \u003ccode>b\u003c/code> فوراً قبل أن تشتري لينا"],"answer":0,"why":"المراقب قرر بشكل صحيح من مكانه، و\u003ccode>a\u003c/code> لم يعرف بالقرار، وأي حد مهما كبر قد يطول الانقطاع عنه."},{"q":"المراقب يجدد عقد إيجار الأساسي كل ثانية، ثم مات المراقب وحده. ماذا يحدث؟","options":["يبيع الخادمان معاً حتى يعود المراقب إلى العمل","يتوقف الأساسي عن البيع مع أنه سليم تماماً","يستمر الأساسي بالبيع لأن أحداً لم يرقّ غيره","تُرقّى النسخة الثانية نفسها حين ينقطع عنها المراقب"],"answer":1,"why":"الأساسي لا يفرّق بين مراقب مات ومراقب رقّى غيره، فيتوقف احتياطاً، ولذلك يُبنى المراقب من عدة عقد."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/08/lesson-05.html">السابق · التدهور المنظم graceful degradation</a><a href="../../distributed-systems/08/lesson-07.html">التالي · ذيل زمن الاستجابة حين تتعدد الخدمات</a></nav></main>
+</div></div>
+</body></html>

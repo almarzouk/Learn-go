@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العطل المتسلسل cascading failure · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="خدمة الدفع بطيئة منذ دقيقتين. وصفحة الكتالوج في المتجر لا تفتح، مع أنها لا تحتاج الدفع ولا تعرف عنوانه. الخدمات متصلة في سلسلة: المتجر يستدعي الطلبيات">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/08/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">حين تتعطل الأجزاء</a></nav>
+<h1>العطل المتسلسل cascading failure</h1><p class="term" lang="en" dir="ltr">Cascading failure</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: العطل يصعد السلسلة</a></li><li><a href="#example-2">مثال: أي دفاع يوقفه، وعند أي حلقة</a></li><li><a href="#example-3">مثال: اختبار يعلّق الدفع</a></li><li><a href="#example-4">مثال: السبب زال والعطل باقٍ</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-cascading-failure" lang="en" dir="ltr">Cascading Failure</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة الدفع بطيئة منذ دقيقتين. وصفحة الكتالوج في المتجر لا تفتح، مع أنها لا تحتاج الدفع ولا تعرف عنوانه. الخدمات متصلة في سلسلة: المتجر يستدعي الطلبيات، والطلبيات تستدعي الدفع. ومن هذه السلسلة وصل العطل إلى الكتالوج، حلقة بعد حلقة.</p>
+<p>هذا هو العطل المتسلسل cascading failure: جزء واحد يتعثر، فينتقل التعثر إلى من ينتظره، ثم إلى من ينتظر من ينتظره. والخدمة المريضة قد تكون أهدأ الخدمات في لوحة المراقبة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تتبّع بالعدّادات كيف يستهلك بطء خدمة واحدة عمال كل خدمة قبلها.</li><li>تعرف أي دفاع يوقف السلسلة، وعند أي حلقة: المهلة أم القاطع أم الحجرة.</li><li>تشرح لماذا قد يبقى النظام متعطلاً بعد أن يزول السبب.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل خدمة تملك عدداً محدوداً مما تعمل به: عمال، أو اتصالات بالقاعدة، أو ذاكرة. حين تستدعي خدمة أخرى يبقى العامل محجوزاً حتى يأتي الرد. فإذا كان الرد يأتي في 10 أجزاء من الألف من الثانية كفاك عمال قليلون، وإذا صار يأتي في دقيقة احتجت أضعافهم. <a href="../../concurrency/06/lesson-04.html">قانون ليتل</a> يعطيك الرقم: العمال المشغولون = معدل الطلبات × زمن الطلب.</p>
+<p>لهذا يكون البطء أخطر من السقوط. الخدمة الساقطة ترفض الاتصال فوراً، فيتحرر العامل ويعود خطأ واضح. والخدمة البطيئة تحتجز من يناديها، ومثلها جهاز انطفأ كله، فهو لا يرفض ولا يرد. ينفد عمال الخدمة التي تناديها، فتصير هي أيضاً بطيئة في عين من قبلها، وهكذا يصعد العطل عكس اتجاه الاستدعاء حتى يصل إلى الواجهة.</p>
+<p>والدفاعات التي عرفتها في <a href="../../design-patterns/08/index.html">أنماط الصمود</a> تعمل في أماكن مختلفة من السلسلة. المهلة تحد مدة احتجاز العامل. والقاطع يوقف الاستدعاء بعد أن يتكرر فشله. والحجرة bulkhead تحد عدد العمال الذين يمكن أن تحتجزهم خدمة واحدة. الدرس يقيس ما يمنعه كل منها، وما يتركه.</p>
+<p>ثم سؤال أخير: أُصلح الدفع، فهل يعود المتجر؟ ليس دائماً. إذا كان العملاء يعيدون المحاولة، فقد يكفي الطابور الذي تراكم ليبقي النظام مشغولاً بعمل لا ينتظره أحد. هذه الحالة اسمها العطل شبه المستقر metastable failure: السبب زال، والنظام يغذي عطله بنفسه.</p>
+<h2 id="example-1">مثال: العطل يصعد السلسلة</h2>
+<p>ثلاثة خوادم HTTP حقيقية في برنامج واحد: <code>shop</code> وعنده 8 عمال، و<code>orders</code> وعنده 4، و<code>payments</code> وعنده 20. نعلّق الدفع، ثم نرسل 4 طلبيات في كل خطوة، ونطلب <code>/catalog</code> بعدها. العمود <code>8/8 +5</code> يعني أن العمال الثمانية مشغولون، وخمسة طلبات تنتظر عاملاً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"time"
+)
+
+// Service is one HTTP server with a fixed number of workers.
+type Service struct {
+	url     string
+	workers chan struct{}
+	waiting atomic.Int32
+}
+
+func Start(workers int, handler http.HandlerFunc) *Service {
+	s := &amp;Service{workers: make(chan struct{}, workers)}
+	s.url = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.waiting.Add(1)
+		s.workers &lt;- struct{}{} // wait for a free worker
+		s.waiting.Add(-1)
+		defer func() { &lt;-s.workers }()
+		handler(w, r)
+	})).URL
+	return s
+}
+
+func (s *Service) String() string {
+	return fmt.Sprintf("%2d/%-2d +%d", len(s.workers), cap(s.workers), s.waiting.Load())
+}
+
+// get returns the status code, or 0 when no answer came in time.
+func get(url string, patience time.Duration) int {
+	ctx, cancel := context.WithTimeout(context.Background(), patience)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+func main() {
+	var slow atomic.Bool
+	repaired := make(chan struct{})
+	payments := Start(20, func(w http.ResponseWriter, r *http.Request) {
+		if slow.Load() {
+			&lt;-repaired
+		}
+	})
+	orders := Start(4, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(get(payments.url, time.Minute))
+	})
+	shop := Start(8, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/order" {
+			w.WriteHeader(get(orders.url, time.Minute))
+		} // /catalog needs nobody
+	})
+	show := func(event string) {
+		time.Sleep(100 * time.Millisecond) // let the requests settle
+		fmt.Printf("%-18s %-9v %-9v %-9v", event, shop, orders, payments)
+		fmt.Println(" catalog:", get(shop.url+"/catalog", 200*time.Millisecond))
+	}
+
+	fmt.Printf("%-18s %-9s %-9s %-9s\n", "", "shop", "orders", "payments")
+	show("all healthy")
+	slow.Store(true)
+	for i := range 3 {
+		for range 4 {
+			go get(shop.url+"/order", time.Minute)
+		}
+		show(fmt.Sprintf("hangs, %d orders", 4*(i+1)))
+	}
+	slow.Store(false)
+	close(repaired)
+	show("payments repaired")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+                   shop      orders    payments
+all healthy         0/8  +0   0/4  +0   0/20 +0  catalog: 200
+hangs, 4 orders     4/8  +0   4/4  +0   4/20 +0  catalog: 200
+hangs, 8 orders     8/8  +0   4/4  +4   4/20 +0  catalog: 0
+hangs, 12 orders    8/8  +5   4/4  +4   4/20 +0  catalog: 0
+payments repaired   0/8  +0   0/4  +0   0/20 +0  catalog: 200
+</code></pre>
+<p>اقرأ الجدول سطراً سطراً. بعد أربع طلبيات امتلأ <code>orders</code>، ولم يلاحظ أحد: الكتالوج يعمل. بعد ثمانٍ لا يوجد في <code>orders</code> عامل يستقبل الجديد، فانتظرت أربع طلبيات في طابوره، وكل منتظرة منها تحتجز عاملاً في <code>shop</code>. نفد عمال <code>shop</code>، فلم يجد طلب الكتالوج من يخدمه. الرقم 0 يعني أن الرد لم يصل خلال 200 جزء من الألف.</p>
+<p>وانظر إلى عمود <code>payments</code>: 4 من 20، أقل الأعمدة انشغالاً. المريض هو الذي يبدو مرتاحاً، والصراخ يأتي ممن ينتظره.</p>
+<p>في سطر 12 طلبية ينتظر خمسة، لا أربعة. الخامس طلب الكتالوج من السطر الذي قبله: رحل صاحبه، وبقي الطلب في الطابور. احفظ هذه الملاحظة، فسنعود إليها في المثال الأخير.</p>
+<h2 id="example-2">مثال: أي دفاع يوقفه، وعند أي حلقة</h2>
+<p>السلسلة نفسها والدفع معلّق طوال الوقت. نرسل ثلاث موجات في كل منها 8 طلبيات، ونطلب الكتالوج في منتصف كل موجة. نكرر ذلك مع كل دفاع وحده، ثم معاً. القاطع هنا مختصر: يفتح بعد 3 إخفاقات ولا يغلق، والنسخة الكاملة في <a href="../../design-patterns/08/lesson-03.html">درس القاطع</a>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Defence struct {
+	timeout  time.Duration // orders gives up on payments after this
+	breaker  int32         // orders stops calling after this many failures (0 = never)
+	bulkhead int           // shop workers that may be busy with orders
+}
+
+// Server answers requests with a fixed number of workers.
+func Server(workers int, handler http.HandlerFunc) *httptest.Server {
+	slots := make(chan struct{}, workers)
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		slots &lt;- struct{}{}
+		defer func() { &lt;-slots }()
+		handler(w, r)
+	}))
+}
+
+func get(url string, patience time.Duration) int {
+	ctx, cancel := context.WithTimeout(context.Background(), patience)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return 0
+	}
+	resp.Body.Close()
+	return resp.StatusCode
+}
+
+// Incident sends three waves of 8 orders while payments hangs. It returns what
+// /catalog answered in each wave, and how many calls reached payments.
+func Incident(d Defence) (catalog []int, calls int32) {
+	var reached, failures atomic.Int32
+	repaired := make(chan struct{})
+	payments := Server(100, func(w http.ResponseWriter, r *http.Request) {
+		reached.Add(1)
+		&lt;-repaired
+	})
+	orders := Server(4, func(w http.ResponseWriter, r *http.Request) {
+		if d.breaker &gt; 0 &amp;&amp; failures.Load() &gt;= d.breaker {
+			w.WriteHeader(503) // open: answer without calling
+			return
+		}
+		if get(payments.URL, d.timeout) == 0 {
+			failures.Add(1)
+			w.WriteHeader(504)
+		}
+	})
+	compartment := make(chan struct{}, d.bulkhead)
+	shop := Server(8, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/catalog" {
+			return
+		}
+		select {
+		case compartment &lt;- struct{}{}:
+			defer func() { &lt;-compartment }()
+			w.WriteHeader(get(orders.URL, time.Minute))
+		default:
+			w.WriteHeader(503) // compartment full: answer now
+		}
+	})
+	for range 3 {
+		for range 8 {
+			go get(shop.URL+"/order", time.Minute)
+		}
+		time.Sleep(100 * time.Millisecond)
+		catalog = append(catalog, get(shop.URL+"/catalog", 100*time.Millisecond))
+		time.Sleep(time.Second) // the next wave
+	}
+	calls = reached.Load()
+	close(repaired)
+	return catalog, calls
+}
+
+func main() {
+	const never = time.Minute
+	short := 400 * time.Millisecond
+	cases := []struct {
+		name string
+		Defence
+	}{
+		{"nothing", Defence{never, 0, 8}},
+		{"timeout", Defence{short, 0, 8}},
+		{"timeout + breaker", Defence{short, 3, 8}},
+		{"bulkhead", Defence{never, 0, 4}},
+		{"all three", Defence{short, 3, 4}},
+	}
+	report := make([]string, len(cases))
+	var wg sync.WaitGroup
+	for i, c := range cases { // each case has its own three servers
+		wg.Go(func() {
+			catalog, calls := Incident(c.Defence)
+			report[i] = fmt.Sprintf("%-18s catalog: %3d   calls to payments: %d", c.name, catalog, calls)
+		})
+	}
+	wg.Wait()
+	fmt.Println(strings.Join(report, "\n"))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+nothing            catalog: [  0   0   0]   calls to payments: 4
+timeout            catalog: [  0   0   0]   calls to payments: 24
+timeout + breaker  catalog: [  0 200 200]   calls to payments: 4
+bulkhead           catalog: [200 200 200]   calls to payments: 4
+all three          catalog: [200 200 200]   calls to payments: 4
+</code></pre>
+<p>المهلة وحدها لم تنقذ الكتالوج في أي موجة. كل عامل يتحرر بعد 400 جزء من الألف، ثم تأخذه الطلبية التالية وتنتظر مثلها. المهلة حوّلت التوقف الدائم إلى توقف يتكرر مع كل موجة، وأوصلت 24 استدعاء إلى خدمة متعثرة. احسبها بقانون ليتل: إذا كان معدل الطلبات × المهلة أكبر من عدد العمال، فالمهلة طويلة أو العمال قليلون.</p>
+<p>القاطع احتاج المهلة ليعرف أن هناك فشلاً، ولهذا ضاعت الموجة الأولى. بعدها أجاب <code>orders</code> فوراً دون أن يستدعي أحداً، فتحرر <code>shop</code>. وعدد ما وصل إلى الدفع قليل، وقد يتغير برقم أو رقمين بين تشغيل وآخر بحسب من سبق القاطع قبل أن يفتح.</p>
+<p>الحجرة حمت الكتالوج من الموجة الأولى، ولم تصلح الطلبيات: امتلأت حصتها في <code>shop</code> فعاد <code>503</code> لكل طلبية جديدة. هذا دورها بالضبط: أن يبقى نصف العمال خارج متناول العطل. ولأن كل دفاع يحرس شيئاً مختلفاً فالسطر الأخير يجمعها: الحجرة تحمي الجيران، والمهلة تحرر العمال، والقاطع يريح المريض.</p>
+<h2 id="example-3">مثال: اختبار يعلّق الدفع</h2>
+<p>الاختبار يستدعي <code>Incident</code> من المثال السابق، ويفحص قاعدة واحدة: الكتالوج لا يحتاج الدفع، فلا يجوز أن يتوقف معه. نجرّبه على إعداد فيه مهلة وحدها، ثم على الإعداد الكامل.</p>
+<pre data-file="chain_test.go"><code class="language-go">package main
+
+import (
+	"slices"
+	"testing"
+	"time"
+)
+
+func check(t *testing.T, d Defence) {
+	catalog, _ := Incident(d)
+	if slices.Contains(catalog, 0) {
+		t.Errorf("payments hangs and /catalog dies with it: %d", catalog)
+	}
+}
+
+func TestTimeoutAlone(t *testing.T) { check(t, Defence{400 * time.Millisecond, 0, 8}) }
+func TestBulkhead(t *testing.T)     { check(t, Defence{400 * time.Millisecond, 3, 4}) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestTimeoutAlone .
+--- FAIL: TestTimeoutAlone (3.61s)
+    chain_test.go:12: payments hangs and /catalog dies with it: [0 0 0]
+FAIL
+FAIL	demo	3.612s
+FAIL
+$ go test -run TestBulkhead .
+ok  	demo	3.307s
+</code></pre>
+<p>اختبار كهذا يبدأ من سؤال في التصميم لا في الكود: من لا يحتاج هذه الخدمة؟ ثم يعلّقها ويتأكد أن من لا يحتاجها لم يتأثر. واكتبه بخدمة معلّقة لا بخدمة مغلقة: لو أغلقنا <code>payments</code> لعاد خطأ الاتصال فوراً، ولنجح الاختباران معاً، وبقي الخطر دون اختبار.</p>
+<h2 id="example-4">مثال: السبب زال والعطل باقٍ</h2>
+<p>محاكاة بخطوات زمنية tick، بلا شبكة، لنرى مدة طويلة في لحظة. الخادم ينجز 10 طلبات في الخطوة ويصله 7. يتوقف تماماً من الخطوة 10 إلى 14 ثم يعود سليماً. العميل ينتظر 3 خطوات ثم يعيد، حتى 3 محاولات. الجهة اليسرى من الجدول خادم ينفذ كل ما في الطابور، واليمنى خادم يرمي ما رحل صاحبه.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+const (
+	capacity = 10 // requests the server finishes per tick
+	arrivals = 7  // new customers per tick
+	patience = 3  // ticks a customer waits before trying again
+	attempts = 3
+)
+
+type Request struct{ sent, attempt int }
+
+// Run simulates 40 ticks. The server stands still from tick 10 to tick 14.
+func Run(dropLate bool, report func(tick, queue, useful, wasted int)) {
+	var queue []Request
+	useful, wasted := 0, 0
+	for tick := range 40 {
+		for range arrivals {
+			queue = append(queue, Request{tick, 1})
+		}
+		for _, r := range queue { // customers who give up now and send again
+			if tick-r.sent == patience &amp;&amp; r.attempt &lt; attempts {
+				queue = append(queue, Request{tick, r.attempt + 1})
+			}
+		}
+		budget := capacity
+		if tick &gt;= 10 &amp;&amp; tick &lt; 15 {
+			budget = 0
+		}
+		for budget &gt; 0 &amp;&amp; len(queue) &gt; 0 {
+			r := queue[0]
+			queue = queue[1:]
+			late := tick-r.sent &gt;= patience
+			if late &amp;&amp; dropLate {
+				continue // nobody is waiting for this answer
+			}
+			budget--
+			if late {
+				wasted++
+			} else {
+				useful++
+			}
+		}
+		if tick%5 == 4 {
+			report(tick, len(queue), useful, wasted)
+			useful, wasted = 0, 0
+		}
+	}
+}
+
+func main() {
+	rows := map[int]string{}
+	for _, drop := range []bool{false, true} {
+		Run(drop, func(tick, queue, useful, wasted int) {
+			rows[tick] += fmt.Sprintf("   queue %3d useful %2d wasted %2d |", queue, useful, wasted)
+		})
+	}
+	for tick := 4; tick &lt; 40; tick += 5 {
+		fmt.Printf("ticks %2d-%2d |%s\n", tick-4, tick, rows[tick])
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+ticks  0- 4 |   queue   0 useful 35 wasted  0 |   queue   0 useful 35 wasted  0 |
+ticks  5- 9 |   queue   0 useful 35 wasted  0 |   queue   0 useful 35 wasted  0 |
+ticks 10-14 |   queue  49 useful  0 wasted  0 |   queue  49 useful  0 wasted  0 |
+ticks 15-19 |   queue  97 useful  0 wasted 50 |   queue  19 useful 50 wasted  0 |
+ticks 20-24 |   queue 152 useful  0 wasted 50 |   queue   2 useful 50 wasted  0 |
+ticks 25-29 |   queue 207 useful  0 wasted 50 |   queue   0 useful 37 wasted  0 |
+ticks 30-34 |   queue 262 useful  0 wasted 50 |   queue   0 useful 35 wasted  0 |
+ticks 35-39 |   queue 317 useful  0 wasted 50 |   queue   0 useful 35 wasted  0 |
+</code></pre>
+<p>العطل انتهى عند الخطوة 15، والخادم أسرع من الطلب الأصلي: 10 مقابل 7. ومع ذلك بقي عموده الأول عند <code>useful 0</code> إلى آخر المحاكاة. تراكم أثناء التوقف طابور طويل، فصار كل طلب يصل دوره بعد أن يرحل صاحبه. الخادم يعمل بكامل طاقته، 50 طلباً كل خمس خطوات، وكلها ردود لا يقرؤها أحد. وكل من رحل عاد بطلب جديد، فصار الواصل نحو 21 في الخطوة بدل 7. الطابور يكبر، ولن يخرج النظام من هذه الحالة وحده.</p>
+<p>النسخة الثانية تسأل سؤالاً واحداً قبل العمل: هل ما زال أحد ينتظر؟ رمت الطلبات الميتة دون أن تصرف عليها شيئاً، فعادت خلال عشر خطوات. في Go يكفي أن تفحص <code>r.Context().Err()</code> حين يحصل الطلب على عامل، لأن الخادم يلغي السياق حين يغلق العميل اتصاله.</p>
+<p>ومن دون هذا الفحص يبقى علاج واحد: إنقاص الحمل حتى يفرغ الطابور، بإيقاف جزء من الزوار أو بإعادة التشغيل. لذلك تنفع إعادة التشغيل أحياناً بلا سبب مفهوم: لم تصلح خطأ، بل أفرغت طابوراً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: يصلك تنبيه من <code>shop</code> ثم من <code>orders</code>، ولا شيء من <code>payments</code>. التنبيهات تأتي بترتيب معكوس، من الحافة إلى الداخل. ارسم عدد الطلبات الجارية في كل خدمة على لوحة واحدة، وفي OpenTelemetry اسم المقياس <code>http.server.active_requests</code>. حين ترى الأعمدة تمتلئ واحداً بعد آخر والمعدل الداخل ثابت، فابحث عن أعمق خدمة امتلأت في السلسلة: السبب فيما تستدعيه هي. والتتبع الموزع يختصر الطريق: افتح أثر طلب بطيء واذهب إلى أعمق استدعاء فيه، فهو الذي يستهلك الزمن.</p>
+<p>شكل النفاد يختلف باختلاف الخادم. <code>PHP-FPM</code> يكتب في سجله <code>server reached pm.max_children setting</code>. وخادم Go لا يحد عدد المهام، فيرتفع <code>go_goroutines</code> مع معدل ثابت، ثم ينفد شيء آخر أولاً: تجمّع اتصالات القاعدة أو الذاكرة. وفي سجل المستدعي تجد <code>context deadline exceeded</code>، أو لا تجد شيئاً إن لم تضع مهلة: <code>http.Client</code> في Go لا مهلة له إلا إذا حددت الحقل <code>Timeout</code> أو سياقاً بمهلة.</p>
+<p>وعلامة العطل شبه المستقر رقمان متناقضان: معدل الطلبات المنجزة في الخادم مرتفع، ومعدل النجاح عند العميل قريب من الصفر، والسبب الأول أُصلح قبل ساعة. العلاج عندها إنقاص الداخل، لا إضافة إصلاح آخر.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مهلة على كل استدعاء</td><td>دائماً، وهي شرط بقية الدفاعات</td><td>قصيرة تقطع طلبات كانت ستنجح، وطويلة لا تحرر العمال في الوقت</td></tr><tr><td>قاطع أمام الخدمة المتعثرة</td><td>خدمة تفشل فترات طويلة ويوجد رد بديل عنها</td><td>يرفض طلبات قد تنجح، وعتبته تحتاج ضبطاً</td></tr><tr><td>حجرة لكل خدمة تستدعيها</td><td>حين تجتمع في خدمة واحدة مسارات مهمة وأخرى ثانوية</td><td>عمال محجوزون يبقون بلا عمل في الأيام العادية</td></tr><tr><td>فحص السياق قبل العمل</td><td>كل خادم له طابور</td><td>سطر واحد، ولا يفيد مع عميل لا يلغي طلبه حين يرحل</td></tr><tr><td>عمال أكثر بلا دفاع</td><td>ذروة قصيرة والخدمة التالية سليمة</td><td>يؤخر الامتلاء ولا يمنعه، ويزيد الضغط على الخدمة المتعثرة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>البدء بالخدمة التي تصرخ وزيادة عمالها</strong> هي ضحية تنتظر غيرها. اتبع الاستدعاء إلى آخره، والمريض غالباً أقل الخدمات انشغالاً.</li><li><strong>الاكتفاء بمهلة 30 ثانية لأنها «موجودة»</strong> مع 50 طلباً في الثانية تحتجز 1500 عامل. اضرب المعدل في المهلة وقارن الناتج بعدد العمال.</li><li><strong>اختبار التعطل بإغلاق الخدمة</strong> الإغلاق يعيد خطأ فورياً ولا يحتجز أحداً. اختبر بخدمة تقبل الاتصال ولا ترد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل عمال <code>orders</code> 12 بدل 4 وأرسل 12 طلبية. أي خدمة تمتلئ أولاً الآن، وهل نجا الكتالوج؟</li><li>في المثال الثاني قلل المهلة إلى 50 جزءاً من الألف مع بقاء لحظة السؤال عن الكتالوج كما هي. اشرح لماذا تغيّر سطر <code>timeout</code>.</li><li>في المثال الأخير اجعل العملاء بلا إعادة <code>attempts = 1</code>. كم خطوة يحتاج الخادم الأول ليعود؟ ثم ارفع <code>arrivals</code> إلى 9، وزد عدد الخطوات حتى ترى التعافي.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>خدمة الدفع بطيئة وتوقفت صفحات لا علاقة لها بالدفع. اشرح كيف حدث ذلك وكيف تمنعه.</summary><div><p>كل استدعاء للدفع يحتجز عاملاً في الخدمة التي تناديه، فينفد عمالها، ثم ينفد عمال من يناديها، حتى لا يبقى عامل للصفحات الأخرى. أضع مهلة على كل استدعاء، وحجرة تحد عدد العمال الذين يحتجزهم مسار الدفع، وقاطعاً يوقف الاستدعاء بعد تكرار الفشل. الثمن أن الحجرة تترك عمالاً بلا عمل في اليوم العادي، وأرى الفائدة في اختبار يعلّق الدفع ويطلب الكتالوج.</p></div></details><details class="qa"><summary>أُصلح السبب قبل ساعة والنظام ما زال متعطلاً. ما الذي يحدث؟</summary><div><p>هذا عطل شبه مستقر metastable failure: تراكم طابور أثناء العطل، فصار كل طلب يُنفّذ بعد أن يرحل صاحبه، ويعود صاحبه بطلب جديد يطيل الطابور. الخادم مشغول بالكامل ولا ينتج شيئاً مفيداً. أنقص الحمل حتى يفرغ الطابور، ثم أمنع التكرار بفحص السياق قبل العمل، وبحد لطول الطابور ولإعادة المحاولة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://sre.google/sre-book/addressing-cascading-failures/">Google SRE Book: Addressing Cascading Failures</a></li><li><a href="https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s11-bronson.pdf">Bronson et al., Metastable Failures in Distributed Systems (HotOS 2021)</a></li><li><a href="https://opentelemetry.io/docs/specs/semconv/http/http-metrics/">OpenTelemetry: HTTP metrics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول كان عند \u003ccode>payments\u003c/code> أربعة مشغولون من عشرين، وتوقف \u003ccode>/catalog\u003c/code>. لماذا؟","options":["لأن الكتالوج يستدعي الدفع ليعرض أسعار القطع","لأن عمال \u003ccode>shop\u003c/code> كلهم ينتظرون ردوداً لا تأتي","لأن المعالج انشغل بالطلبيات ولم يبق له وقت","لأن \u003ccode>payments\u003c/code> ترفض الاتصالات الجديدة بعد أربعة"],"answer":1,"why":"لا يصل طلب الكتالوج إلى الدفع أصلاً، والذي ينقصه عامل حر في \u003ccode>shop\u003c/code>، وكلهم محتجزون في انتظار \u003ccode>orders\u003c/code>."},{"q":"وضعت مهلة 400 جزء من الألف بين \u003ccode>orders\u003c/code> و\u003ccode>payments\u003c/code>، وبقي الكتالوج يتوقف في كل موجة. ما التفسير؟","options":["العامل يتحرر متأخراً، فتحتجزه طلبية أخرى","المهلة لا تعمل حين تكون الخدمة معلّقة ولم تغلق اتصالها","المهلة ألغت طلب الكتالوج مع الطلبيات التي ألغتها","المهلة جعلت \u003ccode>orders\u003c/code> يعيد المحاولة حتى امتلأ طابوره"],"answer":0,"why":"المهلة تحد زمن الاحتجاز ولا تحد عدد المحتجزين، وفي منتصف الموجة كان العمال كلهم محجوزين."},{"q":"خادم ينجز 10 طلبات في الخطوة ويصله 7، ومع ذلك لا يصل أي رد في وقته بعد انتهاء العطل. ما الذي يخرجه من هذه الحالة؟","options":["إطالة الطابور حتى لا يُرفض أي طلب أثناء التعافي","رمي الطلبات التي رحل أصحابها قبل صرف العمل عليها","انتظار وقت أطول، فالخادم أسرع من الطلب الأصلي","زيادة عدد محاولات العميل حتى تنجح إحداها"],"answer":1,"why":"الطاقة كلها تذهب إلى ردود لا يقرؤها أحد، وإعادة المحاولة تطيل الطابور، فلا بد من التوقف عن العمل الميت أو إنقاص الداخل."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/07/lesson-06.html">السابق · بوابة الواجهات API Gateway</a><a href="../../distributed-systems/08/lesson-02.html">التالي · عاصفة الإعادة وميزانية المحاولات</a></nav></main>
+</div></div>
+</body></html>

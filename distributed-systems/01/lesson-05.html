@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نبضات القلب heartbeat وكشف الأعطال · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="يرسل عامل في الخلفية رسائل البريد للطلبيات. أخذ مهمة، وكتب في الجدول status = running ، ثم انطفأ جهازه. لن يكتب أحد أن المهمة فشلت، لأن من كان سيكتب ذ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/01/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">ما الذي يتغير مع الشبكة</a></nav>
+<h1>نبضات القلب heartbeat وكشف الأعطال</h1><p class="term" lang="en" dir="ltr">Heartbeat and failure detection</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عاملان صمتا، وواحد منهما حي</a></li><li><a href="#example-2">مثال: اختيار المهلة بالأرقام</a></li><li><a href="#example-3">مثال: اختبار يحد المهلة من الجهتين</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-heartbeat" lang="en" dir="ltr">Heartbeat</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>يرسل عامل في الخلفية رسائل البريد للطلبيات. أخذ مهمة، وكتب في الجدول <code>status = running</code>، ثم انطفأ جهازه. لن يكتب أحد أن المهمة فشلت، لأن من كان سيكتب ذلك هو الذي مات. تبقى المهمة <code>running</code> إلى الأبد، والعميل ينتظر رسالة لن تصل.</p>
+<p>الحل المعتاد أن يثبت العامل حياته بنفسه: نبضة heartbeat، أي رسالة صغيرة كل مدة تقول «ما زلت هنا»، ومراقب يعدّ من سكت طويلاً ميتاً ويعطي عمله لغيره. الصعوبة في كلمة «طويلاً». إذا قصرت المدة دفنت أحياء، وإذا طالت بقي العمل متروكاً. ومن دفنته حياً قد يستيقظ ويكمل عمله.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبني عاملاً ينبض ومراقباً يعلن موته، وترى الفرق بين عامل قُتل وعامل تجمّد.</li><li>تختار الفترة والمهلة من جدول تقيس فيه الإنذارات الكاذبة مقابل زمن الكشف.</li><li>تختبر الكاشف بساعة وهمية، بحيث يسقط الاختبار مع مهلة أقصر أو أطول مما يجب.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>فحوص الحياة في Kubernetes تسأل من الخارج: هل ترد؟ وقد رأيتها في درس <a href="../../devops/06/lesson-04.html">فحوص الجاهزية والحياة</a>. النبضة عكسها: العامل هو الذي يتكلم، فلا يحتاج المراقب أن يعرف عنوانه ولا أن يفتح اتصالاً معه. يسجل المراقب وقت آخر نبضة بساعته هو، ويشك في كل من سكت أكثر من المهلة.</p>
+<p>لا يستطيع هذا الكاشف أن يكون دقيقاً تماماً. السكوت له أسباب كثيرة: مات العامل، أو ضاعت النبضة، أو انقطع الطريق كما في <a href="lesson-04.html">الدرس السابق</a>، أو تجمّدت العملية كلها ثانيتين بسبب ضغط على الذاكرة أو نقل الآلة الافتراضية إلى جهاز آخر. سمّى Chandra وToueg هذه الأدوات سنة 1996 كاشفات أعطال «غير موثوقة»، ووصفاها بصفتين: ألا يفوتها ميت، وألا تتهم حياً. المهلة تنقل الخطأ من صفة إلى أخرى ولا تزيله.</p>
+<p>للاختيار قاعدتان. المهلة يجب أن تتسع لعدة نبضات، ثلاث أو أكثر، حتى لا يكفي ضياع نبضة واحدة لإعلان الموت. ويجب أن تزيد على أطول تجمّد معتاد عندك، وهذا رقم تقيسه ولا تخمنه. وما يبقى بعد ذلك من إنذارات كاذبة ليس خطأ في الضبط، بل حالة يجب أن يتحملها التصميم: عاملان على مهمة واحدة.</p>
+<h2 id="example-1">مثال: عاملان صمتا، وواحد منهما حي</h2>
+<p>كل عامل هنا عملية مستقلة، ينبض بـ UDP كل 100 جزء من الألف ومهمته تستغرق ثانيتين. نقتل <code>w1</code> بالإشارة <code>SIGKILL</code>، ونجمّد <code>w2</code> بـ <code>SIGSTOP</code>، وهي توقف العملية دون أن تنهيها. يعمل المثال على Linux وmacOS، ولا توجد هذه الإشارة على Windows، فشغّله هناك داخل WSL.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// worker is a separate process. It beats every 100 ms while it works on one job.
+func worker(addr, name, job string) {
+	conn, _ := net.Dial("udp", addr)
+	go func() {
+		for {
+			fmt.Fprintln(conn, "beat", name)
+			time.Sleep(100 * time.Millisecond)
+		}
+	}()
+	time.Sleep(2 * time.Second) // the work
+	fmt.Fprintln(conn, "done", name, job)
+}
+
+type Monitor struct {
+	conn net.PacketConn
+	mu   sync.Mutex
+	last map[string]time.Time // when we heard each worker
+	done map[string][]string  // job -&gt; who finished it
+}
+
+func (m *Monitor) listen() {
+	buf := make([]byte, 100)
+	for {
+		n, _, err := m.conn.ReadFrom(buf)
+		if err != nil {
+			return
+		}
+		f := strings.Fields(string(buf[:n]))
+		m.mu.Lock()
+		m.last[f[1]] = time.Now()
+		if f[0] == "done" {
+			m.done[f[2]] = append(m.done[f[2]], f[1])
+		}
+		m.mu.Unlock()
+	}
+}
+
+func (m *Monitor) start(name, job string) *os.Process {
+	fmt.Println(name, "takes", job)
+	cmd := exec.Command(os.Args[0], m.conn.LocalAddr().String(), name, job)
+	if err := cmd.Start(); err != nil {
+		panic(err)
+	}
+	return cmd.Process
+}
+
+// until waits for a condition on what the monitor has heard.
+func (m *Monitor) until(ok func() bool) {
+	for {
+		m.mu.Lock()
+		stop := ok()
+		m.mu.Unlock()
+		if stop {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func (m *Monitor) declareDead(name string) {
+	m.until(func() bool { return time.Since(m.last[name]) &gt; 300*time.Millisecond })
+	fmt.Println(name, "missed 3 beats, declared dead")
+}
+
+func main() {
+	if len(os.Args) == 4 {
+		worker(os.Args[1], os.Args[2], os.Args[3])
+		return
+	}
+	conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+	if err != nil {
+		panic(err)
+	}
+	m := &amp;Monitor{conn: conn, last: map[string]time.Time{}, done: map[string][]string{}}
+	go m.listen()
+
+	w1, w2 := m.start("w1", "email-1"), m.start("w2", "email-2")
+	m.until(func() bool { return len(m.last) == 2 })
+	w1.Kill()
+	m.declareDead("w1")
+	w2.Signal(syscall.SIGSTOP) // frozen, not dead
+	m.declareDead("w2")
+
+	m.start("w3", "email-1")
+	m.start("w4", "email-2")
+	m.until(func() bool { return len(m.done) == 2 })
+	fmt.Println("w2 wakes up")
+	w2.Signal(syscall.SIGCONT)
+	m.until(func() bool { return len(m.done["email-2"]) == 2 })
+	fmt.Println("email-1 sent by", m.done["email-1"])
+	fmt.Println("email-2 sent by", m.done["email-2"])
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+w1 takes email-1
+w2 takes email-2
+w1 missed 3 beats, declared dead
+w2 missed 3 beats, declared dead
+w3 takes email-1
+w4 takes email-2
+w2 wakes up
+email-1 sent by [w3]
+email-2 sent by [w4 w2]
+</code></pre>
+<p>المراقب قال الجملة نفسها عن العاملين، وعنده الدليل نفسه: ثلاث نبضات لم تصل. ثم أعطى المهمتين لعاملين جديدين، وهذا قرار صحيح بما يعرفه.</p>
+<p>السطر <code>email-1 sent by [w3]</code> هو الحالة التي بُني النظام لها: مات <code>w1</code> وأُنجز عمله. والسطر الأخير هو ثمنها: استيقظ <code>w2</code> بعد أن أنهى <code>w4</code> المهمة، وأكمل من حيث توقف، فأُرسلت الرسالة مرتين. لم يعرف <code>w2</code> أنه كان نائماً. من وجهة نظره مرّ سطر بعد سطر.</p>
+<p>الإشارة <code>SIGSTOP</code> تمثل هنا ما يحدث في الإنتاج بلا قصد: آلة افتراضية توقفت لحظات، أو حاوية نفدت حصتها من المعالج.</p>
+<h2 id="example-2">مثال: اختيار المهلة بالأرقام</h2>
+<p>محاكاة بأرقام اخترناها: 1% من النبضات يضيع، والعامل يتجمد مرة كل عشر دقائق في المتوسط، أقل من ثانية غالباً ومدة طويلة نادراً. نعدّ كم مرة يُعلن موت عامل لا يموت خلال 30 يوماً، ثم نقتله عشرة آلاف مرة ونقيس متى يُكتشف موته.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand/v2"
+)
+
+const day = 86400.0 // seconds
+
+// falseAlarms watches a worker that never dies for 30 days.
+func falseAlarms(rng *rand.Rand, interval, timeout float64) (perDay float64) {
+	alarms, heard := 0.0, 0.0
+	freeze := rng.ExpFloat64() * 600 // one freeze every 10 minutes on average
+	for sent := 0.0; sent &lt; 30*day; sent += interval {
+		if sent &gt;= freeze {
+			sent += 0.2 * math.Exp(rng.ExpFloat64()) // mostly under a second, rarely very long
+			freeze = sent + rng.ExpFloat64()*600
+		}
+		if rng.Float64() &lt; 0.01 {
+			continue // this beat was lost
+		}
+		arrives := sent + rng.Float64()*0.05
+		if arrives-heard &gt; timeout {
+			alarms++
+		}
+		heard = arrives
+	}
+	return alarms / 30
+}
+
+// detection kills the worker 10,000 times at a random moment, and returns the average wait.
+func detection(rng *rand.Rand, interval, timeout float64) (seconds float64) {
+	for range 10_000 {
+		sinceBeat := rng.Float64() * interval
+		for rng.Float64() &lt; 0.01 {
+			sinceBeat += interval // the last beat was lost
+		}
+		seconds += timeout - sinceBeat + rng.Float64()*0.05
+	}
+	return seconds / 10_000
+}
+
+func main() {
+	fmt.Println("beat every  timeout  false alarms a day  a dead worker is found after")
+	for _, c := range [][2]float64{{1, 1.5}, {1, 2.5}, {1, 3.5}, {1, 10}, {1, 30}, {3, 3.5}, {0.2, 3.5}} {
+		rng := rand.New(rand.NewPCG(3, 0))
+		fmt.Printf("%8.1f s %6.1f s %19.0f %21.1f s\n", c[0], c[1],
+			falseAlarms(rng, c[0], c[1]), detection(rng, c[0], c[1]))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+beat every  timeout  false alarms a day  a dead worker is found after
+     1.0 s    1.5 s                 895                   1.0 s
+     1.0 s    2.5 s                  29                   2.0 s
+     1.0 s    3.5 s                  12                   3.0 s
+     1.0 s   10.0 s                   3                   9.5 s
+     1.0 s   30.0 s                   1                  29.5 s
+     3.0 s    3.5 s                 340                   2.0 s
+     0.2 s    3.5 s                   8                   3.4 s
+</code></pre>
+<p>اقرأ الأسطر الخمسة الأولى، والنبضة فيها كل ثانية. مهلة 1.5 لا تتسع إلا لنبضة، فكل نبضة ضائعة إنذار كاذب: مئات في اليوم. مهلة 3.5 تتسع لثلاث، فهبط العدد إلى نحو 12، وما زال الموت يُكتشف في 3 ثوانٍ. بعدها يتغير المكسب: من 10 ثوانٍ إلى 30 صار الكشف أبطأ ثلاث مرات، ولم تختفِ إلا إنذارات قليلة. الباقي تجمّد طويل لا ضياع، ولا تنهيه مهلة معقولة.</p>
+<p>السطران الأخيران يثبتان المهلة على 3.5 ويغيران الفترة. النبض كل 3 ثوانٍ يترك المهلة بلا هامش، فتعود الإنذارات بالمئات. والنبض خمس مرات في الثانية يخفض العدد قليلاً، بخمسة أمثال الرسائل. المكسب صغير لأن مهلة تتسع لثلاث نبضات كانت قد أنهت أثر الضياع تقريباً، وما بقي سببه التجمّد، ولا يمنعه نبض أسرع.</p>
+<p>الاختيار المعقول هنا مهلة بين 3.5 و10 ثوانٍ، بحسب كلفة الخطأ. إعادة مهمة بريد رخيصة، فخذ الأقصر. ونقل قاعدة بيانات إلى خادم آخر مكلف، فخذ الأطول. ومهما اخترت بقي في عمود الإنذارات رقم أكبر من صفر، فيجب أن تكون المهمة نفسها آمنة إذا نُفذت مرتين.</p>
+<h2 id="example-3">مثال: اختبار يحد المهلة من الجهتين</h2>
+<p>الكاشف <code>Detector</code> يستعمل <code>time.Now</code> كما في الإنتاج، والحزمة <code>testing/synctest</code> تعطيه داخل الاختبار ساعة وهمية تقفز فوراً. الجدول <code>beats</code> فيه نبضة ضائعة ونبضة متأخرة 900 جزء من الألف، ثم يموت العامل عند 9500.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="detector_test.go"><code class="language-go">package main
+
+import (
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+// Beats that reach the monitor, in ms. The one at 3000 is lost, the one at 6000 is late.
+var beats = []int{0, 1000, 2000, 4000, 5000, 6900, 7000, 8000, 9000}
+
+const death = 9500
+
+func check(t *testing.T, timeout time.Duration) {
+	synctest.Test(t, func(t *testing.T) {
+		d := &amp;Detector{Timeout: timeout}
+		next := 0
+		for now := 0; now &lt;= death+5000; now += 100 {
+			if next &lt; len(beats) &amp;&amp; beats[next] == now {
+				d.Beat("w1")
+				next++
+			}
+			if len(d.Suspects()) &gt; 0 {
+				if now &lt; death {
+					t.Errorf("false alarm at %d ms, the worker was alive", now)
+				}
+				return
+			}
+			time.Sleep(100 * time.Millisecond) // the fake clock jumps
+		}
+		t.Errorf("dead for 5 s and nobody noticed")
+	})
+}
+
+func TestTooShort(t *testing.T) { check(t, 1500*time.Millisecond) }
+func TestTooLong(t *testing.T)  { check(t, 30*time.Second) }
+func TestChosen(t *testing.T)   { check(t, 3500*time.Millisecond) }
+</code></pre>
+<pre data-file="detector.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"time"
+)
+
+// Detector suspects a worker that has been silent for longer than Timeout.
+type Detector struct {
+	Timeout time.Duration
+	mu      sync.Mutex
+	heard   map[string]time.Time // by the monitor's clock
+}
+
+func (d *Detector) Beat(worker string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.heard == nil {
+		d.heard = map[string]time.Time{}
+	}
+	d.heard[worker] = time.Now()
+}
+
+func (d *Detector) Suspects() (names []string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for worker, at := range d.heard {
+		if time.Since(at) &gt; d.Timeout {
+			names = append(names, worker)
+		}
+	}
+	return names
+}
+</code></pre>
+<pre class="terminal"><code>$ go test .
+--- FAIL: TestTooShort (0.00s)
+    detector_test.go:25: false alarm at 3600 ms, the worker was alive
+--- FAIL: TestTooLong (0.00s)
+    detector_test.go:31: dead for 5 s and nobody noticed
+FAIL
+FAIL	demo	0.005s
+FAIL
+$ go test -run TestChosen -v .
+=== RUN   TestChosen
+--- PASS: TestChosen (0.00s)
+PASS
+ok  	demo	0.005s
+</code></pre>
+<p>الاختبار الواحد يسقط من جهتين. المهلة 1.5 ثانية أعلنت موت عامل حي عند 3600، لأن آخر نبضة وصلت عند 2000 وضاعت التالية. والمهلة 30 ثانية تركت الميت خمس ثوانٍ بلا انتباه. المهلة 3.5 نجحت في الاثنتين. مرّت في أطول الحالات نحو 14 ثانية من الوقت الوهمي، وانتهى الاختبار في لحظة.</p>
+<p>اسم الدالة <code>Suspects</code> مقصود. الكاشف يشتبه ولا يعرف، ومن يقرأ الاسم في كود آخر يتذكر أن النتيجة قد تكون خاطئة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>كلما نقل النظام مهمة من عامل صامت سجّل ذلك في عدّاد، وسجّل في عدّاد ثانٍ كل عامل أُعلن موته ثم عاد فنبض أو سلّم نتيجة. النسبة بين الاثنين هي نسبة إنذاراتك الكاذبة، وهي الرقم الذي تضبط به المهلة. وللتنبيه صدّر وقت آخر نبضة لكل عامل مقياساً، ونبّه حين يتجاوز عمره المهلة، ولا تنتظر أن يشتكي عميل من مهمة بقيت <code>running</code>.</p>
+<p>الأنظمة المعروفة تتبع النمط نفسه. يجدد <code>kubelet</code> في كل عقدة Kubernetes كائن <code>Lease</code> كل 10 ثوانٍ، وإذا انقطع التجديد أكثر من <code>node-monitor-grace-period</code>، وقيمتها الافتراضية 50 ثانية، صار الشرط <code>Ready</code> في <code>kubectl describe node</code> بالقيمة <code>Unknown</code>. لاحظ الكلمة: ليست <code>False</code>. ويصدّر <code>kube-state-metrics</code> هذه الحالة في المقياس <code>kube_node_status_condition</code> بالوسم <code>status="unknown"</code>، فتستطيع أن تنبّه عليها. ومستهلك Kafka، مع بروتوكول المجموعات الكلاسيكي، ينبض كل 3 ثوانٍ، ومهلة جلسته <code>session.timeout.ms</code> هي 45 ثانية، وينصح التوثيق ألا تزيد الفترة على ثلث المهلة.</p>
+<p>ولـ Kafka إعداد ثالث يستحق الانتباه: <code>max.poll.interval.ms</code>. النبضة تخرج من خيط في الخلفية، فتثبت أن العملية حية ولا تثبت أن العمل يتقدم. هذا الإعداد يكشف مستهلكاً ينبض بانتظام وهو عالق في رسالة واحدة. افعل مثله: أرسل مع النبضة عدّاد تقدم، واعتبر ثباته مشكلة ولو استمر النبض.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مهلة قصيرة، نبضتان أو ثلاث</td><td>مهمة رخيصة وآمنة إذا تكررت</td><td>إنذارات كاذبة أكثر، ونقل متكرر للعمل تحت الضغط</td></tr><tr><td>مهلة طويلة</td><td>نقل العمل مكلف، مثل ترقية نسخة قاعدة بيانات</td><td>توقف أطول عند كل عطل حقيقي</td></tr><tr><td>نبض أسرع مع المهلة نفسها</td><td>شبكة تضيّع رسائل، وعدد عمال قليل</td><td>حمل على المراقب ينمو مع العدد، ولا ينفع أمام التجمّد</td></tr><tr><td>عتبة تتكيف مع تاريخ وصول النبضات، مثل phi accrual</td><td>شبكات يتغير تأخرها، مثل عنقود عبر مناطق</td><td>خوارزمية أصعب شرحاً وضبطاً، ويبقى الخطأ ممكناً</td></tr><tr><td>لا نبض، ومراجعة يدوية للمهام القديمة</td><td>عشرات المهام في اليوم ولا استعجال</td><td>يكتشف العطل إنسان بعد ساعات</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اعتبار العامل الصامت ميتاً قطعاً</strong> قد يكون متجمداً أو معزولاً ويعود. اجعل المهمة آمنة عند التكرار، أو اجعل من يستقبل النتيجة يرفض صاحبها القديم.</li><li><strong>مقارنة وقت كتبه العامل بساعة المراقب</strong> ساعتا جهازين تختلفان، فيبدو الحي ميتاً أو العكس. سجّل وقت وصول النبضة بساعة المراقب.</li><li><strong>نبضة من goroutine مستقلة ثم الاطمئنان إلى أن العمل يسير</strong> تستمر النبضة والمهمة عالقة في قفل أو استدعاء بلا مهلة. أرفق بها رقماً يتغير مع التقدم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل المراقب يطبع <code>w2 is back</code> عند أول رسالة تصله من عامل سبق أن أعلن موته. يجب أن يظهر السطر بعد <code>w2 wakes up</code>، وألا يظهر سطر مثله للعامل <code>w1</code>.</li><li>ارفع ضياع النبضات في المثال الثاني إلى 10%. قارن الفترة 1 بالفترة 0.2 مع المهلة 3.5 نفسها، واشرح لماذا صار النبض الأسرع يستحق ثمنه.</li><li>أضف إلى اختبار <code>Detector</code> حالة عامل يصمت 5 ثوانٍ ثم ينبض. يجب أن يظهر في <code>Suspects</code> ثم يختفي منها بعد النبضة.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تختار فترة النبض والمهلة؟</summary><div><p>أبدأ من كلفة الخطأين: إنذار كاذب ينقل عملاً من عامل حي، وكشف متأخر يترك العمل متروكاً. أجعل المهلة تتسع لثلاث نبضات على الأقل حتى لا يكفي ضياع واحدة، وأطول من التجمّد المعتاد الذي أقيسه في الإنتاج. مثال ذلك Kafka: نبضة كل 3 ثوانٍ ومهلة 45. ثم أراقب نسبة العمال الذين عادوا بعد إعلان موتهم وأعدّل.</p></div></details><details class="qa"><summary>أعلنت موت عامل وأعطيت مهمته لآخر، ثم عاد الأول. ما الخطر، وكيف تمنعه؟</summary><div><p>يكمل الأول من حيث توقف، لأنه لا يعرف أنه كان متجمداً، فتُنفذ المهمة مرتين أو يكتب نتيجة قديمة فوق جديدة. فحص العامل لنفسه قبل الكتابة لا يكفي، فقد يتجمد بعد الفحص مباشرة. الحماية عند من يستقبل الكتابة: رقم يزيد مع كل نقل للمهمة، ويُرفض كل رقم أقدم، وهذا هو <a href="../04/lesson-05.html">رمز التسييج</a>.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://kubernetes.io/docs/reference/node/node-status/">Kubernetes: Node Status وHeartbeats</a></li><li><a href="https://kafka.apache.org/44/configuration/consumer-configs/">Kafka: Consumer Configs</a></li><li><a href="https://doi.org/10.1145/226643.226647">Chandra وToueg: Unreliable Failure Detectors for Reliable Distributed Systems</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/01/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لم يفرّق المراقب بين \u003ccode>w1\u003c/code> المقتول و\u003ccode>w2\u003c/code> المتجمد؟","options":["لأن كل ما يصله منهما هو السكوت نفسه","لأن المهلة كانت أقصر من أن تسمح بالتفريق","لأن UDP لا يخبر المراقب بأن الاتصال أُغلق","لأن العاملين توقفا في اللحظة نفسها تقريباً"],"answer":0,"why":"لا يرى المراقب العملية بل يرى نبضاتها، والموت والتجمّد كلاهما يوقف النبضات."},{"q":"النبضة كل 3 ثوانٍ والمهلة 3.5. ما أول ما يحدث على شبكة تضيّع 1% من الرسائل؟","options":["كل نبضة تضيع تعلن موت عامل سليم","يكثر الحمل على المراقب فيفوّت نبضات","لا يتغير شيء، فالمهلة أطول من الفترة","يتأخر كشف الموت الحقيقي إلى دقائق"],"answer":0,"why":"المهلة لا تتسع إلا لنبضة واحدة، فضياعها وحده يكفي لتجاوزها، وهذا ما ظهر في الجدول بالمئات."},{"q":"عامل ينبض بانتظام ومهمته لم تتقدم منذ ساعة. ما التفسير الأقرب؟","options":["المهلة أطول من اللازم، فلم يُكتشف موته بعد","العملية حية، لكن الجزء الذي ينفذ المهمة عالق","المراقب يقرأ نبضات قديمة محفوظة في الطابور","انحرفت ساعة العامل، فيبدو العمل أبطأ مما هو"],"answer":1,"why":"النبضة تخرج من مهمة مستقلة عن العمل، فتثبت أن العملية تعمل ولا تقول شيئاً عن تقدم المهمة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/01/lesson-04.html">السابق · انقسام الشبكة network partition</a><a href="../../distributed-systems/02/lesson-01.html">التالي · انحراف الساعات clock skew</a></nav></main>
+</div></div>
+</body></html>

@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الساعات المتجهة vector clocks · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="سلة لينا محفوظة على خادمين، A وB، والشبكة بينهما مقطوعة. أضافت الحليب من هاتفها فوصل الطلب إلى A، وأضافت الخبز من حاسوبها فوصل إلى B. عادت الشبكة، وال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/02/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الوقت والترتيب</a></nav>
+<h1>الساعات المتجهة vector clocks</h1><p class="term" lang="en" dir="ltr">Vector clocks</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: رقمان متشابهان وحقيقتان</a></li><li><a href="#example-2">مثال: نسختان تكتشفان التضارب</a></li><li><a href="#example-3">مثال: المقارنة بالحقيقة على كل زوج</a></li><li><a href="#example-4">مثال: ثمن المتجه: الحجم</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>سلة لينا محفوظة على خادمين، A وB، والشبكة بينهما مقطوعة. أضافت الحليب من هاتفها فوصل الطلب إلى A، وأضافت الخبز من حاسوبها فوصل إلى B. عادت الشبكة، والخادمان يحملان سلتين مختلفتين. أيهما الصحيحة؟</p>
+<p>لا واحدة منهما وحدها. لكن الخادم الذي يرتب بالوقت أو بعدّاد لامبورت سيختار واحدة ويمحو الأخرى، لأنه لا يملك طريقة ليعرف أن السلتين كُتبتا دون علم إحداهما بالأخرى. تلك المعلومة هي ما تضيفه الساعة المتجهة vector clock.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبيّن بمثال أن رقمين من عدّاد لامبورت لا يفرّقان بين تعديل لاحق وتعديل متزامن.</li><li>تقارن ساعتين متجهتين فتحصل على جواب من أربعة: قبل، بعد، متساويتان، متزامنتان.</li><li>تكشف التضارب بين نسختين وتدمجه، وتقدّر كم تكبر الساعة مع عدد الكتّاب.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>عدّاد لامبورت يلخص كل ما عرفته العقدة في رقم واحد، والتلخيص يمحو المصدر: الرقم 3 لا يقول ثلاثة أحداث ممن. الساعة المتجهة لا تلخص. تحمل عدّاداً لكل عقدة: <code>A:2 B:1</code> تعني «أعرف أول كتابتين من A وأول كتابة من B». كل عقدة تزيد خانتها هي فقط، وعند استقبال ساعة أخرى تأخذ الأكبر في كل خانة على حدة.</p>
+<p>المقارنة تتم خانة بخانة. إذا كانت كل خانات الأولى أقل من مقابلها في الثانية أو تساويه، وواحدة على الأقل أقل، فالأولى <strong>قبل</strong> الثانية: من كتب الثانية رأى كل ما في الأولى، ويجوز أن تحل محلها. وإذا كانت كل واحدة أكبر في خانة فهما <strong>متزامنتان</strong>: كل طرف يعرف شيئاً لا يعرفه الآخر، وحذف أي منهما يضيّع كتابة.</p>
+<p>لاحظ ما لا تفعله: لا تقول أي السلتين أصح ولا كيف تدمجهما. تقول إن السؤال موجود. الدمج قرار يخص البيانات: سلة تُجمع، ورصيد يحتاج قاعدة أخرى. وحين تُزاد الخانة مع كل كتابة على قيمة محفوظة، لا مع كل حدث، يسمى المتجه متجه إصدارات version vector، وقاعدة المقارنة نفسها. المثال الثاني يعمل بهذا الشكل. الأمثلة كلها محاكاة داخل برنامج واحد.</p>
+<h2 id="example-1">مثال: رقمان متشابهان وحقيقتان</h2>
+<p>حالتان. في الأولى رأى B سلة A ثم أضاف إليها. وفي الثانية الشبكة مقطوعة، فكتب B سلته دون أن يعرف سلة A. ثم نختار في الحالتين النسخة ذات الرقم الأكبر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+type Cart struct {
+	L     int // Lamport time of the write
+	Node  string
+	Items []string
+}
+
+type Node struct {
+	Name string
+	l    int
+	cart []string
+}
+
+func (n *Node) Add(item string) Cart {
+	n.l++
+	n.cart = append(n.cart, item)
+	return Cart{n.l, n.Name, slices.Clone(n.cart)}
+}
+
+func (n *Node) Receive(c Cart) {
+	n.l = max(n.l, c.L) + 1
+	n.cart = slices.Clone(c.Items)
+}
+
+// latest is the only rule that two numbers allow: the larger one wins.
+func latest(a, b Cart) Cart {
+	if b.L &gt; a.L {
+		return b
+	}
+	return a
+}
+
+func report(title string, a, b Cart) {
+	won := latest(a, b)
+	fmt.Printf("%s\n  A: L=%d %v   B: L=%d %v   kept: %v\n", title, a.L, a.Items, b.L, b.Items, won.Items)
+	for _, item := range a.Items {
+		if !slices.Contains(won.Items, item) {
+			fmt.Println("  LOST:", item)
+		}
+	}
+}
+
+func main() {
+	a, b := &amp;Node{Name: "A"}, &amp;Node{Name: "B"}
+	first := a.Add("milk")
+	b.Receive(first)
+	report("B saw the cart of A, then added bread", first, b.Add("bread"))
+
+	a, b = &amp;Node{Name: "A"}, &amp;Node{Name: "B", l: 2} // B was busy with other carts
+	report("network cut, B never saw the cart of A", a.Add("milk"), b.Add("bread"))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+B saw the cart of A, then added bread
+  A: L=1 [milk]   B: L=3 [milk bread]   kept: [milk bread]
+network cut, B never saw the cart of A
+  A: L=1 [milk]   B: L=3 [bread]   kept: [bread]
+  LOST: milk
+</code></pre>
+<p>وصلت إلى الدالة <code>latest</code> الأرقام نفسها في الحالتين: 1 من A و3 من B. في الأولى الاختيار صحيح، لأن سلة B تحتوي سلة A. وفي الثانية ضاع الحليب.</p>
+<p>لا يمكن إصلاح <code>latest</code> بشرط أذكى على الرقمين: هما متطابقان في الحالتين، والحالتان تحتاجان جوابين مختلفين. ولا ينفع النظر إلى المحتوى: سلة بلا حليب قد يكون كاتبها لم يعلم بالحليب، وقد يكون رآه ثم حذفه. المعلومة الناقصة هي ما رآه B حين كتب، ويجب أن تسافر مع القيمة.</p>
+<h2 id="example-2">مثال: نسختان تكتشفان التضارب</h2>
+<p>كل نسخة من السلة تحمل متجهاً. الدالة <code>Receive</code> تحذف القديم إذا كان الجديد قد رآه، وتحتفظ بالاثنين إذا كانا متزامنين. نقطع الشبكة، ثم نعيدها، ثم تدمج لينا السلتين.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+)
+
+// Vector counts, for each replica, how many of its writes are included.
+type Vector map[string]int
+
+func (v Vector) Compare(w Vector) string {
+	more, less := false, false
+	for name := range v {
+		more = more || v[name] &gt; w[name]
+	}
+	for name := range w {
+		less = less || w[name] &gt; v[name]
+	}
+	switch {
+	case more &amp;&amp; less:
+		return "concurrent"
+	case more:
+		return "after"
+	case less:
+		return "before"
+	}
+	return "equal"
+}
+
+type Version struct {
+	Items string
+	Clock Vector
+}
+
+type Replica struct {
+	Name     string
+	Versions []Version // more than one means a conflict
+}
+
+// Put replaces every version this replica holds, and says so in the clock.
+func (r *Replica) Put(items string) {
+	clock := Vector{}
+	for _, v := range r.Versions {
+		for name, n := range v.Clock {
+			clock[name] = max(clock[name], n)
+		}
+	}
+	clock[r.Name]++
+	r.Versions = []Version{{items, clock}}
+}
+
+// Receive drops only what the other version has already seen.
+func (r *Replica) Receive(in Version) {
+	var keep []Version
+	for _, v := range r.Versions {
+		switch v.Clock.Compare(in.Clock) {
+		case "after", "equal":
+			return
+		case "concurrent":
+			keep = append(keep, v)
+		}
+	}
+	r.Versions = append(keep, Version{in.Items, maps.Clone(in.Clock)})
+}
+
+func sync(a, b *Replica) {
+	fromA, fromB := a.Versions, b.Versions
+	for _, v := range fromA {
+		b.Receive(v)
+	}
+	for _, v := range fromB {
+		a.Receive(v)
+	}
+}
+
+func show(step string, replicas ...*Replica) {
+	fmt.Println(step)
+	for _, r := range replicas {
+		for _, v := range r.Versions {
+			fmt.Printf("   %s holds  %-20s %v\n", r.Name, v.Items, v.Clock)
+		}
+	}
+}
+
+func main() {
+	a, b := &amp;Replica{Name: "A"}, &amp;Replica{Name: "B"}
+	a.Put("milk")
+	sync(a, b)
+	b.Put("milk bread")
+	sync(a, b)
+	show("B wrote after it saw A:", a, b)
+
+	a.Put("milk bread eggs") // the network is cut: no sync
+	b.Put("milk bread tea")
+	fmt.Println("compare:", a.Versions[0].Clock.Compare(b.Versions[0].Clock))
+	sync(a, b)
+	show("network healed:", a, b)
+
+	a.Put("milk bread eggs tea") // Lina sees both carts and saves one
+	sync(a, b)
+	show("after the merge:", a, b)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+B wrote after it saw A:
+   A holds  milk bread           map[A:1 B:1]
+   B holds  milk bread           map[A:1 B:1]
+compare: concurrent
+network healed:
+   A holds  milk bread eggs      map[A:2 B:1]
+   A holds  milk bread tea       map[A:1 B:2]
+   B holds  milk bread tea       map[A:1 B:2]
+   B holds  milk bread eggs      map[A:2 B:1]
+after the merge:
+   A holds  milk bread eggs tea  map[A:3 B:2]
+   B holds  milk bread eggs tea  map[A:3 B:2]
+</code></pre>
+<p>في البداية كتب B بعد أن رأى كتابة A، فساعته <code>A:1 B:1</code> تشمل <code>A:1</code>، وحلّت سلته محل القديمة على الخادمين دون سؤال أحد.</p>
+<p>ثم انقطعت الشبكة. أصبحت ساعة A هي <code>A:2 B:1</code> وساعة B هي <code>A:1 B:2</code>: كل واحدة أكبر في خانة، والجواب <code>concurrent</code>. بعد عودة الشبكة يحمل كل خادم السلتين معاً، ولم يضع البيض ولا الشاي. الترتيب بينهما يختلف بين A وB، ولا يهم: المهم أن المجموعة واحدة.</p>
+<p>الخطوة الأخيرة هي الدمج. قرأت لينا السلتين وحفظت سلة واحدة، فأخذت <code>Put</code> الأكبر في كل خانة ثم زادت خانة A، فصارت <code>A:3 B:2</code>. هذه الساعة تشمل الساعتين السابقتين، فحذف B نسختيه القديمتين حين وصلته. التضارب انتهى لأن كاتباً رأى الطرفين، لا لأن وقتاً مضى.</p>
+<p>في المثال تبسيط واحد: تفترض <code>Put</code> أن الكاتب قرأ كل ما يحمله الخادم قبل أن يحفظ. في نظام حقيقي قد يكتب عميلان على الخادم نفسه وكلاهما قرأ النسخة القديمة، ومع هذا الافتراض يمحو الثاني كتابة الأول. لذلك يأخذ العميل الساعة مع القيمة عند القراءة، ويعيدها عند الحفظ، فيعرف الخادم ما رآه الكاتب فعلاً.</p>
+<h2 id="example-3">مثال: المقارنة بالحقيقة على كل زوج</h2>
+<p>التشغيل العشوائي نفسه من <a href="lesson-03.html">الدرس السابق</a>: ثلاث عقد ورسائل بينها، و<code>Past</code> هو الحقيقة. نسأل كل ساعة عن كل زوج: قبل أم بعد أم متزامنان؟</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="vector_test.go"><code class="language-go">package demo
+
+import (
+	"maps"
+	"math/rand/v2"
+	"testing"
+)
+
+type Vector [3]int
+
+type Event struct {
+	ID   int
+	L    int
+	V    Vector
+	Past map[int]bool // every event that could have influenced this one
+}
+
+func compareVector(a, b Event) string {
+	more, less := false, false
+	for i := range a.V {
+		more = more || a.V[i] &gt; b.V[i]
+		less = less || a.V[i] &lt; b.V[i]
+	}
+	switch {
+	case more &amp;&amp; less:
+		return "concurrent"
+	case more:
+		return "after"
+	}
+	return "before"
+}
+
+// compareLamport can only treat equal numbers as concurrent.
+func compareLamport(a, b Event) string {
+	switch {
+	case a.L == b.L:
+		return "concurrent"
+	case a.L &gt; b.L:
+		return "after"
+	}
+	return "before"
+}
+
+func truth(a, b Event) string {
+	switch {
+	case b.Past[a.ID]:
+		return "before"
+	case a.Past[b.ID]:
+		return "after"
+	}
+	return "concurrent"
+}
+
+// run lets 3 nodes exchange messages for 40 steps.
+func run(seed uint64) (events []Event) {
+	rng := rand.New(rand.NewPCG(seed, 7))
+	last, inbox := map[int]Event{}, map[int][]Event{}
+	for step := range 40 {
+		n := rng.IntN(3)
+		e := Event{ID: step, Past: map[int]bool{}}
+		see := func(o Event) {
+			maps.Copy(e.Past, o.Past)
+			e.Past[o.ID] = true
+			e.L = max(e.L, o.L)
+			for i := range e.V {
+				e.V[i] = max(e.V[i], o.V[i])
+			}
+		}
+		if prev, ok := last[n]; ok {
+			see(prev)
+		}
+		if len(inbox[n]) &gt; 0 &amp;&amp; rng.IntN(2) == 0 {
+			see(inbox[n][0])
+			inbox[n] = inbox[n][1:]
+		}
+		e.L++
+		e.V[n]++
+		last[n] = e
+		to := (n + 1 + rng.IntN(2)) % 3
+		inbox[to] = append(inbox[to], e)
+		events = append(events, e)
+	}
+	return events
+}
+
+func checkAll(t *testing.T, compare func(a, b Event) string) {
+	for seed := range uint64(200) {
+		events := run(seed)
+		for i, a := range events {
+			for _, b := range events[i+1:] {
+				if got, want := compare(a, b), truth(a, b); got != want {
+					t.Fatalf("seed %d, events %d and %d: L %d and %d, V %v and %v: got %q, truth is %q",
+						seed, a.ID, b.ID, a.L, b.L, a.V, b.V, got, want)
+				}
+			}
+		}
+	}
+}
+
+func TestLamport(t *testing.T) { checkAll(t, compareLamport) }
+func TestVector(t *testing.T)  { checkAll(t, compareVector) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestLamport .
+--- FAIL: TestLamport (0.00s)
+    vector_test.go:92: seed 0, events 0 and 6: L 1 and 2, V [0 0 1] and [2 0 0]: got "before", truth is "concurrent"
+FAIL
+FAIL	demo	0.003s
+FAIL
+$ go test -run TestVector .
+ok  	demo	0.022s
+</code></pre>
+<p>فشلت ساعة لامبورت عند حدثين رقماهما 1 و2: قالت <code>before</code>، والحقيقة أن أياً منهما لم يعلم بالآخر. متجهاهما <code>[0 0 1]</code> و<code>[2 0 0]</code> يكشفان ذلك من النظرة الأولى: لكل واحد خانة لا يعرفها الثاني.</p>
+<p>ونجحت الساعة المتجهة في كل الأزواج في 200 تشغيل. الاختبار يقارنها بالحقيقة في الاتجاهين، وهذا هو الفرق بين الساعتين: عند لامبورت السبب رقمه أصغر، أما هنا فالمتجه الأصغر يعني السبب والسبب يعني المتجه الأصغر.</p>
+<h2 id="example-4">مثال: ثمن المتجه: الحجم</h2>
+<p>سلة من صنفين، وساعتها بصيغة JSON حين يكون لكل كاتب خانة. اسم كل كاتب معرّف UUID، كما يحدث إذا أعطيت كل متصفح خانة بدل كل خادم.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"uuid"
+)
+
+func main() {
+	cart := `["milk","bread"]`
+	fmt.Printf("the cart itself: %d bytes\n", len(cart))
+	for _, writers := range []int{3, 10, 100, 1000} {
+		clock := map[string]int{}
+		for range writers {
+			clock[uuid.New().String()] = 1 // one entry per writer
+		}
+		data, _ := json.Marshal(clock)
+		fmt.Printf("%5d writers: clock of %d bytes\n", writers, len(data))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+the cart itself: 16 bytes
+    3 writers: clock of 124 bytes
+   10 writers: clock of 411 bytes
+  100 writers: clock of 4101 bytes
+ 1000 writers: clock of 41001 bytes
+</code></pre>
+<p>مع ثلاثة كتّاب صارت الساعة أكبر من السلة التي تصفها. ومع ألف كاتب صارت 41 كيلوبايت ترافق 16 بايتاً في كل قراءة وكل كتابة. الحجم يتبع عدد كل من كتب منذ البداية، لا عدد المتصلين الآن.</p>
+<p>لذلك تُعطى الخانات للخوادم التي تخزن النسخ، وعددها ثلاثة أو خمسة، لا للعملاء. وفي <a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">بحث Dynamo</a> من Amazon سنة 2007 تُحذف أقدم خانة حين يبلغ العدد حداً مثل 10. الحذف يحد الحجم، وثمنه أن نسختين قد تبدوان متزامنتين مع أن إحداهما رأت الأخرى.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>ما يصل إليك شكوى من مستخدم، لا رسالة خطأ: «أضفت الصنف واختفى». السجل نظيف، لأن كل خادم حفظ ما طُلب منه. اسأل عن الوقت، وقارنه بفترات انقطاع التزامن بين النسخ: إذا تجمعت الشكاوى فيها فالنسختان كتبتا معاً، وقاعدة الدمج اختارت واحدة.</p>
+<p>في PostgreSQL 18، إذا كان لديك خادمان يكتبان وينسخ كل منهما إلى الآخر نسخاً منطقياً، فالقاعدة تعدّ التضارب لك. العرض <code>pg_stat_subscription_stats</code> فيه العمود <code>confl_update_origin_differs</code>: تحديث وصل إلى صف عدّله مصدر آخر. والسجل يكتب سطراً يبدأ بـ <code>conflict detected on relation</code>. لا يعمل هذا الكشف إلا مع <code>track_commit_timestamp = on</code>، والتحديث الواصل يُطبّق في كل الأحوال، فالعدّاد يخبرك أن كتابة ربما ضاعت ولا يمنعها.</p>
+<p>وفي نظام يحتفظ بالنسختين راقب عدد النسخ لكل مفتاح. القيمة الطبيعية واحدة. مفتاح تتراكم نسخه يعني أن لا أحد يدمجها، أو أن كاتباً يحفظ دون أن يرسل الساعة التي قرأها، فيبدو كل حفظ متزامناً مع ما قبله.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>آخر كتابة تفوز بالوقت</td><td>قيمة لا يضر ضياع تعديل منها، مثل آخر ظهور</td><td>تضيع كتابة عند كل تعديلين متزامنين، بصمت</td></tr><tr><td>ساعة متجهة مع الاحتفاظ بالنسختين</td><td>سلة أو مستند أو إعدادات تُكتب على أكثر من نسخة</td><td>حجم يتبع عدد الكتّاب، وكود دمج لكل نوع بيانات</td></tr><tr><td>كاتب واحد لكل مفتاح مع رقم إصدار</td><td>تستطيع توجيه كل كتابات المفتاح إلى خادم واحد</td><td>لا كتابة على المفتاح حين يتوقف خادمه أو تنقطع الشبكة عنه</td></tr><tr><td>نوع بيانات يندمج وحده CRDT</td><td>العملية تقبل الدمج بأي ترتيب، كعدّاد أو مجموعة</td><td>أنواع محدودة، وبيانات إضافية تُحفظ مع القيمة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>انتظار أن تقول الساعة المتجهة أي النسختين أصح</strong> تقول إنهما متزامنتان ولا تختار. اكتب قاعدة الدمج حسب معنى البيانات، أو اعرض النسختين على المستخدم.</li><li><strong>إعطاء خانة لكل عميل أو كل جلسة</strong> يكبر المتجه بلا نهاية. أعط الخانة للخادم الذي يحفظ النسخة، وعدد الخوادم صغير وثابت.</li><li><strong>الحفظ دون إرسال الساعة التي قُرئت مع القيمة</strong> يفقد الخادم ما رآه الكاتب، فيصنّف كل تعديل متزامناً وتتراكم النسخ. أعد الساعة إلى العميل، واطلبها منه عند الحفظ.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثاني احذف المزامنة التي تسبق انقطاع الشبكة، أي نداء <code>sync</code> الثاني. ما الساعتان بعد الانقطاع، وهل ما زالتا متزامنتين؟</li><li>أضف خادماً ثالثاً C يستقبل من B وحده أثناء الانقطاع ثم يكتب. توقّع جواب <code>Compare</code> بين نسخته ونسخة A قبل أن تشغّل.</li><li>اكتب دالة <code>Merge</code> تجمع أصناف النسختين دون تكرار، ثم احذف صنفاً في إحداهما أثناء الانقطاع. ماذا يحدث للصنف المحذوف بعد الدمج، ولماذا؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الذي تعرفه من الساعة المتجهة ولا تعرفه من ساعة لامبورت؟</summary><div><p>أعرف هل الحدثان متزامنان. لامبورت يضمن أن السبب رقمه أصغر، والعكس لا يصح، فلا أفرّق بين تعديل مبني على السابق وتعديل كُتب دون علم به. المتجه يحمل عدّاداً لكل عقدة، فإذا كان كل طرف أكبر في خانة فهما متزامنان. الثمن حجم يكبر مع عدد الكتّاب، ولهذا تكون الخانات للخوادم لا للعملاء.</p></div></details><details class="qa"><summary>نسختان من سلة تسوق عُدّلتا أثناء انقسام الشبكة. كيف تتعامل معهما بعد عودتها؟</summary><div><p>أقارن متجهيهما. إذا كانت إحداهما تشمل الأخرى آخذ الأحدث. وإذا كانتا متزامنتين أحتفظ بالاثنتين وأدمجهما بقاعدة تناسب السلة، مثل جمع الأصناف، وأحفظ الناتج بساعة تشمل الاثنتين. عيب الجمع أن صنفاً حُذف في طرف واحد قد يعود، فإذا كان ذلك غير مقبول سجّلت الحذف نفسه أو استعملت CRDT.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.cs.princeton.edu/courses/archive/fall15/cos518/papers/dynamo.pdf">DeCandia وآخرون 2007: Dynamo، القسم 4.4</a></li><li><a href="https://www.postgresql.org/docs/18/logical-replication-conflicts.html">PostgreSQL 18: تضارب النسخ المنطقي</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/02/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"النسخة الأولى ساعتها \u003ccode>A:3 B:1\u003c/code> والثانية \u003ccode>A:2 B:1\u003c/code>. ما العلاقة بينهما؟","options":["الثانية رأت الأولى، ويجوز أن تحل محلها","لا يمكن الحكم قبل مقارنة الطوابع الزمنية","متزامنتان، فيجب دمج محتواهما قبل الحفظ","الأولى رأت الثانية، ويجوز أن تحل محلها"],"answer":3,"why":"خانة A أكبر في الأولى وخانة B متساوية، فالأولى تشمل كل ما في الثانية وتزيد."},{"q":"لماذا لا تكفي إضافة شرط إلى دالة تختار بين نسختين برقمي لامبورت؟","options":["لأن الرقمين قد يتساويان فلا يعمل أي شرط","لأن الأرقام تصل متأخرة عن القيم المحفوظة","لأن المقارنة تحتاج ساعة جدار دقيقة بينهما","لأن الحالتين المختلفتين تعطيان الرقمين نفسيهما"],"answer":3,"why":"الدالة لا ترى إلا الرقمين، وهما متطابقان في التعديل اللاحق وفي التعديل المتزامن، فالمعلومة نفسها ناقصة."},{"q":"خدمة أعطت كل متصفح خانة في المتجه. ما الذي سيحدث بعد سنة؟","options":["تتساوى الخانات فتصبح كل النسخ متعادلة","تتوقف المقارنة عن كشف التعديلات المتزامنة","يكبر المتجه حتى يفوق حجم القيمة نفسها","يزداد انحراف الساعات بين هذه المتصفحات"],"answer":2,"why":"الخانات لا تُحذف حين يغادر المتصفح، فالحجم يتبع عدد كل من كتب على المفتاح."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/02/lesson-03.html">السابق · ساعات لامبورت</a><a href="../../distributed-systems/02/lesson-05.html">التالي · معرّفات مرتبة زمنياً بلا منسق</a></nav></main>
+</div></div>
+</body></html>

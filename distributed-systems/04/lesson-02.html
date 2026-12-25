@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انتخاب القائد في Raft · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="في الدرس السابق علقت الخانة الثانية إلى الأبد: ثلاثة أوامر، وثلاثة أصوات، ولا أغلبية. لو كانت كل عقدة تقترح متى شاءت لتكرر هذا في كل ازدحام. تسلك خوار">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الإجماع والقيادة</a></nav>
+<h1>انتخاب القائد في Raft</h1><p class="term" lang="en" dir="ltr">Leader election in Raft</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مهلات متساوية: انتخاب لا ينتهي</a></li><li><a href="#example-2">مثال: مهلات عشوائية، ثم توقف القائد وعودته</a></li><li><a href="#example-3">مثال: اختباران للتقدم واختباران للأمان</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-leader-election" lang="en" dir="ltr">Leader Election</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في <a href="lesson-01.html">الدرس السابق</a> علقت الخانة الثانية إلى الأبد: ثلاثة أوامر، وثلاثة أصوات، ولا أغلبية. لو كانت كل عقدة تقترح متى شاءت لتكرر هذا في كل ازدحام.</p>
+<p>تسلك خوارزمية Raft طريقاً آخر: تختار العقد واحدة منها قائداً leader، والقائد وحده يقرر ترتيب الأوامر. يبقى سؤالان. كيف تتفق العقد على القائد دون أن يوجد من ينظم الاتفاق؟ وماذا يحدث حين يتوقف القائد عند الثالثة فجراً؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشرح انتخاب القائد بثلاث قواعد: فترة تزيد، وصوت واحد في الفترة، ومهلة عشوائية.</li><li>ترى انتخابات لا تنتهي حين تتساوى المهلات، ثم تنتهي حين تصير عشوائية.</li><li>تكتب اختباراً يكشف قائدين في الفترة نفسها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>يقسم Raft الزمن إلى فترات terms مرقمة: 1 ثم 2 ثم 3. لكل فترة انتخاب واحد، وقائد واحد على الأكثر. الفترة هي الجواب عن الخانة العالقة: إذا انقسمت الأصوات في الفترة 2 تبدأ الفترة 3 بأصوات جديدة. وهي أيضاً ساعة منطقية تشبه <a href="../02/lesson-03.html">ساعة لامبورت</a>: كل رسالة تحمل رقم الفترة، ومن يرى رقماً أكبر من رقمه يأخذه ويعود تابعاً.</p>
+<p>كل عقدة في حالة من ثلاث. التابع follower ينتظر <a href="../01/lesson-05.html">نبضات</a> القائد. إذا طال الصمت أكثر من مهلته صار مرشحاً candidate: يزيد رقم الفترة، ويصوّت لنفسه، ويطلب أصوات البقية. وإذا جمع الأغلبية صار قائداً وبدأ يرسل النبضات. والعقدة تعطي صوتاً واحداً في الفترة لأول من يطلبه، وأغلبيتان في الفترة نفسها تشتركان في عقدة، فلا يمكن أن يفوز اثنان. هذا ضمان الأمان.</p>
+<p>الأمان لا يكفي، فقد لا يفوز أحد. إذا انتهت مهلات العقد في اللحظة نفسها ترشحت كلها معاً، وصوّتت كل واحدة لنفسها، ثم انتظرت المدة نفسها وأعادت الكرّة. علاج Raft أن تختار كل عقدة مهلتها عشوائياً من مدى، مثل 150 إلى 300 جزء من الألف من الثانية في الورقة الأصلية، وأن تختار من جديد في كل انتخاب. غالباً تستيقظ عقدة قبل غيرها بوقت يكفي لتجمع الأصوات.</p>
+<p>المحاكي في هذا الدرس يترك قاعدة واحدة للدرس القادم: العقدة ترفض أيضاً مرشحاً سجلّه أقدم من سجلها. لا توجد سجلات هنا بعد.</p>
+<h2 id="example-1">مثال: مهلات متساوية: انتخاب لا ينتهي</h2>
+<p>محاكاة داخل برنامج واحد: كل <code>Tick</code> خطوة زمن، والرسالة المرسلة في خطوة تصل في التالية. الملف <code>raft.go</code> هو الخوارزمية كاملة، وابدأ قراءته من <code>Tick</code> ثم <code>startElection</code> ثم <code>receive</code>. مهلة كل عقدة 20 خطوة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	c := NewCluster(3, func() int { return 20 })
+	for range 100 {
+		c.Tick()
+	}
+	fmt.Println("leader after 100 ticks:", c.Leader() != nil)
+}
+</code></pre>
+<pre data-file="raft.go"><code class="language-go">package main
+
+import "fmt"
+
+type Node struct {
+	id, term int
+	votedFor int    // the node that got our vote in this term, 0 is nobody
+	role     string // follower, candidate or leader
+	votes    int
+	quiet    int // ticks since we last heard from a leader
+	timeout  int // quiet ticks that we accept before an election
+	down     bool
+}
+
+type Message struct {
+	kind           string // ask, vote or heartbeat
+	from, to, term int
+	granted        bool
+}
+
+type Cluster struct {
+	nodes   []*Node
+	wire    []Message  // sent in this tick, delivered in the next one
+	timeout func() int // picks the election timeout of a node
+	now     int
+	verbose bool
+}
+
+func NewCluster(size int, timeout func() int) *Cluster {
+	c := &amp;Cluster{timeout: timeout, verbose: true}
+	for id := 1; id &lt;= size; id++ {
+		c.nodes = append(c.nodes, &amp;Node{id: id, role: "follower", timeout: timeout()})
+	}
+	return c
+}
+
+// Tick delivers the messages of the previous tick, then moves every clock one step.
+func (c *Cluster) Tick() {
+	c.now++
+	arrived := c.wire
+	c.wire = nil
+	for _, m := range arrived {
+		if n := c.nodes[m.to-1]; !n.down {
+			c.receive(n, m)
+		}
+	}
+	for _, n := range c.nodes {
+		if n.down {
+			continue
+		}
+		n.quiet++
+		if n.role == "leader" {
+			c.broadcast(n, "heartbeat")
+		} else if n.quiet &gt;= n.timeout {
+			c.startElection(n)
+		}
+	}
+}
+
+func (c *Cluster) startElection(n *Node) {
+	n.term++
+	n.role, n.votedFor, n.votes = "candidate", n.id, 1
+	n.quiet, n.timeout = 0, c.timeout()
+	c.logf("node %d is a candidate in term %d", n.id, n.term)
+	c.broadcast(n, "ask")
+}
+
+func (c *Cluster) receive(n *Node, m Message) {
+	if m.term &gt; n.term { // a newer term always wins: forget the old role and the old vote
+		if n.role == "leader" {
+			c.logf("node %d sees term %d and steps down", n.id, m.term)
+		}
+		n.term, n.role, n.votedFor = m.term, "follower", 0
+	}
+	current := m.term == n.term
+	switch m.kind {
+	case "ask":
+		granted := current &amp;&amp; (n.votedFor == 0 || n.votedFor == m.from)
+		if granted {
+			n.votedFor, n.quiet = m.from, 0
+		}
+		c.send(Message{kind: "vote", from: n.id, to: m.from, term: n.term, granted: granted})
+	case "vote":
+		if current &amp;&amp; m.granted &amp;&amp; n.role == "candidate" {
+			if n.votes++; n.votes &gt; len(c.nodes)/2 {
+				n.role = "leader"
+				c.logf("node %d leads term %d with %d of %d votes", n.id, n.term, n.votes, len(c.nodes))
+			}
+		}
+	case "heartbeat":
+		if current {
+			n.role, n.quiet = "follower", 0
+		} else { // an old leader: answer with our term, so that it steps down
+			c.send(Message{kind: "vote", from: n.id, to: m.from, term: n.term})
+		}
+	}
+}
+
+func (c *Cluster) broadcast(n *Node, kind string) {
+	for _, peer := range c.nodes {
+		if peer != n {
+			c.send(Message{kind: kind, from: n.id, to: peer.id, term: n.term})
+		}
+	}
+}
+
+func (c *Cluster) send(m Message) { c.wire = append(c.wire, m) }
+
+func (c *Cluster) logf(format string, args ...any) {
+	if c.verbose {
+		fmt.Printf("tick %3d  "+format+"\n", append([]any{c.now}, args...)...)
+	}
+}
+
+// Leader returns the live leader of the newest term, or nil.
+func (c *Cluster) Leader() *Node {
+	var best *Node
+	for _, n := range c.nodes {
+		if !n.down &amp;&amp; n.role == "leader" &amp;&amp; (best == nil || n.term &gt; best.term) {
+			best = n
+		}
+	}
+	return best
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+tick  20  node 1 is a candidate in term 1
+tick  20  node 2 is a candidate in term 1
+tick  20  node 3 is a candidate in term 1
+tick  40  node 1 is a candidate in term 2
+tick  40  node 2 is a candidate in term 2
+tick  40  node 3 is a candidate in term 2
+tick  60  node 1 is a candidate in term 3
+tick  60  node 2 is a candidate in term 3
+tick  60  node 3 is a candidate in term 3
+tick  80  node 1 is a candidate in term 4
+tick  80  node 2 is a candidate in term 4
+tick  80  node 3 is a candidate in term 4
+tick 100  node 1 is a candidate in term 5
+tick 100  node 2 is a candidate in term 5
+tick 100  node 3 is a candidate in term 5
+leader after 100 ticks: false
+</code></pre>
+<p>خمس فترات وخمسة عشر ترشيحاً ولا قائد. في الخطوة 20 ترشحت الثلاث معاً، فصرفت كل واحدة صوتها على نفسها. وحين وصل طلب الجارة في الخطوة 21 كان <code>votedFor</code> مشغولاً، فرُفض. ثم انتظرت الثلاث 20 خطوة أخرى، ووصلت معاً مرة ثانية.</p>
+<p>لا يوجد خطأ أمان هنا: لم يظهر قائدان. العنقود لا يتقدم، وهو في الوقت نفسه لا يتوقف: يرسل رسائل ويزيد أرقاماً. وهذا التماثل الكامل لا يحدث بهذه الدقة على خوادم حقيقية، لكن المهلات المتقاربة تنتج انقسامات متكررة تطيل كل انتخاب.</p>
+<h2 id="example-2">مثال: مهلات عشوائية، ثم توقف القائد وعودته</h2>
+<p>الملف <code>raft.go</code> لم يتغير. تغيّرت الدالة التي تختار المهلة: من 15 إلى 29 خطوة، ببذرة ثابتة حتى ترى القصة نفسها. بعد الخطوة 60 يتجمد القائد، وبعد 120 يعود دون أن يعرف ما فاته.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "math/rand/v2"
+
+func run(c *Cluster, ticks int) {
+	for range ticks {
+		c.Tick()
+	}
+}
+
+func main() {
+	random := rand.New(rand.NewPCG(1, 2))
+	c := NewCluster(3, func() int { return 15 + random.IntN(15) })
+	run(c, 60)
+
+	old := c.Leader()
+	c.logf("-- node %d stops --", old.id)
+	old.down = true
+	run(c, 60)
+
+	c.logf("-- node %d is back, still a leader of term %d in its own eyes --", old.id, old.term)
+	old.down = false
+	run(c, 20)
+	for _, n := range c.nodes {
+		c.logf("node %d: term %d, %s", n.id, n.term, n.role)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+tick  24  node 2 is a candidate in term 1
+tick  26  node 2 leads term 1 with 2 of 3 votes
+tick  60  -- node 2 stops --
+tick  86  node 1 is a candidate in term 2
+tick  86  node 3 is a candidate in term 2
+tick 101  node 3 is a candidate in term 3
+tick 103  node 3 leads term 3 with 2 of 3 votes
+tick 120  -- node 2 is back, still a leader of term 1 in its own eyes --
+tick 121  node 2 sees term 3 and steps down
+tick 140  node 1: term 3, follower
+tick 140  node 2: term 3, follower
+tick 140  node 3: term 3, leader
+</code></pre>
+<p>انتهت مهلة العقدة 2 أولاً في الخطوة 24. وصل طلبها في الخطوة 25، ورجعت الأصوات في الخطوة 26، فصارت قائدة قبل أن تستيقظ غيرها.</p>
+<p>بعد توقفها ترشحت العقدتان 1 و3 في الخطوة نفسها، 86، فانقسمت أصوات الفترة 2. العشوائية لا تمنع الانقسام، بل تجعل تكراره بعيد الاحتمال: اختارت كل عقدة مهلة جديدة، فسبقت العقدة 3 في الخطوة 101 وفازت بالفترة 3.</p>
+<p>ثم عادت العقدة 2 وهي ما زالت تظن نفسها قائدة الفترة 1، كبرنامج تجمّد دقيقة ثم أكمل من حيث توقف. وصلتها رسالة تحمل الفترة 3، فتركت القيادة فوراً. لاحظ أن العنقود بقي بلا قائد من الخطوة 60 إلى 103: هذه مدة التوقف التي يدفعها كل انتخاب، ومعظمها انتظار المهلة.</p>
+<h2 id="example-3">مثال: اختباران للتقدم واختباران للأمان</h2>
+<p><code>TestEqualTimeouts</code> و<code>TestRandomTimeouts</code> يسألان: هل يظهر قائد؟ والآخران يسألان: هل يظهر قائدان في فترة واحدة؟ في الاختبارين الأخيرين تتأخر الرسائل عشوائياً وتعيد العقد تشغيل نفسها، والفرق بينهما هل يبقى الصوت <code>votedFor</code> بعد إعادة التشغيل.</p>
+<pre data-file="raft_test.go"><code class="language-go">package main
+
+import (
+	"math/rand/v2"
+	"testing"
+)
+
+// firstLeader returns the tick of the first leader, or 0 if none appears in 1000 ticks.
+func firstLeader(timeout func() int) int {
+	c := NewCluster(3, timeout)
+	c.verbose = false
+	for range 1000 {
+		if c.Tick(); c.Leader() != nil {
+			return c.now
+		}
+	}
+	return 0
+}
+
+func TestEqualTimeouts(t *testing.T) {
+	if firstLeader(func() int { return 20 }) == 0 {
+		t.Fatal("no leader in 1000 ticks")
+	}
+}
+
+func TestRandomTimeouts(t *testing.T) {
+	for seed := range uint64(1000) {
+		random := rand.New(rand.NewPCG(seed, 0))
+		if firstLeader(func() int { return 15 + random.IntN(15) }) == 0 {
+			t.Fatalf("seed %d: no leader in 1000 ticks", seed)
+		}
+	}
+}
+
+// twoLeaders runs a bad day: messages come late and nodes restart. It reports a term that had two leaders.
+func twoLeaders(seed uint64, restart func(*Node)) (term int, found bool) {
+	random := rand.New(rand.NewPCG(seed, 0))
+	c := NewCluster(3, func() int { return 15 + random.IntN(15) })
+	c.verbose = false
+	leaderOf := map[int]int{}
+	var late []Message
+	for range 2000 {
+		c.Tick()
+		for _, n := range c.nodes {
+			if n.role != "leader" {
+				continue
+			}
+			if first := leaderOf[n.term]; first != 0 &amp;&amp; first != n.id {
+				return n.term, true
+			}
+			leaderOf[n.term] = n.id
+		}
+		if random.IntN(20) == 0 {
+			restart(c.nodes[random.IntN(3)])
+		}
+		pending := append(late, c.wire...)
+		c.wire, late = nil, nil
+		for _, m := range pending {
+			if random.IntN(2) == 0 {
+				late = append(late, m)
+			} else {
+				c.wire = append(c.wire, m)
+			}
+		}
+	}
+	return 0, false
+}
+
+func checkTerms(t *testing.T, restart func(*Node)) {
+	t.Helper()
+	for seed := range uint64(300) {
+		if term, found := twoLeaders(seed, restart); found {
+			t.Fatalf("seed %d: term %d has two leaders", seed, term)
+		}
+	}
+}
+
+func TestVoteInMemory(t *testing.T) {
+	checkTerms(t, func(n *Node) { n.role, n.votes, n.votedFor = "follower", 0, 0 })
+}
+
+func TestVoteOnDisk(t *testing.T) {
+	checkTerms(t, func(n *Node) { n.role, n.votes = "follower", 0 })
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestEqualTimeouts .
+--- FAIL: TestEqualTimeouts (0.00s)
+    raft_test.go:22: no leader in 1000 ticks
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run TestRandomTimeouts .
+ok  	demo	0.003s
+$ go test -run TestVoteInMemory .
+--- FAIL: TestVoteInMemory (0.06s)
+    raft_test.go:79: seed 61: term 14 has two leaders
+FAIL
+FAIL	demo	0.066s
+FAIL
+$ go test -run TestVoteOnDisk .
+ok  	demo	0.328s
+</code></pre>
+<p>في الأول لم يظهر قائد في 1000 خطوة، وفي الثاني ظهر في كل واحدة من 1000 بذرة.</p>
+<p>الثالث يكشف خطأ لا يظهر في المثالين السابقين. عقدة صوّتت ثم أعيد تشغيلها، ونسيت صوتها لأنه كان في الذاكرة، ثم جاءها طلب متأخر من مرشح آخر في الفترة نفسها فصوّتت مرة ثانية. النتيجة قائدان في فترة واحدة، وهذا ما وُجدت الفترات لمنعه. لذلك تشترط الورقة أن تُكتب الفترة والصوت على القرص قبل الرد على الطلب، وهذا ما يفترضه <code>TestVoteOnDisk</code>.</p>
+<p>احتاج الخطأ عشرات البذور حتى يظهر: رسالة متأخرة، وإعادة تشغيل، ومرشحان، كلها في نافذة ضيقة. هذا سبب تشغيل الاختبار على مئات الجداول العشوائية ببذور معروفة، فالبذرة التي فشلت تعيد لك الفشل نفسه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد ليس قائداً مات، بل قائد بطيء. قرص etcd مشترك مع خدمة تكتب كثيراً، فتتأخر كتابة السجل، وتتأخر معها النبضات، فتظن العقد الأخرى أن القائد توقف وتبدأ انتخاباً. القائد الجديد على قرص مشابه، فيتكرر الأمر. من الخارج ترى أخطاء كتابة لثانية أو ثانيتين عدة مرات في الساعة.</p>
+<p>راقب في etcd المقياس <code>etcd_server_leader_changes_seen_total</code>: زيادته مرة عند الصيانة طبيعية، وزيادته كل ساعة مشكلة. ثم انظر إلى سببين: <code>etcd_disk_wal_fsync_duration_seconds</code> لزمن القرص، و<code>etcd_network_peer_round_trip_time_seconds</code> لزمن الشبكة بين العقد. وفي السجل تجد <code>leader failed to send out heartbeat on time</code>، ومع كل انتخاب سطراً فيه <code>became leader at term</code> ورقم الفترة.</p>
+<p>النبضة الافتراضية في etcd كل 100 جزء من الألف من الثانية، ومهلة الانتخاب ثانية (<code>--heartbeat-interval</code> و<code>--election-timeout</code>). المهلة الأقصر تكشف التوقف أسرع وتنتج انتخابات كاذبة أكثر. وإذا كانت العقد في مدن متباعدة فارفع الاثنين معاً، لأن المهلة يجب أن تبقى أكبر بكثير من زمن رحلة الرسالة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مهلة انتخاب قصيرة</td><td>عقد في مركز بيانات واحد وأقراص مستقلة</td><td>انتخابات كاذبة عند كل بطء عابر، وكل انتخاب توقف قصير للكتابة</td></tr><tr><td>مهلة انتخاب طويلة</td><td>عقد متباعدة أو شبكة متذبذبة</td><td>توقف أطول حين يموت القائد فعلاً</td></tr><tr><td>جولة استطلاع قبل الترشح pre-vote</td><td>عقدة تنقطع كثيراً ثم تعود برقم فترة كبير فتُسقط قائداً سليماً</td><td>جولة رسائل إضافية، وهي مفعّلة افتراضياً في etcd</td></tr><tr><td>قائد ثابت في الإعدادات وترقية يدوية</td><td>فريق صغير يقبل توقفاً لدقائق</td><td>إنسان مستيقظ، وخطر ترقية خاطئة تراه في الدرس الرابع</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الظن أن الانتخاب يختار أفضل عقدة أو أسرعها</strong> يفوز أول من يجمع الأغلبية، بشرط أن سجله ليس أقدم من سجل من صوّت له. لا يُقاس معالج ولا ذاكرة.</li><li><strong>حفظ <code>votedFor</code> في الذاكرة لأنه «قيمة مؤقتة»</strong> إعادة التشغيل تعطي العقدة صوتاً ثانياً في الفترة نفسها. الصوت والفترة يُكتبان على القرص قبل الرد.</li><li><strong>مهلة قريبة من مدة النبضة</strong> ضياع نبضة أو اثنتين يكفي لانتخاب جديد. اجعل المهلة أضعاف مدة النبضة، ونسبة الإعداد الافتراضي في etcd عشرة إلى واحد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>شغّل المثال الثاني بخمس بذور مختلفة، واكتب لكل واحدة الخطوة التي ظهر فيها القائد الثاني. كم مرة انقسمت الأصوات؟</li><li>ضيّق المدى من <code>15 + random.IntN(15)</code> إلى <code>15 + random.IntN(2)</code>، وعدّ في الحالتين كم بذرة من 1000 لم يظهر فيها قائد إلا بعد الفترة 1. أي المديين يقسم الأصوات أكثر، ولماذا؟</li><li>أوقف في المثال الثاني عقدة تابعة مع القائد، وشغّل 200 خطوة. يجب ألا يظهر قائد جديد، وأن يستمر رقم الفترة في الزيادة عند العقدة الباقية.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف يمنع Raft وجود قائدين في الفترة نفسها؟</summary><div><p>لكل عقدة صوت واحد في كل فترة، والفوز يحتاج أغلبية الأعضاء. أغلبيتان من العنقود نفسه تشتركان في عقدة، وهذه لا تصوّت مرتين، فلا يفوز اثنان. ويشترط هذا أن تكون الفترة والصوت محفوظين على القرص، وإلا أعادت العقدة التصويت بعد إعادة تشغيلها. وقد يوجد قائد قديم من فترة سابقة في الوقت نفسه، لكنه لا يستطيع تأكيد كتابة لأن الأغلبية انتقلت إلى فترة أحدث.</p></div></details><details class="qa"><summary>ما دور العشوائية في مهلة الانتخاب، وهل يعتمد عليها الأمان؟</summary><div><p>العشوائية تفرّق لحظات الترشح حتى تسبق عقدة غيرها وتجمع الأصوات قبل أن تنقسم. لا يعتمد عليها الأمان: لو تساوت المهلات كلها لما ظهر قائدان، بل لما ظهر قائد. هي علاج للتقدم وحده، وثمنها أن زمن الانتخاب متغير، فأقيس مدة التوقف وأختار المدى بحسب زمن الشبكة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://raft.github.io/raft.pdf">Ongaro and Ousterhout: In Search of an Understandable Consensus Algorithm (2014)</a></li><li><a href="https://etcd.io/docs/v3.7/tuning/">etcd: ضبط النبضة ومهلة الانتخاب</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"عنقود من 5 عقد، وفي الفترة 7 حصل مرشحان على صوتين لكل منهما وصوت خامس لم يصل. ماذا يحدث؟","options":["لا يفوز أحد، ثم تبدأ الفترة 8 حين تنتهي مهلة عقدة","يقتسم المرشحان القيادة حتى تصل نبضة من أحدهما","يفوز المرشح صاحب الرقم الأصغر لأن الأصوات متساوية","تعيد العقد التصويت في الفترة 7 بعد مسح الأصوات"],"answer":0,"why":"الأغلبية من خمس 3 أصوات، والصوت لا يُسترد في فترته، فالحل الوحيد فترة جديدة بأصوات جديدة."},{"q":"قائد تجمّد دقيقة ثم عاد وهو يظن أنه ما زال قائداً. كيف يعرف الحقيقة؟","options":["يرى في أول رسالة تصله رقم فترة أكبر من رقمه","ينتظر أن ترسل له إدارة العنقود أمر توقف","يسأل العميل عن آخر عقدة أكدت له كتابة","يقارن ساعته بساعات العقد ويحسب مدة غيابه"],"answer":0,"why":"كل رسالة تحمل رقم الفترة، ومن يرى رقماً أكبر يأخذه ويعود تابعاً، دون الاعتماد على الساعات."},{"q":"في \u003ccode>TestVoteInMemory\u003c/code> ظهر قائدان في فترة واحدة. ما السبب المباشر؟","options":["قائد لم يترك القيادة حين رأى فترة أحدث من فترته","عقدة صوّتت مرتين في الفترة لأنها نسيت صوتها الأول","مرشحان اختارا المهلة العشوائية نفسها في الفترة نفسها","رسالة نبضة تأخرت حتى وصلت بعد انتهاء الفترة"],"answer":1,"why":"إعادة التشغيل مسحت \u003ccode>votedFor\u003c/code>، فقبلت العقدة طلباً متأخراً من مرشح ثانٍ في الفترة نفسها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/04/lesson-01.html">السابق · الإجماع consensus: لماذا يصعب الاتفاق</a><a href="../../distributed-systems/04/lesson-03.html">التالي · نسخ السجل في Raft</a></nav></main>
+</div></div>
+</body></html>

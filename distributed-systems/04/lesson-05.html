@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>القفل الموزع ورمز التسييج fencing token · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="مهمة ليلية تحسب المخزون وتكتبه في تقرير تقرؤه الإدارة. تعمل نسختان من الخدمة، فوضعت قفلاً في Redis بمدة حتى لا تعمل المهمة مرتين. أخذت النسخة الأولى ا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/04/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الإجماع والقيادة</a></nav>
+<h1>القفل الموزع ورمز التسييج fencing token</h1><p class="term" lang="en" dir="ltr">Distributed lock and fencing token</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مالكان يكتبان رغم القفل</a></li><li><a href="#example-2">مثال: رمز مع القفل، والقاعدة هي التي ترفض</a></li><li><a href="#example-3">مثال: كل ترتيب ممكن لوصول ثلاث كتابات</a></li><li><a href="#example-4">مثال: قفل PostgreSQL الاستشاري: القفل والكتابة على اتصال واحد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-distributed-lock" lang="en" dir="ltr">Distributed Lock</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>مهمة ليلية تحسب المخزون وتكتبه في تقرير تقرؤه الإدارة. تعمل نسختان من الخدمة، فوضعت <a href="../../phases/05/lesson-28.html">قفلاً في Redis</a> بمدة حتى لا تعمل المهمة مرتين. أخذت النسخة الأولى القفل وقرأت المخزون 10، ثم تجمّد خادمها ثواني. انتهت مدة القفل، فأخذته الثانية وقرأت 7 وكتبت 7. ثم استيقظت الأولى وأكملت من حيث توقفت: كتبت 10.</p>
+<p>عمل Redis كما وعد، وأُخذ القفل كل مرة بطريقة صحيحة، والتقرير خاطئ. القفل الموزع لا يستطيع أن يمنع مالكاً سابقاً لا يعرف أنه صار سابقاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى مالكين يكتبان رغم القفل، حين يتوقف الأول أكثر من مدة القفل.</li><li>تعطي كل مالك رمز تسييج fencing token، وتجعل مكان التخزين يرفض الرمز القديم.</li><li>تختار بين قفل Redis وقفل PostgreSQL الاستشاري بحسب مكان البيانات.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القفل داخل البرنامج يبقى مغلقاً حتى يفتحه صاحبه. القفل الموزع لا يستطيع ذلك: لو مات صاحبه لبقي مغلقاً إلى الأبد. لذلك له مدة TTL ينتهي بعدها وحده. وهذه المدة وعد من طرف واحد. خدمة القفل تعرف متى انتهت، وصاحب القفل لا يعرف إلا إذا نظر إلى ساعته، ومن تجمّد لا ينظر.</p>
+<p>وأسباب التوقف كثيرة: آلة افتراضية تُنقل إلى خادم آخر، وحاوية استنفدت حصتها من المعالج، وذاكرة تُقرأ من القرص، وطلب كتابة عالق في الشبكة أُرسل قبل انتهاء المدة ووصل بعدها. الفحص قبل الكتابة، «هل ما زال القفل لي؟»، لا يسد الثغرة: قد يقع التوقف بين الفحص والكتابة.</p>
+<p>وتجديد القفل أثناء العمل، كل ثلث المدة مثلاً، مفيد لسبب آخر. يسمح بمدة قصيرة مع عمل طويل، فإذا مات صاحبه تحرر القفل بسرعة. لكن التجمّد يوقف <code>goroutine</code> التجديد مع بقية البرنامج، فالحالة التي نتحدث عنها تبقى.</p>
+<p>الحل أن ينتقل القرار إلى المكان الذي يُكتب فيه. مع كل قفل تعطي الخدمة رقماً يزيد دائماً، اسمه رمز التسييج fencing token. يرسل المالك رمزه مع كل كتابة، ومكان التخزين يحفظ أكبر رمز رآه ويرفض ما هو أصغر. هذا هو رقم الحقبة من <a href="lesson-04.html">الدرس السابق</a> باسم آخر: لا نطلب من القديم أن يعرف أنه قديم، بل نجعل غيره يرفضه.</p>
+<h2 id="example-1">مثال: مالكان يكتبان رغم القفل</h2>
+<p>قفل حقيقي في Redis مدته 200 جزء من الألف من الثانية، وتقرير في PostgreSQL. تتوقف <code>job-1</code> بعد القراءة ثلاثة أضعاف المدة، وأثناء توقفها تباع 3 قطع وتعمل <code>job-2</code>. فحص الأخطاء محذوف هنا اختصاراً، وتجده في المثال التالي.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0 github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+const lockTTL = 200 * time.Millisecond
+
+var release = redis.NewScript(`
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0`)
+
+func job(rdb *redis.Client, db *pgxpool.Pool, name string, freeze func()) {
+	ctx := context.Background()
+	for !rdb.SetNX(ctx, "lock:report", name, lockTTL).Val() {
+		time.Sleep(10 * time.Millisecond)
+	}
+	var stock int
+	db.QueryRow(ctx, "SELECT stock FROM items WHERE id = 1").Scan(&amp;stock)
+	fmt.Printf("%s holds the lock and reads stock %d\n", name, stock)
+
+	freeze() // the machine stops here: no line of this job runs
+
+	db.Exec(ctx, "UPDATE report SET stock = $1, written_by = $2 WHERE id = 1", stock, name)
+	fmt.Printf("%s writes %d in the report\n", name, stock)
+	n, _ := release.Run(ctx, rdb, []string{"lock:report"}, name).Int()
+	fmt.Printf("%s releases the lock, was still the owner: %t\n", name, n == 1)
+}
+
+func main() {
+	ctx := context.Background()
+	rdb := redis.NewClient(&amp;redis.Options{Addr: "127.0.0.1:6379"})
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	var wg sync.WaitGroup
+	frozen := make(chan struct{})
+	wg.Go(func() {
+		job(rdb, db, "job-1", func() { close(frozen); time.Sleep(3 * lockTTL) })
+	})
+	&lt;-frozen
+	db.Exec(ctx, "UPDATE items SET stock = 7 WHERE id = 1")
+	fmt.Println("3 items are sold, stock is 7")
+	wg.Go(func() { job(rdb, db, "job-2", func() {}) })
+	wg.Wait()
+
+	var stock int
+	var by string
+	db.QueryRow(ctx, "SELECT stock, written_by FROM report").Scan(&amp;stock, &amp;by)
+	fmt.Printf("the report says %d, written by %s\n", stock, by)
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE items (id int PRIMARY KEY, stock int);
+CREATE TABLE report (id int PRIMARY KEY, stock int, written_by text);
+INSERT INTO items VALUES (1, 10);
+INSERT INTO report VALUES (1, 0, 'nobody');
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ go run main.go
+job-1 holds the lock and reads stock 10
+3 items are sold, stock is 7
+job-2 holds the lock and reads stock 7
+job-2 writes 7 in the report
+job-2 releases the lock, was still the owner: true
+job-1 writes 10 in the report
+job-1 releases the lock, was still the owner: false
+the report says 10, written by job-1
+</code></pre>
+<p>لم تملك المهمتان القفل في وقت واحد قط: أخذته <code>job-2</code> بعد أن انتهت مدة <code>job-1</code>. الذي حدث في وقت متأخر هو الكتابة. المخزون 7 والتقرير يقول 10، وسيبقى خاطئاً حتى الليلة القادمة.</p>
+<p>السطر <code>was still the owner: false</code> مهم. دالة التحرير تقارن اسم المالك قبل الحذف، فلم تحذف قفلاً ليس لها، وأخبرتنا أن العمل تجاوز المدة. لكن الخبر جاء بعد الكتابة.</p>
+<p>قيمة القفل هنا اسم المهمة حتى تقرأ الخرج بسهولة. في الإنتاج اجعلها عشوائية لكل محاولة، وإلا استطاع تشغيل قديم أن يحرر قفل تشغيل جديد للمهمة نفسها.</p>
+<p>التوقف هنا <code>time.Sleep</code> حتى يتكرر الخطأ في كل تشغيل، والقناة <code>frozen</code> تضمن أن البيع يقع بعد القراءة. في الإنتاج يأتي مرة كل أسابيع، ولهذا يُظن أن القفل يعمل.</p>
+<h2 id="example-2">مثال: رمز مع القفل، والقاعدة هي التي ترفض</h2>
+<p>تغيّر شيئان. <code>Acquire</code> تأخذ القفل وتزيد عدّاداً في نص Lua واحد وتعيد الرمز، و<code>WriteReport</code> تكتب بشرط أن الرمز المحفوظ في الصف لا يتجاوز رمزها. التوقف والتوقيت كما كانا، ويُترك القفل ينتهي وحده اختصاراً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0 github.com/redis/go-redis/v9@v9.24.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+const lockTTL = 200 * time.Millisecond
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func job(rdb *redis.Client, db *pgxpool.Pool, name string, freeze func()) {
+	ctx := context.Background()
+	var token int64
+	for token == 0 {
+		time.Sleep(10 * time.Millisecond)
+		var err error
+		token, err = Acquire(ctx, rdb, name, lockTTL)
+		check(err)
+	}
+	var stock int
+	check(db.QueryRow(ctx, "SELECT stock FROM items WHERE id = 1").Scan(&amp;stock))
+	fmt.Printf("%s holds the lock with token %d and reads stock %d\n", name, token, stock)
+
+	freeze()
+
+	ok, err := WriteReport(ctx, db, token, name, stock)
+	check(err)
+	fmt.Printf("%s writes %d with token %d, accepted: %t\n", name, stock, token, ok)
+}
+
+func main() {
+	ctx := context.Background()
+	rdb := redis.NewClient(&amp;redis.Options{Addr: "127.0.0.1:6379"})
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	check(err)
+	var wg sync.WaitGroup
+	frozen := make(chan struct{})
+	wg.Go(func() {
+		job(rdb, db, "job-1", func() { close(frozen); time.Sleep(3 * lockTTL) })
+	})
+	&lt;-frozen
+	_, err = db.Exec(ctx, "UPDATE items SET stock = 7 WHERE id = 1")
+	check(err)
+	fmt.Println("3 items are sold, stock is 7")
+	wg.Go(func() { job(rdb, db, "job-2", func() {}) })
+	wg.Wait()
+
+	var stock int
+	var by string
+	check(db.QueryRow(ctx, "SELECT stock, written_by FROM report").Scan(&amp;stock, &amp;by))
+	fmt.Printf("the report says %d, written by %s\n", stock, by)
+}
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE items (id int PRIMARY KEY, stock int);
+CREATE TABLE report (id int PRIMARY KEY, stock int, written_by text, token bigint);
+INSERT INTO items VALUES (1, 10);
+INSERT INTO report VALUES (1, 0, 'nobody', 0);
+</code></pre>
+<pre data-file="fence.go"><code class="language-go">package main
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+)
+
+// The lock and its number are taken in one script, so no pause can come between them.
+var acquire = redis.NewScript(`
+if redis.call('SET', KEYS[1], ARGV[1], 'NX', 'PX', ARGV[2]) then
+	return redis.call('INCR', KEYS[2])
+end
+return 0`)
+
+// Acquire returns the fencing token, or 0 if someone else holds the lock.
+func Acquire(ctx context.Context, rdb *redis.Client, owner string, ttl time.Duration) (int64, error) {
+	return acquire.Run(ctx, rdb, []string{"lock:report", "token:report"}, owner, ttl.Milliseconds()).Int64()
+}
+
+// WriteReport lets the storage decide: a token smaller than the last one it saw is refused.
+func WriteReport(ctx context.Context, db *pgxpool.Pool, token int64, owner string, stock int) (bool, error) {
+	tag, err := db.Exec(ctx, `UPDATE report SET stock = $1, written_by = $2, token = $3
+		WHERE id = 1 AND token &lt;= $3`, stock, owner, token)
+	return tag.RowsAffected() == 1, err
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ go run .
+job-1 holds the lock with token 1 and reads stock 10
+3 items are sold, stock is 7
+job-2 holds the lock with token 2 and reads stock 7
+job-2 writes 7 with token 2, accepted: true
+job-1 writes 10 with token 1, accepted: false
+the report says 7, written by job-2
+</code></pre>
+<p>استيقظت <code>job-1</code> وحاولت الكتابة كما في المثال الأول، ولم تعرف أن قفلها انتهى. الصف يحمل الرمز 2، ورمزها 1، فلم يطابق شرط <code>WHERE</code> أي صف وبقي التقرير صحيحاً.</p>
+<p>لماذا نص Lua واحد؟ لو أخذت القفل بأمر ثم زدت العدّاد بأمر آخر لأمكن أن تتجمد بينهما: ينتهي قفلك، ويأخذ غيرك القفل والرمز 1، ثم تستيقظ وتأخذ الرمز 2. يصير المالك القديم صاحب الرمز الأكبر، وتنقلب الحماية ضدك.</p>
+<p>وللحماية حدود. تبدأ حين ترى القاعدة الرمز الجديد، فلو كتبت <code>job-1</code> قبل أن تكتب <code>job-2</code> لقُبلت، ثم كتبت الثانية فوقها بالقيمة الأحدث. وتعتمد على أن العدّاد لا يعود إلى الوراء: إذا فقد Redis بياناته عاد العدّاد إلى 1 ورُفض الجميع حتى يتجاوز الرقم المحفوظ. <a href="lesson-06.html">etcd في الدرس القادم</a> يعطيك رقماً محفوظاً عند أغلبية.</p>
+<h2 id="example-3">مثال: كل ترتيب ممكن لوصول ثلاث كتابات</h2>
+<p>ثلاثة ملاك برموز 1 و2 و3، وصلت كتاباتهم إلى القاعدة بالترتيبات الستة الممكنة. يجب أن يبقى في التقرير صاحب الرمز 3 دائماً. نجرّب كتابة المثال الأول ثم كتابة المثال الثاني.</p>
+<pre data-file="fence_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type write func(ctx context.Context, db *pgxpool.Pool, token int64, owner string, stock int) (bool, error)
+
+// plain is the write of the first example: it carries no token.
+func plain(ctx context.Context, db *pgxpool.Pool, _ int64, owner string, stock int) (bool, error) {
+	_, err := db.Exec(ctx, "UPDATE report SET stock = $1, written_by = $2 WHERE id = 1", stock, owner)
+	return true, err
+}
+
+// checkLateWrites delivers the writes of three owners in every order. The newest owner must win each time.
+func checkLateWrites(t *testing.T, w write) {
+	ctx := context.Background()
+	db, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, order := range [][]int64{{1, 2, 3}, {1, 3, 2}, {2, 1, 3}, {2, 3, 1}, {3, 1, 2}, {3, 2, 1}} {
+		if _, err := db.Exec(ctx, "UPDATE report SET stock = 0, written_by = 'nobody', token = 0"); err != nil {
+			t.Fatal(err)
+		}
+		for _, token := range order {
+			if _, err := w(ctx, db, token, fmt.Sprint("job-", token), 10); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var by string
+		if err := db.QueryRow(ctx, "SELECT written_by FROM report").Scan(&amp;by); err != nil {
+			t.Fatal(err)
+		}
+		if by != "job-3" {
+			t.Fatalf("arrival order %v: %s wrote last, but job-3 holds the lock", order, by)
+		}
+	}
+}
+
+func TestPlainWrite(t *testing.T)  { checkLateWrites(t, plain) }
+func TestFencedWrite(t *testing.T) { checkLateWrites(t, WriteReport) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestPlainWrite .
+--- FAIL: TestPlainWrite (0.01s)
+    fence_test.go:42: arrival order [1 3 2]: job-2 wrote last, but job-3 holds the lock
+FAIL
+FAIL	demo	0.012s
+FAIL
+$ go test -run TestFencedWrite .
+ok  	demo	0.015s
+</code></pre>
+<p>لا يوجد في هذا الاختبار قفل ولا توقف ولا ساعة. التوقف في النهاية ليس إلا كتابة وصلت متأخرة، فيكفي أن نرتب الكتابات بأيدينا. ونجحت الكتابة العادية في الترتيب الأول <code>[1 2 3]</code>، وهو الترتيب الذي يحدث في كل الأيام العادية، ثم فشلت في الثاني.</p>
+<p>اختبر مكان التخزين هكذا قبل أن تعتمد عليه. إذا كان لا يستطيع رفض رمز قديم، كخدمة بريد أو واجهة طرف ثالث، فالقفل عندها يقلل التكرار ولا يمنعه.</p>
+<h2 id="example-4">مثال: قفل PostgreSQL الاستشاري: القفل والكتابة على اتصال واحد</h2>
+<p><code>pg_try_advisory_lock</code> تأخذ قفلاً برقم تختاره، وتعيد <code>false</code> فوراً إذا كان عند غيرك. ليس له مدة: يعيش مع الاتصال. نقطع اتصال <code>job-1</code> من جهة الخادم، كما يحدث عند إعادة تشغيل القاعدة، ثم نحاول الكتابة به.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const reportLock = 42 // any number that all the jobs agree on
+
+func connect(ctx context.Context) *pgx.Conn {
+	conn, err := pgx.Connect(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		panic(err)
+	}
+	return conn
+}
+
+func tryLock(ctx context.Context, conn *pgx.Conn) (ok bool) {
+	if err := conn.QueryRow(ctx, "SELECT pg_try_advisory_lock($1)", reportLock).Scan(&amp;ok); err != nil {
+		panic(err)
+	}
+	return ok
+}
+
+func write(ctx context.Context, conn *pgx.Conn, owner string) error {
+	_, err := conn.Exec(ctx, "UPDATE report SET written_by = $1 WHERE id = 1", owner)
+	return err
+}
+
+func main() {
+	ctx := context.Background()
+	job1, job2 := connect(ctx), connect(ctx)
+	job2.Exec(ctx, "CREATE TABLE report (id int, written_by text)")
+	job2.Exec(ctx, "INSERT INTO report VALUES (1, 'nobody')")
+
+	fmt.Println("job-1 gets the lock:", tryLock(ctx, job1))
+	fmt.Println("job-2 gets the lock:", tryLock(ctx, job2))
+
+	fmt.Println("-- the connection of job-1 is lost --")
+	job2.Exec(ctx, "SELECT pg_terminate_backend($1, 5000)", job1.PgConn().PID())
+	fmt.Println("job-2 gets the lock:", tryLock(ctx, job2))
+
+	fmt.Println("job-1 can write:", write(ctx, job1, "job-1") == nil)
+	fmt.Println("job-2 can write:", write(ctx, job2, "job-2") == nil)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+job-1 gets the lock: true
+job-2 gets the lock: false
+-- the connection of job-1 is lost --
+job-2 gets the lock: true
+job-1 can write: false
+job-2 can write: true
+</code></pre>
+<p>حين انقطع اتصال <code>job-1</code> حرر PostgreSQL القفل، فأخذته <code>job-2</code>. و<code>job-1</code> في هذه اللحظة تظن أنها المالكة، كما في المثال الأول، لكن كتابتها فشلت. القفل والكتابة على الاتصال نفسه، فمن فقد القفل فقد القدرة على الكتابة به. لا تحتاج رمزاً هنا.</p>
+<p>لهذا الضمان شرطان. أن تكون البيانات في القاعدة نفسها، وأن تكتب بالاتصال الذي أخذ القفل لا باتصال آخر من المجمّع. وثمنه أن مهمة متجمدة واتصالها مفتوح تُبقي القفل عندها، ولا مدة تحرره. وإذا انقطعت الشبكة دون إغلاق الاتصال فلن يعرف الخادم إلا بفحص TCP keepalive، وأول فحص على Linux بعد ساعتين ما لم تضبط <code>tcp_keepalives_idle</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>لا يظهر هذا الخطأ في السجل، لأن كل خطوة نجحت. سجّل ثلاثة أشياء مع كل قفل: الرمز، ومدة العمل الفعلية، ونتيجة التحرير. تحرير يعيد 0 يعني أن العمل تجاوز المدة، وهذا يستحق تنبيهاً حتى لو لم يتضرر شيء هذه المرة. ومع التسييج أضف عدّاداً للكتابات المرفوضة: رقم غير الصفر يقول إن الخطأ وقع وإن الحماية عملت.</p>
+<p>ثم ابحث عن سبب التوقف. في الحاويات انظر إلى <code>nr_throttled</code> في الملف <code>cpu.stat</code>، أو المقياس <code>container_cpu_cfs_throttled_periods_total</code>: ارتفاعه يعني أن الحاوية تُوقف قسراً حين تتجاوز حصتها من المعالج. وقارن أطول مدة عمل، لا متوسطها، بمدة القفل. إذا كانت المدة 30 ثانية وأطول عمل 25 فأنت على الحافة.</p>
+<p>وفي PostgreSQL ترى الأقفال الاستشارية بالاستعلام <code>SELECT pid, objid, granted FROM pg_locks WHERE locktype = 'advisory'</code>. واربط <code>pid</code> بـ <code>pg_stat_activity</code> لتعرف صاحب القفل ومنذ متى اتصاله مفتوح (<code>backend_start</code>). ومع مجمّع مثل PgBouncer في وضع <code>transaction</code> لا تستعمل قفل الجلسة، لأن اتصالك الحقيقي يتغير بين معاملة وأخرى. استعمل <code>pg_try_advisory_xact_lock</code> الذي ينتهي مع المعاملة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قفل Redis بمدة، بلا رمز</td><td>منع عمل مكرر لا يضر تكراره، مثل تحديث الكاش</td><td>قد يعمل مالكان معاً، وقد يضيع القفل عند تحويل Redis إلى نسخته</td></tr><tr><td>قفل ورمز تسييج</td><td>كتابة لا يجوز أن تأتي من مالك قديم</td><td>يحتاج مكان تخزين يفحص الرمز، وعدّاداً لا يرجع إلى الوراء</td></tr><tr><td><code>pg_try_advisory_lock</code></td><td>البيانات والقفل في PostgreSQL نفسها</td><td>اتصال محجوز طول مدة العمل، ومهمة متجمدة تمنع غيرها</td></tr><tr><td>بلا قفل: عملية متكررة النتيجة أو <code>UPDATE</code> بشرط الإصدار</td><td>حين يمكن كتابة العمل بهذا الشكل</td><td>لا يمنع أن يُنفَّذ الحساب الثقيل مرتين</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إطالة مدة القفل حتى «لا يحدث هذا»</strong> يقل الاحتمال ولا يصير صفراً، وإذا مات صاحب القفل انتظر الجميع المدة الطويلة. أبقها معقولة وأضف الرمز.</li><li><strong>فحص ملكية القفل قبل الكتابة مباشرة والاكتفاء به</strong> التوقف قد يقع بعد الفحص، وطلب الكتابة قد يتأخر في الشبكة. الفحص الذي يحمي هو الذي يجري داخل الكتابة نفسها.</li><li><strong>استعمال الوقت رمزاً، مثل <code>time.Now()</code></strong> ساعات الخوادم <a href="../02/lesson-01.html">تنحرف</a>، فقد يحمل المالك القديم وقتاً أكبر. الرمز يأتي من مكان واحد يعطي القفل ويزيد الرقم معه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الأول <code>goroutine</code> تجدد القفل كل 60 جزءاً من الألف بأمر <code>PEXPIRE</code> في نص Lua يفحص المالك. هل يبقى التقرير خاطئاً؟ ثم أوقف التجديد أثناء التوقف كما يحدث في تجمّد حقيقي.</li><li>غيّر <code>&lt;=</code> إلى <code>&lt;</code> في <code>WriteReport</code>، واجعل <code>job-2</code> تكتب مرتين بالرمز نفسه. ماذا يحدث للكتابة الثانية، ولماذا؟</li><li>في المثال الأخير اجعل <code>job-1</code> تكتب من اتصال ثالث بعد قطع اتصالها. هل تنجح الكتابة؟ اشرح أي شرط كُسر.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>خدمتان تستعملان قفل Redis بمدة 10 ثوانٍ. هل يمكن أن تكتبا معاً؟ وكيف تمنع ذلك؟</summary><div><p>نعم. إذا تجمّد المالك الأول أكثر من 10 ثوانٍ انتهى قفله وأخذه الثاني، ثم يستيقظ الأول ويكتب وهو لا يعلم. أعطي مع كل قفل رمزاً متزايداً، وأجعل مكان التخزين يرفض أي رمز أصغر مما رآه، مثل <code>UPDATE ... WHERE token &lt;= $1</code>. الثمن عمود إضافي وفحص عند كل كتابة، ولا يصلح مع خدمة خارجية لا تفحص الرمز.</p></div></details><details class="qa"><summary>متى تفضّل القفل الاستشاري في PostgreSQL على قفل Redis؟</summary><div><p>حين تكون البيانات التي أحميها في القاعدة نفسها. القفل مرتبط بالاتصال، فإذا انقطع تحرر القفل وفقد صاحبه الكتابة بذلك الاتصال معاً، ولا توجد مدة أقدّرها. في المقابل يحجز اتصالاً طول العمل، ولا يناسب PgBouncer في وضع المعاملة إلا بنسخته <code>xact</code>. وإذا كان العمل خارج القاعدة فلا ميزة له، وأعود إلى الرمز.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/">Redis: Distributed Locks</a></li><li><a href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html">Martin Kleppmann: How to do distributed locking (2016)</a></li><li><a href="https://www.postgresql.org/docs/18/explicit-locking.html#ADVISORY-LOCKS">PostgreSQL: Advisory Locks</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/04/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الذي منع \u003ccode>job-1\u003c/code> من إفساد التقرير في المثال الثاني؟","options":["أن Redis حذف قفلها فلم تستطع تنفيذ أي أمر بعده","أن مدة القفل طالت حتى غطت التوقف كله هذه المرة","أنها فحصت القفل بعد التوقف فوجدته عند \u003ccode>job-2\u003c/code> وتراجعت","أن الصف يحمل رمزاً أكبر، فلم يطابقها شرط الكتابة"],"answer":3,"why":"لم تعرف \u003ccode>job-1\u003c/code> شيئاً عن انتهاء قفلها، والرفض جاء من شرط \u003ccode>token &lt;= $3\u003c/code> في القاعدة."},{"q":"لماذا يؤخذ القفل ويُزاد العدّاد في نص Lua واحد؟","options":["لأن توقفاً بينهما قد يعطي المالك القديم الرمز الأكبر","لأن \u003ccode>INCR\u003c/code> لا تعمل إلا داخل نص ينفذه الخادم نفسه","لأن المفتاحين يجب أن تكون لهما مدة الانتهاء نفسها في Redis","لأن أمرين من العميل نفسه ينفذهما Redis بترتيب عشوائي"],"answer":0,"why":"إذا انفصل الأمران أمكن أن يأخذ من انتهى قفله رقماً بعد المالك الجديد، فتقبله القاعدة وترفض الجديد."},{"q":"القفل يُجدَّد كل ثلث المدة من \u003ccode>goroutine\u003c/code> في الخدمة. أي مشكلة تبقى؟","options":["تجمّد العملية كلها يوقف التجديد والعمل معاً","موت العملية يترك القفل مغلقاً إلى الأبد في Redis","تجديد القفل يغيّر مالكه عند كل مرة يُنفَّذ فيها","عمل أطول من المدة الأصلية يفقد القفل في منتصفه"],"answer":0,"why":"التجديد يعالج العمل الطويل، لكنه يتوقف مع العملية المتجمدة، فينتهي القفل ثم تستيقظ وتكتب."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/04/lesson-04.html">السابق · Split brain: قائدان في وقت واحد</a><a href="../../distributed-systems/04/lesson-06.html">التالي · etcd عملياً: عقد إيجار وقفل وانتخاب</a></nav></main>
+</div></div>
+</body></html>

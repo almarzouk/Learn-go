@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هندسة الفوضى chaos engineering · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="في الاجتماع قال الجميع إن الاقتراحات غير أساسية، وإن الصفحة تعمل بدونها. الكود يتعامل مع الخطأ، والاختبار ينجح. وفي ليلة التخفيضات لم تسقط خدمة الاقتر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/08/lesson-08.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">حين تتعطل الأجزاء</a></nav>
+<h1>هندسة الفوضى chaos engineering</h1><p class="term" lang="en" dir="ltr">Chaos engineering</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: وسيط يكسر ما نطلبه منه</a></li><li><a href="#example-2">مثال: فرضية ونطاق وشرط توقف</a></li><li><a href="#example-3">مثال: الإصلاح ثم التجربة نفسها</a></li><li><a href="#example-4">مثال: التجربة داخل الاختبارات</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-chaos-engineering" lang="en" dir="ltr">Chaos Engineering</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في الاجتماع قال الجميع إن الاقتراحات غير أساسية، وإن الصفحة تعمل بدونها. الكود يتعامل مع الخطأ، والاختبار ينجح. وفي ليلة التخفيضات لم تسقط خدمة الاقتراحات، بل صارت أبطأ بنصف ثانية، فأبطأت معها كل صفحة في المتجر.</p>
+<p>كل ما قرأته في هذه المرحلة وعود: مهلة، وبديل، ونسخة ثانية. الوعد الذي لم يُجرَّب تخمين. هندسة الفوضى chaos engineering هي أن تصنع العطل بنفسك، صغيراً وفي وقت تختاره، وتقارن ما حدث بما توقعته. ليست تخريباً عشوائياً، بل تجربة لها فرضية وحدود.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب فرضية يمكن أن تكون خاطئة، وتقيسها برقم يخص الزائر.</li><li>تحقن عطلاً واحداً عبر وسيط، لجزء صغير من العملاء، مع شرط يوقف التجربة.</li><li>تصلح ما كشفته التجربة، ثم تعيد التجربة نفسها حتى تنجح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الاختبار المعتاد يفحص ما فكرت فيه. يقول الكود «إذا جاء خطأ فأخفِ الاقتراحات»، فيرسل الاختبار خطأ. والأعطال التي تُسقط الأنظمة هي التي لم يفكر فيها أحد: تأخير بدل الخطأ، أو نصف العناوين يعمل والنصف لا. لا تجدها بقراءة الكود، لأن الكود يقول ما ظنه كاتبه.</p>
+<p>والتجربة لها أجزاء ثابتة. <strong>الحالة المستقرة</strong> steady state: رقم واحد يصف نظاماً سليماً من جهة الزائر، مثل «99% من الصفحات تصل في أقل من 300 جزء من الألف من الثانية». و<strong>الفرضية</strong>: سيبقى هذا الرقم كما هو رغم العطل الذي سنحقنه. ثم <strong>عطل واحد</strong> في كل مرة، حتى تعرف سبب ما رأيت.</p>
+<p>وللتجربة حدّان يحميان الناس. <strong>النطاق</strong> blast radius: من يمكن أن يصيبه العطل، وابدأ بأصغر نصيب يعطيك رقماً. و<strong>شرط التوقف</strong>: عدد من الصفحات السيئة تنتهي عنده التجربة آلياً، قبل أن يلاحظ أحد أو يناقش. وتقيس مجموعتين معاً: من أصابه العطل ومن لم يصبه، فإذا ساءت المجموعتان فالسبب خارج التجربة، أو تجاوز العطل نطاقه.</p>
+<p>ونتيجة تنقض الفرضية هي النتيجة المفيدة: وجدت عطلاً في الثالثة بعد الظهر بدل الثالثة فجراً. ونتيجة تؤيدها تعطيك ثقة لها تاريخ، تنتهي مع التغيير التالي.</p>
+<h2 id="example-1">مثال: وسيط يكسر ما نطلبه منه</h2>
+<p>الملف <code>proxy.go</code> وسيط TCP حقيقي بين المتجر وخدمة الاقتراحات. يمرر البايتات كما هي، أو يغلق الاتصال بلا رد، أو يؤخر الرد. المتجر كُتب ليعمل بلا اقتراحات. نجرّب كل حالة مع 10 زوار.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"time"
+)
+
+func main() {
+	suggestions := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	proxy := NewProxy(strings.TrimPrefix(suggestions.URL, "http://"))
+
+	// The page survives without suggestions. At least that was the plan.
+	shop := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		resp, err := http.Get(proxy.URL)
+		if err != nil {
+			w.Header().Set("X-Degraded", "suggestions=hidden")
+			return
+		}
+		resp.Body.Close()
+	}))
+
+	visit := func(event string) {
+		pages, hidden, slow := 0, 0, 0
+		for range 10 {
+			start := time.Now()
+			resp, err := http.Get(shop.URL)
+			if err != nil {
+				continue
+			}
+			resp.Body.Close()
+			pages++
+			if resp.Header.Get("X-Degraded") != "" {
+				hidden++
+			}
+			if time.Since(start) &gt; 300*time.Millisecond {
+				slow++
+			}
+		}
+		fmt.Printf("%-28s 10 customers: %2d pages, %2d without suggestions, %2d slow\n", event, pages, hidden, slow)
+	}
+	visit("healthy")
+	proxy.Fault(true, 0)
+	visit("connections break")
+	proxy.Fault(false, 500*time.Millisecond)
+	visit("answers 500 ms later")
+	proxy.Fault(false, 0)
+	visit("healed")
+}
+</code></pre>
+<pre data-file="proxy.go"><code class="language-go">package main
+
+import (
+	"io"
+	"net"
+	"sync"
+	"time"
+)
+
+// Proxy passes TCP bytes to one service, and can hurt them on the way.
+type Proxy struct {
+	URL    string
+	target string
+	mu     sync.Mutex
+	dead   bool
+	delay  time.Duration
+}
+
+func NewProxy(target string) *Proxy {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		panic(err)
+	}
+	p := &amp;Proxy{URL: "http://" + listener.Addr().String(), target: target}
+	go func() {
+		for {
+			conn, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			go p.serve(conn)
+		}
+	}()
+	return p
+}
+
+// Fault sets what goes wrong. Fault(false, 0) heals the proxy.
+func (p *Proxy) Fault(dead bool, delay time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.dead, p.delay = dead, delay
+}
+
+func (p *Proxy) fault() (bool, time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.dead, p.delay
+}
+
+func (p *Proxy) serve(conn net.Conn) {
+	defer conn.Close()
+	service, err := net.Dial("tcp", p.target)
+	if err != nil {
+		return
+	}
+	defer service.Close()
+	go func() { io.Copy(service, conn); service.Close() }() // ends when the client leaves
+	buffer := make([]byte, 4096)
+	for {
+		n, err := service.Read(buffer)
+		dead, delay := p.fault()
+		if err != nil || dead {
+			return // the connection closes without an answer
+		}
+		time.Sleep(delay)
+		conn.Write(buffer[:n])
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+healthy                      10 customers: 10 pages,  0 without suggestions,  0 slow
+connections break            10 customers: 10 pages, 10 without suggestions,  0 slow
+answers 500 ms later         10 customers: 10 pages,  0 without suggestions, 10 slow
+healed                       10 customers: 10 pages,  0 without suggestions,  0 slow
+</code></pre>
+<p>حين انقطع الاتصال صدق الوعد: عشر صفحات سريعة بلا اقتراحات. وحين تأخر الرد نصف ثانية لم يظهر أي خطأ، فلم يعمل البديل، وانتظر الزوار العشرة كلهم. فحص <code>err != nil</code> موجود وصحيح، والكود لا يعد البطء خطأ لأن أحداً لم يحدد له مهلة.</p>
+<p>لم نغيّر سطراً في المتجر ولا في الخدمة، والوسيط لا يعرف HTTP. لهذا تصلح الطريقة لأي خدمة، ولو كانت قاعدة بيانات أو خدمة من شركة أخرى.</p>
+<p>لكن هذه لم تكن تجربة بعد. أصبنا كل الزوار، ولم نقل ماذا نتوقع، ولا متى نتوقف.</p>
+<h2 id="example-2">مثال: فرضية ونطاق وشرط توقف</h2>
+<p>الآن نظام كامل: متجر، ونسختان من خدمة المنتجات، وخدمة اقتراحات. الوسيطان على مسار ثان لا يسلكه إلا زائر من كل عشرة، وتميزه الترويسة <code>X-Chaos</code>. الفرضية في الأعطال الثلاثة واحدة: 99% من صفحات المصابين جيدة، أي ترد 200 في أقل من 300 جزء من الألف. نتوقف عند خمس صفحات سيئة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	lab := NewLab(10*time.Second, 1)
+	for _, e := range experiments {
+		_, report := e.Run(lab)
+		fmt.Printf("%s\n  %s\n", e.name, report)
+	}
+}
+</code></pre>
+<pre data-file="shop.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"time"
+)
+
+// Route is the set of addresses that one group of customers uses.
+type Route struct {
+	products    [2]string // two instances
+	suggestions string
+	turn        atomic.Int32
+}
+
+// Shop builds the product page. Suggestions are optional: an error hides them.
+type Shop struct {
+	normal, chaos Route
+	patience      time.Duration // for suggestions
+	tries         int           // for products, each on another instance
+}
+
+func get(url string, patience time.Duration) error {
+	ctx, cancel := context.WithTimeout(context.Background(), patience)
+	defer cancel()
+	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err == nil {
+		resp.Body.Close()
+	}
+	return err
+}
+
+func (s *Shop) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	route := &amp;s.normal
+	if r.Header.Get("X-Chaos") != "" {
+		route = &amp;s.chaos
+	}
+	turn := int(route.turn.Add(1))
+	err := fmt.Errorf("not tried yet")
+	for try := 0; try &lt; s.tries &amp;&amp; err != nil; try++ {
+		err = get(route.products[(turn+try)%2], time.Second)
+	}
+	if err != nil {
+		http.Error(w, "no product, no page", http.StatusServiceUnavailable)
+		return
+	}
+	if get(route.suggestions, s.patience) != nil {
+		w.Header().Set("X-Degraded", "suggestions=hidden")
+	}
+}
+
+// Lab is the whole system: real servers, with proxies on the chaos route only.
+type Lab struct {
+	url                  string
+	product, suggestions *Proxy
+}
+
+func NewLab(patience time.Duration, tries int) *Lab {
+	service := func() string {
+		return httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).URL
+	}
+	p1, p2, sug := service(), service(), service()
+	lab := &amp;Lab{product: NewProxy(p1[len("http://"):]), suggestions: NewProxy(sug[len("http://"):])}
+	shop := &amp;Shop{patience: patience, tries: tries}
+	shop.normal.products, shop.normal.suggestions = [2]string{p1, p2}, sug
+	shop.chaos.products, shop.chaos.suggestions = [2]string{lab.product.URL, p2}, lab.suggestions.URL
+	lab.url = httptest.NewServer(shop).URL
+	return lab
+}
+</code></pre>
+<pre data-file="experiment.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net/http"
+	"time"
+)
+
+const (
+	fast     = 300 * time.Millisecond // a good page is a 200 within this time
+	visits   = 300
+	oneIn    = 10 // the share of customers that may meet the fault
+	stopAt   = 5  // bad pages before we stop
+	expected = 99.0
+)
+
+type Experiment struct {
+	name   string
+	inject func(*Lab)
+}
+
+var experiments = []Experiment{
+	{"connections to suggestions break", func(l *Lab) { l.suggestions.Fault(true, 0) }},
+	{"suggestions is 500 ms slower", func(l *Lab) { l.suggestions.Fault(false, 500*time.Millisecond) }},
+	{"one of two product instances dies", func(l *Lab) { l.product.Fault(true, 0) }},
+}
+
+func (l *Lab) heal() { l.suggestions.Fault(false, 0); l.product.Fault(false, 0) }
+
+func (l *Lab) goodPage(chaos bool) bool {
+	req, _ := http.NewRequest("GET", l.url, nil)
+	if chaos {
+		req.Header.Set("X-Chaos", "1")
+	}
+	start := time.Now()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return false
+	}
+	resp.Body.Close()
+	return resp.StatusCode == 200 &amp;&amp; time.Since(start) &lt; fast
+}
+
+// visit sends the customers. It returns the good pages in percent for the
+// customers without and with the fault, and stops after too many bad pages.
+func (l *Lab) visit() (control, chaos float64, sent, bad int) {
+	var good, total [2]float64
+	for sent &lt; visits &amp;&amp; bad &lt; stopAt {
+		group := 0
+		if sent%oneIn == 0 {
+			group = 1
+		}
+		sent++
+		total[group]++
+		if l.goodPage(group == 1) {
+			good[group]++
+		} else {
+			bad++
+		}
+	}
+	return good[0] / total[0] * 100, good[1] / total[1] * 100, sent, bad
+}
+
+// Run compares the hypothesis (99% good pages despite the fault) with reality.
+func (e Experiment) Run(l *Lab) (held bool, report string) {
+	if _, before, _, _ := l.visit(); before &lt; expected {
+		return false, "not started: the system is not healthy"
+	}
+	e.inject(l)
+	control, chaos, sent, bad := l.visit()
+	l.heal() // whatever the result is
+	_, after, _, _ := l.visit()
+	held = chaos &gt;= expected
+	return held, fmt.Sprintf("others %.0f%%, with fault %.0f%%, visits %d, bad %d, after %.0f%%, held: %v",
+		control, chaos, sent, bad, after, held)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+connections to suggestions break
+  others 100%, with fault 100%, visits 300, bad 0, after 100%, held: true
+suggestions is 500 ms slower
+  others 100%, with fault 0%, visits 41, bad 5, after 100%, held: false
+one of two product instances dies
+  others 100%, with fault 44%, visits 81, bad 5, after 100%, held: false
+</code></pre>
+<p>الفرضية صمدت مرة وسقطت مرتين. البطء أفسد كل صفحة أصابها. وموت نسخة من المنتجات أفسد نحو نصف الصفحات: المتجر يوزع الطلبات على النسختين بالتناوب، وإذا وقع الدور على الميتة لم يجرّب الأخرى. كان الفريق يظن أن نسختين تكفيان.</p>
+<p>اقرأ الأرقام الأخرى في السطر. <code>others 100%</code> تقول إن العطل بقي في نطاقه. وفي نظام حقيقي تضع البوابة ترويسة مثل <code>X-Chaos</code>، ولا تُقبل من الخارج. و<code>visits 41</code> تقول إن التجربة توقفت مبكراً: كان المخطط 300 زيارة، وانتهت بعد خمسة زوار متضررين. و<code>after 100%</code> تقول إن النظام عاد بعد إزالة العطل، وهذا لا يحدث دائماً كما رأيت في <a href="lesson-01.html">العطل شبه المستقر</a>.</p>
+<p>وانتبه إلى حدود القياس. العدد 300 فيه 30 زائراً مصاباً، وصفحة سيئة واحدة بينهم تنزل بالنسبة تحت 99%. يكفي هذا لكشف خلل كبير، ولإثبات 99% فعلاً تحتاج آلاف الزيارات.</p>
+<h2 id="example-3">مثال: الإصلاح ثم التجربة نفسها</h2>
+<p>يتغير سطر واحد: مهلة الاقتراحات 50 جزءاً من الألف بدل 10 ثوان، والمحاولة الثانية للمنتج تذهب إلى النسخة الأخرى. التجارب والفرضية والنطاق لا تتغير.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+func main() {
+	lab := NewLab(50*time.Millisecond, 2)
+	for _, e := range experiments {
+		_, report := e.Run(lab)
+		fmt.Printf("%s\n  %s\n", e.name, report)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+connections to suggestions break
+  others 100%, with fault 100%, visits 300, bad 0, after 100%, held: true
+suggestions is 500 ms slower
+  others 100%, with fault 100%, visits 300, bad 0, after 100%, held: true
+one of two product instances dies
+  others 100%, with fault 100%, visits 300, bad 0, after 100%, held: true
+</code></pre>
+<p>صمدت الفرضية في التجارب الثلاث، وأُكملت الزيارات كلها لأن شرط التوقف لم يعمل. القيمة هنا في أن التجربة لم تتغير: لو خففنا التأخير إلى 200 جزء من الألف لصمدت الفرضية مع الكود القديم أيضاً، ولظننا أننا أصلحنا شيئاً.</p>
+<p>ولكل إصلاح ثمن عرفته. مهلة 50 تخفي الاقتراحات عن بعض الزوار في يوم عادي بطيء قليلاً، فراقب نسبة <code>X-Degraded</code>. والمحاولة الثانية تضيف حملاً على النسخة الباقية، فتحتاج <a href="lesson-02.html">ميزانية</a> إذا كانت النسخ كثيرة والعطل واسعاً.</p>
+<h2 id="example-4">مثال: التجربة داخل الاختبارات</h2>
+<p>التجارب نفسها تصير اختباراً يعمل مع كل تغيير، على الإعداد القديم ثم الجديد. ونضيف اختباراً للتجربة نفسها: هل يتوقف شرط التوقف فعلاً؟</p>
+<pre data-file="chaos_test.go"><code class="language-go">package main
+
+import (
+	"testing"
+	"time"
+)
+
+func check(t *testing.T, patience time.Duration, tries int) {
+	lab := NewLab(patience, tries)
+	for _, e := range experiments {
+		if held, report := e.Run(lab); !held {
+			t.Errorf("%s: %s", e.name, report)
+		}
+	}
+}
+
+func TestBefore(t *testing.T) { check(t, 10*time.Second, 1) }
+func TestAfter(t *testing.T)  { check(t, 50*time.Millisecond, 2) }
+
+func TestStopCondition(t *testing.T) {
+	lab := NewLab(10*time.Second, 1)
+	lab.suggestions.Fault(false, 500*time.Millisecond)
+	if _, _, sent, bad := lab.visit(); bad &gt; stopAt || sent == visits {
+		t.Errorf("the experiment hurt %d customers and did not stop", bad)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBefore .
+--- FAIL: TestBefore (2.90s)
+    chaos_test.go:12: suggestions is 500 ms slower: others 100%, with fault 0%, visits 41, bad 5, after 100%, held: false
+    chaos_test.go:12: one of two product instances dies: others 100%, with fault 44%, visits 81, bad 5, after 100%, held: false
+FAIL
+FAIL	demo	2.909s
+FAIL
+$ go test -run 'TestAfter|TestStopCondition' .
+ok  	demo	4.581s
+</code></pre>
+<p>من يحذف المهلة بعد سنة لأنها «تخفي الاقتراحات أحياناً» سيفشل عنده <code>TestAfter</code> كما فشل <code>TestBefore</code> هنا، ورسالة الفشل تسمي العطل الذي عاد ممكناً.</p>
+<p>واختبار شرط التوقف ليس زينة. هذا الكود لا يعمل إلا في أسوأ لحظة، ككل حماية، وتجربة لا تتوقف هي عطل صنعته بيدك.</p>
+<p>الاختبار يغطي الأعطال التي تعرفها، على نظام صغير. والتجربة في بيئة حقيقية تكشف ما لا يوجد هنا: إعداد مختلف، ومهلة في موازن الأحمال، وعميل قديم. ابدأ من هنا، ثم من بيئة تجريبية، ثم من نصيب صغير في الإنتاج.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد لأول تجربة: الفريق كله حاضر، وفي ساعة عمل، والفرضية مكتوبة. تُحذف نسخة واحدة بالأمر <code>kubectl delete pod</code>، وتُراقب لوحة واحدة فيها نسبة النجاح وp99 من جهة الزائر. هذا الأمر يبدأ بإشارة <code>SIGTERM</code> ويعطي النسخة وقتاً لتنهي عملها، والموت المفاجئ تجربة أخرى تضيف لها <code>--grace-period=0 --force</code>. اكتب ما تتوقعه قبل البدء، فبعد التجربة سيبدو كل شيء متوقعاً.</p>
+<p>الأدوات تفعل ما فعله <code>proxy.go</code> وأكثر. Toxiproxy وسيط TCP تضيف إليه تأخيراً أو قطعاً بأمر، ويصلح للاختبارات. وعلى Linux يضيف <code>tc qdisc add dev eth0 root netem delay 100ms</code> تأخيراً لكل ما يخرج من الجهاز، ويزيله <code>tc qdisc del dev eth0 root</code>. وChaos Mesh ينفذ هذه الأعطال داخل Kubernetes مع نطاق ومدة. ومهما كانت الأداة، جرّب أمر الإزالة قبل أمر الحقن: تأخير تحقنه عبر الشبكة قد يقطع الاتصال الذي ستزيله منه.</p>
+<p>ولا تبدأ إذا كنت لا ترى. من دون مقياس يخص الزائر لن تعرف هل صمدت الفرضية، ومن دون إنذار لن يعمل شرط التوقف. وإذا كنت تعرف مسبقاً أن النظام سيسقط فلا تحتاج تجربة، بل إصلاحاً. وبعد كل تجربة اسأل أيضاً: هل وصل الإنذار الصحيح إلى الشخص الصحيح؟</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>تجارب داخل الاختبارات الآلية</td><td>كل فريق، من اليوم الأول</td><td>تغطي أعطالاً تعرفها، على نظام أصغر من الحقيقي</td></tr><tr><td>تجارب في بيئة تجريبية</td><td>قبل الإنتاج، ولأعطال تمس البيانات</td><td>حمل وإعداد يختلفان عن الإنتاج، فتفوتك أعطال</td></tr><tr><td>تجارب في الإنتاج بنطاق صغير</td><td>مقاييس جيدة، وإزالة سريعة مجرّبة</td><td>زوار حقيقيون يتضررون، وتحتاج موافقة صريحة</td></tr><tr><td>لا تجارب، ومراجعة الأعطال السابقة</td><td>نظام صغير فيه نقاط فشل معروفة لم تُصلح</td><td>تتعلم من العطل بعد وقوعه، وفي وقت لا تختاره</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إطفاء شيء عشوائي ثم انتظار ما يحدث</strong> من دون فرضية لا تعرف هل ما رأيته سيئ. اكتب الرقم المتوقع أولاً.</li><li><strong>حقن عطلين معاً لتوفير الوقت</strong> إذا سقطت الفرضية فلن تعرف أيهما السبب. عطل واحد، ثم إزالته، ثم الثاني.</li><li><strong>الاكتفاء بإسقاط الخدمة</strong> السقوط أسهل الأعطال، لأن خطأه فوري. جرّب التأخير أولاً، فهو الذي يكشف المهل الناقصة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف تجربة رابعة تجمع قطع الاقتراحات وموت نسخة المنتج. لماذا يصعب تفسيرها لو فشلت؟</li><li>اجعل <code>stopAt</code> عشرين وشغّل التجربة على الإعداد القديم. كم زائراً تضرر في كل تجربة، وماذا عرفت زيادة عن السابق؟</li><li>أضف إلى <code>Proxy</code> عطلاً ثالثاً يقطع الاتصال بعد نصف الرد. اكتب فرضيتك قبل أن تشغّل التجربة.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تنفذ أول تجربة فوضى على نظام في الإنتاج؟</summary><div><p>أختار رقماً يصف الحالة المستقرة من جهة المستخدم، وأكتب فرضية أنه لن يتغير مع عطل واحد محدد. أحقن العطل لنصيب صغير من الطلبات، وأقارنه بمجموعة لم يصبها، مع شرط يوقف التجربة آلياً وأمر إزالة جرّبته مسبقاً. أجريها أولاً في الاختبارات ثم في بيئة تجريبية. الثمن أن بعض المستخدمين قد يتضررون، ولذلك يسبقها اتفاق مع أصحاب الخدمة.</p></div></details><details class="qa"><summary>لماذا يكشف حقن التأخير أعطالاً لا يكشفها إطفاء الخدمة؟</summary><div><p>الخدمة المطفأة تعيد خطأ فورياً، فيعمل الكود الذي كُتب للأخطاء. والبطيئة لا تعيد خطأ، فلا يعمل البديل، ويبقى العامل والاتصال محجوزين، وينتقل البطء إلى من ينتظر. مثال ذلك صفحة تخفي الاقتراحات عند الخطأ، وتنتظرها عشر ثوان إذا تأخرت، لأن أحداً لم يضع مهلة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://principlesofchaos.org/">Principles of Chaos Engineering</a></li><li><a href="https://github.com/Shopify/toxiproxy">Toxiproxy</a></li><li><a href="https://man7.org/linux/man-pages/man8/tc-netem.8.html">tc-netem(8)</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/08/lesson-08.html"></div><script type="application/json" id="quiz-data">[{"q":"في التجربة الثانية كان \u003ccode>others 100%\u003c/code> و\u003ccode>with fault 0%\u003c/code>. ماذا تستنتج؟","options":["أن البطء هو السبب، وأنه بقي عند من أردنا إصابتهم","أن العينة صغيرة، ولا يصح أن نستنتج منها شيئاً","أن النظام لم يكن في حالة مستقرة قبل بدء التجربة","أن العطل خرج من نطاقه وأصاب كل زوار المتجر"],"answer":0,"why":"المجموعتان مرتا في الوقت نفسه بالنظام نفسه، والفرق الوحيد بينهما العطل الذي حقناه."},{"q":"توقفت التجربة بعد 41 زيارة من 300. ما الذي قرر ذلك؟","options":["بلوغ خمس صفحات سيئة، وهو شرط التوقف","إغلاق الوسيط لكل الاتصالات التي تمر منه","ثبات النسبة، فلم تعد الزيارات تضيف جديداً","انتهاء مهلة عشر ثوان عند خدمة الاقتراحات"],"answer":0,"why":"زائر من كل عشرة يصيبه العطل، فالزيارة 41 هي التي جاءت بالصفحة السيئة الخامسة، وعندها أُزيل العطل."},{"q":"أي جملة تصلح فرضية لتجربة فوضى؟","options":["إذا ماتت نسخة من الدفع بقي نجاح الشراء فوق 99%","يجب أن يكون النظام متيناً أمام كل أعطال الشبكة","سنطفئ نسخة من خدمة الدفع ونرى ما الذي سيحدث","ستُعاد النسخة إلى العمل خلال دقيقة من إطفائها"],"answer":0,"why":"الفرضية تسمي عطلاً واحداً ورقماً يراه المستخدم وحداً يمكن أن يُكسر، والبقية نية أو أمنية أو خطوة في الخطة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/08/lesson-07.html">السابق · ذيل زمن الاستجابة حين تتعدد الخدمات</a><a href="../../distributed-systems/09/lesson-01.html">التالي · المواصفات والعقدة الواحدة</a></nav></main>
+</div></div>
+</body></html>

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انقسام الشبكة network partition · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="للمتجر فرعان، ولكل فرع خادم، وبينهما كابل. بقيت في المخزون 5 قطع. انقطع الكابل ظهراً، وبقي الخادمان يعملان، والزبائن يقفون أمام الاثنين. باع كل فرع ما">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/01/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">ما الذي يتغير مع الشبكة</a></nav>
+<h1>انقسام الشبكة network partition</h1><p class="term" lang="en" dir="ltr">Network partition</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاثة أسباب وعرض واحد</a></li><li><a href="#example-2">مثال: انقسام جزئي وباتجاه واحد</a></li><li><a href="#example-3">مثال: ثلاث سياسات أمام انقسام واحد</a></li><li><a href="#example-4">مثال: اختبار تحت ألف انقطاع</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-network-partition" lang="en" dir="ltr">Network Partition</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>للمتجر فرعان، ولكل فرع خادم، وبينهما كابل. بقيت في المخزون 5 قطع. انقطع الكابل ظهراً، وبقي الخادمان يعملان، والزبائن يقفون أمام الاثنين. باع كل فرع ما رآه في نسخته من المخزون، وعاد الكابل مساءً ومعه 8 مبيعات من 5 قطع.</p>
+<p>لم يتعطل أي خادم، ولو نظرت إلى كل واحد وحده لوجدته سليماً. الذي انكسر هو ما بينهما، واسم ذلك انقسام الشبكة network partition: مجموعتان من العقد تعملان ولا تصل رسالة من إحداهما إلى الأخرى. وكل جانب يرى الشيء نفسه: الآخر لا يرد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تميّز بين الانقسام وتوقف العقدة وبطئها، وتبيّن بالتجربة أن المستدعي لا يستطيع ذلك.</li><li>تعيد إنتاج انقسام كامل وجزئي وباتجاه واحد باستعمال مقابس حقيقية.</li><li>تكتب لخدمة على كل جانب وعوداً لا تكسر قاعدة المخزون مهما طال الانقطاع، وتختبرها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الانقسام يحدث لأسباب عادية: محوّل شبكة تعطل، أو قاعدة جدار ناري خاطئة، أو جدول توجيه تغيّر، أو كابل بين مركزي بيانات. ما يميزه عن توقف العقدة أن العقدة على الجانب الآخر حية: تقبل طلبات زبائنها، وتكتب في قرصها، وتظن أنك أنت المتوقف.</p>
+<p>لماذا لا يعرف كل جانب الفرق؟ لأن الدليل الوحيد على حياة عقدة بعيدة هو رسالة منها، وغياب الرسالة له أربعة أسباب: العقدة متوقفة، أو بطيئة، أو انقطع الطريق إليها، أو انقطع طريق العودة منها. نظام التشغيل لا يساعدك هنا. حين تكتب في اتصال TCP قائم وقد انقطع الطريق ينجح <code>Write</code>، لأن البيانات دخلت مخزن الإرسال على جهازك، ثم يعيد النظام إرسالها بصمت. الإعداد الافتراضي في Linux، وهو <code>tcp_retries2 = 15</code>، يعني نحو 15 دقيقة قبل أن يصلك خطأ. فبلا مهلة تضعها أنت، ينتظر الكود طوال هذا الوقت.</p>
+<p>والانقسام ليس دائماً نصفين واضحين. قد يكون جزئياً: ينقطع الطريق بين A وB، وتصل C إلى الاثنين. وقد يكون باتجاه واحد: تصل رسائل A إلى B، ولا تصل ردود B إلى A. في الحالتين تختلف العقد على جواب السؤال «هل B حية؟»، وكل واحدة صادقة فيما رأته.</p>
+<p>إذا كان الطرف الآخر مجهول الحال، فالسؤال المفيد هو: ماذا أستطيع أن أعد به وحدي؟ يبقى الوعد صحيحاً إذا كان دليله عندك، ويصير تخميناً إذا كان دليله على الجانب الآخر.</p>
+<h2 id="example-1">مثال: ثلاثة أسباب وعرض واحد</h2>
+<p>النوع <code>Link</code> وكيل TCP صغير يقف بين العقدتين، وإذا قُطع احتبس كل البايتات ولم يخبر أحداً. نسأل B مرتين: مرة من العقدة A عبر الوصلة، ومرة من زبون يقف بجانب B ويصل إليها مباشرة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"time"
+)
+
+func ask(addr string, patience time.Duration) string {
+	client := http.Client{Timeout: patience, Transport: &amp;http.Transport{DisableKeepAlives: true}}
+	resp, err := client.Get("http://" + addr)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "timeout"
+	}
+	if err != nil {
+		return "nobody there"
+	}
+	resp.Body.Close()
+	return resp.Status
+}
+
+func main() {
+	fmt.Println("what happened      A asks B    a customer next to B")
+	for _, what := range []string{"nothing", "B is slow", "B lost power", "link A-B is cut"} {
+		b := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if what == "B is slow" {
+				time.Sleep(500 * time.Millisecond)
+			}
+		}))
+		addr := b.Listener.Addr().String()
+		link := NewLink(addr)
+		switch what {
+		case "B lost power":
+			b.Close()
+			link.Cut.Store(true) // a machine that is off does not even refuse
+		case "link A-B is cut":
+			link.Cut.Store(true)
+		}
+		fmt.Printf("%-18s %-11s %s\n", what, ask(link.Addr, 200*time.Millisecond), ask(addr, 5*time.Second))
+	}
+}
+</code></pre>
+<pre data-file="link.go"><code class="language-go">package main
+
+import (
+	"net"
+	"sync/atomic"
+	"time"
+)
+
+// Link is a TCP proxy between two nodes. While it is cut it holds every byte and tells nobody.
+type Link struct {
+	Addr string
+	Cut  atomic.Bool
+}
+
+func NewLink(target string) *Link {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		panic(err)
+	}
+	l := &amp;Link{Addr: ln.Addr().String()}
+	go func() {
+		for {
+			in, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				l.wait()
+				out, err := net.Dial("tcp", target)
+				if err != nil {
+					in.Close()
+					return
+				}
+				go l.copy(out, in)
+				l.copy(in, out)
+			}()
+		}
+	}()
+	return l
+}
+
+func (l *Link) wait() {
+	for l.Cut.Load() {
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func (l *Link) copy(dst, src net.Conn) {
+	defer dst.Close()
+	buf := make([]byte, 4096)
+	for {
+		n, err := src.Read(buf)
+		l.wait()
+		if err != nil {
+			return
+		}
+		dst.Write(buf[:n])
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+what happened      A asks B    a customer next to B
+nothing            200 OK      200 OK
+B is slow          timeout     200 OK
+B lost power       timeout     nobody there
+link A-B is cut    timeout     200 OK
+</code></pre>
+<p>اقرأ عمود A وحده: ثلاث مرات <code>timeout</code>. ثم اقرأ العمود الأخير: B بطيئة لكنها ترد، ثم B مطفأة فعلاً، ثم B سليمة تماماً وتخدم زبونها فوراً. إذا قررت A أن B ماتت فقد أصابت مرة واحدة من ثلاث، ولا يوجد في العمود الأول ما يدلها على أي مرة.</p>
+<p>لو كانت العملية وحدها توقفت والجهاز يعمل لرفض نظام التشغيل الاتصال فوراً، وهذه هي الحالة السهلة من <a href="lesson-01.html">الدرس الأول</a>. ووكيلنا أرحم من الانقسام الحقيقي في تفصيل واحد: يقبل الاتصال الجديد ثم يصمت، أما في الانقسام الحقيقي فلا يُفتح الاتصال الجديد أصلاً. ما يراه المستدعي واحد: انتهت المهلة.</p>
+<h2 id="example-2">مثال: انقسام جزئي وباتجاه واحد</h2>
+<p>ثلاث عقد، لكل منها مقبس UDP حقيقي. الحقل <code>blocked</code> يحدد من تُهمل العقدة رسائله، كما تفعل قاعدة في الجدار الناري. ترسل كل عقدة اسمها إلى الأخريين مرة واحدة، ثم نطبع من سمع من.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+var names = []string{"A", "B", "C"}
+
+// Node is a UDP socket. It drops what comes from a blocked sender, as a firewall would.
+type Node struct {
+	name    string
+	conn    net.PacketConn
+	mu      sync.Mutex
+	blocked string
+	heard   []string
+}
+
+func (n *Node) listen() {
+	buf := make([]byte, 16)
+	for {
+		k, _, err := n.conn.ReadFrom(buf)
+		if err != nil {
+			return
+		}
+		from := string(buf[:k])
+		n.mu.Lock()
+		if !strings.Contains(n.blocked, from) {
+			n.heard = append(n.heard, from)
+		}
+		n.mu.Unlock()
+	}
+}
+
+// try blocks some directions, lets every node say its name once, and prints who heard whom.
+func try(title string, blocked map[string]string) {
+	nodes := map[string]*Node{}
+	for _, name := range names {
+		conn, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			panic(err)
+		}
+		nodes[name] = &amp;Node{name: name, conn: conn, blocked: blocked[name]}
+		go nodes[name].listen()
+	}
+	for _, from := range nodes {
+		for _, to := range nodes {
+			if from != to {
+				from.conn.WriteTo([]byte(from.name), to.conn.LocalAddr())
+			}
+		}
+	}
+	time.Sleep(100 * time.Millisecond)
+	fmt.Printf("%-17s", title)
+	for _, name := range names {
+		n := nodes[name]
+		n.mu.Lock()
+		slices.Sort(n.heard)
+		fmt.Printf("  %s hears %-5s", name, fmt.Sprint(n.heard))
+		n.mu.Unlock()
+		n.conn.Close()
+	}
+	fmt.Println()
+}
+
+func main() {
+	try("A is alone", map[string]string{"A": "BC", "B": "A", "C": "A"})
+	try("only A-B is cut", map[string]string{"A": "B", "B": "A"})
+	try("only B-&gt;A is cut", map[string]string{"A": "B"})
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+A is alone         A hears []     B hears [C]    C hears [B]
+only A-B is cut    A hears [C]    B hears [C]    C hears [A B]
+only B-&gt;A is cut   A hears [C]    B hears [A C]  C hears [A B]
+</code></pre>
+<p>السطر الأول انقسام كامل: A وحدها، وB وC معاً.</p>
+<p>السطر الثاني انقسام جزئي. A تقول إن B ميتة، وB تقول إن A ميتة، وC تسمع الاثنتين. لو سألت كل عقدة عن عدد العقد الحية لقالت A اثنتان، وقالت B اثنتان، وقالت C ثلاث.</p>
+<p>السطر الثالث أغربها: B تسمع A فتظن أن كل شيء سليم، وA لا تسمع B فتعلن موتها. هذا يحدث حين تُضاف قاعدة جدار ناري على جهاز واحد من الاثنين. ومع TCP يزيد الأمر غموضاً، لأن فتح الاتصال يحتاج رسائل في الاتجاهين، فتفشل الاتصالات الجديدة من الطرفين مع أن طريقاً منهما سليم.</p>
+<h2 id="example-3">مثال: ثلاث سياسات أمام انقسام واحد</h2>
+<p>فرعان ومخزون من 5 قطع و8 زبائن، وكل فرع خادم HTTP يصل إلى الآخر عبر <code>Link</code> من المثال الأول. السياستان الأولى والثانية تضعان نسخة كاملة من المخزون في كل فرع. السياسة الثالثة تقسمه: 3 قطع لـ A، وقطعتان لـ B.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"time"
+)
+
+// connect lets branch b ask the server of the other branch through a link.
+func connect(b *Branch, link *Link) {
+	client := http.Client{Timeout: 100 * time.Millisecond}
+	b.Ask = func() int {
+		resp, err := client.Post("http://"+link.Addr, "", nil)
+		if err != nil {
+			return 0
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+}
+
+func try(name string, sell func(*Branch) string, cut bool, stockA, stockB int) {
+	a, b := &amp;Branch{stock: stockA}, &amp;Branch{stock: stockB}
+	toA := NewLink(httptest.NewServer(a).Listener.Addr().String())
+	toB := NewLink(httptest.NewServer(b).Listener.Addr().String())
+	connect(a, toB)
+	connect(b, toA)
+	toA.Cut.Store(cut)
+	toB.Cut.Store(cut)
+
+	count := map[string]int{}
+	for range 4 { // four customers in each branch
+		count[sell(a)]++
+		count[sell(b)]++
+	}
+	fmt.Printf("%-12s cut: %-5v  sold %d  later %d  sold out %d\n",
+		name, cut, count["sold"], count["later"], count["sold out"])
+}
+
+func main() {
+	fmt.Println("5 items in stock, 8 customers")
+	for _, cut := range []bool{false, true} {
+		try("sell anyway", sellAnyway, cut, 5, 5)
+		try("ask first", askFirst, cut, 5, 5)
+		try("own share", ownShare, cut, 3, 2)
+	}
+}
+</code></pre>
+<pre data-file="branch.go"><code class="language-go">package main
+
+import (
+	"net/http"
+	"sync"
+)
+
+// Branch sells from its own copy or share of the stock. Ask takes one item
+// from the other branch: 200 done, 409 none left, 0 no reply.
+type Branch struct {
+	mu    sync.Mutex
+	stock int
+	Ask   func() int
+}
+
+func (b *Branch) take() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.stock == 0 {
+		return false
+	}
+	b.stock--
+	return true
+}
+
+func (b *Branch) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !b.take() {
+		w.WriteHeader(http.StatusConflict)
+	}
+}
+
+// sellAnyway keeps a full copy on each side, and does not care if the other side answers.
+func sellAnyway(b *Branch) string {
+	if !b.take() {
+		return "sold out"
+	}
+	b.Ask()
+	return "sold"
+}
+
+// askFirst keeps a full copy on each side, and sells only when the other side agrees.
+func askFirst(b *Branch) string {
+	switch b.Ask() {
+	case 0:
+		return "later"
+	case 200:
+		if b.take() {
+			return "sold"
+		}
+	}
+	return "sold out"
+}
+
+// ownShare splits the stock: a branch sells its share alone, and asks only when it is empty.
+func ownShare(b *Branch) string {
+	if b.take() {
+		return "sold"
+	}
+	switch b.Ask() {
+	case 0:
+		return "later"
+	case 200:
+		return "sold"
+	}
+	return "sold out"
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+5 items in stock, 8 customers
+sell anyway  cut: false  sold 5  later 0  sold out 3
+ask first    cut: false  sold 5  later 0  sold out 3
+own share    cut: false  sold 5  later 0  sold out 3
+sell anyway  cut: true   sold 8  later 0  sold out 0
+ask first    cut: true   sold 0  later 8  sold out 0
+own share    cut: true   sold 5  later 3  sold out 0
+</code></pre>
+<p>الأسطر الثلاثة الأولى متطابقة، والشبكة سليمة. من يقارن السياسات بهذه الحالة وحدها لن يجد فرقاً.</p>
+<p>عند الانقطاع افترقت. <code>sell anyway</code> باعت 8 من 5: كل فرع وعد بقطع لا يعرف هل باعها الآخر. و<code>ask first</code> لم تكسر القاعدة، لكنها لم تبع شيئاً، والقطع على الرف. و<code>own share</code> باعت الخمس كلها وقالت لثلاثة زبائن «لاحقاً». السبب أن دليل الوعد عندها: القطعة التي في حصتي لا يستطيع أحد غيري أن يبيعها، سواء كان الطرف الآخر حياً أو ميتاً.</p>
+<p>الجواب <code>later</code> ليس فشلاً، بل وعد أصغر: «سجلت طلبك وسأؤكده»، وهو صادق. قارنه بالجواب <code>sold</code> من السياسة الأولى. الاختيار بين أن ترفض وأن تخاطر بالخطأ له اسم ونظرية، ويأتي في درس <a href="../03/lesson-05.html">نظرية CAP بالتجربة</a>.</p>
+<h2 id="example-4">مثال: اختبار تحت ألف انقطاع</h2>
+<p>نضيف اختباراً إلى المجلد نفسه. نستبدل بالشبكة دالة تضيّع الطلب أو الرد بقرار من البذرة، كما في محاكي <a href="lesson-02.html">الدرس الثاني</a>. نفحص أمرين: لا يُباع أكثر من 5 تحت أي بذرة، وتُباع الخمس كلها حين تكون الشبكة سليمة.</p>
+<pre data-file="branch_test.go"><code class="language-go">package main
+
+import (
+	"math/rand/v2"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+// sell runs 12 customers over 5 items. The seed picks the branch, and decides what the network does.
+func sell(seed uint64, policy func(*Branch) string, stockA, stockB int, loss float64) (sold int) {
+	rng := rand.New(rand.NewPCG(seed, 0))
+	a, b := &amp;Branch{stock: stockA}, &amp;Branch{stock: stockB}
+	ask := func(peer *Branch) func() int {
+		return func() int {
+			if rng.Float64() &lt; loss {
+				return 0 // the request was lost
+			}
+			w := httptest.NewRecorder()
+			peer.ServeHTTP(w, httptest.NewRequest(http.MethodPost, "/", nil))
+			if rng.Float64() &lt; loss {
+				return 0 // the reply was lost: a one-way cut
+			}
+			return w.Code
+		}
+	}
+	a.Ask, b.Ask = ask(b), ask(a)
+	for range 12 {
+		if policy([]*Branch{a, b}[rng.IntN(2)]) == "sold" {
+			sold++
+		}
+	}
+	return sold
+}
+
+func check(t *testing.T, policy func(*Branch) string, stockA, stockB int) {
+	if sold := sell(1, policy, stockA, stockB, 0); sold != 5 {
+		t.Errorf("healthy network: sold %d of 5", sold)
+	}
+	for seed := range uint64(1000) {
+		if sold := sell(seed, policy, stockA, stockB, 0.5); sold &gt; 5 {
+			t.Fatalf("seed %d: sold %d of 5", seed, sold)
+		}
+	}
+}
+
+func TestSellAnyway(t *testing.T) { check(t, sellAnyway, 5, 5) }
+func TestAskFirst(t *testing.T)   { check(t, askFirst, 5, 5) }
+func TestOwnShare(t *testing.T)   { check(t, ownShare, 3, 2) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestSellAnyway .
+--- FAIL: TestSellAnyway (0.00s)
+    branch_test.go:42: seed 0: sold 6 of 5
+FAIL
+FAIL	demo	0.004s
+FAIL
+$ go test -run 'TestAskFirst|TestOwnShare' -v .
+=== RUN   TestAskFirst
+--- PASS: TestAskFirst (0.02s)
+=== RUN   TestOwnShare
+--- PASS: TestOwnShare (0.01s)
+PASS
+ok  	demo	0.035s
+</code></pre>
+<p>السياسة الأولى فشلت من البذرة 0، والسياستان الأخريان صمدتا في الألف كلها، ومنها حالات ضاع فيها الرد بعد أن خصم الطرف الآخر القطعة. في هذه الحالة تبقى قطعة على الرف خارج الحساب، وهذا خطأ في الاتجاه الآمن: لم نبع ما لا نملك. وعلاجه مفتاح العملية من <a href="lesson-03.html">الدرس الثالث</a>.</p>
+<p>الفحص الأول، بيع الخمس في الشبكة السليمة، يبدو زائداً. بدونه تنجح سياسة ترفض كل زبون دائماً. اختبار الأمان وحده تجتازه خدمة لا تعمل شيئاً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: ترتفع أخطاء <code>i/o timeout</code> بين منطقتين، ولوحة كل منطقة خضراء، لأن أداة المراقبة تفحص كل خادم من داخل منطقته. الفحص الذي يكشف الانقسام يكون بين الأزواج: من كل عقدة إلى كل عقدة، في الاتجاهين. وإذا قال نصف العقد إن B حية وقال النصف الآخر إنها ميتة فالعطل في الشبكة لا في B.</p>
+<p>على الجهاز نفسه يعرض <code>ss -tino</code> الاتصالات القائمة. اتصال تتراكم بياناته في <code>Send-Q</code> ويرتفع فيه <code>retrans</code> يرسل إلى جهة لا تجيب. واتصالات عالقة في الحالة <code>SYN-SENT</code> تعني أن الطريق مقطوع قبل أن يبدأ الكلام. وعلى مستوى الأسطول يعرض <code>node_exporter</code> العدّاد <code>node_netstat_Tcp_RetransSegs</code>، وقفزة فيه على مجموعة أجهزة معاً تشير إلى الشبكة بينها.</p>
+<p>وجرّب الانقسام قبل أن يقع. في بيئة اختبار تكفي القاعدة <code>iptables -A INPUT -s 10.0.0.2 -j DROP</code> لقطع اتجاه واحد. استعمل <code>DROP</code> لا <code>REJECT</code>: الثانية ترد برسالة رفض، فتختبر الحالة السهلة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>كل جانب يعمل بنسخته ثم يصلح التضارب بعد العودة</td><td>بيانات يمكن دمجها أو التعويض عنها، مثل سلة مشتريات</td><td>وعود كُسرت، وكود يجد التضارب ويعالجه</td></tr><tr><td>لا يعمل إلا من يستطيع سؤال الآخر</td><td>قاعدة لا يجوز كسرها، مثل اسم مستخدم فريد</td><td>يتوقف العمل طوال الانقطاع، ولو كان الجانبان سليمين</td></tr><tr><td>تقسيم الحصص مسبقاً</td><td>موارد قابلة للعدّ: قطع ومقاعد ورصيد</td><td>حصة تفرغ وأخرى ممتلئة، ونقل بين الحصص يحتاج شبكة سليمة</td></tr><tr><td>قبول الطلب معلقاً ثم تأكيده</td><td>عميل يستطيع الانتظار دقائق أو ساعات</td><td>جواب غير نهائي في الواجهة، ومهمة تحسم المعلق</td></tr><tr><td>خادم واحد وقاعدة واحدة لكل الفروع</td><td>تأخر الشبكة مقبول وانقطاعها نادر</td><td>الفرع الذي ينقطع عنها يتوقف كله</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعلان موت العقدة لأنها لم ترد</strong> لا تعرف إلا أن رسالتها لم تصل إليك. قل «لا أستطيع الوصول إليها»، واختر سلوكاً يبقى صحيحاً لو كانت حية.</li><li><strong>اختبار الانقسام بإيقاف الخادم</strong> إيقاف العملية يعطي رفضاً فورياً، والانقسام يعطي صمتاً، والطرف الآخر فيه يكمل العمل. اقطع الطريق وأبق الخادمين يعملان.</li><li><strong>الاعتماد على خطأ من <code>Write</code> ليخبرك بالانقطاع</strong> تنجح الكتابة لأنها تصل إلى مخزن الإرسال على جهازك. ضع مهلة على وصول الرد نفسه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الأول حالة خامسة: تتوقف عملية B والوصلة سليمة، أي <code>b.Close()</code> بلا قطع. ماذا ترى A، وهل تستطيع تمييزها عن الحالات الثلاث؟</li><li>في المثال الثالث اقطع <code>toB</code> وحدها. توقع الأرقام الثلاثة لكل سياسة أولاً، ثم شغّل البرنامج واشرح أي فرق.</li><li>أضف سياسة رابعة تقسم الحصص 5 لـ A وصفراً لـ B. تحقق أن الاختبار ينجح، ثم بيّن من جدول المثال الثالث من يدفع الثمن وقت الانقطاع.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تعرف خدمتك أن خدمة أخرى توقفت، وليس أن الشبكة بينهما انقطعت؟</summary><div><p>رفض الاتصال يدل غالباً على أن الجهاز حي والعملية متوقفة، أما الصمت فلا يفرّق بين جهاز مطفأ وخدمة بطيئة وطريق مقطوع. يفيد أن أسأل عقدة ثالثة، لكنها قد ترى ما لا أراه في انقسام جزئي. لذلك أصمم السلوك بحيث يبقى صحيحاً لو كانت حية، مثل أن أبيع من حصتي فقط. الثمن أني قد أرفض عملاً كان ممكناً.</p></div></details><details class="qa"><summary>انقطع الطريق بين مركزي بيانات والخدمة تعمل في كليهما. ماذا تسمح لكل جانب أن يفعل؟</summary><div><p>أسأل عن كل عملية: هل دليلها محلي؟ القراءة تُسمح مع ذكر عمر البيانات، والبيع من حصة محلية يُسمح، والطلبية تُقبل معلقة. أما ما يعتمد على الجانب الآخر، مثل حجز اسم مستخدم فريد أو آخر قطعة مشتركة، فيُرفض أو يؤجل. الثمن أن بعض العملاء يسمعون «لاحقاً» مع أن الخوادم كلها تعمل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://queue.acm.org/detail.cfm?id=2655736">Bailis وKingsbury: The Network is Reliable</a></li><li><a href="https://docs.kernel.org/networking/ip-sysctl.html">Linux: إعدادات TCP ومنها tcp_retries2</a></li><li><a href="https://www.usenix.org/conference/osdi18/presentation/alquraan">Alquraan وآخرون: An Analysis of Network-Partitioning Failures in Cloud Systems</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/01/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"رأت A المهلة تنتهي عند سؤال B. أي استنتاج يصح؟","options":["B متوقفة، ويجب نقل عملها إلى عقدة أخرى فوراً","B بطيئة، وستصل إجابتها إذا زادت A وقت الانتظار","الشبكة مقطوعة، لأن B كانت سترفض لو توقفت","لم يصل رد من B في الوقت، والسبب غير معروف"],"answer":3,"why":"انطفاء B وبطؤها وانقطاع الطريق إليها تعطي A العرض نفسه، والجهاز المطفأ لا يرسل رفضاً يميّزه."},{"q":"لماذا لم تتجاوز \u003ccode>own share\u003c/code> المخزون مع أن الطريق كان مقطوعاً؟","options":["لأن كل فرع انتظر عودة الطريق قبل أن يؤكد البيع","لأن كل قطعة يملك حق بيعها فرع واحد، فلا يلزم سؤال","لأن عدد الزبائن في كل فرع كان أقل من حصة الفرع","لأن الفرع الذي نفدت حصته باع من حصة الطرف الآخر"],"answer":1,"why":"دليل الوعد موجود محلياً: قطعة في حصتي لا يبيعها غيري، فلا يؤثر حال الطرف الآخر في صحة البيع."},{"q":"تصل رسائل A إلى B ولا تصل رسائل B إلى A. ماذا يحدث؟","options":["تعلن A أن B ميتة، وترى B أن A حية","يكشف TCP الاتجاه المقطوع ويستعمل الاتجاه الآخر","تبقى الاثنتان متفقتين لأن طريقاً واحداً يكفيهما","تعلن كل عقدة أن الأخرى ميتة في الوقت نفسه"],"answer":0,"why":"كل عقدة تحكم بما تسمعه، وA وحدها لا تسمع شيئاً، فتختلف العقدتان على حال النظام."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/01/lesson-03.html">السابق · المهلة لا تخبرك بما حدث</a><a href="../../distributed-systems/01/lesson-05.html">التالي · نبضات القلب heartbeat وكشف الأعطال</a></nav></main>
+</div></div>
+</body></html>

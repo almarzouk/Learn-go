@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اكتشاف الخدمات service discovery · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="خدمة الطلبيات تسأل خدمة المخزون عن كل قطعة، وعنوانا نسختي المخزون مكتوبان في إعداداتها. نُشرت نسخة جديدة على خادم آخر وأُوقفت واحدة قديمة. من هذه اللح">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/07/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">توزيع البيانات والخدمات</a></nav>
+<h1>اكتشاف الخدمات service discovery</h1><p class="term" lang="en" dir="ltr">Service discovery</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عنوانان مكتوبان في الإعداد</a></li><li><a href="#example-2">مثال: الاسم تغيّر والاتصال القديم مفتوح</a></li><li><a href="#example-3">مثال: سجل بنبضات ومدة صلاحية</a></li><li><a href="#example-4">مثال: نسخة تموت والعملاء لا يشعرون</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-service-discovery" lang="en" dir="ltr">Service Discovery</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة الطلبيات تسأل خدمة المخزون عن كل قطعة، وعنوانا نسختي المخزون مكتوبان في إعداداتها. نُشرت نسخة جديدة على خادم آخر وأُوقفت واحدة قديمة. من هذه اللحظة يفشل نصف الأسئلة، والنسخة الجديدة سليمة وتنتظر طلبات لا تأتي.</p>
+<p>العنوان كان صحيحاً يوم كُتب. في نظام تُستبدل نسخه كل يوم، السؤال «أين تعيش هذه الخدمة الآن؟» يحتاج جواباً يتجدد. هذا هو اكتشاف الخدمات service discovery: تسأل باسم، وتحصل على العناوين الحية.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى كيف تفشل قائمة عناوين ثابتة في الاتجاهين: ترسل إلى ميت وتتجاهل حياً.</li><li>تبني سجلاً registry صغيراً بنبضات ومدة صلاحية، وعميلاً يختار نسخة ويتجاوز الميتة.</li><li>تعرف أين يختبئ العنوان القديم: في إعداد، أو في كاش DNS، أو في اتصال مفتوح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السجل خدمة صغيرة تحفظ لكل اسم قائمة عناوين. كل نسخة تسجل نفسها حين تبدأ، وترسل <a href="../01/lesson-05.html">نبضة</a> كل فترة، وتودّع حين تتوقف بهدوء. إذا ماتت فجأة فلا وداع، ويحذفها السجل حين تنتهي مدة الصلاحية TTL. بين موتها وحذفها يبقى في القائمة عنوان ميت، وهذه المدة لا يمكن أن تصير صفراً: النبضة المتأخرة والموت يبدوان متشابهين.</p>
+<p>لذلك لا يكفي السجل وحده. العميل يتوقع عنواناً ميتاً في القائمة، ويجرّب غيره حين لا يجيب. ويحتفظ بآخر قائمة وصلته، حتى لا يصير توقف السجل توقفاً لكل الخدمات.</p>
+<p>من يختار النسخة؟ في الاكتشاف عند العميل client-side يأخذ العميل القائمة ويختار بنفسه: خطوة شبكة أقل، ومكتبة في كل خدمة وكل لغة. في الاكتشاف عند الخادم server-side يعرف العميل عنواناً واحداً ثابتاً لموازن أحمال، والموازن هو من يسأل السجل. ويعطيك كائن <a href="../../devops/06/lesson-02.html">Service في Kubernetes</a> الشكل نفسه: اسم ثابت، والعنقود يعرف النسخ الجاهزة خلفه. الفرق أن الموازن هناك ليس خادماً في الطريق، بل قواعد يضعها <code>kube-proxy</code> على كل عقدة، وتختار نسخة عند فتح الاتصال. إذا كنت تعمل عليه فالسجل عندك جاهز، وتحته الفكرة التي تبنيها هنا.</p>
+<p>وDNS سجل أيضاً: اسم يعطي عناوين. نقصه أن الجواب يُحفظ في أكثر من مكان على الطريق <a href="../../networking/02/lesson-04.html">مدة TTL</a>، وأن سجل A يعطي عنواناً بلا منفذ وبلا معرفة بأن الخدمة سليمة.</p>
+<h2 id="example-1">مثال: عنوانان مكتوبان في الإعداد</h2>
+<p>عمليات حقيقية من برنامج واحد: نسختان من خدمة المخزون على المنفذين 8001 و8002، ومستدعٍ يقرأ العناوين من المتغير <code>STOCK_PORTS</code>. ثم نوقف النسخة الأولى ونشغّل بديلتها على 8003.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+// stock is one instance of the stock service.
+func stock(port string) error {
+	http.HandleFunc("GET /item/cup", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "5 cups, says :"+port)
+	})
+	return http.ListenAndServe("127.0.0.1:"+port, nil)
+}
+
+// orders calls the stock service 4 times, one instance after the other.
+func orders(ports []string) {
+	client := http.Client{Timeout: time.Second}
+	for i := range 4 {
+		port := ports[i%len(ports)]
+		res, err := client.Get("http://127.0.0.1:" + port + "/item/cup")
+		if err != nil {
+			fmt.Printf("call %d: no answer from :%s\n", i+1, port)
+			continue
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		fmt.Printf("call %d: %s\n", i+1, body)
+	}
+}
+
+func main() {
+	if os.Args[1] == "stock" {
+		fmt.Println(stock(os.Args[2]))
+		return
+	}
+	orders(strings.Split(os.Getenv("STOCK_PORTS"), ",")) // written once, when we deployed
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ ./app stock 8001 &gt; s1.log 2&gt;&amp;1 &amp; S1=$!
+$ ./app stock 8002 &gt; s2.log 2&gt;&amp;1 &amp; S2=$!
+$ sleep 0.5; STOCK_PORTS=8001,8002 ./app orders
+call 1: 5 cups, says :8001
+call 2: 5 cups, says :8002
+call 3: 5 cups, says :8001
+call 4: 5 cups, says :8002
+$ kill $S1; ./app stock 8003 &gt; s3.log 2&gt;&amp;1 &amp; S3=$!
+$ sleep 0.5; STOCK_PORTS=8001,8002 ./app orders
+call 1: no answer from :8001
+call 2: 5 cups, says :8002
+call 3: no answer from :8001
+call 4: 5 cups, says :8002
+$ kill $S2 $S3
+</code></pre>
+<p>قبل التبديل أجابت النسختان بالتناوب. بعده فشل نصف الطلبات، لأن العميل يرسل إلى 8001 كما طُلب منه. والمنفذ 8003 لم يظهر في أي سطر: النسخة الجديدة تعمل، وتدفع ثمن خادمها، ولا أحد يعرفها.</p>
+<p>يمكنك تعديل المتغير وإعادة تشغيل خدمة الطلبيات. وهذا يعني أن نشر خدمة المخزون يحتاج نشر كل من يستدعيها، في اللحظة نفسها.</p>
+<h2 id="example-2">مثال: الاسم تغيّر والاتصال القديم مفتوح</h2>
+<p>الحل الأول الذي يخطر على البال اسم بدل العنوان. الخريطة <code>record</code> هنا تمثّل سجل DNS، والخادمان والاتصالات حقيقية. نغيّر السجل من <code>v1</code> إلى <code>v2</code> والعميل يعمل.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+)
+
+// record plays the part of DNS: one name and the address behind it today.
+var record = map[string]string{}
+
+func instance(name string) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, name)
+	}))
+}
+
+func main() {
+	v1, v2 := instance("v1"), instance("v2")
+	defer v2.Close()
+	dials := 0
+	client := http.Client{Transport: &amp;http.Transport{
+		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			dials++ // the name is looked up here, and only here
+			return new(net.Dialer).DialContext(ctx, network, record[addr])
+		},
+	}}
+	call := func() {
+		res, err := client.Get("http://stock:80/")
+		if err != nil {
+			fmt.Println("  error:", err)
+			return
+		}
+		body, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		fmt.Printf("  answer from %s, connections opened so far: %d\n", body, dials)
+	}
+
+	record["stock:80"] = v1.Listener.Addr().String()
+	fmt.Println("the name points to v1")
+	call()
+	call()
+
+	record["stock:80"] = v2.Listener.Addr().String()
+	fmt.Println("the name points to v2, v1 is still running")
+	call()
+	call()
+
+	v1.Config.Shutdown(context.Background()) // v1 finishes its work and closes the idle connections
+	fmt.Println("v1 shuts down gracefully")
+	call()
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+the name points to v1
+  answer from v1, connections opened so far: 1
+  answer from v1, connections opened so far: 1
+the name points to v2, v1 is still running
+  answer from v1, connections opened so far: 1
+  answer from v1, connections opened so far: 1
+v1 shuts down gracefully
+  answer from v2, connections opened so far: 2
+</code></pre>
+<p>بعد تغيير الاسم استمر العميل في الكلام مع <code>v1</code>. لم يكن ذلك بسبب كاش DNS، فالخريطة تتغير فوراً. السبب أن <code>http.Client</code> يبقي الاتصال مفتوحاً ويعيد استعماله، والاسم يُسأل عنه عند فتح اتصال جديد فقط. عدد الاتصالات بقي 1 يدل على ذلك.</p>
+<p>انتقل العميل حين أُغلق الاتصال القديم. الدالة <code>Shutdown</code> في <code>v1</code> أنهت عملها وأغلقت الاتصالات الخاملة، فاحتاج العميل إلى اتصال جديد وسأل عن الاسم من جديد. لذلك لا توقف الخادم القديم فور تغيير السجل: غيّر، وانتظر مدة TTL، ثم <a href="../../rest-api/07/lesson-05.html">أوقفه بهدوء</a>.</p>
+<h2 id="example-3">مثال: سجل بنبضات ومدة صلاحية</h2>
+<p>أربع عمليات حقيقية: السجل على المنفذ 8004، ونسخ المخزون على 8001 و8002 ثم 8003. النبضة كل نصف ثانية ومدة الصلاحية ثانيتان. نقتل الأولى بـ <code>kill -9</code> فلا تودّع أحداً، ثم نوقف الثانية بـ <code>kill</code> العادي.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+)
+
+const registry = "http://127.0.0.1:8004"
+
+func stock(port string) {
+	stop, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM)
+	defer cancel()
+	addr := "127.0.0.1:" + port
+	http.HandleFunc("GET /item/cup", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "5 cups, says "+addr)
+	})
+	listener, err := net.Listen("tcp", addr) // open the port first, then tell the registry
+	if err != nil {
+		log.Fatal(err)
+	}
+	go http.Serve(listener, nil)
+	announce(stop, registry, "stock", addr, 500*time.Millisecond) // returns when we are stopped
+}
+
+func orders() {
+	c := Client{Registry: registry, Service: "stock", Attempts: 3}
+	c.Refresh()
+	fmt.Println("the registry says:", c.addrs)
+	for i := range 3 {
+		body, err := c.Get("/item/cup")
+		if err != nil {
+			body = err.Error()
+		}
+		fmt.Printf("call %d: %s\n", i+1, body)
+	}
+}
+
+func main() {
+	log.SetFlags(0) // no time in the log lines
+	switch os.Args[1] {
+	case "registry":
+		r := &amp;Registry{TTL: 2 * time.Second}
+		fmt.Println(http.ListenAndServe("127.0.0.1:8004", r.Handler()))
+	case "stock":
+		stock(os.Args[2])
+	case "orders":
+		orders()
+	}
+}
+</code></pre>
+<pre data-file="registry.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Registry answers one question: which addresses of this service are alive?
+type Registry struct {
+	TTL  time.Duration
+	mu   sync.Mutex
+	seen map[string]map[string]time.Time // service -&gt; address -&gt; last heartbeat
+}
+
+func (r *Registry) Beat(service, addr string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.seen == nil {
+		r.seen = map[string]map[string]time.Time{}
+	}
+	if r.seen[service] == nil {
+		r.seen[service] = map[string]time.Time{}
+	}
+	r.seen[service][addr] = time.Now()
+}
+
+func (r *Registry) Leave(service, addr string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.seen[service], addr)
+}
+
+func (r *Registry) Live(service string) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	maps.DeleteFunc(r.seen[service], func(_ string, last time.Time) bool { return time.Since(last) &gt; r.TTL })
+	return slices.Sorted(maps.Keys(r.seen[service]))
+}
+
+func (r *Registry) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("PUT /{service}/{addr}", func(_ http.ResponseWriter, q *http.Request) {
+		r.Beat(q.PathValue("service"), q.PathValue("addr"))
+	})
+	mux.HandleFunc("DELETE /{service}/{addr}", func(_ http.ResponseWriter, q *http.Request) {
+		r.Leave(q.PathValue("service"), q.PathValue("addr"))
+	})
+	mux.HandleFunc("GET /{service}", func(w http.ResponseWriter, q *http.Request) {
+		fmt.Fprint(w, strings.Join(r.Live(q.PathValue("service")), " "))
+	})
+	return mux
+}
+</code></pre>
+<pre data-file="client.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strings"
+	"time"
+)
+
+var httpClient = http.Client{Timeout: time.Second}
+
+func send(method, url string) (string, error) {
+	req, err := http.NewRequest(method, url, nil)
+	if err != nil {
+		return "", err
+	}
+	res, err := httpClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	return string(body), err
+}
+
+// announce repeats the heartbeat until the service stops, then says goodbye.
+func announce(ctx context.Context, registry, service, addr string, every time.Duration) {
+	tick := time.NewTicker(every)
+	defer tick.Stop()
+	for {
+		send("PUT", registry+"/"+service+"/"+addr) // a lost heartbeat is fine, the next one follows
+		select {
+		case &lt;-tick.C:
+		case &lt;-ctx.Done():
+			send("DELETE", registry+"/"+service+"/"+addr)
+			return
+		}
+	}
+}
+
+// Client finds the service by name and spreads the calls over its instances.
+type Client struct {
+	Registry, Service string
+	Attempts          int
+	addrs             []string // the last list we got
+	next              int
+}
+
+func (c *Client) Refresh() {
+	list, err := send("GET", c.Registry+"/"+c.Service)
+	if err != nil {
+		return // the registry is down: an old list is better than no list
+	}
+	c.addrs = strings.Fields(list)
+}
+
+// Get tries another instance when one does not answer. Safe here, because a read can be repeated.
+func (c *Client) Get(path string) (body string, err error) {
+	err = fmt.Errorf("no instance of %s", c.Service)
+	for range min(c.Attempts, len(c.addrs)) {
+		addr := c.addrs[c.next%len(c.addrs)]
+		c.next++
+		if body, err = send("GET", "http://"+addr+path); err == nil {
+			return body, nil
+		}
+		log.Println("  no answer from", addr)
+	}
+	return "", err
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ ./app registry &gt; r.log 2&gt;&amp;1 &amp; R=$!
+$ ./app stock 8001 &gt; s1.log 2&gt;&amp;1 &amp; S1=$!
+$ ./app stock 8002 &gt; s2.log 2&gt;&amp;1 &amp; S2=$!
+$ sleep 1; ./app orders
+the registry says: [127.0.0.1:8001 127.0.0.1:8002]
+call 1: 5 cups, says 127.0.0.1:8001
+call 2: 5 cups, says 127.0.0.1:8002
+call 3: 5 cups, says 127.0.0.1:8001
+$ kill -9 $S1; wait $S1 2&gt;/dev/null || true
+$ ./app stock 8003 &gt; s3.log 2&gt;&amp;1 &amp; S3=$!
+$ sleep 0.5; ./app orders
+the registry says: [127.0.0.1:8001 127.0.0.1:8002 127.0.0.1:8003]
+  no answer from 127.0.0.1:8001
+call 1: 5 cups, says 127.0.0.1:8002
+call 2: 5 cups, says 127.0.0.1:8003
+  no answer from 127.0.0.1:8001
+call 3: 5 cups, says 127.0.0.1:8002
+$ sleep 3; ./app orders
+the registry says: [127.0.0.1:8002 127.0.0.1:8003]
+call 1: 5 cups, says 127.0.0.1:8002
+call 2: 5 cups, says 127.0.0.1:8003
+call 3: 5 cups, says 127.0.0.1:8002
+$ kill $S2; sleep 0.3; ./app orders
+the registry says: [127.0.0.1:8003]
+call 1: 5 cups, says 127.0.0.1:8003
+call 2: 5 cups, says 127.0.0.1:8003
+call 3: 5 cups, says 127.0.0.1:8003
+$ kill $S3 $R
+</code></pre>
+<p>اقرأ القوائم الأربع. القائمة الثانية طُبعت بعد القتل بنصف ثانية، وفيها النسخة الجديدة 8003 وفيها الميتة 8001 أيضاً. هذا هو القيد القديم stale entry. اختار العميل العنوان الميت، ولم يجد جواباً، فجرّب التالي، ولم يفشل أي طلب.</p>
+<p>في القائمة الثالثة انتهت مدة 8001 فاختفت. وفي الرابعة اختفت 8002 خلال أقل من نصف ثانية، لأنها استقبلت <code>SIGTERM</code> وأرسلت <code>DELETE</code> قبل أن تخرج. لم ننتظر مدة الصلاحية إلا مع الموت المفاجئ.</p>
+<p>ترتيب الخطوات مهم في الطرفين. عند البدء تفتح النسخة منفذها ثم تسجل نفسها، وإلا وصلها طلب قبل أن تستعد. وعند الإيقاف تودّع أولاً، ثم تستمر في الإجابة ثانية أو اثنتين، لأن عملاء أخذوا القائمة قبل الوداع ما زالوا يرسلون إليها. نسخة المثال تخرج فور الوداع، والمحاولة الثانية عند العميل هي التي تغطي هذا النقص.</p>
+<p>السجل هنا عملية واحدة تحفظ في الذاكرة، ومكانها في الإنتاج عنقود. مع etcd تكتب كل نسخة مفتاحاً مثل <code>/services/stock/10.0.0.7:8080</code> مربوطاً <a href="../04/lesson-06.html">بعقد إيجار</a>، فيصير تجديد العقد هو النبضة، ويراقب العميل البادئة بدل أن يسأل كل مرة.</p>
+<h2 id="example-4">مثال: نسخة تموت والعملاء لا يشعرون</h2>
+<p>نضيف اختباراً إلى المجلد نفسه. الدالة <code>replace</code> ترسل 60 طلباً إلى خوادم حقيقية، وبعد الطلب العشرين تموت نسخة بلا وداع وتبدأ أخرى. القاعدتان: لا طلب يفشل، والنسخة الجديدة يصلها عمل.</p>
+<pre data-file="discovery_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+// Instance is a real HTTP server on this machine. It counts the calls it answers.
+type Instance struct {
+	*httptest.Server
+	calls int
+}
+
+func start() *Instance {
+	in := &amp;Instance{}
+	in.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		in.calls++
+		fmt.Fprint(w, "5 cups")
+	}))
+	return in
+}
+
+// replace runs 60 calls. After call 20 one instance dies without a goodbye, and a new one starts.
+func replace(t *testing.T, attempts int, refresh bool) {
+	log.SetOutput(io.Discard)
+	reg := &amp;Registry{TTL: 100 * time.Millisecond}
+	front := httptest.NewServer(reg.Handler())
+	defer front.Close()
+	old, other, fresh := start(), start(), start()
+	defer other.Close()
+	defer fresh.Close()
+	alive := []*Instance{old, other}
+
+	c := &amp;Client{Registry: front.URL, Service: "stock", Attempts: attempts}
+	failed := 0
+	for i := range 60 {
+		if i == 20 {
+			old.CloseClientConnections()
+			old.Close()
+			alive = []*Instance{other, fresh}
+		}
+		for _, in := range alive {
+			reg.Beat("stock", in.Listener.Addr().String())
+		}
+		if i == 0 || refresh {
+			c.Refresh()
+		}
+		if _, err := c.Get("/item/cup"); err != nil {
+			failed++
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if failed &gt; 0 {
+		t.Error("customers saw failed calls when one instance died")
+	}
+	if fresh.calls == 0 {
+		t.Error("the new instance never got a call")
+	}
+}
+
+func TestFixedList(t *testing.T) { replace(t, 3, false) }
+func TestNoRetry(t *testing.T)   { replace(t, 1, true) }
+func TestDiscovery(t *testing.T) { replace(t, 3, true) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'FixedList|NoRetry' .
+--- FAIL: TestFixedList (0.64s)
+    discovery_test.go:62: the new instance never got a call
+--- FAIL: TestNoRetry (0.64s)
+    discovery_test.go:59: customers saw failed calls when one instance died
+FAIL
+FAIL	demo	1.283s
+FAIL
+$ go test -run Discovery .
+ok  	demo	0.653s
+</code></pre>
+<p>كل نصف من الحل يكسر قاعدة مختلفة. القائمة الثابتة مع محاولات ثلاث لم تُفشل أي طلب، لأن النسخة الثانية حملت كل شيء، فيبدو النظام سليماً حتى تموت هي أيضاً. والسجل بلا محاولة ثانية أوصل العمل إلى الجديدة، وأفشل طلبات في المدة بين الموت وانتهاء الصلاحية.</p>
+<p>الطلب هنا قراءة، فإعادتها آمنة. إذا كان الطلب دفعاً فأعد على نسخة أخرى حين لم يُفتح الاتصال أصلاً، مثل <code>connection refused</code>. أما المهلة بعد الإرسال فحالة مجهولة، و<a href="../01/lesson-03.html">علاجها مفتاح يمنع التكرار</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: بعد كل نشر ترتفع نسبة الخطأ دقيقتين ثم تعود، والفريق اعتاد ذلك. ابحث في سجل المستدعي عن <code>connection refused</code> و<code>no route to host</code> و<code>i/o timeout</code> واجمعها حسب العنوان. إذا كانت كلها لعنوان واحد لم يعد موجوداً فالمشكلة قائمة قديمة، لا خدمة معطلة.</p>
+<p>والعلامة الثانية هادئة: نسخة جديدة معدل طلباتها صفر أو قريب منه. ارسم الطلبات في الثانية لكل نسخة، لا للخدمة كلها. وعلى الخادم المستدعي يعرض <code>ss -tn</code> <a href="../../networking/07/lesson-03.html">الاتصالات المفتوحة</a>، فترى إن كان بعضها ما زال إلى العنوان القديم.</p>
+<p>انتبه لمن يحفظ العنوان دون أن يقول. nginx يحوّل الاسم المكتوب في كتلة <code>upstream</code> إلى عنوان عند بدء التشغيل وعند إعادة تحميل الإعدادات، ما لم تضف المعامل <code>resolve</code> ومعه <code>zone</code> و<code>resolver</code> (وهو في النسخة المفتوحة منذ 1.27.3). وفي Go يمكنك أن تحد من عمر الاتصال الخامل بالحقل <code>IdleConnTimeout</code> في <code>http.Transport</code>، لكن الاتصال المشغول دائماً لا يصير خاملاً، فيبقى إغلاقه من جهة الخادم هو الحل.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>عنوان ثابت في الإعداد</td><td>خدمة واحدة على خادم واحد لا ينتقل</td><td>كل تغيير في العنوان نشر لكل المستدعين</td></tr><tr><td>اسم DNS</td><td>خدمات تنتقل نادراً، أو أمامها موازن أحمال ثابت</td><td>جواب محفوظ مدة TTL، واتصالات مفتوحة إلى العنوان القديم</td></tr><tr><td>سجل مع اختيار عند العميل</td><td>خدمات كثيرة بلغة واحدة، وتأخير كل خطوة مهم</td><td>مكتبة في كل خدمة، وسجل يجب أن يبقى حياً</td></tr><tr><td>موازن أمام الخدمة يسأل السجل، أو Service في Kubernetes</td><td>لغات كثيرة، ومنصة تديره عنك</td><td>الموازن خطوة شبكة إضافية يجب تكرارها، وService يوزع الاتصالات لا الطلبات</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاعتماد على الوداع عند الإيقاف وحده</strong> القتل المفاجئ وانقطاع الكهرباء لا يودّعان. مدة الصلاحية هي الضمان، والوداع يختصر الانتظار في الحالة العادية.</li><li><strong>مدة صلاحية تساوي فترة النبضة</strong> نبضة واحدة متأخرة تحذف نسخة سليمة. اجعل المدة ثلاث نبضات أو أربعاً على الأقل.</li><li><strong>إفراغ قائمة العناوين حين لا يجيب السجل</strong> عطل السجل يصير عطل كل الخدمات. احتفظ بآخر قائمة، فأغلب عناوينها ما زال صحيحاً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثالث اجعل <code>orders</code> ترسل 20 طلباً بينها 200 جزء من الألف من الثانية، وتستدعي <code>Refresh</code> قبل كل طلب. أوقف السجل وهي تعمل. يجب أن تستمر الطلبات بآخر قائمة وصلت.</li><li>غيّر مدة الصلاحية إلى 400 جزء من الألف من الثانية وأبقِ النبضة نصف ثانية، واطبع القائمة عشر مرات بينها 100 جزء. كم مرة اختفت نسخة سليمة؟</li><li>أضف إلى السجل مسار <code>GET /{service}/one</code> يعيد عنواناً واحداً بالتناوب، واجعل العميل يستعمله. ما الذي انتقل من العميل إلى الخادم، وماذا خسرت؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين اكتشاف الخدمات عند العميل وعند الخادم؟</summary><div><p>عند العميل يأخذ المستدعي قائمة النسخ من السجل ويختار منها بنفسه، فيوفر خطوة شبكة ويحتاج مكتبة في كل لغة. عند الخادم يعرف عنواناً ثابتاً واحداً لموازن أحمال يسأل السجل نيابة عنه، وثمنه خطوة إضافية ومكوّن يجب ألا يتوقف. وService في Kubernetes من النوع الثاني، لكن التحويل قواعد على العقدة نفسها لا خادم في الطريق. في الحالتين تبقى مدة يكون فيها عنوان ميت في القائمة، فيلزم تجاوزه بمحاولة ثانية.</p></div></details><details class="qa"><summary>غيّرنا سجل DNS إلى الخادم الجديد وبقيت الطلبات تصل إلى القديم ساعة كاملة. لماذا؟</summary><div><p>سببان محتملان. جواب DNS محفوظ عند المحلل أو التطبيق مدة TTL، أو العميل ما زال يعيد استعمال اتصال مفتوح ولا يسأل عن الاسم إلا عند فتح اتصال جديد. أفحص الاتصالات القائمة بـ <code>ss -tn</code>، ثم أوقف القديم بإيقاف منظم يغلق الاتصالات. وفي النقل القادم أخفض TTL قبل يوم وأبقي الخادمين يعملان معاً فترة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://kubernetes.io/docs/concepts/services-networking/service/">Kubernetes: Service</a></li><li><a href="https://nginx.org/en/docs/http/ngx_http_upstream_module.html">nginx: ngx_http_upstream_module (resolve)</a></li><li><a href="https://pkg.go.dev/net/http#Transport">Go: http.Transport</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/07/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"ماتت نسخة بـ \u003ccode>kill -9\u003c/code>، والنبضة كل ثانية، ومدة الصلاحية 5 ثوانٍ. ماذا يرى عميل يسأل السجل بعد ثانيتين؟","options":["قائمة بلا النسخة الميتة، لأن نبضتها انقطعت","قائمة فارغة حتى يعيد السجل فحص كل النسخ","قائمة فيها النسخة الميتة، لأن مدتها لم تنته","خطأ من السجل، لأن النسخة لم ترسل وداعاً"],"answer":2,"why":"السجل لا يعرف بالموت، بل يلاحظ غياب النبضات، ولا يحكم قبل مرور مدة الصلاحية."},{"q":"لماذا نجحت كل الطلبات مع القائمة الثابتة في الاختبار، ومع ذلك فشل الاختبار؟","options":["لأن النسخة الجديدة لم يصلها أي طلب طوال الاختبار","لأن النسخة الميتة عادت وأجابت عن بعض الطلبات القديمة","لأن الطلبات نجحت بعد محاولتين فزاد زمنها على الحد","لأن الاختبار يشترط أن يستدعي العميل السجل قبل كل طلب"],"answer":0,"why":"القائمة الثابتة فيها نسخة حية واحدة حملت العمل كله، والجديدة لا يعرفها العميل."},{"q":"أي تغيير يقلل عدد الطلبات التي تصطدم بعنوان ميت أثناء النشر العادي؟","options":["أن يضاعف السجل مدة الصلاحية لكل النسخ القديمة","أن يحتفظ العميل بالقائمة ساعة حتى يقل السؤال","أن تبدأ النسخة الجديدة بالمنفذ نفسه على خادم آخر","أن تحذف النسخة نفسها من السجل قبل أن تتوقف"],"answer":3,"why":"النشر إيقاف منظم، فتستطيع النسخة أن تودّع، ولا تنتظر القائمة انتهاء المدة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/07/lesson-03.html">السابق · القسم الساخن وإعادة التوازن</a><a href="../../distributed-systems/07/lesson-05.html">التالي · النميمة gossip: عضوية بلا مركز</a></nav></main>
+</div></div>
+</body></html>

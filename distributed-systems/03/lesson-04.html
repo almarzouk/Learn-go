@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النصاب quorum: متى تلتقي القراءة بالكتابة · مسار الأنظمة الموزعة · الأكاديمية</title>
+<meta name="description" content="المخزون محفوظ في ثلاث نسخ، ولا قائد بينها: العميل يكتب إليها كلها ويكتفي بأول تأكيدين. توقفت النسخة الثالثة دقيقة، وبيعت خلالها قطعة، ثم عادت. لا أحد ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../distributed-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="distributed-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Distributed Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="distributed-systems/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">النسخ والاتساق</a></nav>
+<h1>النصاب quorum: متى تلتقي القراءة بالكتابة</h1><p class="term" lang="en" dir="ltr">Quorum reads and writes</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: نسخة عادت من التوقف</a></li><li><a href="#example-2">مثال: كل المجموعات الممكنة</a></li><li><a href="#example-3">مثال: قراءتان متتاليتان، والثانية أقدم</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-2">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>المخزون محفوظ في ثلاث نسخ، ولا قائد بينها: العميل يكتب إليها كلها ويكتفي بأول تأكيدين. توقفت النسخة الثالثة دقيقة، وبيعت خلالها قطعة، ثم عادت. لا أحد أخبرها بما فاتها، وهي تجيب كل من يسألها بثقة: خمس قطع.</p>
+<p>من يسألها وحدها يأخذ جواباً قديماً، ولا يستطيع أن يعرف أنه قديم. النصاب quorum هو العدد الذي يجب أن تسأله حتى تضمن أن واحداً منهم على الأقل يعرف آخر كتابة مؤكدة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تختار W وR لعدد النسخ N بحيث تلتقي كل قراءة بآخر كتابة مؤكدة.</li><li>تبرهن القاعدة <code>R + W &gt; N</code> بعدّ كل المجموعات الممكنة، لا بمثال واحد.</li><li>تشرح ما لا يعطيه النصاب وحده، وتصلحه بإصلاح القراءة read repair.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>ثلاثة أرقام تصف المخزن. N عدد النسخ، وW عدد التأكيدات التي ننتظرها قبل أن نقول إن الكتابة نجحت، وR عدد النسخ التي نسألها عند القراءة. نأخذ من الأجوبة صاحب أكبر رقم إصدار، فتكفي نسخة واحدة حديثة بين من سألناهم.</p>
+<p>والقاعدة عدّ لا أكثر. إذا كتبت على W نسخة وسألت R نسخة، والمجموع أكبر من N، فلا مكان لمجموعتين منفصلتين: لا بد من نسخة مشتركة. هذا ما تعنيه <code>R + W &gt; N</code>. ومع ثلاث نسخ تحققها القيمتان 2 و2، ومعهما يحتمل المخزن توقف نسخة واحدة في القراءة وفي الكتابة. وأي مجموعتين كل منهما أكثر من النصف تلتقيان، ولذلك يسمى هذا الاختيار نصاب الأغلبية.</p>
+<p>لكن القاعدة تتحدث عن كتابة <strong>انتهت</strong>. الكتابة التي ما زالت في الطريق وصلت إلى نسخة ولم تصل إلى أخرى، ومجموعتا قراءة مختلفتان قد تريان حالين مختلفين. فالنصاب وحده لا يعطي <a href="lesson-02.html">الاتساق القوي</a>.</p>
+<p>وتفترض القاعدة أيضاً أن رقم الإصدار يحسم من الأحدث. إن كتب اثنان الإصدار نفسه بقيمتين فقد حصلت على تضارب، وهذا موضوع <a href="lesson-07.html">الدرس الأخير</a> في المرحلة.</p>
+<h2 id="example-1">مثال: نسخة عادت من التوقف</h2>
+<p>محاكاة بثلاث نسخ داخل برنامج واحد. نكتب مع <code>W=2</code> والنسخة C متوقفة، ثم تعود C. بعدها نقرأ بكل طريقة ممكنة: من نسخة واحدة، ثم من كل زوج.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type Replica struct {
+	name           string
+	version, stock int
+	up             bool
+}
+
+// Write goes to every replica that answers, and succeeds with w confirmations.
+func Write(all []*Replica, version, stock, w int) error {
+	acks := 0
+	for _, r := range all {
+		if r.up {
+			r.version, r.stock = version, stock
+			acks++
+		}
+	}
+	if acks &lt; w {
+		return fmt.Errorf("only %d of %d confirmations", acks, w)
+	}
+	return nil
+}
+
+// Read asks some replicas and keeps the answer with the newest version.
+func Read(asked ...*Replica) (newest Replica) {
+	for _, r := range asked {
+		if r.version &gt; newest.version {
+			newest = *r
+		}
+	}
+	return newest
+}
+
+func main() {
+	a, b, c := &amp;Replica{"A", 1, 5, true}, &amp;Replica{"B", 1, 5, true}, &amp;Replica{"C", 1, 5, true}
+	all := []*Replica{a, b, c}
+
+	c.up = false
+	fmt.Println("write stock=4 with W=2, C is down. error:", Write(all, 2, 4, 2))
+	c.up = true
+	fmt.Println("C is back, and nobody told it what it missed")
+
+	for _, r := range all {
+		fmt.Printf("R=1 asks %s:       stock %d\n", r.name, Read(r).stock)
+	}
+	for _, pair := range [][2]*Replica{{a, b}, {a, c}, {b, c}} {
+		fmt.Printf("R=2 asks %s and %s: stock %d\n", pair[0].name, pair[1].name, Read(pair[0], pair[1]).stock)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+write stock=4 with W=2, C is down. error: &lt;nil&gt;
+C is back, and nobody told it what it missed
+R=1 asks A:       stock 4
+R=1 asks B:       stock 4
+R=1 asks C:       stock 5
+R=2 asks A and B: stock 4
+R=2 asks A and C: stock 4
+R=2 asks B and C: stock 4
+</code></pre>
+<p>الكتابة نجحت بتأكيدين، وهذا هو المطلوب منها. ومع <code>R=1</code> يجيب اثنان من ثلاثة جواباً صحيحاً، والثالث يجيب بالقديم. نتيجتك تعتمد على من سألت.</p>
+<p>ومع <code>R=2</code> نجحت الأزواج الثلاثة كلها. زوج A وC فيه نسخة قديمة أيضاً، لكن الجوابين يصلان ومعهما رقم الإصدار، فتختار <code>Read</code> الأكبر. لم نُصلح C بعد، والقديم ما زال على قرصها. الذي تغيّر أن أحداً لم يعد يسألها وحدها.</p>
+<h2 id="example-2">مثال: كل المجموعات الممكنة</h2>
+<p>مثال واحد لا يبرهن قاعدة. هذا البرنامج يمر على كل مجموعة كتابة ممكنة مع كل مجموعة قراءة ممكنة، ويعدّ الأزواج التي لا تشترك في أي نسخة. كل مجموعة عدد ثنائي، والخانة 1 تعني أن النسخة فيها.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/bits"
+)
+
+// groups returns every way to choose k replicas out of n, as bit masks.
+func groups(n, k int) (list []int) {
+	for mask := range 1 &lt;&lt; n {
+		if bits.OnesCount(uint(mask)) == k {
+			list = append(list, mask)
+		}
+	}
+	return list
+}
+
+func main() {
+	fmt.Println("N W R | R+W&gt;N | pairs | no common replica | writes survive, reads survive")
+	for _, c := range [][3]int{{3, 1, 1}, {3, 2, 1}, {3, 2, 2}, {3, 3, 1}, {5, 3, 2}, {5, 3, 3}, {5, 4, 2}} {
+		n, w, r := c[0], c[1], c[2]
+		pairs, miss := 0, 0
+		for _, wrote := range groups(n, w) {
+			for _, asked := range groups(n, r) {
+				pairs++
+				if wrote&amp;asked == 0 {
+					miss++
+				}
+			}
+		}
+		fmt.Printf("%d %d %d | %-5v | %5d | %17d | %d down, %d down\n", n, w, r, r+w &gt; n, pairs, miss, n-w, n-r)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+N W R | R+W&gt;N | pairs | no common replica | writes survive, reads survive
+3 1 1 | false |     9 |                 6 | 2 down, 2 down
+3 2 1 | false |     9 |                 3 | 1 down, 2 down
+3 2 2 | true  |     9 |                 0 | 1 down, 1 down
+3 3 1 | true  |     3 |                 0 | 0 down, 2 down
+5 3 2 | false |   100 |                10 | 2 down, 3 down
+5 3 3 | true  |   100 |                 0 | 2 down, 2 down
+5 4 2 | true  |    50 |                 0 | 1 down, 3 down
+</code></pre>
+<p>انظر إلى العمود <code>no common replica</code>: كل سطر فيه <code>true</code> قيمته صفر، وكل سطر فيه <code>false</code> قيمته أكبر من صفر. السطر <code>3 2 1</code> هو مثالنا السابق: ثلاثة أزواج من تسعة لا تلتقي، وأحدها هو «كُتب على A وB، وسُئلت C».</p>
+<p>والعمود الأخير هو الثمن: كم نسخة يجوز أن تتوقف قبل أن تتوقف الكتابة أو القراءة. الإعداد <code>3 3 1</code> يقرأ من أي نسخة، ويوقف كل كتابة عند أول نسخة تتعطل. والإعداد <code>5 3 3</code> يحتمل اثنتين في الاتجاهين. الإعداد <code>3 1 1</code> يكسب في الاتجاهين لأنه تخلى عن القاعدة. وبين الإعدادات التي تحققها لا تكسب في اتجاه إلا على حساب الآخر، أو بزيادة عدد النسخ.</p>
+<h2 id="example-3">مثال: قراءتان متتاليتان، والثانية أقدم</h2>
+<p>الآن كتابة لم تنته: وصلت كتابة سارة إلى النسخة 0، وهي في الطريق إلى 1 و2. لينا تسأل نسختين، ثم يسأل عمر نسختين. نقارن القراءة العادية بقراءة تكتب أحدث إصدار على من سألتهم قبل أن تجيب.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="store.go"><code class="language-go">package main
+
+type Replica struct{ version, stock int }
+
+// Quorum is a set of replica numbers.
+type Quorum []int
+
+func Read(all []Replica, q Quorum) (newest Replica) {
+	for _, i := range q {
+		if all[i].version &gt; newest.version {
+			newest = all[i]
+		}
+	}
+	return newest
+}
+
+// ReadRepair writes the newest version back to the replicas it asked, and only then answers.
+func ReadRepair(all []Replica, q Quorum) Replica {
+	newest := Read(all, q)
+	for _, i := range q {
+		if all[i].version &lt; newest.version {
+			all[i] = newest
+		}
+	}
+	return newest
+}
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	for _, reader := range []struct {
+		name string
+		read func([]Replica, Quorum) Replica
+	}{{"plain quorum", Read}, {"with read repair", ReadRepair}} {
+		// Sara's write (version 2, stock 0) has reached replica 0 and is still on its way to 1 and 2.
+		all := []Replica{{2, 0}, {1, 1}, {1, 1}}
+		fmt.Println(reader.name)
+		fmt.Println("  Lina asks 0 and 1: stock", reader.read(all, Quorum{0, 1}).stock)
+		fmt.Println("  Omar asks 1 and 2: stock", reader.read(all, Quorum{1, 2}).stock)
+	}
+}
+</code></pre>
+<pre data-file="store_test.go"><code class="language-go">package main
+
+import "testing"
+
+// check tries every state of an unfinished write and every two reads that follow each other.
+func check(t *testing.T, read func([]Replica, Quorum) Replica) {
+	quorums := []Quorum{{0, 1}, {0, 2}, {1, 2}}
+	cases, bad := 0, 0
+	for reached := range 1 &lt;&lt; 3 {
+		for _, first := range quorums {
+			for _, second := range quorums {
+				all := make([]Replica, 3)
+				for i := range all {
+					all[i] = Replica{1, 1}
+					if reached&amp;(1&lt;&lt;i) != 0 {
+						all[i] = Replica{2, 0}
+					}
+				}
+				cases++
+				if v := read(all, first).version; read(all, second).version &lt; v {
+					bad++
+				}
+			}
+		}
+	}
+	if bad &gt; 0 {
+		t.Fatalf("%d of %d cases: the second read is older than the first", bad, cases)
+	}
+}
+
+func TestPlainQuorum(t *testing.T) { check(t, Read) }
+func TestReadRepair(t *testing.T)  { check(t, ReadRepair) }
+</code></pre>
+<pre class="terminal"><code>$ go run .
+plain quorum
+  Lina asks 0 and 1: stock 0
+  Omar asks 1 and 2: stock 1
+with read repair
+  Lina asks 0 and 1: stock 0
+  Omar asks 1 and 2: stock 0
+$ go test -run TestPlainQuorum . | grep -v '^FAIL'
+--- FAIL: TestPlainQuorum (0.00s)
+    store_test.go:27: 6 of 72 cases: the second read is older than the first
+$ go test -run TestReadRepair .
+ok  	demo	0.006s
+</code></pre>
+<p>عندنا <code>R + W &gt; N</code>، ومع ذلك رأت لينا المخزون 0 ثم رأى عمر بعدها 1. لا تناقض مع القاعدة: كتابة سارة لم تصل إلى نسختين، فلا يشملها الوعد. لكنه التاريخ نفسه الذي رفضه المدقق في درس الاتساق القوي.</p>
+<p>مع <code>ReadRepair</code> كتبت لينا الإصدار 2 على النسخة 1 قبل أن تأخذ جوابها. صارت القيمة التي رأتها على نسختين، أي على نصاب كامل، فلا يستطيع عمر أن يسأل اثنتين لا تعرفانها. والشرط هنا أن المجموعة التي أصلحناها تساوي نصاب كتابة: لو كان <code>R=1</code> لما وجدت لينا جواباً ثانياً تقارن به، ولما أصلحت شيئاً لعمر.</p>
+<p>والاختبار يمر على كل الحالات: ثماني حالات لكتابة وصلت إلى بعض النسخ، وتسعة أزواج من القراءات. ست حالات منها تكشف الخطأ، ولهذا يبقى مختفياً في الاستعمال العادي. وينطبق ما أثبتناه على كاتب واحد، أما كاتبان معاً فيحتاجان ترتيباً بين كتابتيهما.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد مع Cassandra: وُضع مستوى الاتساق <code>ONE</code> للقراءة والكتابة لأن أرقام الأداء كانت أجمل، ومعامل النسخ 3. بعد إعادة تشغيل عقدة تظهر شكاوى عن طلبيات تختفي وتعود. تحفظ Cassandra للعقدة المتوقفة ما فاتها وتسلمه لها حين تعود (hinted handoff)، لكن توثيقها يصف ذلك بأنه أفضل جهد لا ضمان. ولا خطأ في السجل، لأن <code>ONE + ONE</code> لا يعد بأكثر من هذا. المستوى <code>QUORUM</code> في الاثنين يعطي 2 + 2 &gt; 3.</p>
+<p>ما يكشف التباعد بين النسخ هو <code>nodetool netstats</code>: القسم <code>Read Repair Statistics</code> يعدّ القراءات التي وجدت نسخاً مختلفة في <code>Mismatch (Blocking)</code>. رقم يرتفع بعد عودة عقدة أمر متوقع. ورقم يرتفع كل يوم يعني نسخاً تفوتها كتابات باستمرار. والخيار <code>read_repair</code> للجدول قيمته الافتراضية <code>BLOCKING</code>، وهو ما فعلته <code>ReadRepair</code> عندنا، وتغييره إلى <code>NONE</code> يعيد مشكلة عمر.</p>
+<p>وراقب الوجه الآخر أيضاً. حين يتوقف عدد كافٍ من النسخ يرفض النصاب الطلب: يظهر في Cassandra خطأ <code>Unavailable</code>، ومعه العدد المطلوب والعدد الحي. هذا الرفض هو النصاب يعمل كما وُعدت، لا عطل فيه. وخفض المستوى إلى <code>ONE</code> أثناء الحادث يعيد الخدمة ويلغي الوعد، فاجعله قراراً مكتوباً لا رد فعل.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>نصاب الأغلبية في الاثنين (<code>3 2 2</code>)</td><td>الافتراضي المعقول لبيانات تُقرأ وتُكتب</td><td>كل عملية تنتظر ثاني أسرع نسخة، وتوقف نسختين يوقف كل شيء</td></tr><tr><td>كتابة على الكل وقراءة من واحدة (<code>3 3 1</code>)</td><td>قراءات كثيرة جداً وكتابات نادرة</td><td>نسخة واحدة متوقفة توقف الكتابة كلها</td></tr><tr><td>نسخة واحدة في الاثنين (<code>3 1 1</code>)</td><td>قياسات وسجلات، حيث لا يضر جواب قديم</td><td>القراءة قد لا ترى كتابة مؤكدة، وقد تعود إلى الوراء</td></tr><tr><td>نصاب مع إصلاح القراءة قبل الرد</td><td>لا يجوز أن يرى أحد الجديد ثم القديم</td><td>قراءة تجد اختلافاً تدفع رحلة كتابة إضافية</td></tr><tr><td>قائد واحد بدل النصاب المفتوح</td><td>عمليات تعتمد على القيمة السابقة، كخصم المخزون</td><td>تحتاج انتخاباً حين يموت القائد، وهذا موضوع المرحلة التالية</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«عندنا <code>R + W &gt; N</code>، إذن الاتساق قوي»</strong> القاعدة تخص كتابة انتهت. أثناء الكتابة ترى قراءتان متتاليتان الجديد ثم القديم، ما لم تُصلح القراءة قبل الرد.</li><li><strong>اعتبار كتابة لم تصل إلى W كأنها لم تكن</strong> هي موجودة على بعض النسخ، ولم يتراجع عنها أحد، وقد تظهر في قراءة لاحقة. عاملها كنتيجة غير معروفة وأعدها بالإصدار نفسه.</li><li><strong>زيادة النسخ من 3 إلى 4 لاحتمال أعطال أكثر</strong> أغلبية الأربعة ثلاثة، فتحتمل توقف واحدة كما كنت، وتنتظر تأكيداً إضافياً. انتقل إلى خمس.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى جدول المثال الثاني السطرين <code>4 3 2</code> و<code>4 2 2</code>، وتوقع النتيجة قبل التشغيل. أيهما يحقق القاعدة؟</li><li>في المثال الأول أوقف B وC قبل الكتابة. ماذا تعيد <code>Write</code>، وما قيمة المخزون على A بعدها؟ اشرح لماذا هذا خطير.</li><li>غيّر <code>quorums</code> في الاختبار إلى مجموعات من نسخة واحدة، مع <code>ReadRepair</code>. يجب أن يفشل الاختبار. لماذا لم ينفع الإصلاح؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما معنى <code>R + W &gt; N</code>، ولماذا يعمل؟</summary><div><p>N عدد النسخ، وW تأكيدات الكتابة، وR النسخ التي تُسأل. إذا زاد المجموع على N فكل مجموعة قراءة تشترك مع كل مجموعة كتابة في نسخة على الأقل، وهذه النسخة تحمل آخر كتابة مؤكدة ويُعرف جوابها برقم الإصدار. مع ثلاث نسخ أختار 2 و2 فأحتمل توقف نسخة واحدة، والثمن انتظار ثاني أسرع نسخة في كل عملية.</p></div></details><details class="qa"><summary>هل القراءة والكتابة بنصاب الأغلبية تعطي linearizability؟</summary><div><p>لا، ليس وحدها. أثناء كتابة وصلت إلى نسخة واحدة قد يقرأ عميل القيمة الجديدة، ثم يقرأ آخر بعده من النسختين الأخريين فيرى القديمة. يصلحها أن يكتب القارئ ما وجده على نصاب قبل أن يجيب. وتبقى مشكلة الكاتبين المتزامنين، وعمليات مثل «اخصم إن بقي مخزون» التي تحتاج إجماعاً أو قائداً.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html">Cassandra: بنية Dynamo والنصاب</a></li><li><a href="https://cassandra.apache.org/doc/latest/cassandra/managing/operating/read_repair.html">Cassandra: Read repair</a></li><li><a href="https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf">DeCandia وآخرون 2007: Dynamo</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="distributed-systems/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"خمس نسخ و\u003ccode>W=3\u003c/code>. ما أصغر R تضمن أن تلتقي القراءة بآخر كتابة مؤكدة؟","options":["القيمة 3، لأن المجموع يجب أن يتجاوز الخمس","القيمة 2، لأن 2 مع 3 تساوي عدد النسخ الخمس","القيمة 1، لأن الكتابة وصلت إلى الأغلبية فعلاً","القيمة 5، لأن أي نسخة لم تُسأل قد تكون الأحدث"],"answer":0,"why":"مع R = 2 يمكن أن تسأل النسختين اللتين لم تصلهما الكتابة، ومع 3 لا بد من نسخة مشتركة."},{"q":"\u003ccode>R + W &gt; N\u003c/code> محققة، وقراءتان متتاليتان أعادتا الجديد ثم القديم. ما التفسير؟","options":["إحدى القراءتين سألت نسخاً أكثر من الأخرى","القاعدة لا تعمل إلا حين يكون عدد النسخ فردياً","الكتابة لم تنته، فوصلت إلى نسخ دون أخرى","رقم الإصدار نقص على إحدى النسخ بعد القراءة"],"answer":2,"why":"الوعد يخص الكتابة المؤكدة، والكتابة الجارية تراها مجموعة قراءة ولا تراها أخرى."},{"q":"ما الذي يفعله إصلاح القراءة قبل الرد؟","options":["يعيد القراءة حتى تتفق كل النسخ على قيمة واحدة","يمنع الكتابات الأخرى ما دامت القراءة لم تنته","يحذف القيمة الجديدة حتى تكتمل الكتابة الجارية","يكتب أحدث إصدار على من سألهم ثم يعيد الجواب"],"answer":3,"why":"بعد الكتابة تصير القيمة على نصاب كامل، فتلتقي بها كل قراءة تبدأ بعدها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../distributed-systems/03/lesson-03.html">السابق · الاتساق النهائي وضمانات الجلسة</a><a href="../../distributed-systems/03/lesson-05.html">التالي · نظرية CAP بالتجربة</a></nav></main>
+</div></div>
+</body></html>
