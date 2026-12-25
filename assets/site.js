@@ -96,7 +96,10 @@ const tracks = [
   {id: 'fastapi', name: 'FastAPI', ar: 'إطار FastAPI', group: 'لغات وأطر', icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z', prefix: 'fastapi/', lessons: 49},
   {id: 'dependency-injection', name: 'Dependency Injection', ar: 'حقن الاعتماديات', group: 'مفاهيم التصميم', icon: 'M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2', prefix: 'dependency-injection/', lessons: 48},
   {id: 'database-design', name: 'Database Design', ar: 'تصميم قواعد البيانات', group: 'مفاهيم التصميم', icon: 'M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6', prefix: 'database-design/', lessons: 53},
-  {id: 'api-design', name: 'API Design', ar: 'تصميم واجهات API', group: 'مفاهيم التصميم', icon: 'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5', prefix: 'api-design/', lessons: 46}
+  {id: 'api-design', name: 'API Design', ar: 'تصميم واجهات API', group: 'مفاهيم التصميم', icon: 'M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5', prefix: 'api-design/', lessons: 46},
+  {id: 'concurrency', name: 'Concurrency Engineering', ar: 'هندسة التزامن', group: 'هندسة الأنظمة', icon: 'M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5', prefix: 'concurrency/', lessons: 52},
+  {id: 'distributed-systems', name: 'Distributed Systems', ar: 'الأنظمة الموزعة', group: 'هندسة الأنظمة', icon: 'M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2'},
+  {id: 'concepts', name: 'Engineering Concepts', ar: 'خارطة المفاهيم الهندسية', group: 'هندسة الأنظمة', icon: 'M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2'}
   /* tracks:end */
 ];
 const trackId = document.body.dataset.track || 'go';

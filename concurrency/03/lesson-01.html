@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ما يفعله Mutex من الداخل · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="عدّاد الطلبيات في المتجر محمي بقفل sync.Mutex ، والعدّ بطيء ساعة الذروة. أضاف عمر ثلاثة عمال إلى العامل الوحيد، فصار العدّ أبطأ مما كان. لم يخطئ عمر ف">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/03/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأقفال بعمق</a></nav>
+<h1>ما يفعله Mutex من الداخل</h1><p class="term" lang="en" dir="ltr">Inside sync.Mutex</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أربعة عمال أبطأ من عامل واحد</a></li><li><a href="#example-2">مثال: مرات أقل على القفل نفسه</a></li><li><a href="#example-3">مثال: طابور القفل: من ينتظر ومن يسبق</a></li><li><a href="#example-4">مثال: دالة تنتظر نفسها، واختبار يكشفها</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-mutex" lang="en" dir="ltr">Mutex</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>عدّاد الطلبيات في المتجر محمي بقفل <code>sync.Mutex</code>، والعدّ بطيء ساعة الذروة. أضاف عمر ثلاثة عمال إلى العامل الوحيد، فصار العدّ أبطأ مما كان. لم يخطئ عمر في الكود: النتيجة صحيحة في الحالتين، والذي تغيّر هو ثمن <code>Lock</code>.</p>
+<p>سطر <code>mu.Lock()</code> له ثمنان مختلفان جداً: ثمن حين يكون القفل حراً، وثمن حين يكون في يد غيرك. وهذا الفرق يفسر ثلاثة أشياء ستراها هنا: عمالاً أكثر وعملاً أبطأ، ومهمة تنتظر دورها بينما غيرها يدخل مرات، وبرنامجاً يتوقف لأنه ينتظر نفسه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تصف ما يفعله <code>Lock</code> حين يجد القفل حراً، وحين يجده مشغولاً.</li><li>تقلل ثمن القفل بتقليل عدد مرات أخذه، وتقيس الفرق.</li><li>تكشف باختبار دالة تأخذ القفل الذي تمسكه، وتصلحها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القفل في Go رقم واحد من 32 بتاً ومعه طابور انتظار. بت يقول إن القفل مأخوذ، وبت يقول إن منتظراً أوقظ، وبت يقول إن القفل في وضع التجويع، والباقي عدد المنتظرين. <strong>الطريق السريع</strong> عملية ذرية واحدة: إن كان الرقم 0 فاجعله 1. تنجح إذا كان القفل حراً، ولا يعرف بها المجدول ولا نظام التشغيل.</p>
+<p><strong>الطريق البطيء</strong> يبدأ حين تفشل هذه العملية. تدور المهمة أولاً في مكانها spinning على أمل أن يُفتح القفل بعد لحظة: أربع محاولات قصيرة على الأكثر قبل كل نوم في Go 1.27، وبشرط أن يكون هناك أكثر من نواة وألا تكون مهام أخرى تنتظر هذه النواة. فإن لم ينفتح نامت المهمة parking: توضع في طابور القفل، وتأخذ النواة مهمة غيرها. الدوران يستهلك المعالج بلا عمل، والنوم يكلّف <a href="../01/lesson-02.html">تبديل سياق</a> ثم إيقاظاً.</p>
+<p>ومن يدخل بعد الفتح؟ في <strong>الوضع العادي</strong> توقظ <code>Unlock</code> أول منتظر، لكنها لا تسلّمه القفل: عليه أن يتسابق مع كل من يصل الآن. والواصل الجديد يعمل على نواة فعلاً، فيسبق غالباً. هذا يرفع معدل المعالجة لأن القفل لا يبقى فارغاً حتى يستيقظ أحد، لكنه قد يظلم المنتظر. لذلك إذا طال انتظار مهمة أكثر من جزء من الألف من الثانية انتقل القفل إلى <strong>وضع التجويع starvation mode</strong>: يسلّم <code>Unlock</code> القفل مباشرة إلى أول الطابور، ويقف الواصلون الجدد في آخره. ويعود القفل إلى الوضع العادي حين يستلمه آخر من في الطابور، أو منتظر لم يبلغ انتظاره هذا الحد.</p>
+<p>ولاحظ ما ليس في ذلك الرقم: من يمسك القفل. لا يسجل <code>Mutex</code> صاحبه، فلا يستطيع أن يعرف أن من يطلبه الآن هو من أخذه قبل سطرين. لذلك هو غير قابل لإعادة الدخول reentrant: من يطلب قفلاً في يده ينتظر نفسه إلى الأبد. وهذا قرار مقصود: القفل المأخوذ يعني أن البيانات قد تكون في منتصف تعديل، والدالة التي تأخذه تفترض أنها كاملة.</p>
+<h2 id="example-1">مثال: أربعة عمال أبطأ من عامل واحد</h2>
+<p>العمل نفسه مرتين: مليونا طلبية يعدّها عامل واحد، ثم يتقاسمها أربعة. وبعد كل مرة نقرأ من بيئة التشغيل الوقت التقريبي الذي نامته المهام على الأقفال.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime/metrics"
+	"sync"
+	"time"
+)
+
+const orders = 2_000_000
+
+// parkedOnLocks is the total time goroutines have slept on locks.
+func parkedOnLocks() time.Duration {
+	s := []metrics.Sample{{Name: "/sync/mutex/wait/total:seconds"}}
+	metrics.Read(s)
+	return time.Duration(s[0].Value.Float64() * float64(time.Second))
+}
+
+func count(workers int) (perOrder float64, parked time.Duration) {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	total := 0
+	before, start := parkedOnLocks(), time.Now()
+	for range workers {
+		wg.Go(func() {
+			for range orders / workers {
+				mu.Lock()
+				total++
+				mu.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	perOrder = float64(time.Since(start).Nanoseconds()) / orders
+	return perOrder, parkedOnLocks() - before
+}
+
+func main() {
+	one, parkedOne := count(1)
+	four, parkedFour := count(4)
+	fmt.Printf("1 worker:  %.0f ns per order, slept %v\n", one, parkedOne.Round(time.Millisecond))
+	fmt.Printf("4 workers: %.0f ns per order, slept %v\n", four, parkedFour.Round(time.Millisecond))
+	fmt.Println("4 workers finished sooner:", four &lt; one)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+1 worker:  16 ns per order, slept 0s
+4 workers: 50 ns per order, slept 14ms
+4 workers finished sooner: false
+</code></pre>
+<p>الأرقام ستختلف على جهازك، والقصة واحدة على كل جهاز فيه أكثر من نواة: كل طلبية صارت أغلى حين تقاسمها أربعة. العامل الواحد يجد القفل حراً في كل مرة، فلا يخرج من الطريق السريع ولا ينام أبداً. ومع أربعة عمال يفشل الطريق السريع كثيراً، فيدور بعضهم وينام بعضهم، وتنتقل ذاكرة القفل بين الأنوية كلما أخذه عامل على نواة أخرى. زمن النوم هو أكثر الأرقام تغيراً، وقد تراه صفراً في بعض المرات: الدوران وانتقال الذاكرة وحدهما يكفيان لرفع الثمن.</p>
+<p>القفل لا يسمح إلا لواحد، فالجزء المحمي لا يستفيد من الأنوية الأخرى أصلاً. وهنا كل العمل محمي، فلم يبق للعمال الثلاثة إلا أن يزيدوا ثمن الانتظار. هذا <a href="../01/lesson-05.html">قانون أمدال</a> في أسوأ حالاته.</p>
+<h2 id="example-2">مثال: مرات أقل على القفل نفسه</h2>
+<p>يعدّ كل عامل في متغير خاص به، ولا يأخذ القفل إلا ليسلّم دفعة. نجرّب أربعة أحجام للدفعة، والعمال أربعة دائماً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+const (
+	orders  = 2_000_000
+	workers = 4
+)
+
+func count(batch int) (total, locks int, perOrder float64) {
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	start := time.Now()
+	for range workers {
+		wg.Go(func() {
+			local := 0
+			flush := func() {
+				mu.Lock()
+				defer mu.Unlock()
+				total += local
+				locks++
+				local = 0
+			}
+			for range orders / workers {
+				local++
+				if local == batch {
+					flush()
+				}
+			}
+			flush() // what is left at the end
+		})
+	}
+	wg.Wait()
+	return total, locks, float64(time.Since(start).Nanoseconds()) / orders
+}
+
+func main() {
+	for _, batch := range []int{1, 10, 100, 1000} {
+		total, locks, perOrder := count(batch)
+		fmt.Printf("batch %4d: %7d locks, %4.1f ns per order, total is right: %v\n",
+			batch, locks, perOrder, total == orders)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+batch    1: 2000004 locks, 51.9 ns per order, total is right: true
+batch   10:  200004 locks,  6.3 ns per order, total is right: true
+batch  100:   20004 locks,  0.8 ns per order, total is right: true
+batch 1000:    2004 locks,  1.1 ns per order, total is right: true
+</code></pre>
+<p>السطر الأول هو المشكلة نفسها: قفل لكل طلبية. ومع دفعة من عشرة هبط ثمن الطلبية إلى جزء صغير منه، لأن عدد مرات الأخذ هبط إلى العُشر. بعد المئة يقل المكسب: لم يعد القفل هو الغالي.</p>
+<p>الثمن في معنى الرقم لا في صحته. المجموع النهائي صحيح في كل سطر، لكن من يقرأ <code>total</code> أثناء العمل يرى رقماً متأخراً، وقد ينقصه ما في يد العمال الأربعة. ولهذا اختر أصغر دفعة تكفي، لا أكبرها.</p>
+<h2 id="example-3">مثال: طابور القفل: من ينتظر ومن يسبق</h2>
+<p>تقرير طويل يفتح القفل بعد كل صفحة ثم يأخذه فوراً للصفحة التالية، ولينا تنتظر القفل نفسه. نعدّ كم مرة عاد التقرير فأخذ القفل ولينا تنتظر، مع قفل بلا طابور ثم مع <code>sync.Mutex</code>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// PollLock has no queue: whoever looks while it is free takes it.
+type PollLock struct{ held atomic.Bool }
+
+func (l *PollLock) Unlock() { l.held.Store(false) }
+func (l *PollLock) Lock() {
+	for !l.held.CompareAndSwap(false, true) {
+		time.Sleep(500 * time.Microsecond)
+	}
+}
+
+// turnsWhileWaiting counts how often the report takes the lock again
+// while Lina is waiting for it. It gives up after 50 turns.
+func turnsWhileWaiting(l sync.Locker) int {
+	var waiting, served atomic.Bool
+	l.Lock()
+	go func() {
+		waiting.Store(true)
+		l.Lock()
+		served.Store(true)
+		l.Unlock()
+	}()
+	for !waiting.Load() {
+		time.Sleep(time.Millisecond)
+	}
+	turns := 0
+	for turns &lt; 50 &amp;&amp; !served.Load() {
+		time.Sleep(2 * time.Millisecond) // one page of the report
+		l.Unlock()
+		l.Lock() // straight back for the next page
+		turns++
+	}
+	l.Unlock()
+	return turns
+}
+
+func main() {
+	fmt.Println("PollLock:   Lina waited", turnsWhileWaiting(&amp;PollLock{}), "turns")
+	fmt.Println("sync.Mutex: Lina waited", turnsWhileWaiting(&amp;sync.Mutex{}), "turns")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+PollLock:   Lina waited 50 turns
+sync.Mutex: Lina waited 2 turns
+</code></pre>
+<p>مع <code>PollLock</code> فُتح القفل خمسين مرة ولم تدخل لينا، ثم توقف البرنامج عن المحاولة. في كل مرة كان القفل حراً للحظة أقصر من أن تراها، لأن التقرير يعود إليه في السطر التالي.</p>
+<p>مع <code>sync.Mutex</code> خسرت لينا الدورة الأولى: استيقظت فوجدت التقرير قد سبقها، وهذا هو الوضع العادي. لكن انتظارها تجاوز جزءاً من الألف، فحوّلت القفل إلى وضع التجويع، وفي الفتح التالي سُلّم إليها مباشرة. ستراها دورتين في أغلب المرات. لا يمنع <code>sync.Mutex</code> الانتظار، بل يضع حداً لعدد من يسبقونك إلى دورك.</p>
+<h2 id="example-4">مثال: دالة تنتظر نفسها، واختبار يكشفها</h2>
+<p>السحب يأخذ القفل ثم يستدعي <code>Balance</code> التي تأخذه أيضاً. النسخة المصلَحة تستدعي <code>balanceLocked</code> التي تفترض أن القفل مأخوذ. الدالة <code>returnsInTime</code> تعطي كلاً منهما ثانية واحدة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="account_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+	"time"
+)
+
+type Account struct {
+	mu      sync.Mutex
+	balance int
+}
+
+func (a *Account) Balance() int {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.balance
+}
+
+func (a *Account) WithdrawBroken(n int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.Balance() &gt;= n { // the second Lock waits for the first
+		a.balance -= n
+	}
+}
+
+// balanceLocked must be called with a.mu held.
+func (a *Account) balanceLocked() int { return a.balance }
+
+func (a *Account) WithdrawFixed(n int) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.balanceLocked() &gt;= n {
+		a.balance -= n
+	}
+}
+
+func returnsInTime(t *testing.T, f func()) {
+	t.Helper()
+	done := make(chan struct{})
+	go func() { f(); close(done) }()
+	select {
+	case &lt;-done:
+	case &lt;-time.After(time.Second):
+		t.Fatal("still waiting for the lock after 1s")
+	}
+}
+
+func TestBroken(t *testing.T) {
+	a := &amp;Account{balance: 100}
+	returnsInTime(t, func() { a.WithdrawBroken(30) })
+}
+
+func TestFixed(t *testing.T) {
+	a := &amp;Account{balance: 100}
+	returnsInTime(t, func() { a.WithdrawFixed(30) })
+	if got := a.Balance(); got != 70 {
+		t.Fatalf("balance = %d, want 70", got)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (1.00s)
+    account_test.go:52: still waiting for the lock after 1s
+FAIL
+FAIL	demo	1.003s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.003s
+</code></pre>
+<p>لا يوجد في النسخة الخاطئة سطر خاطئ بمفرده: <code>Balance</code> صحيحة، والسحب يحتاج القفل فعلاً. الخطأ في استدعاء الأولى من داخل الثانية. والحل عُرف في التسمية: الدالة العامة تأخذ القفل، والداخلية تنتهي بـ <code>Locked</code> ولا تلمسه، ولا تستدعي دالة داخلية دالة عامة.</p>
+<p>المهلة في الاختبار ضرورية. بدونها لا يفشل الاختبار بل يعلق، ولا يتوقف إلا بعد مهلة <code>go test</code> العامة، وهي عشر دقائق.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>الصورة المعتادة: يرتفع عدد الطلبات، ويرتفع p99 لزمن الاستجابة، والمعالج بعيد عن 100%. تضيف أنوية فلا يتحسن شيء، أو يسوء قليلاً. هذا شكل قفل ساخن: المهام موجودة والأنوية موجودة، والطابور أمام القفل.</p>
+<p>المقياس المباشر هو ما قرأه المثال الأول: <code>/sync/mutex/wait/total:seconds</code> من الحزمة <code>runtime/metrics</code>، ويشمل <code>Mutex</code> و<code>RWMutex</code> ومعهما أقفال بيئة التشغيل الداخلية. في مكتبة Prometheus للغة Go اسمه <code>go_sync_mutex_wait_total_seconds_total</code>، وهو غير مفعّل من تلقاء نفسه: تطلبه بالخيار <code>WithGoCollectorRuntimeMetrics</code>. ارسم معدل زيادته في الثانية <code>rate</code>: القيمة 2 تعني أن مهمتين في المتوسط نائمتان على أقفال في كل لحظة. الرقم وحده لا يقول أي قفل، وذلك <a href="lesson-07.html">عمل الدرس الأخير</a> في هذه المرحلة.</p>
+<p>أما القفل الذي ينتظر نفسه فله شكل آخر: طلب لا ينتهي أبداً، ثم كل طلب بعده يحتاج القفل نفسه، و<code>go_goroutines</code> يصعد بلا نزول. وفي تفريغ المكدسات تظهر المهام بالحالة <code>[sync.Mutex.Lock]</code>، وإحداها تمر في مكدسها بالدالة التي أخذت القفل أولاً. ولا تعتمد على رسالة <code>all goroutines are asleep - deadlock!</code>: لا تظهر إلا إذا توقفت كل المهام، والخادم فيه دائماً مهمة تنتظر الشبكة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>إبقاء القفل كما هو</td><td>القفل حر في أغلب المرات، وثمنه عشرات النانو ثانية</td><td>لا شيء الآن، ويلزمك مقياس ينبهك حين يتغير الحمل</td></tr><tr><td>تجميع محلي وتسليم على دفعات</td><td>عدّادات ومقاييس وسجلات</td><td>القارئ يرى رقماً متأخراً، وتضيع الدفعة إن توقف البرنامج</td></tr><tr><td>مقطع حرج أقصر</td><td>داخل القفل عمل لا يحتاجه: تنسيق أو سجل أو شبكة</td><td>إعادة كتابة، وخطر أن تخرج خطوة تحتاج الحماية</td></tr><tr><td>دوال داخلية تنتهي بـ <code>Locked</code></td><td>نوع له دوال عامة يستدعي بعضها بعضاً</td><td>عُرف لا يفرضه المترجم، فيلزمه تعليق ومراجعة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>زيادة العمال لتسريع عمل كله داخل القفل</strong> المقطع المحمي يدخله واحد مهما كثر العمال، والزيادة تضيف دوراناً ونوماً. قلل العمل داخل القفل أو عدد مرات أخذه.</li><li><strong>كتابة قفل خاص بحلقة ونوم قصير بدل <code>sync.Mutex</code></strong> لا طابور له، فقد لا يأتي دور مهمة أبداً. القفل القياسي ينقل الدور بعد جزء من الألف من الانتظار.</li><li><strong>البحث عن قفل يقبل إعادة الدخول لإصلاح التوقف</strong> سيدخل الكود على بيانات في منتصف تعديلها. افصل الدالة إلى عامة تأخذ القفل وداخلية تفترضه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى حلقة المثال الأول بعد <code>mu.Unlock()</code> عملاً خارج القفل: <code>for range n {}</code>، وجرّب <code>n</code> بالقيم 10 و100 و2000. عند أي قيمة يصير الأربعة أسرع من الواحد؟</li><li>في المثال الثالث أضف بين <code>l.Unlock()</code> و<code>l.Lock()</code> توقفاً 5 أجزاء من الألف. كم دورة تنتظر لينا الآن مع كل قفل؟ اشرح لماذا تساوى القفلان.</li><li>أضف إلى <code>Account</code> دالة <code>Transfer</code> تستدعي <code>WithdrawFixed</code> والقفل مأخوذ، وتأكد أن <code>returnsInTime</code> تكشفها، ثم أصلحها.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ماذا يحدث داخل <code>sync.Mutex</code> حين تستدعي <code>Lock</code> والقفل مأخوذ؟</summary><div><p>تفشل العملية الذرية السريعة، فتدور المهمة لحظة قصيرة إن كان هناك أكثر من نواة، ثم تنام في طابور القفل. عند الفتح يوقَظ أول منتظر ويتسابق مع الواصلين الجدد، وهذا أسرع إجمالاً لكنه غير عادل. إذا انتظرت مهمة أكثر من جزء من الألف من الثانية ينتقل القفل إلى وضع التجويع، ويُسلَّم مباشرة إلى أول الطابور.</p></div></details><details class="qa"><summary>لماذا لا يدعم <code>sync.Mutex</code> في Go إعادة الدخول، وكيف تتعامل مع ذلك؟</summary><div><p>لأنه لا يسجل من يمسكه، ولأن إعادة الدخول تخفي خطأ: الدالة الداخلية تفترض أن البيانات سليمة، وقد تكون في منتصف تعديل. أفصل الدوال إلى عامة تأخذ القفل وداخلية تنتهي بـ <code>Locked</code> وتفترضه، مثل <code>Balance</code> و<code>balanceLocked</code>. وأكتب اختباراً بمهلة، لأن الخطأ يظهر توقفاً لا رسالة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/sync#Mutex">Go: الحزمة sync</a></li><li><a href="https://github.com/golang/go/blob/go1.27.5/src/internal/sync/mutex.go">مصدر Mutex في Go 1.27</a></li><li><a href="https://pkg.go.dev/runtime/metrics">Go: مقاييس runtime/metrics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/03/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"زدت العمال من واحد إلى أربعة فصار العدّ أبطأ، والعمل كله داخل القفل. ما السبب؟","options":["القفل يعيد حساب المجموع من البداية مع كل عامل جديد","كل عامل يعدّ المليونين كاملين فيتضاعف العمل أربع مرات","المقطع المحمي يبقى لعامل واحد، وزاد ثمن الانتظار حوله","المجدول يضع العمال الأربعة على نواة واحدة عند وجود قفل"],"answer":2,"why":"القفل يدخله واحد، فلا مكسب من الأنوية، ويضاف ثمن الدوران والنوم والإيقاظ."},{"q":"انتظرت مهمة قفل \u003ccode>sync.Mutex\u003c/code> أكثر من جزء من الألف من الثانية. ما الذي يتغير؟","options":["يُسلَّم القفل عند فتحه إلى أول الطابور مباشرة","يسمح لها القفل بالدخول مع من يمسكه الآن","يُلغى انتظارها وتعيد \u003ccode>Lock\u003c/code> خطأ إلى من استدعاها","ترتفع أولويتها عند المجدول على كل المهام الأخرى"],"answer":0,"why":"هذا وضع التجويع: لا يتسابق المنتظر الأول مع الواصلين الجدد، بل يستلم القفل من يد من يفتحه."},{"q":"دالة تمسك القفل \u003ccode>mu\u003c/code> واستدعت دالة أخرى تبدأ بـ \u003ccode>mu.Lock()\u003c/code> على القفل نفسه. ماذا يحدث؟","options":["يرفض المترجم الكود، لأن القفل يؤخذ مرتين في مسار واحد","تدخل الثانية فوراً، لأن المهمة نفسها هي صاحبة القفل","تنتظر المهمة إلى الأبد فتح قفل هي وحدها من يستطيع فتحه","يُفتح القفل الأول تلقائياً حتى تنتهي الدالة الثانية"],"answer":2,"why":"لا يعرف القفل من يمسكه، فيعامل الطلب الثاني كأنه من مهمة أخرى، والفتح لا يأتي لأن المهمة متوقفة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/02/lesson-06.html">السابق · TOCTOU: بين الفحص والاستخدام</a><a href="../../concurrency/03/lesson-02.html">التالي · قفل واحد أم أقفال كثيرة</a></nav></main>
+</div></div>
+</body></html>

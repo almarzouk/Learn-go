@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مشروع: حجز تذاكر بلا بيع مزدوج · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="تبيع خدمة تذاكر أربعين مقعداً لحفل، ويصل ثلاثمئة عميل في الثانية نفسها. بعضهم يحجز ويغلق الصفحة، وبعض ردود البنك تتأخر أكثر من مدة الحجز، وفي منتصف ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/09/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار والتشخيص</a></nav>
+<h1>مشروع: حجز تذاكر بلا بيع مزدوج</h1><p class="term" lang="en" dir="ltr">Ticket booking project</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: النسخة الأولى وأربع قصص</a></li><li><a href="#example-2">مثال: مقعد له صاحب ورمز</a></li><li><a href="#example-3">مثال: الخدمة: مدخل ودفع وتوقف</a></li><li><a href="#example-4">مثال: بيع كامل على النسختين</a></li><li><a href="#example-5">مثال: توقف في منتصف البيع</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#challenge">تحدي العمل</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-2">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تبيع خدمة تذاكر أربعين مقعداً لحفل، ويصل ثلاثمئة عميل في الثانية نفسها. بعضهم يحجز ويغلق الصفحة، وبعض ردود البنك تتأخر أكثر من مدة الحجز، وفي منتصف البيع يصل نشر جديد فيُطلب من الخادم أن يتوقف. بعد كل هذا يجب أن تصدق جملتان: لكل مقعد تذكرة واحدة على الأكثر، وكل من دُفع ماله أخذ تذكرة أو استرده.</p>
+<p>كل جزء من هذه الخدمة مرّ بك في درس. المشروع يجمعها في مكان واحد، ثم يفعل الأهم: يثبت الجملتين باختبارات وبعملية بيع كاملة، ويثبت أولاً أن الاختبار نفسه قادر على كشف النسخة الخاطئة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبني قلباً صغيراً يحجز ويؤكد بلا بيع مزدوج، وتختبره بقصص على ساعة وهمية.</li><li>تضيف حوله مدخلاً محدوداً، ودفعاً يعرف كيف يعيد المال، وتوقفاً منظماً.</li><li>تكتب اختبار حمل يفحص القاعدة من جهة العميل، ويفشل مع النسخة الخاطئة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>ابدأ بالقاعدة لا بالكود. القاعدة الأولى: تذكرة واحدة لكل مقعد. والثانية: المال الباقي عند البنك يساوي عدد التذاكر. كل قرار في التصميم يُراجَع بهما، وكل اختبار يفحصهما. ثم وزّع العمل على أجزاء، ولكل منها درس سبق:</p>
+<ol><li><strong>الحجز خطوة واحدة</strong>: الفحص والأخذ تحت القفل نفسه، كما في <a href="../02/lesson-01.html">آخر قطعة في المخزون</a>.</li><li><strong>لا بنك تحت القفل</strong>: الحجز يعيش أثناء الدفع بلا قفل مأخوذ، كما في <a href="../02/lesson-04.html">المقطع الحرج</a>.</li><li><strong>هوية لكل حجز</strong>: رمز token عشوائي يملكه صاحب الحجز، فلا يؤكد حجز قديم مقعداً صار لغيره. رأيت المشكلة في <a href="lesson-02.html">المؤقت القديم</a> وفي <a href="lesson-03.html">النموذج</a>.</li><li><strong>مدخل بحد</strong>: عدد محدود من طلبات الحجز في الداخل، والباقي 503 فوراً، كما في <a href="../06/lesson-03.html">الضغط العكسي</a> و<a href="../03/lesson-04.html">Semaphore</a>.</li><li><strong>توقف منظم</strong>: لا حجوزات جديدة، ثم وقت قصير يدفع فيه من حجز، ثم انتظار من في الداخل بمهلة، كما في <a href="../06/lesson-02.html">مجموعة العمال</a>.</li><li><strong>إثبات</strong>: خط بداية وكاشف السباق من <a href="lesson-01.html">الدرس الأول</a>، وساعة وهمية من الثاني، وقصص من النموذج في الثالث.</li></ol>
+<p>وفي التصميم قرار يستحق الشرح: لا يوجد مؤقت يحرر الحجوزات. الحجز المنتهي يبقى في مكانه حتى يطلب أحد المقعد، فيُفحص موعده عندها. بهذا لا توجد مهمة خلفية تتسابق مع الدفع، ولا تتسرب ولا تحتاج إيقافاً. ونتيجة ثانية: من تأخر بنكه ولم يأخذ أحد مقعده يحصل على تذكرته. المدة تقرر متى يجوز لغيرك أن يأخذ المقعد، والرمز يقرر من يشتريه.</p>
+<h2 id="example-1">مثال: النسخة الأولى وأربع قصص</h2>
+<p>ملفان. <code>store.go</code> فيه الواجهة <code>Store</code> ونسخة أولى تبدو معقولة: قفل حول كل قراءة وكل كتابة، وللكتابة رحلة إلى التخزين. و<code>store_test.go</code> فيه أربع قصص على ساعة وهمية، ويجب أن تنتهي كل منها بتذكرة واحدة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="store.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"sync"
+	"time"
+)
+
+var (
+	ErrTaken = errors.New("the seat is taken")
+	ErrLost  = errors.New("this token does not hold the seat")
+)
+
+// Store keeps the seats. Hold returns a token, Confirm sells the seat to it.
+type Store interface {
+	Hold(seat, who string) (token string, err error)
+	Confirm(seat, token string) error
+	Sold() int
+}
+
+type naiveSeat struct {
+	who   string
+	until time.Time
+	sold  bool
+}
+
+// Naive locks every step and still sells a seat twice.
+type Naive struct {
+	ttl   time.Duration
+	mu    sync.Mutex
+	seats map[string]naiveSeat
+}
+
+func NewNaive(ttl time.Duration) *Naive {
+	return &amp;Naive{ttl: ttl, seats: map[string]naiveSeat{}}
+}
+
+func (s *Naive) load(id string) naiveSeat {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.seats[id]
+}
+
+func (s *Naive) save(id string, seat naiveSeat) {
+	time.Sleep(time.Millisecond) // the trip to the storage
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seats[id] = seat
+}
+
+func (s *Naive) Hold(id, who string) (string, error) {
+	if seat := s.load(id); seat.sold || time.Now().Before(seat.until) {
+		return "", ErrTaken
+	}
+	s.save(id, naiveSeat{who: who, until: time.Now().Add(s.ttl)})
+	return who, nil
+}
+
+func (s *Naive) Confirm(id, token string) error {
+	s.save(id, naiveSeat{who: token, sold: true})
+	return nil
+}
+
+func (s *Naive) Sold() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, seat := range s.seats {
+		if seat.sold {
+			n++
+		}
+	}
+	return n
+}
+</code></pre>
+<pre data-file="store_test.go"><code class="language-go">package main
+
+import (
+	"sync/atomic"
+	"testing"
+	"testing/synctest"
+	"time"
+)
+
+// buy is one customer: when they arrive and how long the bank takes.
+type buy struct {
+	who          string
+	arrives, pay time.Duration // pay 0: leaves without paying
+}
+
+// Every story must end with exactly one ticket for the seat.
+var stories = []struct {
+	name string
+	buys []buy
+}{
+	{"two arrive together", []buy{{"Lina", 0, time.Minute}, {"Omar", 0, time.Minute}}},
+	{"abandoned hold", []buy{{"Lina", 0, 0}, {"Omar", 10 * time.Minute, time.Minute}}},
+	{"bank is late", []buy{{"Lina", 0, 12 * time.Minute}, {"Omar", 11 * time.Minute, 2 * time.Minute}}},
+	{"bank is late, nobody else came", []buy{{"Lina", 0, 12 * time.Minute}}},
+}
+
+func check(t *testing.T, open func(ttl time.Duration) Store) {
+	for _, story := range stories {
+		t.Run(story.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s := open(10 * time.Minute)
+				var tickets atomic.Int32
+				for _, b := range story.buys {
+					go func() {
+						time.Sleep(b.arrives)
+						token, err := s.Hold("A1", b.who)
+						if err != nil || b.pay == 0 {
+							return
+						}
+						time.Sleep(b.pay)
+						if s.Confirm("A1", token) == nil {
+							tickets.Add(1)
+						}
+					}()
+				}
+				synctest.Sleep(time.Hour)
+				if n := tickets.Load(); n != 1 {
+					t.Errorf("one seat, %d tickets", n)
+				}
+			})
+		})
+	}
+}
+
+func TestNaive(t *testing.T) { check(t, func(ttl time.Duration) Store { return NewNaive(ttl) }) }
+</code></pre>
+<pre class="terminal"><code>$ go test .
+--- FAIL: TestNaive (0.00s)
+    --- FAIL: TestNaive/two_arrive_together (0.00s)
+        store_test.go:48: one seat, 2 tickets
+    --- FAIL: TestNaive/bank_is_late (0.00s)
+        store_test.go:48: one seat, 2 tickets
+FAIL
+FAIL	demo	0.002s
+FAIL
+</code></pre>
+<p>سقطت قصتان من أربع. في <code>two arrive together</code> قرأ الاثنان المقعد خالياً قبل أن يكتب أي منهما، وفي <code>bank is late</code> أكدت <code>Confirm</code> حجزاً انتهى وصار المقعد لغير صاحبه. كلتاهما خرجت من نموذج الدرس الثالث قبل أن تكون اختباراً.</p>
+<p>والقصتان الناجحتان مهمتان أيضاً. من يختبر حجزاً انتهى وحده، أو بنكاً تأخر وحده، يرى النسخة سليمة. الخطأ في تلاقي عميلين. ولاحظ أن القصص مكتوبة على الواجهة <code>Store</code>، فستعمل كما هي على النسخة التالية.</p>
+<h2 id="example-2">مثال: مقعد له صاحب ورمز</h2>
+<p>النوع <code>Seats</code> يفحص ويحجز تحت قفل واحد، ويعطي كل حجز رمزاً عشوائياً. ملف الاختبار يشغّل عليه القصص الأربع نفسها، ثم مئتي عميل من خط بداية واحد.</p>
+<pre data-file="seats.go"><code class="language-go">package main
+
+import (
+	"crypto/rand"
+	"sync"
+	"time"
+)
+
+type seat struct {
+	who   string
+	token string // only this token can buy the seat
+	until time.Time
+	sold  bool
+}
+
+// Seats sells every seat at most once.
+type Seats struct {
+	ttl   time.Duration
+	mu    sync.Mutex
+	seats map[string]seat
+	sold  int
+}
+
+func NewSeats(ttl time.Duration) *Seats {
+	return &amp;Seats{ttl: ttl, seats: map[string]seat{}}
+}
+
+// Hold checks and takes the seat in one step. There is no timer: a hold
+// that is over stays until somebody else wants the seat.
+func (s *Seats) Hold(id, who string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	if old := s.seats[id]; old.sold || now.Before(old.until) {
+		return "", ErrTaken
+	}
+	token := rand.Text()
+	s.seats[id] = seat{who: who, token: token, until: now.Add(s.ttl)}
+	return token, nil
+}
+
+// Confirm sells the seat to the token that holds it. A second call with
+// the same token changes nothing.
+func (s *Seats) Confirm(id, token string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	seat := s.seats[id]
+	if token == "" || seat.token != token {
+		return ErrLost
+	}
+	if !seat.sold {
+		seat.sold = true
+		s.seats[id] = seat
+		s.sold++
+	}
+	return nil
+}
+
+func (s *Seats) Sold() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.sold
+}
+</code></pre>
+<pre data-file="seats_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestSeats(t *testing.T) { check(t, func(ttl time.Duration) Store { return NewSeats(ttl) }) }
+
+func TestCrowd(t *testing.T) {
+	s := NewSeats(time.Minute)
+	var tickets atomic.Int32
+	var wg sync.WaitGroup
+	start := make(chan struct{})
+	for range 200 {
+		wg.Go(func() {
+			&lt;-start
+			if token, err := s.Hold("A1", "someone"); err == nil &amp;&amp; s.Confirm("A1", token) == nil {
+				tickets.Add(1)
+			}
+		})
+	}
+	close(start)
+	wg.Wait()
+	if tickets.Load() != 1 || s.Confirm("A1", "") == nil || s.Confirm("B7", "") == nil {
+		t.Errorf("%d tickets for A1, want 1, and none without a token", tickets.Load())
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'Seats|Crowd' -race -count=100 -cpu=1,4 .
+ok  	demo	1.349s
+</code></pre>
+<p>مئتا إعادة لكل اختبار، نصفها على نواة واحدة ونصفها على أربع، ومعها كاشف السباق. القصص تحرس المنطق في الزمن، و<code>TestCrowd</code> يحرس القفل عند الازدحام الحقيقي، ولا يغني أحدهما عن الآخر.</p>
+<p>انظر إلى <code>Confirm</code>: لا تفحص المدة أصلاً، بل تفحص الرمز. إذا تغيّر الرمز فالمقعد ذهب إلى غيرك. وفيها تفصيلان صغيران يحرسهما الاختبار أو الاستعمال: الرمز الفارغ مرفوض، وإلا اشترى به أحدهم مقعداً لم يحجزه أحد. والتأكيد الثاني بالرمز نفسه ينجح بلا أثر، فإعادة الطلب لا تزيد العدد.</p>
+<h2 id="example-3">مثال: الخدمة: مدخل ودفع وتوقف</h2>
+<p>الخادم حول القلب. بنك وهمي يأخذ 30 جزءاً من الألف، وكل دفعة عاشرة تأخذ 500، أي أطول من مدة الحجز. نشغّله بحجز مدته عشر ثوانٍ ونجرّبه باليد. الرمز يُحفظ في متغير لأنه عشوائي.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os/signal"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+type Server struct {
+	store             Store
+	entrance          chan struct{} // one slot per request inside
+	charged, refunded atomic.Int64
+}
+
+// hold is the entrance: when it is full, the answer is 503 at once.
+func (s *Server) hold(w http.ResponseWriter, r *http.Request) {
+	select {
+	case s.entrance &lt;- struct{}{}:
+		defer func() { &lt;-s.entrance }()
+	default:
+		w.Header().Set("Retry-After", "1")
+		http.Error(w, "busy, come back later", http.StatusServiceUnavailable)
+		return
+	}
+	time.Sleep(2 * time.Millisecond) // read the customer's session
+	token, err := s.store.Hold(r.FormValue("seat"), r.FormValue("who"))
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
+	}
+	fmt.Fprintln(w, token)
+}
+
+// pay charges first and asks the store second, so it must know how to
+// give the money back.
+func (s *Server) pay(w http.ResponseWriter, r *http.Request) {
+	s.bank()
+	if err := s.store.Confirm(r.FormValue("seat"), r.FormValue("token")); err != nil {
+		s.refunded.Add(1)
+		http.Error(w, "refunded: "+err.Error(), http.StatusConflict)
+		return
+	}
+	fmt.Fprintln(w, "ticket for", r.FormValue("seat"))
+}
+
+// bank takes 30ms, and every tenth payment is much slower.
+func (s *Server) bank() {
+	d := 30 * time.Millisecond
+	if s.charged.Add(1)%10 == 0 {
+		d = 500 * time.Millisecond
+	}
+	time.Sleep(d)
+}
+
+func (s *Server) report() string {
+	c, r := s.charged.Load(), s.refunded.Load()
+	return fmt.Sprintf("sold=%d charged=%d refunded=%d kept=%d", s.store.Sold(), c, r, c-r)
+}
+
+func main() {
+	addr := flag.String("addr", ":8000", "listen address")
+	naive := flag.Bool("naive", false, "use the first version of the store")
+	ttl := flag.Duration("ttl", 200*time.Millisecond, "how long a hold lasts")
+	inside := flag.Int("inside", 20, "requests allowed past the entrance")
+	drain := flag.Duration("drain", 5*time.Second, "time to finish the work at a stop")
+	flag.Parse()
+
+	var store Store = NewSeats(*ttl)
+	if *naive {
+		store = NewNaive(*ttl)
+	}
+	s := &amp;Server{store: store, entrance: make(chan struct{}, *inside)}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /hold", s.hold)
+	mux.HandleFunc("POST /pay", s.pay)
+	mux.HandleFunc("GET /report", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, s.report()) })
+	srv := &amp;http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 2 * time.Second}
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+	go func() {
+		if err := srv.ListenAndServe(); err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
+	log.Print("listening on ", *addr)
+	&lt;-ctx.Done()
+
+	// Close the entrance, not the port: a new hold gets 503, and whoever
+	// has just got a hold can still pay. Then wait for the work inside.
+	limit, cancel := context.WithTimeout(context.Background(), *drain)
+	defer cancel()
+	for range cap(s.entrance) {
+		s.entrance &lt;- struct{}{}
+	}
+	time.Sleep(min(*drain, 100*time.Millisecond))
+	err := srv.Shutdown(limit)
+	log.Printf("stopped (%v): %s", err, s.report())
+}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>go run . -ttl 10s</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ TOKEN=$(curl -s -d 'seat=A1&amp;who=Lina' localhost:8000/hold)
+$ curl -s -d 'seat=A1&amp;who=Omar' localhost:8000/hold
+the seat is taken
+$ curl -s -d "seat=A1&amp;token=guess" localhost:8000/pay
+refunded: this token does not hold the seat
+$ curl -s -d "seat=A1&amp;token=$TOKEN" localhost:8000/pay
+ticket for A1
+$ curl -s localhost:8000/report
+sold=1 charged=2 refunded=1 kept=1
+</code></pre>
+<p>حجزت لينا، ورُفض عمر، ومن خمّن رمزاً أُعيد ماله، ثم أخذت لينا تذكرتها. السطر الأخير هو القاعدة الثانية في سطر: <code>kept</code> يساوي <code>sold</code>.</p>
+<p>لاحظ أين وُضع الحد. الدالة <code>hold</code> ترفض حين يمتلئ المدخل، و<code>pay</code> لا ترفض أحداً: من حجز مقعداً وصل إلى الخطوة التي يدفع فيها، والحجوزات القائمة لا تزيد على عدد المقاعد أصلاً. الرفض مكانه الباب، لا الصندوق. والخدمة هنا تخصم ثم تسأل، فخصمت ممن خمّن رمزاً ثم أعادت له ماله. فحص الرمز قبل الخصم يوفر هذه الدورة، ولا يغني عن الفحص بعده، لأن الحجز قد يذهب إلى غيره أثناء الدفع.</p>
+<p>ولاحظ ما لا تستعمله <code>pay</code>: لا تمرر <code>r.Context()</code> إلى ما بعد الخصم. إذا أغلق العميل صفحته بعد أن أخذ البنك المال، يجب أن يكتمل التأكيد أو الإرجاع، لا أن يُلغى مع الاتصال.</p>
+<p>والتوقف في آخر <code>main</code> ثلاث خطوات مرتبة. تملأ الحلقة كل أماكن المدخل، فيأخذ كل طلب حجز جديد 503. ثم عُشر ثانية يدفع فيها من حجز قبل لحظة. ثم تغلق <code>Shutdown</code> المنفذ وتنتظر من في الداخل حتى المهلة. لو بدأنا بـ <code>Shutdown</code> لوجد من حجز قبل لحظة منفذاً مغلقاً حين أراد أن يدفع. وعملاء هذا المثال يدفعون فوراً فتكفيهم عُشر ثانية، أما العميل الحقيقي فيحتاج دقائق، ولذلك يُحفظ حجزه خارج العملية كما ترى في قسم الإنتاج.</p>
+<h2 id="example-4">مثال: بيع كامل على النسختين</h2>
+<p>برنامج الحمل: 300 عميل على 40 مقعداً لمدة ثانية ونصف. واحد من كل خمسة يحجز ويرحل، ومن رُفض ينتظر مدة عشوائية ثم يجرّب مقعداً آخر. يعدّ التذاكر التي وصلت إلى أيدي العملاء، لا ما يقوله الخادم. والملف <code>sale.sh</code> يشغّل خادماً جديداً ثم الحمل ثم يوقفه.</p>
+<pre data-file="load/main.go"><code class="language-go">package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"math/rand/v2"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+const (
+	customers = 300
+	seats     = 40
+)
+
+var (
+	addr   = flag.String("addr", "http://localhost:8000", "the service")
+	client = &amp;http.Client{Transport: &amp;http.Transport{MaxIdleConnsPerHost: customers}}
+
+	busy, silent, refunds atomic.Int32
+
+	mu      sync.Mutex
+	tickets = map[string]int{} // seat -&gt; tickets given for it
+)
+
+func post(path string, v url.Values) (int, string) {
+	resp, err := client.PostForm(*addr+path, v)
+	if err != nil {
+		return 0, ""
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return 0, ""
+	}
+	return resp.StatusCode, strings.TrimSpace(string(body))
+}
+
+// customer hunts for a seat until the sale ends. One in five leaves
+// without paying.
+func customer(id int, end time.Time) {
+	r := rand.New(rand.NewPCG(1, uint64(id)))
+	for time.Now().Before(end) {
+		seat := fmt.Sprint("A", 1+r.IntN(seats))
+		code, token := post("/hold", url.Values{"seat": {seat}, "who": {fmt.Sprint("c", id)}})
+		if code == 0 {
+			return // the service is gone
+		}
+		if code != http.StatusOK {
+			if code == http.StatusServiceUnavailable {
+				busy.Add(1)
+			}
+			time.Sleep(time.Duration(10+r.IntN(40)) * time.Millisecond)
+			continue
+		}
+		if r.IntN(5) == 0 {
+			return
+		}
+		switch code, _ := post("/pay", url.Values{"seat": {seat}, "token": {token}}); code {
+		case http.StatusOK:
+			mu.Lock()
+			tickets[seat]++
+			mu.Unlock()
+		case http.StatusConflict:
+			refunds.Add(1)
+		default:
+			silent.Add(1)
+		}
+		return
+	}
+}
+
+func main() {
+	flag.Parse()
+	end := time.Now().Add(1500 * time.Millisecond)
+	var wg sync.WaitGroup
+	for id := range customers {
+		wg.Go(func() { customer(id, end) })
+	}
+	wg.Wait()
+
+	given, twice := 0, 0
+	for _, n := range tickets {
+		given += n
+		if n &gt; 1 {
+			twice++
+		}
+	}
+	fmt.Println("seats:                    ", seats)
+	fmt.Println("tickets in hands:         ", given)
+	fmt.Println("seats sold more than once:", twice)
+	fmt.Println("refunds:                  ", refunds.Load())
+	fmt.Println("asked to pay, no answer:  ", silent.Load())
+	fmt.Println("turned away with a 503:   ", busy.Load() &gt; 0)
+	if twice &gt; 0 || silent.Load() &gt; 0 {
+		os.Exit(1)
+	}
+}
+</code></pre>
+<pre data-file="sale.sh"><code class="language-bash"># One sale on a fresh server. The flags go to the server.
+./server "$@" 2&gt; server.log &amp;
+server=$!
+until curl -s localhost:8000/report &gt; /dev/null; do sleep 0.1; done
+./loadtest
+kill -TERM $server
+wait
+tail -1 server.log
+</code></pre>
+<pre class="terminal"><code>$ go build -o server . &amp;&amp; go build -o loadtest ./load
+$ bash sale.sh -naive
+seats:                     40
+tickets in hands:          48
+seats sold more than once: 8
+refunds:                   0
+asked to pay, no answer:   0
+turned away with a 503:    true
+2026/12/25 15:45:28 stopped (&lt;nil&gt;): sold=40 charged=48 refunded=0 kept=48
+$ bash sale.sh
+seats:                     40
+tickets in hands:          40
+seats sold more than once: 0
+refunds:                   4
+asked to pay, no answer:   0
+turned away with a 503:    true
+2026/12/25 15:45:30 stopped (&lt;nil&gt;): sold=40 charged=44 refunded=4 kept=40
+</code></pre>
+<p>التشغيل الأول على النسخة الخاطئة، وهو أهم من الثاني: يثبت أن هذا الحمل يستطيع أن يكشف البيع المزدوج. تذاكر أكثر من المقاعد، وعدد من المقاعد بيع أكثر من مرة، والخادم نفسه يقول <code>sold=40</code>، لأنه يعدّ المقاعد لا التذاكر. من يراقب رقم الخادم وحده يظن أن البيع مثالي. الدليل الوحيد عنده أن <code>kept</code> أكبر من <code>sold</code>.</p>
+<p>والتشغيل الثاني على <code>Seats</code>: أربعون مقعداً، وأربعون تذكرة، و<code>kept</code> يساوي 40. بيعت كل المقاعد مع أن بعض العملاء حجز ورحل، لأن حجوزاتهم انتهت وأخذها غيرهم. وبعض من تأخر بنكه وجد مقعده قد ذهب فاستُرد ماله، وهذا هو الثمن المقصود. عدد الاسترداد وعدد التذاكر الزائدة في التشغيل الأول قد يتغيران من تشغيل إلى آخر، والقاعدتان لا تتغيران.</p>
+<h2 id="example-5">مثال: توقف في منتصف البيع</h2>
+<p>الملف <code>stop.sh</code> يرسل <code>SIGTERM</code> إلى الخادم بعد خُمس ثانية من بدء البيع، والمدفوعات جارية. مرة بلا مهلة توقف، ومرة بخمس ثوانٍ.</p>
+<pre data-file="stop.sh"><code class="language-bash"># Stops the server in the middle of a sale. The flags go to the server.
+./server "$@" 2&gt; server.log &amp;
+server=$!
+until curl -s localhost:8000/report &gt; /dev/null; do sleep 0.1; done
+./loadtest &gt; load.log &amp;
+sleep 0.2
+kill -TERM $server
+wait
+grep -E 'tickets|no answer' load.log
+tail -1 server.log
+</code></pre>
+<pre class="terminal"><code>$ bash stop.sh -drain 0
+tickets in hands:          31
+asked to pay, no answer:   3
+2026/12/25 15:45:30 stopped (context deadline exceeded): sold=31 charged=34 refunded=0 kept=34
+$ bash stop.sh -drain 5s
+tickets in hands:          37
+asked to pay, no answer:   0
+2026/12/25 15:45:31 stopped (&lt;nil&gt;): sold=37 charged=37 refunded=0 kept=37
+</code></pre>
+<p>بلا مهلة خرج البرنامج والبنك يعمل: عملاء طلبوا الدفع ولم يصلهم جواب، وفي تقرير الخادم <code>kept</code> أكبر من <code>sold</code>. الفرق مال أُخذ بلا تذكرة، ولا سطر خطأ واحد يسمّي أصحابه. وأكثر ما يضيع هكذا هو الدفعات البطيئة، لأنها أطول ما يبقى في الداخل.</p>
+<p>وبمهلة خمس ثوانٍ وصل جواب إلى كل من طلب الدفع، وتساوى الرقمان مع عدد التذاكر في أيدي العملاء. عدد المبيع هنا أقل من أربعين لأن البيع قُطع، وهذا مقبول: البيع يُستأنف، والمال الضائع لا يعود وحده. ومهلة التوقف يجب أن تكون أطول من أبطأ دفعة، وأقصر من المهلة التي يمنحها النظام قبل القتل. وهي في Kubernetes الحقل <code>terminationGracePeriodSeconds</code>، وقيمته الافتراضية 30 ثانية.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>راقب القاعدة نفسها، لا الأعراض وحدها. مهمة كل دقيقة تقارن عدد التذاكر بما خُصم ناقص ما أُعيد، وتنبّه عند أول فرق لا يزول. ومعها أربعة أرقام: نسبة 503 عند المدخل، ونسبة الحجوزات التي انتهت بلا دفع، ونسبة الاسترداد بعد الدفع، وعدد الطلبات في الداخل. ارتفاع الاسترداد وحده يعني أن مدة الحجز أقصر من زمن البنك، وارتفاع 503 مع معالج خامل يعني أن الحد صغير.</p>
+<p>وحدود هذه النسخة واضحة: الحالة في ذاكرة عملية واحدة. إعادة التشغيل تنسى الحجوزات والمبيعات، ونسخة ثانية من الخدمة لها قفلها ومقاعدها. في خدمة حقيقية ينتقل القلب إلى PostgreSQL، حيث يصير <code>Hold</code> جملة <code>UPDATE</code> واحدة بشرط، كما في <a href="../08/lesson-04.html">ثلاثة حلول لآخر قطعة</a>، ومعها قيد <code>UNIQUE</code> على المقعد في جدول التذاكر. الواجهة <code>Store</code> والقصص الأربع تبقى، والتحدي في آخر الدرس يبدأ هذا النقل.</p>
+<p>والبنك الحقيقي يضيف حالة لا يعرفها البنك الوهمي: مهلة لا تعرف بعدها هل خُصم المال. لا تعد الدفع بلا مفتاح idempotency، واحفظ محاولة الدفع قبل إرسالها، حتى تستطيع مهمة لاحقة أن تسأل البنك عنها وتكمل أو تعيد.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حجز بمدة ورمز في الذاكرة</td><td>خدمة بنسخة واحدة، أو بداية تريد إثبات المنطق</td><td>الحالة تضيع عند التوقف، ولا تعمل نسختان معاً</td></tr><tr><td>الحجز في PostgreSQL بجملة <code>UPDATE</code> بشرط</td><td>أغلب خدمات الحجز: نسخ عدة وقاعدة واحدة</td><td>رحلة شبكة لكل حجز، والاختبار يحتاج قاعدة حقيقية</td></tr><tr><td>مالك واحد لكل حفل بالرسائل (<a href="../06/lesson-06.html">نموذج actor</a>)</td><td>قواعد معقدة، مثل مقاعد متجاورة لعائلة</td><td>كل طلبات الحفل تمر من مهمة واحدة، ويلزم توجيهها إليها</td></tr><tr><td>الدفع أولاً والمقعد لاحقاً، بلا حجز</td><td>مقاعد غير مرقمة وسعة كبيرة</td><td>استرداد كثير حين تنفد، وعملاء غاضبون</td></tr><tr><td>طابور انتظار أمام البيع بدل 503</td><td>بيع كبير معلن يأتي فيه الجميع في دقيقة</td><td>نظام إضافي بحالته وعدالته ومهلاته</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اختبار الحمل يفحص زمن الاستجابة ورموز الحالة وحدها</strong> البيع المزدوج يعود برمز 200 وبسرعة. عدّ التذاكر لكل مقعد من جهة العميل، وشغّل الاختبار على نسخة خاطئة لتتأكد أنه يفشل.</li><li><strong>مهمة خلفية تحرر الحجوزات المنتهية بلا هوية للحجز</strong> تتسابق مع الدفع ومع الحجز التالي. افحص الموعد عند الطلب، أو احذف بشرط أن الرمز لم يتغير.</li><li><strong>الخروج فور وصول <code>SIGTERM</code></strong> من دفع لا يأخذ جواباً. أوقف الحجز الجديد أولاً، ودع من حجز يدفع، وانتظر من في الداخل بمهلة أطول من أبطأ دفعة، ثم اخرج.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>المخزن يقبل أي اسم مقعد، حتى <code>Z99</code>. أعطه قائمة المقاعد عند الإنشاء، وأعد 404 للمجهول، وأضف اختباراً لذلك.</li><li>أرسل <code>/pay</code> مرتين بالرمز نفسه وانظر إلى <code>/report</code>: خُصم المال مرتين وبيع مقعد واحد. عدّل <code>pay</code> حتى يصير <code>kept</code> مساوياً لـ <code>sold</code> بعد الإعادة، ومع طلبين متزامنين أيضاً.</li><li>شغّل <code>FlightRecorder</code> من <a href="lesson-04.html">الدرس الرابع</a> في الخادم، واحفظ لقطة لأول دفعة تتجاوز 200 جزء من الألف، ثم ارسمها وتأكد أن منطقة البنك هي الطويلة.</li></ol>
+<h2 id="challenge">تحدي العمل</h2>
+<p>خدمتك ستعمل بنسختين. اكتب <code>Hold</code> و<code>Confirm</code> جملة SQL واحدة لكل منهما في PostgreSQL، وأثبت أن حجزاً انتهى وأخذه غيره لا يستطيع أن يؤكد. ما الذي يخبر الكود بأن الجملة فشلت؟ عدد الصفوف التي تغيّرت هو الجواب: <code>UPDATE 1</code> نجاح، و<code>UPDATE 0</code> تعني أن المقعد مأخوذ في <code>hold</code>، أو أن الحجز ذهب إلى غيرك في <code>confirm</code> فأعد المال. في Go تقرؤه من <code>RowsAffected</code>. وإذا وصلت الجملتان معاً من نسختين، انتظرت الثانية قفل الصف ثم أعادت فحص الشرط على القيمة الجديدة، فلا يحجز الاثنان. ولاحظ أن الوقت من <code>now()</code> في القاعدة، لا من ساعة كل نسخة.</p>
+<details><summary>عرض الحل</summary>
+<pre data-file="seats.sql"><code class="language-sql">CREATE TABLE seats (
+  id    text PRIMARY KEY,
+  token text,
+  until timestamptz NOT NULL DEFAULT '-infinity',
+  sold  boolean NOT NULL DEFAULT false
+);
+INSERT INTO seats (id) VALUES ('A1');
+
+PREPARE hold(text, text, interval) AS
+  UPDATE seats SET token = $2, until = now() + $3
+  WHERE id = $1 AND NOT sold AND until &lt;= now();
+
+PREPARE confirm(text, text) AS
+  UPDATE seats SET sold = true WHERE id = $1 AND token = $2;
+
+\set ECHO queries
+EXECUTE hold('A1', 'lina-1', '300 ms');
+EXECUTE hold('A1', 'omar-2', '300 ms');
+SELECT pg_sleep(0.4) \g /dev/null
+EXECUTE hold('A1', 'omar-3', '10 minutes');
+EXECUTE confirm('A1', 'lina-1');
+EXECUTE confirm('A1', 'omar-3');
+</code></pre>
+<pre class="terminal"><code>$ psql -f seats.sql
+CREATE TABLE
+INSERT 0 1
+PREPARE
+PREPARE
+EXECUTE hold('A1', 'lina-1', '300 ms');
+UPDATE 1
+EXECUTE hold('A1', 'omar-2', '300 ms');
+UPDATE 0
+SELECT pg_sleep(0.4)
+EXECUTE hold('A1', 'omar-3', '10 minutes');
+UPDATE 1
+EXECUTE confirm('A1', 'lina-1');
+UPDATE 0
+EXECUTE confirm('A1', 'omar-3');
+UPDATE 1
+</code></pre>
+
+</details>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>صمّم حجز مقاعد لحفل يباع في دقائق. كيف تمنع بيع المقعد مرتين؟</summary><div><p>الحجز خطوة ذرية واحدة تفحص وتأخذ المقعد لمدة محددة، وتعطي رمزاً، والتأكيد بعد الدفع يشترط الرمز نفسه، ومن فقد حجزه يُعاد ماله. مع أكثر من نسخة يكون ذلك <code>UPDATE</code> بشرط في القاعدة، ومعه قيد <code>UNIQUE</code> على المقعد كخط أخير. الثمن أن بعض المقاعد تُحجز دقائق ثم لا تُشترى، فأختار المدة بين زمن الدفع المعتاد وصبر المنتظرين.</p></div></details><details class="qa"><summary>كيف تقنع زميلك أن خدمتك لا تبيع مقعداً مرتين؟</summary><div><p>بثلاثة أدلة، لكل منها ما لا يراه الآخر. نموذج صغير يمر على كل ترتيب للتصميم، واختبارات بساعة وهمية لتلك الترتيبات على الكود نفسه، وحمل يعدّ التذاكر من جهة العميل. وأهم من نجاحها أن أريه الاختبارات نفسها تفشل على نسخة خاطئة. ثم فحص دوري في الإنتاج يقارن التذاكر بالمدفوعات.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/net/http#Server.Shutdown">Go: الدالة http.Server.Shutdown</a></li><li><a href="https://pkg.go.dev/testing/synctest">Go: الحزمة testing/synctest</a></li><li><a href="https://www.postgresql.org/docs/18/transaction-iso.html">PostgreSQL 18: مستوى READ COMMITTED وإعادة فحص الشرط</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/09/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"قال الخادم في النسخة الخاطئة \u003ccode>sold=40\u003c/code>، وفي أيدي العملاء تذاكر أكثر. لماذا لم ير الخادم المشكلة؟","options":["لأنه يعدّ المقاعد المبيعة، والمقعد المكرر مقعد واحد","لأن التذاكر الزائدة صدرت بعد أن توقف الخادم عن العدّ","لأن العملاء أعادوا الطلب فاستلم بعضهم تذكرته مرتين","لأن القفل منع العدّاد من الزيادة أثناء الازدحام"],"answer":0,"why":"الكتابة الثانية على المقعد تمحو الأولى، فيبقى في المخزن مقعد واحد، والدليل عند العملاء وعند البنك."},{"q":"لماذا تفحص \u003ccode>Confirm\u003c/code> الرمز ولا تفحص مدة الحجز؟","options":["لأن المدة تُفحص في الخادم قبل أن يستدعي البنك بقليل","لأن قراءة الساعة تحت القفل تبطئ كل عمليات الحجز الأخرى","لأن الرمز يتغير حين يأخذ المقعد شخص آخر","لأن الساعة الوهمية في الاختبار لا تصل إلى هذه الدالة"],"answer":2,"why":"انتهاء المدة يسمح لغيرك بأخذ المقعد، فإذا لم يأخذه أحد فالبيع لك ما زال صحيحاً."},{"q":"ما الذي يضمنه \u003ccode>Shutdown\u003c/code> بمهلة خمس ثوانٍ في هذه الخدمة؟","options":["أن يصل جواب إلى من بدأ الدفع وانتهى قبل المهلة","أن يُحفظ كل حجز مفتوح ويعود بعد إعادة التشغيل","أن تُقبل الطلبات الجديدة حتى تنتهي المهلة ثم تُرفض","أن تُلغى المدفوعات الجارية ويُعاد مالها قبل الخروج"],"answer":0,"why":"يتوقف الخادم عن قبول الجديد وينتظر الطلبات الجارية، وما بقي في الذاكرة يضيع عند الخروج."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/09/lesson-04.html">السابق · رؤية المهام على الزمن: go tool trace</a><a href="../index.html">أنهيت المسار · صفحة المسار</a></nav></main>
+</div></div>
+</body></html>

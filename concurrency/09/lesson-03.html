@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فحص كل الترتيبات بمدقق صغير · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="تصميم الحجز يبدو سليماً: خطوة ذرية تحجز المقعد عشر دقائق، ثم دفع، ثم تأكيد. راجعه ثلاثة أشخاص. بعد شهر وصل عميلان بتذكرتين للمقعد نفسه. ماذا حدث؟ تأخر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/09/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الاختبار والتشخيص</a></nav>
+<h1>فحص كل الترتيبات بمدقق صغير</h1><p class="term" lang="en" dir="ltr">Model checking</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: المدقق وآخر قطعة</a></li><li><a href="#example-2">مثال: الإصلاح على كل الترتيبات</a></li><li><a href="#example-3">مثال: نافذة لم يفكر فيها أحد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تصميم الحجز يبدو سليماً: خطوة ذرية تحجز المقعد عشر دقائق، ثم دفع، ثم تأكيد. راجعه ثلاثة أشخاص. بعد شهر وصل عميلان بتذكرتين للمقعد نفسه. ماذا حدث؟ تأخر رد البنك على لينا حتى انتهى حجزها، فأخذ عمر المقعد، ثم وصل تأكيد لينا.</p>
+<p>لم يخطر هذا الترتيب لأحد، ولذلك لم يكتب أحد اختباراً له. التوقف المقصود من الدرس الأول يحتاج أن تعرف النافذة. والمطلوب هنا أداة تجد النافذة وحدها: تكتب الخطوات الممكنة والقاعدة التي لا تُكسر، وتمر الأداة على كل ترتيب وتعطيك أقصر طريق إلى الكسر.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب مدققاً صغيراً يمر على كل الحالات التي يصل إليها تصميم متزامن.</li><li>تصف تصميماً بحالة وخطوات وقاعدة، وتستخرج أقصر تسلسل يكسره.</li><li>تعرف متى يكفي نموذج صغير، ومتى تحتاج TLA+، وما لا يثبته أي منهما.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في الدرس الأول من المرحلة الأولى <a href="../01/lesson-01.html">عددنا الترتيبات واحداً واحداً</a>. هذا يصلح لمهمتين بثلاث خطوات، ثم ينفجر العدد. الفكرة التي تنقذنا أن ترتيبات كثيرة تمر بالحالة نفسها: قرأت لينا ثم عمر، أو عمر ثم لينا، والوضع بعدهما واحد. ما سيحدث لاحقاً يتوقف على الحالة، لا على الطريق إليها. فإذا تذكرنا الحالات التي زرناها كفانا أن نزور كلاً منها مرة.</p>
+<p>المدقق model checker يحتاج ثلاثة أشياء. <strong>حالة</strong> تجمع كل ما يؤثر في المستقبل: المخزون، وأين وصل كل مشترٍ، وما الذي رآه. و<strong>خطوات</strong> تعطي من كل حالة كل ما يمكن أن يحدث بعدها، ومنها ما لا يفعله أحد عمداً، مثل انتهاء المهلة. و<strong>قاعدة</strong> invariant تصدق في كل حالة، مثل: لا يُباع أكثر مما في المخزون.</p>
+<p>ثم تعمل خوارزمية تعرفها: بحث في رسم بياني من حالة البداية. البحث بالعمق أولاً يجد الكسر أيضاً، لكن التسلسل الأول الذي يجده قد يكون طويلاً. والبحث بالعرض أولاً يزور الأقرب فالأقرب، فتكون أول حالة مكسورة يجدها هي الأقرب، والطريق إليها أقصر تسلسل ممكن. نختار الثاني، لأن تسلسلاً من أربع خطوات يُقرأ، وتسلسلاً من أربعين لا يُقرأ.</p>
+<p>وما يثبته المدقق محدد: القاعدة تصدق في كل حالة من <strong>هذا النموذج</strong> بهذا العدد من المشترين. لا يعرف شيئاً عن خطوة نسيتها، ولا عن الكود إن خالف النموذج. لكن أغلب أخطاء التزامن تحتاج مشاركين اثنين أو ثلاثة لتظهر، فالنموذج الصغير يكشف معظمها. وحين يكبر التصميم فالأداة المعروفة هي TLA+، وهي لغة وضعها Leslie Lamport لوصف الأنظمة المتزامنة والموزعة. مدققها TLC يمر على الحالات كما نفعل هنا، ويزيد عليه أنه يفحص قواعد التقدم liveness، مثل: كل من دفع يأخذ جواباً في النهاية.</p>
+<h2 id="example-1">مثال: المدقق وآخر قطعة</h2>
+<p>ملفان. <code>checker.go</code> هو المدقق كاملاً، ولا يعرف شيئاً عن المتجر. و<code>main.go</code> يصف شراء آخر قطعة: يقرأ المشتري المخزون في خطوة ويكتب في خطوة أخرى. لا مهام هنا ولا أقفال ولا وقت.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type Buyer struct {
+	At  string // "read", then "write", then "done"
+	Saw int
+}
+
+type Shop struct {
+	Stock, Sold int
+	Buyers      [2]Buyer
+}
+
+var names = []string{"Lina", "Omar"}
+
+// next lists what each buyer can do now. Assigning s copies it.
+func next(s Shop) []Step[Shop] {
+	var steps []Step[Shop]
+	for i, b := range s.Buyers {
+		n := s
+		switch {
+		case b.At == "read":
+			n.Buyers[i] = Buyer{"write", s.Stock}
+			steps = append(steps, Step[Shop]{fmt.Sprint(names[i], " reads stock ", s.Stock), n})
+		case b.At == "write" &amp;&amp; b.Saw &gt; 0:
+			n.Stock = b.Saw - 1
+			n.Sold++
+			n.Buyers[i].At = "done"
+			steps = append(steps, Step[Shop]{fmt.Sprint(names[i], " writes stock ", n.Stock), n})
+		}
+	}
+	return steps
+}
+
+func main() {
+	shop := System[Shop]{
+		Start: Shop{Stock: 1, Buyers: [2]Buyer{{At: "read"}, {At: "read"}}},
+		Next:  next,
+		Check: func(s Shop) string {
+			if s.Sold &gt; 1 {
+				return fmt.Sprintf("1 item in stock, %d sold", s.Sold)
+			}
+			return ""
+		},
+	}
+	r := shop.Explore()
+	fmt.Println("broken rule:", r.Broken)
+	for i, step := range r.Trace {
+		fmt.Printf("  %d. %s\n", i+1, step)
+	}
+	fmt.Println("states visited:", r.States)
+}
+</code></pre>
+<pre data-file="checker.go"><code class="language-go">package main
+
+// Step is one move that is possible in some state.
+type Step[S comparable] struct {
+	Name string
+	To   S
+}
+
+// System is a design: where it starts, what can happen next, one rule.
+type System[S comparable] struct {
+	Start S
+	Next  func(S) []Step[S]
+	Check func(S) string // "" while the rule holds
+}
+
+type Result struct {
+	States int
+	Broken string   // the broken rule, or ""
+	Trace  []string // the shortest way to break it
+}
+
+// Explore visits every reachable state once, nearest first.
+func (sys System[S]) Explore() Result {
+	type origin struct {
+		prev S
+		step string
+	}
+	from := map[S]origin{sys.Start: {}}
+	queue := []S{sys.Start}
+	for i := 0; i &lt; len(queue); i++ {
+		s := queue[i]
+		if broken := sys.Check(s); broken != "" {
+			var trace []string
+			for at := s; at != sys.Start; at = from[at].prev {
+				trace = append([]string{from[at].step}, trace...)
+			}
+			return Result{len(from), broken, trace}
+		}
+		for _, step := range sys.Next(s) {
+			if _, seen := from[step.To]; !seen {
+				from[step.To] = origin{s, step.Name}
+				queue = append(queue, step.To)
+			}
+		}
+	}
+	return Result{States: len(from)}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+broken rule: 1 item in stock, 2 sold
+  1. Lina reads stock 1
+  2. Omar reads stock 1
+  3. Lina writes stock 0
+  4. Omar writes stock 0
+states visited: 11
+</code></pre>
+<p>أربع خطوات، وهي أقصر طريق إلى البيع المزدوج، ولم نخبر المدقق بشيء عنها. لاحظ أن النتيجة واحدة في كل تشغيل: لا مجدول هنا يختار، فلا حظ.</p>
+<p>الخريطة <code>from</code> لها عملان. تمنع زيارة الحالة مرتين، وتحفظ لكل حالة من أين جئنا إليها، فنعود من الحالة المكسورة إلى البداية ونحصل على التسلسل. ولأن الحالة مفتاح في خريطة، يجب أن يقبل نوعها المقارنة: مصفوفة <code>[2]Buyer</code> تصلح، وشريحة slice لا تصلح.</p>
+<h2 id="example-2">مثال: الإصلاح على كل الترتيبات</h2>
+<p>التصميم المصلَح: لا يكتب المشتري إلا إذا بقي المخزون على الرقم الذي قرأه، وإلا عاد إلى القراءة. ونزيد المشترين حتى ستة، ونطبع عدد الترتيبات الممكنة بجانب عدد الحالات.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type Buyer struct {
+	At  string // "read", then "write", then "done"
+	Saw int
+}
+
+type Shop struct {
+	Stock, Sold int
+	Buyers      [6]Buyer // an empty At means nobody is there
+}
+
+func design(buyers, stock int) System[Shop] {
+	start := Shop{Stock: stock}
+	for i := range buyers {
+		start.Buyers[i].At = "read"
+	}
+	return System[Shop]{Start: start, Next: next, Check: func(s Shop) string {
+		if s.Sold &gt; stock {
+			return fmt.Sprintf("%d in stock, %d sold", stock, s.Sold)
+		}
+		return ""
+	}}
+}
+
+// next is the fixed design: a write goes through only if the stock is
+// still the number this buyer read. If not, the buyer reads again.
+func next(s Shop) []Step[Shop] {
+	var steps []Step[Shop]
+	for i, b := range s.Buyers {
+		n := s
+		switch {
+		case b.At == "read":
+			n.Buyers[i] = Buyer{"write", s.Stock}
+		case b.At == "write" &amp;&amp; b.Saw &gt; 0 &amp;&amp; b.Saw == s.Stock:
+			n.Stock--
+			n.Sold++
+			n.Buyers[i] = Buyer{At: "done"}
+		case b.At == "write" &amp;&amp; b.Saw &gt; 0:
+			n.Buyers[i] = Buyer{At: "read"}
+		default:
+			continue
+		}
+		steps = append(steps, Step[Shop]{fmt.Sprint("buyer ", i+1), n})
+	}
+	return steps
+}
+
+// orders counts the ways to walk from s to an end.
+func orders(sys System[Shop], s Shop, known map[Shop]float64) float64 {
+	if n, ok := known[s]; ok {
+		return n
+	}
+	total := 0.0
+	for _, step := range sys.Next(s) {
+		total += orders(sys, step.To, known)
+	}
+	known[s] = max(total, 1)
+	return known[s]
+}
+
+func main() {
+	fmt.Println("buyers  stock            orders  states  result")
+	for _, c := range [][2]int{{2, 1}, {3, 2}, {4, 2}, {5, 3}, {6, 3}} {
+		sys := design(c[0], c[1])
+		r := sys.Explore()
+		result := "holds everywhere"
+		if r.Broken != "" {
+			result = r.Broken
+		}
+		n := orders(sys, sys.Start, map[Shop]float64{})
+		fmt.Printf("%6d %6d %17.0f %7d  %s\n", c[0], c[1], n, r.States, result)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+buyers  stock            orders  states  result
+     2      1                 6      10  holds everywhere
+     3      2               498      47  holds everywhere
+     4      2            310872     220  holds everywhere
+     5      3       26481509880    1327  holds everywhere
+     6      3  4978567958137200    7862  holds everywhere
+</code></pre>
+<p>العمودان في الوسط هما سبب عمل هذه الطريقة. ستة مشترين يمرون بنحو خمسة ملايين مليار ترتيب، ولا يوجد اختبار يشغّلها، وكلها تمر في 7862 حالة، يزورها المدقق في لحظة.</p>
+<p>والنتيجة <code>holds everywhere</code> أقوى من نجاح اختبار متكرر: لا يوجد في هذا النموذج ترتيب واحد يبيع أكثر من المخزون. ولاحظ العمود نفسه من جهة أخرى: كل مشترٍ جديد يضرب عدد الحالات في خمسة تقريباً أو ستة. هذا هو انفجار الحالات state explosion، وهو حد الطريقة، ولذلك تُفحص نماذج صغيرة.</p>
+<h2 id="example-3">مثال: نافذة لم يفكر فيها أحد</h2>
+<p>تصميم المقدمة: حجز ذري، ثم دفع، ثم تأكيد، ومعه خطوة لا يفعلها أحد، وهي انتهاء الحجز. ثلاثة أجوبة لمن دفع بعد انتهاء حجزه، وقاعدتان: لا تصدر تذكرتان لمقعد واحد، ولا يدفع أحد ثم لا يأخذ شيئاً.</p>
+<pre data-file="booking_test.go"><code class="language-go">package main
+
+import (
+	"strings"
+	"testing"
+)
+
+type Booking struct {
+	Holder string    // who holds the seat now
+	At     [2]string // idle, paying, paid, then ticket, error or refund
+}
+
+var people = []string{"Lina", "Omar"}
+
+// booking models one seat. confirm answers a customer who has paid.
+func booking(confirm func(holds bool) string) System[Booking] {
+	next := func(s Booking) []Step[Booking] {
+		var steps []Step[Booking]
+		for i, at := range s.At {
+			who, holds := people[i], s.Holder == people[i]
+			add := func(what, holder, at string) {
+				n := s
+				n.Holder, n.At[i] = holder, at
+				steps = append(steps, Step[Booking]{who + ": " + what, n})
+			}
+			if at == "idle" &amp;&amp; s.Holder == "" {
+				add("holds the seat", who, "paying")
+			}
+			if at == "paying" {
+				add("the bank takes the money", s.Holder, "paid")
+			}
+			if at == "paid" {
+				end := confirm(holds)
+				add("the server answers with "+end, s.Holder, end)
+			}
+			if holds &amp;&amp; (at == "paying" || at == "paid") {
+				add("the hold expires", "", at)
+			}
+		}
+		return steps
+	}
+	rules := func(s Booking) string {
+		if s.At[0] == "ticket" &amp;&amp; s.At[1] == "ticket" {
+			return "two tickets for one seat"
+		}
+		if s.At[0] == "error" || s.At[1] == "error" {
+			return "a customer paid and got nothing"
+		}
+		return ""
+	}
+	start := Booking{At: [2]string{"idle", "idle"}}
+	return System[Booking]{Start: start, Next: next, Check: rules}
+}
+
+func check(t *testing.T, late string) {
+	r := booking(func(holds bool) string {
+		if holds {
+			return "ticket"
+		}
+		return late // the hold is gone, but the money is taken
+	}).Explore()
+	if r.Broken != "" {
+		t.Fatalf("%s\n%s", r.Broken, strings.Join(r.Trace, "\n"))
+	}
+	t.Log("the rules hold in all", r.States, "states")
+}
+
+func TestLateTicket(t *testing.T) { check(t, "ticket") }
+func TestLateError(t *testing.T)  { check(t, "error") }
+func TestLateRefund(t *testing.T) { check(t, "refund") }
+</code></pre>
+<pre class="terminal"><code>$ go test -v -count=1 .
+=== RUN   TestLateTicket
+    booking_test.go:63: two tickets for one seat
+        Lina: holds the seat
+        Lina: the bank takes the money
+        Lina: the hold expires
+        Lina: the server answers with ticket
+        Omar: holds the seat
+        Omar: the bank takes the money
+        Omar: the server answers with ticket
+--- FAIL: TestLateTicket (0.00s)
+=== RUN   TestLateError
+    booking_test.go:63: a customer paid and got nothing
+        Lina: holds the seat
+        Lina: the bank takes the money
+        Lina: the hold expires
+        Lina: the server answers with error
+--- FAIL: TestLateError (0.00s)
+=== RUN   TestLateRefund
+    booking_test.go:65: the rules hold in all 40 states
+--- PASS: TestLateRefund (0.00s)
+FAIL
+FAIL	demo	0.003s
+FAIL
+</code></pre>
+<p>الاختبار الأول وصل إلى قصة من نوع قصة المقدمة في سبع خطوات: دُفع المال، وانتهى الحجز قبل أن يرد الخادم، فأخذت لينا تذكرتها، ثم حجز عمر المقعد وأخذ تذكرته. الحجز ذري، ومع ذلك بيع المقعد مرتين، لأن التأكيد وثق بحجز لم يعد قائماً.</p>
+<p>والثاني هو الإصلاح الذي يخطر أولاً: ارفض من انتهى حجزه. كشف المدقق أن القاعدة الأولى سلمت وانكسرت الثانية في أربع خطوات: المال خرج ولا تذكرة. والثالث يعيد المال، فصدقت القاعدتان في الحالات الأربعين كلها.</p>
+<p>هذا أكبر مكسب من النموذج: ينقل النقاش من «هل فكرنا في كل شيء؟» إلى قائمة خطوات تُقرأ. وكل تسلسل يخرج منه يصير اختباراً ثابتاً على الكود الحقيقي، بترتيب تفرضه بنقاط تحكم أو بساعة وهمية. وهذا ما تفعله في <a href="lesson-05.html">المشروع</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>للمدقق وقتان. الأول قبل كتابة الكود، في مراجعة أي تصميم فيه مهلة أو إعادة محاولة أو رسالة قد تتأخر. اسأل عن كل سهم في الرسم: ماذا لو حدث متأخراً، أو مرتين، أو لم يحدث؟ وأضف كل جواب خطوة إلى النموذج.</p>
+<p>والثاني بعد حادثة. عندك حالة في الإنتاج يقول الجميع إنها مستحيلة: صف في <code>payments</code> بحالة <code>captured</code>، والحجز <code>expired</code>، والمقعد باسم عميل آخر. ضع الحالة نفسها مكان القاعدة المكسورة، واسأل المدقق عن أقصر طريق إليها. إذا وجد طريقاً فهو تفسير الحادثة، وإذا لم يجد فالكود يفعل خطوة ليست في التصميم، وتعرف أين تبحث.</p>
+<p>ولتصل إلى هذه اللحظة سجّل التحولات، لا الحالة الأخيرة وحدها: سطر لكل خطوة فيه رقم الحجز ومن أين وإلى أين، مثل <code>hold=812 paying-&gt;expired</code>. تسلسل هذه الأسطر لحجز واحد هو مسار في النموذج، ومقارنتهما تأخذ دقائق.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مدقق صغير بلغتك</td><td>تصميم بحالات قليلة: حجز، أو دفع، أو تسليم مهمة</td><td>تكتب النموذج بيدك، ويفحص قواعد الحالة وحدها، لا أن شيئاً سيحدث في النهاية</td></tr><tr><td>TLA+ مع المدقق TLC</td><td>بروتوكول بين عقد، أو قاعدة من نوع «كل من دفع يأخذ جواباً في النهاية»</td><td>لغة جديدة تحتاج أياماً، والنموذج منفصل عن الكود</td></tr><tr><td>اختبار بتوقف مقصود</td><td>تعرف النافذة وتريد حراستها في الكود نفسه</td><td>لا يجد ما لم تفكر فيه</td></tr><tr><td>اختبار حمل يفحص القاعدة</td><td>الكود كله مع القاعدة الحقيقية والشبكة</td><td>يمر على جزء ضئيل من الترتيبات، والفشل صعب التكرار</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>جمع خطوتين في خطوة واحدة في النموذج، مثل «يقرأ ويكتب»</strong> اختفت النافذة التي تبحث عنها. اجعل كل خطوة بحجم ما يحدث ذرياً في الكود: استعلام واحد، أو رسالة واحدة، أو مقطع تحت قفل.</li><li><strong>نمذجة ما يفعله المستخدمون وترك ما يحدث وحده</strong> انتهاء المهلة، وإعادة الإرسال، وتوقف الخادم خطوات أيضاً، ومنها تأتي أغلب الأخطاء.</li><li><strong>اعتبار نجاح النموذج دليلاً على الكود</strong> النموذج يفحص الفكرة. حوّل كل تسلسل مهم إلى اختبار على الكود، وراجع النموذج حين يتغير التصميم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل المشترين في المثال الأول ثلاثة والمخزون 2. ما عدد خطوات أقصر كسر؟ توقّعه قبل التشغيل.</li><li>أضف إلى المثال الثالث خطوة يلغي بها العميل حجزه وهو في <code>paying</code>، فيعود المقعد حراً ويصير العميل <code>cancelled</code>. هل بقي <code>TestLateRefund</code> ناجحاً، وكم صارت الحالات؟</li><li>استعمل المدقق بالعكس: بدّل القاعدتين بشرط «المقعد عند عمر، ولينا في حالة <code>refund</code>»، واقرأ أقصر طريق إلى هذه الحالة. يجب أن يكون خمس خطوات.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الذي يعطيه المدقق ولا يعطيه اختبار حمل كبير؟</summary><div><p>الاختبار يمر على الترتيبات التي صادفها المجدول، والمدقق يمر على كل حالة يصل إليها النموذج ويعطي أقصر تسلسل يكسر القاعدة. الثمن أنه يفحص نموذجاً لا الكود، وأن الحالات تتضاعف مع كل مشارك. أستعمله لتصميم الحجز والدفع قبل كتابته، ثم أحوّل ما يجده إلى اختبارات على الكود.</p></div></details><details class="qa"><summary>عميل دفع بعد انتهاء حجزه. ما الأجوبة الممكنة، وأيها تختار؟</summary><div><p>إصدار التذكرة قد يبيع المقعد مرتين، والرفض وحده يأخذ مالاً بلا مقابل. أفحص الحجز وأؤكده في خطوة ذرية واحدة، وإذا كان قد انتهى أعيد المال، وأجعل الإعادة متكررة النتيجة لأنها قد تُطلب مرتين. ويقلل المشكلة أن تكون مهلة الدفع أقصر من مدة الحجز، لكن هذا لا يلغيها.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://lamport.azurewebsites.net/tla/tla.html">صفحة Leslie Lamport عن TLA+</a></li><li><a href="https://lamport.azurewebsites.net/tla/amazon-excerpt.html">How Amazon Web Services Uses Formal Methods: ملخص المقال ورابطه</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/09/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا يكفي المدقق أن يزور كل حالة مرة واحدة؟","options":["لأن القاعدة تُفحص في الحالات النهائية وحدها عادةً","لأن كل حالة يصل إليها ترتيب واحد من الترتيبات","لأن ما يحدث بعدها يتوقف عليها لا على الطريق إليها","لأن زيارتها مرة ثانية قد تعطي نتيجة مختلفة عن الأولى"],"answer":2,"why":"الترتيبات التي تلتقي في حالة واحدة لها المستقبل نفسه، فيكفي فحص هذا المستقبل مرة."},{"q":"نجح نموذجك في كل الحالات، وفي الإنتاج بيع مقعد مرتين. ما التفسير الأرجح؟","options":["في الكود خطوة ليست في النموذج، أو أصغر من خطواته","عدد الحالات كان أكبر من أن يكون الفحص صحيحاً","المدقق توقف قبل أن يزور كل حالات النموذج","البحث بالعرض أولاً يفوّت التسلسلات الطويلة"],"answer":0,"why":"المدقق يعرف الخطوات التي كتبتها له، وأي تأخر أو تقسيم لم تصفه يبقى خارج الفحص."},{"q":"لماذا نستعمل البحث بالعرض أولاً هنا؟","options":["أول كسر يجده هو صاحب أقصر تسلسل من البداية","يزور حالات لا يستطيع البحث بالعمق أن يصل إليها","لا يحتاج أن يتذكر الحالات التي زارها من قبل","يستهلك ذاكرة أقل من البحث بالعمق في كل نموذج"],"answer":0,"why":"يزور الحالات بترتيب بعدها عن البداية، فالحالة المكسورة الأولى هي الأقرب، وتسلسلها أسهل قراءة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/09/lesson-02.html">السابق · وقت تتحكم فيه: testing/synctest</a><a href="../../concurrency/09/lesson-04.html">التالي · رؤية المهام على الزمن: go tool trace</a></nav></main>
+</div></div>
+</body></html>

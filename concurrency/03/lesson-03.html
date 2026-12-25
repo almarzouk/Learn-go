@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RWMutex: متى يفيد ومتى يبطئك · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="قائمة الأسعار تُقرأ في كل طلب، وتُكتب مرات قليلة في اليوم. بدّل عمر Mutex إلى RWMutex حتى يقرأ الجميع معاً، ومر الأسبوع هادئاً. ثم جاء يوم حدّث فيه ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/03/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأقفال بعمق</a></nav>
+<h1>RWMutex: متى يفيد ومتى يبطئك</h1><p class="term" lang="en" dir="ltr">RWMutex</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: قياس: متى يسبق ومتى يتأخر</a></li><li><a href="#example-2">مثال: كاتب ينتظر يوقف القراءة كلها</a></li><li><a href="#example-3">مثال: انسخ تحت القفل واعمل خارجه</a></li><li><a href="#example-4">مثال: قراءة داخل قراءة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>قائمة الأسعار تُقرأ في كل طلب، وتُكتب مرات قليلة في اليوم. بدّل عمر <code>Mutex</code> إلى <code>RWMutex</code> حتى يقرأ الجميع معاً، ومر الأسبوع هادئاً. ثم جاء يوم حدّث فيه المتجر الأسعار أثناء تصدير تقرير طويل، فتوقفت كل صفحات المنتجات ثانية كاملة، مع أن أحداً لم يكن يكتب في تلك الثانية.</p>
+<p><code>RWMutex</code> ليس نسخة أسرع من <code>Mutex</code>. هو قفل آخر له شرط يفيد فيه، وقاعدة انتظار تفاجئ من لا يعرفها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس متى يسبق <code>RWMutex</code> القفل العادي، ومتى يتساويان، ومتى يتأخر.</li><li>تشرح كيف يوقف كاتب واحد ينتظر كل القرّاء الجدد، وتزيل السبب.</li><li>تكشف باختبار قراءة داخل قراءة تنتهي بالجمود.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في <a href="../../phases/02/lesson-13.html">الدرس الأول عن RWMutex</a> رأيت الصيغة: قرّاء كثيرون معاً أو كاتب واحد. المكسب من هذه الجملة ليس مجانياً. كل <code>RLock</code> يزيد عدّاداً مشتركاً وكل <code>RUnlock</code> ينقصه، فالقراءة ليست بلا ثمن: هي عمليتان ذريتان، مثل القفل العادي الحر. و<code>Lock</code> أغلى من قفل عادي: يأخذ <code>Mutex</code> داخلياً يرتب الكتّاب، ثم يعلن عن نفسه للقرّاء، ثم ينتظر خروج من في الداخل.</p>
+<p>لذلك يحتاج المكسب شرطين معاً: أن يلتقي القرّاء داخل القفل فعلاً، وهذا يحدث حين تكون القراءة طويلة، وأن تكون الكتابة نادرة. إن غاب الأول فالقفل حر في أغلب المرات والقفلان سواء، وإن غاب الثاني قضى القرّاء وقتهم في انتظار الكتّاب.</p>
+<p>أما قاعدة الانتظار فهي في توثيق النوع: <strong>إذا طلب كاتب القفل ووجد قرّاء في الداخل، انتظر خروجهم، وكل قارئ يصل بعده ينتظر أيضاً</strong>. بدون هذه القاعدة قد يتداخل القرّاء بلا انقطاع فلا يدخل الكاتب أبداً. لكن معناها أن مدة توقف القرّاء الجدد تحددها أطول قراءة جارية لحظة وصول الكاتب، لا مدة الكتابة.</p>
+<p>ومن هذه القاعدة يولد جمود لا تتوقعه من قفل قراءة. مهمة أخذت <code>RLock</code>، ثم وصل كاتب فانتظرها، ثم طلبت المهمة نفسها <code>RLock</code> مرة ثانية من دالة داخلية. الطلب الثاني قارئ جديد، فينتظر الكاتب، والكاتب ينتظر خروجها هي. بدون الكاتب يعمل الكود دائماً، ولهذا يمر من كل اختبار لا يكتب فيه أحد أثناء القراءة.</p>
+<h2 id="example-1">مثال: قياس: متى يسبق ومتى يتأخر</h2>
+<p>أربعة أحمال على القفلين: ثلاثة بأربعة عمال والأخير بعامل واحد. نكرر كل قياس أربعين مرة ونأخذ أفضل زمن، حتى لا تفسده برامج أخرى تعمل على الجهاز. الرقم هو سرعة <code>RWMutex</code> مقسومة على سرعة <code>Mutex</code>: أكبر من 1 يعني أن <code>RWMutex</code> أسرع.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type load struct {
+	name            string
+	workers, ops    int
+	writeEvery      int // one operation in every writeEvery is a write
+	inside, outside int // prices summed under the lock, and before it
+}
+
+func sum(prices []int) (total int) {
+	for _, p := range prices {
+		total += p
+	}
+	return total
+}
+
+func run(write, read sync.Locker, l load) time.Duration {
+	shared := make([]int, 10_000)
+	var wg sync.WaitGroup
+	start := time.Now()
+	for range l.workers {
+		wg.Go(func() {
+			own := make([]int, l.outside)
+			for i := range l.ops / l.workers {
+				sum(own) // work that needs no lock
+				if i%l.writeEvery == 0 {
+					write.Lock()
+					shared[i%len(shared)]++
+					write.Unlock()
+					continue
+				}
+				read.Lock()
+				sum(shared[:l.inside])
+				read.Unlock()
+			}
+		})
+	}
+	wg.Wait()
+	return time.Since(start)
+}
+
+// compare returns the best time with Mutex over the best with RWMutex.
+func compare(l load) float64 {
+	var mu sync.Mutex
+	var rw sync.RWMutex
+	plain, shared := time.Hour, time.Hour
+	for range 40 {
+		plain = min(plain, run(&amp;mu, &amp;mu, l))
+		shared = min(shared, run(&amp;rw, rw.RLocker(), l))
+	}
+	return plain.Seconds() / shared.Seconds()
+}
+
+func main() {
+	for _, l := range []load{
+		{"long reads, 1 write in 1000", 4, 4_000, 1000, 10_000, 0},
+		{"long reads, 1 write in 10", 4, 4_000, 10, 10_000, 0},
+		{"short reads, 1 write in 1000", 4, 20_000, 1000, 10, 5000},
+		{"writes only, 1 worker", 1, 100_000, 1, 0, 0},
+	} {
+		ratio, verdict := compare(l), "no clear difference"
+		if ratio &gt; 1.3 {
+			verdict = "RWMutex is faster"
+		} else if ratio &lt; 0.75 {
+			verdict = "Mutex is faster"
+		}
+		fmt.Printf("%-29s %-19s %.1fx\n", l.name, verdict, ratio)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+long reads, 1 write in 1000   RWMutex is faster   3.8x
+long reads, 1 write in 10     no clear difference 1.1x
+short reads, 1 write in 1000  no clear difference 1.0x
+writes only, 1 worker         Mutex is faster     0.6x
+</code></pre>
+<p>السطر الأول هو الحالة التي صُنع لها هذا القفل: قراءة طويلة وكتابة نادرة، والمكسب واضح، ويكبر مع عدد الأنوية الحرة. في السطر الثاني القراءة كما هي، لكن عملية من كل عشر كتابة، فذهب المكسب كله تقريباً: كل كاتب يوقف القرّاء الجدد وينتظر خروج السابقين. والقراءة «الطويلة» هنا بضعة أجزاء من المليون من الثانية، فنوم المهام وإيقاظها عند كل كاتب أغلى منها. لو كانت القراءة جزءاً من الألف لبقي أغلب المكسب حتى مع هذه النسبة من الكتابة.</p>
+<p>السطر الثالث يشبه أغلب الخدمات: قراءة قيم قليلة، وبين قراءة وأخرى عمل لا يحتاج القفل. القفل حر في أغلب المرات، فلا يوجد انتظار يزيله <code>RWMutex</code>، والنتيجة حول 1. وفي السطر الرابع عامل واحد يكتب ولا ينافسه أحد، و<code>RWMutex</code> أبطأ: كل كتابة تدفع ثمن إعلان نفسها للقرّاء، ولا يوجد قارئ.</p>
+<p>هذه أرقام جهاز بأربع أنوية، وتتحرك قليلاً بين تشغيل وآخر. لذلك لا يحكم البرنامج لأحد القفلين إلا إذا كان الفرق واضحاً: فوق 1.3 أو تحت 0.75. قس بحملك على جهاز يشبه خادمك، فمع عشرات الأنوية يصير عدّاد القرّاء المشترك نفسه نقطة تنافس.</p>
+<h2 id="example-2">مثال: كاتب ينتظر يوقف القراءة كلها</h2>
+<p>تقرير يمسك قفل القراءة 300 جزء من الألف. بعد 100 جزء تطلب لينا سعر كتاب واحد. نقيس انتظارها مرة بلا أي تحديث، ومرة وصل قبلها تحديث سعر ينتظر دوره.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Catalog struct {
+	mu     sync.RWMutex
+	prices map[string]int
+}
+
+// Report holds the read lock for as long as it works.
+func (c *Catalog) Report() {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	time.Sleep(300 * time.Millisecond) // format and send every line
+}
+
+func (c *Catalog) SetPrice(sku string, price int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.prices[sku] = price
+}
+
+func (c *Catalog) Price(sku string) int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.prices[sku]
+}
+
+// linaWaits starts a report, maybe an update, then reads one price.
+func linaWaits(withUpdate bool) time.Duration {
+	c := &amp;Catalog{prices: map[string]int{"book": 40}}
+	var wg sync.WaitGroup
+	wg.Go(c.Report)
+	time.Sleep(50 * time.Millisecond)
+	if withUpdate {
+		wg.Go(func() { c.SetPrice("pen", 3) })
+	}
+	time.Sleep(50 * time.Millisecond)
+	start := time.Now()
+	c.Price("book")
+	waited := time.Since(start)
+	wg.Wait()
+	return waited.Round(50 * time.Millisecond)
+}
+
+func main() {
+	fmt.Println("report only:            Lina waits", linaWaits(false))
+	fmt.Println("report, update waiting: Lina waits", linaWaits(true))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+report only:            Lina waits 0s
+report, update waiting: Lina waits 200ms
+</code></pre>
+<p>في السطر الأول قرأت لينا مع التقرير بلا انتظار، وهذا ما يعد به القفل. وفي السطر الثاني انتظرت حتى نهاية التقرير، والقفل طوال هذه المدة في يد قارئ لا كاتب. التحديث نفسه يحتاج أقل من جزء من المليون من الثانية، لكنه وقف في الباب، ووقف الجميع خلفه.</p>
+<p>هكذا يتحول قارئ بطيء واحد وتحديث واحد إلى توقف كامل. لا أحد منهما مشكلة وحده، ولهذا لا يظهر الأمر في اختبار يجرّب كلاً منهما على حدة.</p>
+<h2 id="example-3">مثال: انسخ تحت القفل واعمل خارجه</h2>
+<p>التقرير يأخذ نسخة من الخريطة تحت قفل القراءة ثم يفتحه، ويعمل على النسخة. التوقيت كما كان: تحديث بعد 50 جزءاً، ولينا بعد 100.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"sync"
+	"time"
+)
+
+type Catalog struct {
+	mu     sync.RWMutex
+	prices map[string]int
+}
+
+// Snapshot holds the read lock only while it copies.
+func (c *Catalog) Snapshot() map[string]int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return maps.Clone(c.prices)
+}
+
+func (c *Catalog) Report() int {
+	prices := c.Snapshot()
+	time.Sleep(300 * time.Millisecond) // format and send every line
+	return prices["pen"]
+}
+
+func (c *Catalog) SetPrice(sku string, price int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.prices[sku] = price
+}
+
+func (c *Catalog) Price(sku string) int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.prices[sku]
+}
+
+func timed(f func()) time.Duration {
+	start := time.Now()
+	f()
+	return time.Since(start).Round(50 * time.Millisecond)
+}
+
+func main() {
+	c := &amp;Catalog{prices: map[string]int{"book": 40, "pen": 2}}
+	var wg sync.WaitGroup
+	wg.Go(func() { fmt.Println("report sees the pen at", c.Report()) })
+	time.Sleep(50 * time.Millisecond)
+	wg.Go(func() { fmt.Println("update waits", timed(func() { c.SetPrice("pen", 3) })) })
+	time.Sleep(50 * time.Millisecond)
+	fmt.Println("Lina waits  ", timed(func() { c.Price("book") }))
+	wg.Wait()
+	fmt.Println("the price now:", c.Price("pen"))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+update waits 0s
+Lina waits   0s
+report sees the pen at 2
+the price now: 3
+</code></pre>
+<p>لم ينتظر أحد، مع أن التقرير ما زال يحتاج المدة نفسها. الذي قصر هو زمن وجوده داخل القفل: زمن نسخ الخريطة بدل زمن إرسال التقرير.</p>
+<p>والثمن في السطر الثالث: التقرير كتب السعر القديم 2 بعد أن صار 3. هذه لقطة متسقة لحظة أُخذت، وليست أحدث الأسعار. للتقرير هذا مقبول، بل مطلوب. ولقرار يخصم مالاً غير مقبول، وعليك أن تفحص السعر مرة أخرى عند الكتابة.</p>
+<h2 id="example-4">مثال: قراءة داخل قراءة</h2>
+<p>حساب السلة يمسك قفل القراءة ثم يطلب سعر كل قطعة. النسخة الخاطئة تطلبه من <code>Price</code> التي تأخذ القفل مرة ثانية، والمصلَحة من <code>priceLocked</code>. وفي الاختبارين يصل تحديث سعر في منتصف الحساب.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="catalog_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+	"time"
+)
+
+type Catalog struct {
+	mu     sync.RWMutex
+	prices map[string]int
+}
+
+func (c *Catalog) SetPrice(sku string, price int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.prices[sku] = price
+}
+
+func (c *Catalog) Price(sku string) int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.priceLocked(sku)
+}
+
+// priceLocked must be called with c.mu held.
+func (c *Catalog) priceLocked(sku string) int { return c.prices[sku] }
+
+// cartTotal reads every price under one read lock.
+func (c *Catalog) cartTotal(skus []string, price func(string) int) int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	sum := 0
+	for _, sku := range skus {
+		time.Sleep(20 * time.Millisecond) // discounts and tax
+		sum += price(sku)
+	}
+	return sum
+}
+
+func check(t *testing.T, total func(c *Catalog, skus []string) int) {
+	c := &amp;Catalog{prices: map[string]int{"book": 40, "pen": 3}}
+	done := make(chan int, 1)
+	go func() { done &lt;- total(c, []string{"book", "pen"}) }()
+	time.Sleep(10 * time.Millisecond)
+	go c.SetPrice("lamp", 90) // arrives in the middle of the cart
+	select {
+	case sum := &lt;-done:
+		if sum != 43 {
+			t.Fatalf("total = %d, want 43", sum)
+		}
+	case &lt;-time.After(time.Second):
+		t.Fatal("the cart and the update wait for each other")
+	}
+}
+
+func TestBroken(t *testing.T) {
+	check(t, func(c *Catalog, skus []string) int { return c.cartTotal(skus, c.Price) })
+}
+
+func TestFixed(t *testing.T) {
+	check(t, func(c *Catalog, skus []string) int { return c.cartTotal(skus, c.priceLocked) })
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (1.01s)
+    catalog_test.go:53: the cart and the update wait for each other
+FAIL
+FAIL	demo	1.013s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.821s
+</code></pre>
+<p>احذف سطر <code>go c.SetPrice(...)</code> وستنجح النسختان. الاختبار الذي لا يكتب أثناء القراءة لا يرى هذا الجمود أبداً، فوجود الكاتب في المنتصف هو قلب الاختبار.</p>
+<p>والإصلاح هو نفسه من الدرس الأول: الدالة العامة تأخذ القفل، والداخلية تفترضه. وله هنا فائدة ثانية: السلة كلها محسوبة تحت قفل قراءة واحد، فلا يتغير سعر بين القطعة الأولى والأخيرة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو: كل بضع دقائق يقفز p99 لكل المسارات التي تقرأ الأسعار معاً، من أجزاء من الألف إلى ثانية أو أكثر، ثم يعود. لا يرتفع المعالج، ولا يزيد عدد الطلبات. إذا وضعت أوقات القفزات بجانب سجل التحديثات وجدتها عند تحديث وصل أثناء طلب طويل.</p>
+<p>الدليل القاطع تفريغ للمكدسات لحظة التوقف، من <code>/debug/pprof/goroutine?debug=2</code>. ستجد مهمة واحدة بالحالة <code>[sync.RWMutex.Lock]</code>، ومهام كثيرة بالحالة <code>[sync.RWMutex.RLock]</code>، ومهمة لا تنتظر أي قفل لكن مكدسها يمر بالدالة التي أخذت <code>RLock</code>: هذه هي القارئ البطيء، وغالباً تراها تكتب في الشبكة <code>[IO wait]</code>. وإن كان التوقف جموداً لا بطئاً فلن تجد هذا القارئ، بل ستجد في مكدس إحدى المهام المنتظرة على <code>RLock</code> دالة أخذت <code>RLock</code> قبلها.</p>
+<p>وفي مراجعة الكود ابحث عن كل <code>RLock</code> يتبعه <code>defer RUnlock</code> ثم استدعاء شبكة أو تنسيق JSON أو استدعاء دالة عامة من النوع نفسه.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td><code>sync.Mutex</code></td><td>مقطع قصير، وهو الاختيار الأول حتى يثبت القياس غيره</td><td>القرّاء ينتظر بعضهم بعضاً</td></tr><tr><td><code>sync.RWMutex</code></td><td>قراءة طويلة وكتابة نادرة، والقياس يؤكد المكسب</td><td>كتابة أغلى، وقارئ بطيء واحد يوقف الجميع عند أول تحديث</td></tr><tr><td>نسخة تحت القفل ثم العمل خارجه</td><td>القارئ يحتاج وقتاً أو شبكة، والبيانات صغيرة</td><td>ذاكرة لكل نسخة، وبيانات قد تكون قديمة عند استعمالها</td></tr><tr><td><a href="../04/lesson-05.html">قيمة لا تتغير يُبدَّل مؤشرها ذرياً</a></td><td>إعدادات تُقرأ في كل طلب وتُكتب نادراً</td><td>كل تحديث ينسخ القيمة كلها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تبديل كل <code>Mutex</code> إلى <code>RWMutex</code> لأن القراءة أكثر</strong> كثرة القراءة لا تكفي، ويجب أن تكون طويلة أيضاً. قس بحمل يشبه الإنتاج قبل التبديل وبعده.</li><li><strong>إمساك قفل القراءة أثناء إرسال رد أو استدعاء خدمة لأنه «قراءة فلا يعطل أحداً»</strong> أول كاتب يصل سينتظرك، وسينتظر خلفه كل قارئ. انسخ وافتح القفل.</li><li><strong>استدعاء دالة تأخذ <code>RLock</code> من داخل <code>RLock</code></strong> يعمل حتى يصل كاتب بين الطلبين، ثم يتوقف إلى الأبد. استدعِ نسخة داخلية لا تأخذ القفل.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى المثال الأول حملاً فيه قراءة طويلة وكتابة كل 100 عملية. أين يقع رقمه بين السطر الأول والثاني؟</li><li>أضف إلى المثال الثاني قارئاً يصل قبل التحديث بعشرة أجزاء من الألف، واطبع انتظاره بجانب انتظار لينا. لماذا يختلفان؟</li><li>في المثال الأخير ضع بدل <code>time.Sleep</code> داخل <code>cartTotal</code> حلقة تستدعي <code>c.mu.TryRLock()</code> وتفتح القفل كلما نجحت، وتتوقف حين تعيد <code>false</code>: عندها وصل الكاتب وينتظر. هل ما زالت النسخة الخاطئة تفشل؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تختار <code>RWMutex</code> بدل <code>Mutex</code>؟</summary><div><p>حين تكون القراءات طويلة بما يكفي ليستفيد منها قرّاء متزامنون، والكتابة نادرة، ويؤكد القياس ذلك. مع مقطع قصير يكون القفل حراً غالباً فلا فرق يستحق، ومع كتابة متكررة يضيع المكسب لأن كل كاتب يوقف القرّاء. أبدأ بـ <code>Mutex</code>، وأبدّل إذا أظهر ملف التنافس أن القرّاء ينتظر بعضهم بعضاً.</p></div></details><details class="qa"><summary>لماذا يسبب استدعاء <code>RLock</code> مرتين من المهمة نفسها جموداً أحياناً، وليس دائماً؟</summary><div><p>لأن كاتباً ينتظر يمنع كل قارئ جديد، حتى لا يجوع الكاتب. إذا وصل الكاتب بين الطلبين انتظر خروج القارئ الأول، وانتظر الطلب الثاني الكاتب، وهما في المهمة نفسها فلا يتقدم أحد. بدون كاتب في تلك اللحظة يمر الطلبان، فأكتب الاختبار بحيث يصل كاتب في منتصف القراءة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/sync#RWMutex">Go: النوع sync.RWMutex</a></li><li><a href="https://github.com/golang/go/blob/go1.27.5/src/sync/rwmutex.go">مصدر RWMutex في Go 1.27</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/03/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"تقرير يمسك \u003ccode>RLock\u003c/code> ثانيتين، ووصل كاتب بعد بدايته بلحظة. كم ينتظر قارئ يصل بعد الكاتب؟","options":["لا ينتظر، لأن القفل في يد قارئ والقراءة مشتركة بين الجميع","نحو ثانيتين، لأنه يقف خلف الكاتب الذي ينتظر التقرير","إلى الأبد، لأن الكاتب والتقرير في جمود لا ينتهي","زمن الكتابة وحده، لأن الكاتب يسبق التقرير ويقطعه"],"answer":1,"why":"الكاتب المنتظر يمنع القرّاء الجدد، ولا يدخل هو إلا بعد خروج التقرير."},{"q":"خدمة تقرأ قيمة واحدة من خريطة في كل طلب، ثم تعمل طويلاً خارج القفل. بدّلت \u003ccode>Mutex\u003c/code> إلى \u003ccode>RWMutex\u003c/code>، فماذا تتوقع؟","options":["لا فرق يُذكر، فالقرّاء نادراً ما يلتقون داخل القفل","يظهر سباق بيانات، لأن قارئين يدخلان في اللحظة نفسها","تصير القراءة بلا ثمن، لأن \u003ccode>RLock\u003c/code> لا يكتب في الذاكرة","تتضاعف السرعة بعدد الأنوية، لأن القراءة صارت مشتركة"],"answer":0,"why":"المكسب يأتي من انتظار بين القرّاء يزول، وهنا لم يكن بينهم انتظار أصلاً."},{"q":"أي تغيير يمنع التقرير الطويل من إيقاف بقية القرّاء عند وصول تحديث؟","options":["نسخ البيانات تحت القفل ثم إرسال التقرير بعد فتحه","إعطاء التحديث قفل \u003ccode>Mutex\u003c/code> منفصلاً عن قفل القراءة","استدعاء \u003ccode>RLock\u003c/code> مرة ثانية قبل إرسال كل جزء من التقرير","إطلاق التقرير في \u003ccode>goroutine\u003c/code> مستقلة تمسك القفل نفسه"],"answer":0,"why":"مدة التوقف يحددها أطول قارئ داخل القفل، والنسخ يجعل هذه المدة قصيرة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/03/lesson-02.html">السابق · قفل واحد أم أقفال كثيرة</a><a href="../../concurrency/03/lesson-04.html">التالي · Semaphore: حدّ لعدد المستخدمين معاً</a></nav></main>
+</div></div>
+</body></html>

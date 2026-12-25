@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مجدول Go: آلاف المهام على أنوية قليلة · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="خادم المتجر يرد على طلب «تفاصيل المنتج» في بضعة أجزاء من الألف من الثانية. طلبت سارة تقرير المبيعات، وهو حساب ثقيل، ففتح الخادم goroutine لكل فرع من ف">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/01/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">نموذج التنفيذ</a></nav>
+<h1>مجدول Go: آلاف المهام على أنوية قليلة</h1><p class="term" lang="en" dir="ltr">The Go scheduler</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عشرة آلاف مهمة وخيوط قليلة</a></li><li><a href="#example-2">مثال: تقارير ثقيلة تؤخر طلباً خفيفاً</a></li><li><a href="#example-3">مثال: حد للعمل الثقيل</a></li><li><a href="#example-4">مثال: اختبار يعدّ من انتظر نواة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خادم المتجر يرد على طلب «تفاصيل المنتج» في بضعة أجزاء من الألف من الثانية. طلبت سارة تقرير المبيعات، وهو حساب ثقيل، ففتح الخادم <code>goroutine</code> لكل فرع من فروع المتجر الأربعين. في تلك اللحظة صار طلب المنتج أبطأ عشرات المرات، مع أنه لا يحسب شيئاً ولا ينتظر قفلاً.</p>
+<p>الذي انتظره الطلب هو نواة فارغة. إنشاء 40 مهمة لا يعطيك 40 نواة، وبين مهامك والأنوية طرف ثالث يقرر من يعمل الآن: مجدول Go. في هذا الدرس ترى قراراته بالأرقام، وتمنع العمل الثقيل من تأخير العمل الخفيف.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشرح لماذا تكفي خيوط قليلة لعشرة آلاف مهمة، ومتى لا تكفي.</li><li>تقرأ سطر <code>schedtrace</code> وتعرف منه أن المهام تنتظر نواة.</li><li>تكتب اختباراً يعدّ المهام التي انتظرت دورها أكثر من 10 أجزاء من الألف.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المجدول يعمل بثلاثة أشياء تسميها شيفرة Go بحروف: <code>G</code> هي المهمة <code>goroutine</code> ومكدسها، و<code>M</code> خيط من نظام التشغيل، و<code>P</code> إذن بتنفيذ كود Go ومعه طابور مهام جاهزة. لا ينفّذ الخيط كود Go إلا وهو يحمل إذناً، وعدد الأذون هو <code>GOMAXPROCS</code>. فمهما كثرت المهام، لا يعمل منها في اللحظة الواحدة أكثر من هذا العدد.</p>
+<p>المهمة الجديدة تدخل طابور الإذن الذي أنشأها. وحين يفرغ طابور إذن ما، يبحث في الطابور العام ثم في نتائج الشبكة، ثم يأخذ نصف المهام من طابور إذن آخر. هذه هي سرقة العمل work stealing، وبها تتوزع المهام على الأنوية دون أن تكتب شيئاً.</p>
+<p>حين تنتظر مهمة قناة أو قفلاً أو رداً من الشبكة يضعها المجدول جانباً، ويشغّل خيطها مهمة أخرى. لا يُحجز خيط للانتظار. أما نداء النظام الذي يوقف الخيط نفسه، مثل قراءة ملف أو نداء مكتبة C، فلا يستطيع المجدول أن يخرج منه. يأخذ الإذن من الخيط العالق ويعطيه لخيط آخر، وينشئ خيطاً جديداً إن لم يجد.</p>
+<p>والمهمة التي تحسب بلا توقف لا تملك النواة إلى الأبد. بعد نحو 10 أجزاء من الألف يطلب منها المجدول أن تتنحى، فتعود إلى آخر الطابور العام. هذا الاستباق preemption يضمن أن لكل مهمة دوراً، ولا يضمن أن الدور قريب: إذا سبقتك تسع مهام ثقيلة على كل نواة، فقد تنتظر نحو تسعة أدوار.</p>
+<h2 id="example-1">مثال: عشرة آلاف مهمة وخيوط قليلة</h2>
+<p>نسأل Go عن عدد المهام وعدد الخيوط في أربع لحظات: عند البداية، ثم مع 10 آلاف مهمة تنتظر قناة، ثم مع 200 مهمة داخل نداء نظام يوقف خيطها. المقاييس من الحزمة <code>runtime/metrics</code> وتحتاج Go 1.26 أو أحدث. و<code>Nanosleep</code> و<code>taskset</code> من Linux.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime"
+	"runtime/metrics"
+	"sync"
+	"syscall"
+	"time"
+)
+
+func read(name string) uint64 {
+	s := []metrics.Sample{{Name: name}}
+	metrics.Read(s)
+	return s[0].Value.Uint64()
+}
+
+func report(label string) {
+	fmt.Printf("%-26s goroutines=%-6d threads=%d\n", label,
+		read("/sched/goroutines:goroutines"), read("/sched/threads/total:threads"))
+}
+
+func main() {
+	fmt.Println("GOMAXPROCS:", runtime.GOMAXPROCS(0))
+	report("start")
+
+	var wg sync.WaitGroup
+	gate := make(chan struct{})
+	for range 10_000 {
+		wg.Go(func() { &lt;-gate })
+	}
+	time.Sleep(50 * time.Millisecond)
+	report("10000 wait on a channel")
+	close(gate)
+	wg.Wait()
+
+	for range 200 {
+		wg.Go(func() {
+			pause := syscall.Timespec{Nsec: 200_000_000}
+			syscall.Nanosleep(&amp;pause, nil) // blocks the whole thread
+		})
+	}
+	time.Sleep(100 * time.Millisecond)
+	report("200 in a blocking syscall")
+	wg.Wait()
+	report("end")
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ ./app
+GOMAXPROCS: 4
+start                      goroutines=6      threads=5
+10000 wait on a channel    goroutines=10010  threads=5
+200 in a blocking syscall  goroutines=210    threads=203
+end                        goroutines=10     threads=203
+$ taskset -c 0,1 ./app | head -1
+GOMAXPROCS: 2
+</code></pre>
+<p>عشرة آلاف مهمة تنتظر قناة لم تحتج خيوطاً جديدة. أما 200 مهمة داخل <code>Nanosleep</code> فرفعت الخيوط إلى نحو 200، لأن كل واحدة أخذت خيطها معها. ولاحظ السطر الأخير من التشغيل الأول: انتهت المهام وبقيت الخيوط، فـ Go يحتفظ بها ليستعملها مرة أخرى. عدد المهام الظاهر أكبر قليلاً من عدد مهامك لأن Go يشغّل مهاماً داخلية.</p>
+<p>استعملنا <code>syscall.Nanosleep</code> بدل <code>time.Sleep</code> عن قصد. الثانية يعرفها المجدول ويضع المهمة جانباً، والأولى نداء مباشر للنظام لا يرى المجدول داخله.</p>
+<p>وفي التشغيل الثاني حصرنا البرنامج في نواتين بالأمر <code>taskset</code>، فقرأ Go ذلك عند البداية وجعل <code>GOMAXPROCS</code> يساوي 2 دون أن تطلب منه.</p>
+<h2 id="example-2">مثال: تقارير ثقيلة تؤخر طلباً خفيفاً</h2>
+<p>الدالة <code>request</code> تمثل طلب المنتج: ثلاث انتظارات قصيرة لقاعدة البيانات ولا حساب. نقيسها وحدها، ثم مع 40 تقريراً يحسب. ثم نشغّل البرنامج مع <code>schedtrace</code> ليطبع المجدول حالته كل 100 جزء من الألف، ونعرض السطر الذي يقع في منتصف الحساب.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime"
+	"slices"
+	"sync"
+	"time"
+)
+
+// report is heavy: it only computes and never waits.
+func report() {
+	x := 1
+	for i := range 40_000_000 {
+		x += i * x
+	}
+	runtime.KeepAlive(x)
+}
+
+// request is light: three short waits (database calls) and no computing.
+func request() time.Duration {
+	start := time.Now()
+	for range 3 {
+		time.Sleep(2 * time.Millisecond)
+	}
+	return time.Since(start)
+}
+
+// measure sends 20 requests while the reports run, and returns the median.
+func measure(reports int) time.Duration {
+	var wg sync.WaitGroup
+	for range reports {
+		wg.Go(report)
+	}
+	times := make([]time.Duration, 20)
+	for i := range times {
+		time.Sleep(5 * time.Millisecond)
+		wg.Go(func() { times[i] = request() })
+	}
+	wg.Wait()
+	slices.Sort(times)
+	return times[len(times)/2].Round(time.Millisecond)
+}
+
+func main() {
+	fmt.Println("request alone:            ", measure(0))
+	fmt.Println("request beside 40 reports:", measure(40))
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app .
+$ ./app
+request alone:             7ms
+request beside 40 reports: 270ms
+$ GODEBUG=schedtrace=100 ./app 2&gt;&amp;1 | grep SCHED | sed -n 4p
+SCHED 319ms: gomaxprocs=4 idleprocs=0 threads=5 spinningthreads=0 needspinning=1 idlethreads=0 runqueue=21 [ 2 1 1 19 ] schedticks=[ 13 10 14 13 ]
+</code></pre>
+<p>لم يتغير كود الطلب، وتضاعف زمنه عشرات المرات. كل انتظار من الثلاثة ينتهي في موعده، لكن المهمة حين تجهز تقف في طابور خلف التقارير، وتدفع هذا الثمن ثلاث مرات.</p>
+<p>اقرأ سطر <code>SCHED</code>: الحقل <code>gomaxprocs</code> هو عدد الأذون، و<code>idleprocs=0</code> يعني أن لا إذن فارغاً. والحقل <code>runqueue</code> هو طول الطابور العام، والأرقام بين القوسين بعده هي طابور كل إذن. مجموع هذه الأرقام هو عدد المهام الجاهزة التي لا تجد نواة، وهو هنا قريب من عدد التقارير بعد طرح ما يعمل منها. وفي خادم سليم تكون هذه الأرقام أصفاراً أو قريبة منها في أغلب الوقت.</p>
+<p>والتقارير كلها أنشأتها <code>main</code> من مكان واحد، ومع ذلك عملت الأذون كلها. هذا أثر الطابور العام وسرقة العمل. والعدد 40 يناسب جهازاً فيه 4 أنوية، فإن كان عندك أكثر فاجعله عشرة تقارير لكل نواة حتى ترى الأثر نفسه.</p>
+<h2 id="example-3">مثال: حد للعمل الثقيل</h2>
+<p>التعديل الوحيد قناة <code>slots</code> تسمح لعدد <code>limit</code> من التقارير بأن يعمل معاً. نجرّب بلا حد فعلي (40) ثم بتقريرين، ونطبع أيضاً متى انتهى كل العمل.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"runtime"
+	"slices"
+	"sync"
+	"time"
+)
+
+// report is heavy: it only computes and never waits.
+func report() {
+	x := 1
+	for i := range 40_000_000 {
+		x += i * x
+	}
+	runtime.KeepAlive(x)
+}
+
+// request is light: three short waits (database calls) and no computing.
+func request() time.Duration {
+	start := time.Now()
+	for range 3 {
+		time.Sleep(2 * time.Millisecond)
+	}
+	return time.Since(start)
+}
+
+// measure sends 20 requests beside 40 reports, at most limit running at once.
+// It returns the median request time and the time to finish everything.
+func measure(limit int) (median, total time.Duration) {
+	start := time.Now()
+	slots := make(chan struct{}, limit)
+	var wg sync.WaitGroup
+	for range 40 {
+		wg.Go(func() {
+			slots &lt;- struct{}{}
+			defer func() { &lt;-slots }()
+			report()
+		})
+	}
+	times := make([]time.Duration, 20)
+	for i := range times {
+		time.Sleep(5 * time.Millisecond)
+		wg.Go(func() { times[i] = request() })
+	}
+	wg.Wait()
+	slices.Sort(times)
+	return times[len(times)/2], time.Since(start)
+}
+
+func main() {
+	for _, limit := range []int{40, 2} {
+		median, total := measure(limit)
+		fmt.Printf("%2d reports at once: request %v, all done in %v\n",
+			limit, median.Round(time.Millisecond), total.Round(100*time.Millisecond))
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+40 reports at once: request 376ms, all done in 600ms
+ 2 reports at once: request 7ms, all done in 1s
+</code></pre>
+<p>عاد الطلب الخفيف إلى زمنه الأول تقريباً، لأن التقارير لا تشغل أكثر من نواتين، فيجد الطلب نواة فارغة حين يجهز. المهام الأربعون ما زالت موجودة، لكن 38 منها تنتظر القناة، والمنتظر على قناة لا يقف في طابور المجدول.</p>
+<p>والثمن في آخر السطر. التقارير تركت نواتين من الأربع للطلبات، فتحتاج على جهاز فارغ إلى نحو ضعف الوقت حتى تنتهي. وإذا تقارب الزمنان عندك فلأن برامج أخرى كانت تشغل بقية الأنوية في المرة الأولى. هذا اختيار، لا تحسين مجاني: زمن الطلب مقابل زمن التقرير.</p>
+<h2 id="example-4">مثال: اختبار يعدّ من انتظر نواة</h2>
+<p>نكمل بملف المثال السابق. المقياس <code>/sched/latencies:seconds</code> يسجل كم انتظرت المهمة وهي جاهزة قبل أن تعمل. الدالة <code>longWaits</code> تعدّ من انتظر 10 أجزاء من الألف أو أكثر.</p>
+<pre data-file="main_test.go"><code class="language-go">package main
+
+import (
+	"runtime/metrics"
+	"testing"
+)
+
+// longWaits counts goroutines that were ready but waited 10ms or more.
+func longWaits() (n uint64) {
+	s := []metrics.Sample{{Name: "/sched/latencies:seconds"}}
+	metrics.Read(s)
+	h := s[0].Value.Float64Histogram()
+	for i, count := range h.Counts {
+		if h.Buckets[i] &gt;= 0.010 {
+			n += count
+		}
+	}
+	return n
+}
+
+// checkWaits tries 3 times, because other programs also take the cores.
+func checkWaits(t *testing.T, limit int) {
+	for range 3 {
+		before := longWaits()
+		measure(limit)
+		if longWaits()-before &lt;= 5 {
+			return
+		}
+	}
+	t.Fatalf("limit %d: more than 5 long waits for a CPU", limit)
+}
+
+func TestNoLimit(t *testing.T) { checkWaits(t, 40) }
+func TestLimit(t *testing.T)   { checkWaits(t, 2) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestNoLimit .
+--- FAIL: TestNoLimit (1.83s)
+    main_test.go:30: limit 40: more than 5 long waits for a CPU
+FAIL
+FAIL	demo	1.834s
+FAIL
+$ go test -run TestLimit -count=3 .
+ok  	demo	3.028s
+</code></pre>
+<p>الاختبار لا يقيس زمن الطلب، بل يسأل المجدول مباشرة عن السبب: كم مرة كانت مهمة جاهزة ولم تجد نواة. لذلك يفرّق بين طلب بطيء لأن القاعدة بطيئة وطلب بطيء لأن الأنوية مشغولة.</p>
+<p>المقياس عيّنة: يسجل Go انتقالاً واحداً من كل ثمانية تقريباً، فالعدد الحقيقي أكبر مما يظهر. وتركنا هامشاً صغيراً (5) وثلاث محاولات، لأن برنامجاً آخر على الجهاز قد يأخذ نواة في لحظة القياس فتظهر انتظارات لا ذنب لكودك فيها. النسخة بلا حد تتجاوز الهامش في المحاولات الثلاث كلها.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو المعتاد: يرتفع p99 لكل الطلبات معاً، حتى الطلبات التي لا علاقة لها بالعمل الثقيل، وقاعدة البيانات سليمة. المقياس الذي يحسم هو <code>/sched/latencies:seconds</code>، ومكتبة Prometheus للغة Go تصدّره باسم <code>go_sched_latencies_seconds</code> حين تفعّل <code>collectors.MetricsScheduler</code>. إذا صعد p99 فيه إلى أجزاء من الألف بعد أن كان في الميكروثانية فالمهام تنتظر نواة. ومعه <code>go_sched_goroutines_runnable_goroutines</code>: عدد المهام الجاهزة التي لا تعمل.</p>
+<p>راقب <code>go_threads</code> أيضاً. إذا قفز من عشرات إلى مئات فقد كانت مئات المهام في لحظة واحدة داخل نداءات نظام أو cgo، لا في انتظار الشبكة. ولا تنتظر أن ينزل بعدها، فقد رأيت أن Go يحتفظ بالخيوط: المهم لحظة الصعود. والحد الافتراضي 10 آلاف خيط، وبعده يتوقف البرنامج بالرسالة <code>fatal error: thread exhaustion</code>.</p>
+<p>وفي الحاويات سؤال ثالث: كم نواة يظن Go أن عنده؟ لو كان للحاوية حد نواتين على خادم بـ 64 نواة، فإصدارات Go قبل 1.25 تجعل قيمة <code>GOMAXPROCS</code> 64. تستهلك الحاوية حصتها في أول الفترة (وهي عادة 100 جزء من الألف)، ثم يوقفها نظام التشغيل حتى الفترة التالية. ترى ذلك في الملف <code>cpu.stat</code> داخل cgroup، في الحقلين <code>nr_throttled</code> و<code>throttled_usec</code>. منذ Go 1.25 يقرأ البرنامج حد المعالج بنفسه ويقرّبه إلى أعلى، ولا ينزل عن 2 بسبب الحد، بشرط أن يكون إصدار اللغة في <code>go.mod</code> هو 1.25 أو أحدث. والحد المقصود هو CPU limit لا CPU request.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حد لعدد المهام الثقيلة معاً</td><td>العمل الثقيل والخفيف في خدمة واحدة</td><td>العمل الثقيل ينتهي أبطأ، وتختار الرقم بالقياس</td></tr><tr><td>خدمة منفصلة للعمل الثقيل</td><td>التقارير كثيرة أو تحتاج ذاكرة كبيرة</td><td>خدمة أخرى تنشرها وتراقبها، ونقل للبيانات</td></tr><tr><td><code>runtime.Gosched</code> داخل الحلقة الثقيلة</td><td>تكاد لا تحتاجه</td><td>يكرر ما يفعله الاستباق، ولا يقصّر الطابور</td></tr><tr><td>رفع <code>GOMAXPROCS</code> فوق عدد الأنوية</td><td>نادر، وبعد قياس</td><td>تبديل أكثر، ولا تزيد به قدرة المعالج</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«المهام خفيفة، فأفتح منها ما أشاء»</strong> الذاكرة تتحمل، والأنوية لا تتضاعف. مهمة تنتظر رخيصة، ومهمة تحسب تأخذ مكان غيرها.</li><li><strong>كتابة <code>runtime.GOMAXPROCS(runtime.NumCPU())</code> في أول <code>main</code></strong> تلغي بها القيمة التي حسبها Go من حد الحاوية، وتوقف تحديثها. احذف السطر.</li><li><strong>الظن أن كل انتظار لا يكلف خيطاً</strong> هذا صحيح للقنوات والأقفال والشبكة. نداءات C والملفات تمسك خيطاً لكل مهمة، فضع لها حداً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>limit</code> في المثال الثالث إلى 1 ثم 3 ثم 4 ثم 8. اكتب زمن الطلب وزمن العمل كله لكل قيمة، وحدد عند أي قيمة يبدأ الطلب بالتأخر.</li><li>استبدل <code>syscall.Nanosleep</code> في المثال الأول بـ <code>time.Sleep</code> بالمدة نفسها. كم خيطاً ترى الآن؟</li><li>شغّل <code>GOMAXPROCS=1 ./app</code> في المثال الثاني مع <code>schedtrace</code>. كم رقماً بين القوسين الآن، وماذا حدث لزمن الطلب؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما دور G وM وP في مجدول Go؟</summary><div><p><code>G</code> هي المهمة ومكدسها، و<code>M</code> خيط النظام الذي ينفّذ، و<code>P</code> إذن التنفيذ ومعه طابور مهام جاهزة، وعدد الأذون هو <code>GOMAXPROCS</code>. فصل الإذن عن الخيط يسمح للمجدول أن يأخذ الإذن من خيط علق في نداء نظام ويعطيه لخيط آخر، فلا تضيع نواة. والثمن أن المهام العالقة في نداءات كثيرة تنشئ خيوطاً كثيرة، مثل 200 مهمة في نداء حابس تحتاج نحو 200 خيط.</p></div></details><details class="qa"><summary>خدمة Go في حاوية بحد نواتين، وp99 فيها يقفز دورياً نحو 100 جزء من الألف. ما أول ما تفحصه؟</summary><div><p>أفحص <code>nr_throttled</code> في <code>cpu.stat</code>: إذا كان يزيد فالحاوية تستهلك حصتها قبل نهاية الفترة وتتوقف حتى الفترة التالية. ثم أطبع <code>GOMAXPROCS</code>: إذا كان بعدد أنوية الخادم فالسبب إصدار قديم، أو <code>go.mod</code> بإصدار أقل من 1.25، أو سطر يضبط القيمة يدوياً. أصلح ذلك، ثم أرى إن كان الحد نفسه يكفي الحمل، لأن خفض <code>GOMAXPROCS</code> يوزع التوقف ولا يضيف قدرة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/runtime#GOMAXPROCS">Go: توثيق runtime.GOMAXPROCS</a></li><li><a href="https://go.dev/blog/container-aware-gomaxprocs">مدونة Go: GOMAXPROCS وحدود الحاويات</a></li><li><a href="https://pkg.go.dev/runtime/metrics">Go: الحزمة runtime/metrics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/01/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لم يزد عدد الخيوط حين انتظرت 10 آلاف مهمة على قناة؟","options":["لأن المهام المنتظرة تعمل بالدور على خيط واحد","لأن الخيوط أُنشئت كلها عند بداية البرنامج","لأن المهمة المنتظرة توضع جانباً ولا تمسك خيطاً","لأن Go يحد عدد الخيوط بقيمة \u003ccode>GOMAXPROCS\u003c/code>"],"answer":2,"why":"الانتظار على قناة يعرفه المجدول، فيترك الخيط لمهمة أخرى. ونداء النظام الحابس هو ما رفع العدد إلى نحو 200."},{"q":"طلب خفيف تأخر لأن 40 تقريراً يعمل معه. أين قضى وقته الزائد؟","options":["في طابور المهام الجاهزة ينتظر أن يصل دوره","في نداء نظام حابس أوقف الخيط الذي يعمل عليه","في قاعدة البيانات التي أبطأها حساب التقارير","في انتظار قفل داخلي تمسكه التقارير أثناء الحساب"],"answer":0,"why":"انتهى كل انتظار في موعده وصارت المهمة جاهزة، لكن الأذون الأربعة كانت مع التقارير، فوقفت في الطابور."},{"q":"في سطر \u003ccode>schedtrace\u003c/code> ترى \u003ccode>idleprocs=0\u003c/code> و\u003ccode>runqueue=60\u003c/code> في أغلب الأسطر. ما الذي يعنيه ذلك؟","options":["مهام جاهزة للعمل أكثر مما تستطيع الأنوية تنفيذه","خيوط كثيرة عالقة في نداءات نظام ولا تعود منها","مهام كثيرة تنتظر رداً من الشبكة أو من قاعدة البيانات","مهام كثيرة تسربت ولم يعد أحد ينتظر نتيجتها"],"answer":0,"why":"الطابور يضم المهام الجاهزة وحدها. المنتظرة على شبكة أو قناة لا تظهر فيه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/01/lesson-02.html">السابق · تبديل السياق context switching وثمنه</a><a href="../../concurrency/01/lesson-04.html">التالي · كم عاملاً تحتاج: مهام المعالج ومهام الانتظار</a></nav></main>
+</div></div>
+</body></html>

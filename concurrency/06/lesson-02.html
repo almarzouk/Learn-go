@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مجموعة عمال worker pool بحدود وأخطاء · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="بعد كل حفل ترسل خدمة الحجز التذاكر بالبريد. كتبت سارة مجموعة عمال كما تعلمتها: ثلاثة عمال وقناة مهام. عمل الكود أسابيع، ثم جاء يوم أُرسلت فيه 9 تذاكر ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/06/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تدفق العمل</a></nav>
+<h1>مجموعة عمال worker pool بحدود وأخطاء</h1><p class="term" lang="en" dir="ltr">Worker pool</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خطأ يقتل عاملاً وpanic يقتل الجميع</a></li><li><a href="#example-2">مثال: نتيجة واحدة لكل مهمة</a></li><li><a href="#example-3">مثال: إغلاق بمهلة ومهام تعود إلى الطابور</a></li><li><a href="#example-4">مثال: اختبار العقد على النسختين</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-worker-pool" lang="en" dir="ltr">Worker Pool</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بعد كل حفل ترسل خدمة الحجز التذاكر بالبريد. كتبت سارة مجموعة عمال كما تعلمتها: ثلاثة عمال وقناة مهام. عمل الكود أسابيع، ثم جاء يوم أُرسلت فيه 9 تذاكر من 20 وتوقف الإرسال كله. ثلاثة عناوين خاطئة كانت كافية.</p>
+<p><a href="../../design-patterns/06/lesson-04.html">مجموعة العمال</a> في صورتها الأولى تحدّ عدد المهام الجارية. وفي الإنتاج تُطلب منها أربعة أشياء أخرى: خطأ لكل مهمة، ومهمة سيئة لا تُسقط غيرها، وتوقف حين يُلغى العمل، وإغلاق لا يضيع ما في الطابور.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى كيف يقتل خطأ واحد عاملاً، وكيف يوقف panic واحد العملية كلها.</li><li>تبني مجموعة عمال تعيد نتيجة واحدة لكل مهمة مهما حدث لها.</li><li>تغلق الخدمة بمهلة، وتعرف بالضبط أي المهام لم تكتمل.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>العامل حلقة: خذ مهمة، نفّذها، خذ التالية. كل ما يُخرج العامل من حلقته يخفض عدد العمال إلى الأبد. السطر <code>return</code> عند الخطأ يبدو طبيعياً لأننا نكتبه في كل دالة، لكنه هنا لا ينهي المهمة، بل ينهي العامل. وحين يخرج آخر عامل يبقى المنتج واقفاً عند الإرسال ولا أحد يستقبل.</p>
+<p>وpanic أشد: لا يلتقطه إلا <code>recover</code> داخل <code>goroutine</code> نفسها، وإلا أوقف العملية. لهذا يجب أن تكون حدود الحماية حول المهمة الواحدة، لا حول العامل ولا حول <code>main</code>. دالة تنفذ مهمة واحدة وفيها <code>defer</code> مع <code>recover</code> تحوّل panic إلى خطأ عادي لتلك المهمة.</p>
+<p>أما الإيقاف فنوعان، ولكل منهما إشارة. إغلاق قناة المهام معناه: لا جديد، أكملوا ما في الطابور. وإلغاء السياق معناه: توقفوا الآن. الإغلاق السليم للخدمة يستعمل الاثنتين بالترتيب: يغلق القناة أولاً، ثم يلغي السياق إذا انتهت المهلة.</p>
+<p>والعقد الذي يجمع هذا كله جملة واحدة: كل مهمة دخلت تخرج منها نتيجة واحدة. إما نجحت، وإما فشلت مع السبب، وإما لم تبدأ. من دون هذا العقد لا تعرف ما الذي تعيد إرساله.</p>
+<h2 id="example-1">مثال: خطأ يقتل عاملاً وpanic يقتل الجميع</h2>
+<p>ثلاثة عمال و20 حجزاً. مع <code>errors</code> يفشل كل حجز رابع بعنوان خاطئ، ومع <code>panic</code> يصل الحجز 5 بلا عميل. العامل يخرج من حلقته عند أول خطأ.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"sync"
+)
+
+var names = map[int]*string{}
+
+// sendTicket fails for some bookings: a wrong address, or a booking without a customer.
+func sendTicket(booking int) error {
+	if os.Args[1] == "panic" &amp;&amp; booking == 5 {
+		fmt.Println("mail to", *names[booking])
+	}
+	if os.Args[1] == "errors" &amp;&amp; booking%4 == 0 {
+		return errors.New("bad address")
+	}
+	return nil
+}
+
+func worker(jobs &lt;-chan int, wg *sync.WaitGroup) {
+	defer wg.Done()
+	for booking := range jobs {
+		if err := sendTicket(booking); err != nil {
+			fmt.Printf("booking %d: %v\n", booking, err)
+			return // the worker is gone, not only the job
+		}
+	}
+}
+
+func main() {
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range 3 {
+		wg.Add(1)
+		go worker(jobs, &amp;wg)
+	}
+	for booking := 1; booking &lt;= 20; booking++ {
+		jobs &lt;- booking
+	}
+	close(jobs)
+	wg.Wait()
+	fmt.Println("all 20 tickets are sent")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go errors 2&gt;&amp;1 | head -6
+booking 4: bad address
+booking 8: bad address
+booking 12: bad address
+fatal error: all goroutines are asleep - deadlock!
+
+goroutine 1 [chan send]:
+$ go run main.go panic 2&gt;&amp;1 | head -6
+panic: runtime error: invalid memory address or nil pointer dereference
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x49c030]
+
+goroutine 21 [running]:
+main.sendTicket(0x5)
+	~/work/main.go:15 +0xb0
+</code></pre>
+<p>في التشغيل الأول طُبعت ثلاثة أخطاء، وقد يختلف ترتيبها عندك، وكل خطأ أخرج عاملاً. وقف <code>main</code> عند إرسال الحجز 13 ولا أحد يستقبل، وهذا معنى <code>goroutine 1 [chan send]</code>. رأى Go أن كل المهام نائمة فأوقف البرنامج. في خادم حقيقي توجد دائماً مهمة تنتظر طلباً من الشبكة، فلا يعدّ Go البرنامج متوقفاً ولا تظهر هذه الرسالة، ويتوقف الإرسال <a href="../05/lesson-01.html">في صمت</a>.</p>
+<p>في التشغيل الثاني سقطت العملية كلها بسبب حجز واحد بلا عميل. الحجوزات السليمة التي بعده سقطت معه، ولا يوجد سجل يقول أيها أُرسل قبل التوقف.</p>
+<h2 id="example-2">مثال: نتيجة واحدة لكل مهمة</h2>
+<p>الدالة <code>Run</code> في <code>pool.go</code> لا تعرف شيئاً عن التذاكر. تأخذ قناة مهام وتعيد قناة نتائج، و<code>runOne</code> تنفذ مهمة واحدة وتحوّل كل ما يحدث لها إلى خطأ. الأعطال هنا هي أعطال المثال الأول، ومعاً.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+func sendTicket(booking int) error {
+	if booking == 5 {
+		var customer *string
+		fmt.Println("mail to", *customer)
+	}
+	if booking%4 == 0 {
+		return errors.New("bad address")
+	}
+	return nil
+}
+
+func main() {
+	jobs := make(chan Job)
+	go func() {
+		defer close(jobs)
+		for booking := 1; booking &lt;= 20; booking++ {
+			jobs &lt;- Job{booking, func(context.Context) error { return sendTicket(booking) }}
+		}
+	}()
+
+	sent, failed := 0, make([]error, 21)
+	for r := range Run(context.Background(), 3, jobs) {
+		if failed[r.ID] = r.Err; r.Err == nil {
+			sent++
+		}
+	}
+	fmt.Println("sent:", sent)
+	for booking, err := range failed {
+		if err != nil {
+			fmt.Printf("booking %d: %v\n", booking, err)
+		}
+	}
+}
+</code></pre>
+<pre data-file="pool.go"><code class="language-go">package main
+
+import (
+	"context"
+	"fmt"
+	"sync"
+)
+
+type Job struct {
+	ID int
+	Do func(ctx context.Context) error
+}
+
+type Result struct {
+	ID  int
+	Err error // nil means done
+}
+
+// Run works on jobs with a fixed number of workers. It gives exactly one Result per job.
+// Close jobs to finish: what is already queued is still done. Cancel ctx to stop now:
+// a running job sees the cancelled ctx, a waiting job is returned with the reason.
+// Close jobs after a cancel too, and read the results until the channel is closed.
+func Run(ctx context.Context, workers int, jobs &lt;-chan Job) &lt;-chan Result {
+	results := make(chan Result)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for job := range jobs {
+				results &lt;- Result{job.ID, runOne(ctx, job)}
+			}
+		})
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	return results
+}
+
+func runOne(ctx context.Context, job Job) (err error) {
+	if ctx.Err() != nil {
+		return fmt.Errorf("not started: %w", context.Cause(ctx))
+	}
+	defer func() {
+		if p := recover(); p != nil {
+			err = fmt.Errorf("panic: %v", p)
+		}
+	}()
+	return job.Do(ctx)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+sent: 14
+booking 4: bad address
+booking 5: panic: runtime error: invalid memory address or nil pointer dereference
+booking 8: bad address
+booking 12: bad address
+booking 16: bad address
+booking 20: bad address
+</code></pre>
+<p>وصلت 14 تذكرة، ولكل حجز من الستة الباقية سبب مكتوب. الحجز 5 صار خطأ مثل غيره، والعامل الذي نفّذه أخذ المهمة التالية. النص بعد <code>panic:</code> هو قيمة panic وحدها، وفي الإنتاج سجّل معها <code>debug.Stack()</code> من الحزمة <code>runtime/debug</code>، وإلا عرفت أن شيئاً انكسر ولم تعرف أين.</p>
+<p>ملكية القناتين كما في <a href="lesson-01.html">الدرس السابق</a>: المنتج يغلق <code>jobs</code>، حتى بعد الإلغاء، وإلا بقي العمال ينتظرون مهمة لا تأتي. و<code>Run</code> تغلق <code>results</code> بعد آخر عامل. ولا يحمي <code>recover</code> من كل شيء: كتابتان معاً في <code>map</code> واحدة قد توقفان العملية بـ <code>fatal error</code> لا يُلتقط.</p>
+<h2 id="example-3">مثال: إغلاق بمهلة ومهام تعود إلى الطابور</h2>
+<p>الملف <code>pool.go</code> كما هو. في الطابور 8 مهام، كل منها 100 جزء من الألف، والعمال اثنان. نغلق الطابور ثم نعطي العمال مهلة 250 جزءاً من الألف قبل إلغاء السياق.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+)
+
+func sendTicket(ctx context.Context) error {
+	select {
+	case &lt;-time.After(100 * time.Millisecond): // the mail server answers
+		return nil
+	case &lt;-ctx.Done():
+		return fmt.Errorf("interrupted: %w", context.Cause(ctx))
+	}
+}
+
+func main() {
+	jobs := make(chan Job, 8)
+	for booking := 1; booking &lt;= 8; booking++ {
+		jobs &lt;- Job{booking, sendTicket}
+	}
+	fmt.Println("shutdown asked with", len(jobs), "jobs in the queue")
+	close(jobs) // no new jobs, the workers drain the queue
+
+	late := errors.New("grace period is over")
+	ctx, cancel := context.WithTimeoutCause(context.Background(), 250*time.Millisecond, late)
+	defer cancel()
+
+	var again [9]error
+	sent := 0
+	for r := range Run(ctx, 2, jobs) {
+		if again[r.ID] = r.Err; r.Err == nil {
+			sent++
+		}
+	}
+	fmt.Println("sent:", sent)
+	for booking, err := range again {
+		if err != nil {
+			fmt.Printf("put back booking %d: %v\n", booking, err)
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+shutdown asked with 8 jobs in the queue
+sent: 4
+put back booking 5: interrupted: grace period is over
+put back booking 6: interrupted: grace period is over
+put back booking 7: not started: grace period is over
+put back booking 8: not started: grace period is over
+</code></pre>
+<p>دفعتان من مهمتين اكتملتا خلال 200 جزء من الألف. والدفعة الثالثة كانت في منتصفها حين انتهت المهلة، فسمعت <code>ctx.Done()</code> وعادت بالكلمة <code>interrupted</code>. والمهمتان 7 و8 لم يبدأ بهما أحد. المجموع 8، ولا مهمة مجهولة المصير.</p>
+<p>التفريق بين الحالتين مهم عند الإعادة. مهمة لم تبدأ تعاد بلا قلق. أما المهمة المقطوعة فقد يكون البريد استلمها قبل القطع، فإعادتها قد ترسل تذكرة مرتين. والدالة <code>WithTimeoutCause</code> تجعل السبب في النتيجة جملة مفهومة بدل <code>context deadline exceeded</code>.</p>
+<h2 id="example-4">مثال: اختبار العقد على النسختين</h2>
+<p>الدالة <code>outcomes</code> ترسل 100 مهمة: كل عاشرة تفشل، والمهمة 50 ترمي panic. وتفحص أن لكل مهمة نتيجة وأن العمال لا يزيدون على ثلاثة. النسخة <code>runNaive</code> هي مجموعة المثال الأول.</p>
+<pre data-file="pool_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+type runner func(ctx context.Context, workers int, jobs &lt;-chan Job) &lt;-chan Result
+
+// runNaive is the first pool of this lesson: a worker leaves at its first error.
+func runNaive(ctx context.Context, workers int, jobs &lt;-chan Job) &lt;-chan Result {
+	results := make(chan Result)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Go(func() {
+			for job := range jobs {
+				err := job.Do(ctx)
+				results &lt;- Result{job.ID, err}
+				if err != nil {
+					return
+				}
+			}
+		})
+	}
+	go func() { wg.Wait(); close(results) }()
+	return results
+}
+
+// outcomes runs 100 jobs: every tenth fails, and job 50 panics.
+func outcomes(t *testing.T, ctx context.Context, run runner) (ok, failed int) {
+	var active atomic.Int64
+	jobs := make(chan Job, 100)
+	for id := range 100 {
+		jobs &lt;- Job{id, func(context.Context) error {
+			defer active.Add(-1)
+			if n := active.Add(1); n &gt; 3 {
+				t.Errorf("%d jobs at the same time, the limit is 3", n)
+			}
+			time.Sleep(time.Millisecond)
+			if id == 50 {
+				panic("booking without a customer")
+			}
+			if id%10 == 9 {
+				return errors.New("bad address")
+			}
+			return nil
+		}}
+	}
+	close(jobs)
+	seen := map[int]bool{}
+	for r := range run(ctx, 3, jobs) {
+		if seen[r.ID] = true; r.Err == nil {
+			ok++
+		} else {
+			failed++
+		}
+	}
+	if len(seen) != 100 {
+		t.Error("100 jobs went in, some came back without a result")
+	}
+	return ok, failed
+}
+
+func TestNaive(t *testing.T) { outcomes(t, t.Context(), runNaive) }
+
+func TestRun(t *testing.T) {
+	if ok, failed := outcomes(t, t.Context(), Run); ok != 89 || failed != 11 {
+		t.Errorf("ok %d, failed %d, want 89 and 11", ok, failed)
+	}
+}
+
+func TestRunCancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if ok, failed := outcomes(t, ctx, Run); ok != 0 || failed != 100 {
+		t.Errorf("ok %d, failed %d, want 0 and 100", ok, failed)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestNaive .
+--- FAIL: TestNaive (0.02s)
+    pool_test.go:63: 100 jobs went in, some came back without a result
+FAIL
+FAIL	demo	0.023s
+FAIL
+$ go test -race -count=20 -run TestRun .
+ok  	demo	1.841s
+</code></pre>
+<p>النسخة الأولى لم تتعطل ولم تُظهر خطأ من عندها: أغلقت قناة النتائج وانتهت الحلقة بهدوء. لم يكشفها إلا عدّ النتائج، لأن العدد هو العقد.</p>
+<p>الاختبار <code>TestRunCancelled</code> يلغي السياق قبل البدء، فيجب أن تعود المئة كلها بخطأ ولا تنجح أي منها. والفحص داخل المهمة على <code>active</code> يراقب الحد: لو غيّر أحد <code>Run</code> لتطلق <code>goroutine</code> لكل مهمة لفشل الاختبار من أول تشغيل.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السجل يذكر خطأ المهمة، ولا يذكر أن العامل خرج بعده. ما تراه هو طول الطابور يصعد والمهام المكتملة في الدقيقة تهبط درجة بعد درجة، ثم إلى الصفر، والمعالج خامل. إعادة التشغيل تصلح كل شيء أياماً، وهذا ما يؤخر اكتشاف السبب. ضع عدّاداً لما دخل وعدّاداً لما خرج مع وسم للنتيجة، مثل <code>jobs_total{result="ok"}</code>، ومقياساً لعدد العمال المشغولين. فرق ثابت بين الداخل والخارج مع طابور فارغ معناه مهام بلا نتيجة.</p>
+<p>وعند النشر ترسل Kubernetes الإشارة <code>SIGTERM</code>، وتنتظر <code>terminationGracePeriodSeconds</code> وقيمتها الافتراضية 30 ثانية، ثم ترسل <code>SIGKILL</code>. راقب النشر بـ <code>kubectl get pods -w</code>: إذا بقيت النسخة القديمة في <code>Terminating</code> المهلة كاملة كل مرة، فالخدمة لا تنهي عملها في وقتها، وما في ذاكرتها ضاع. واطبع سطراً أخيراً عند نهاية الإيقاف السليم، فغيابه من السجل دليل أوضح.</p>
+<p>والسياق الذي يعيده <code>signal.NotifyContext</code> يُلغى عند وصول الإشارة، فاجعله بداية الإغلاق ولا تمرره إلى العمال، وإلا انقطعت المهام الجارية فوراً. أعطهم سياقاً آخر له مهلة أقصر من مهلة المنصة، حتى يبقى وقت لإعادة ما لم يكتمل إلى القاعدة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>عدد ثابت من العمال وقناة</td><td>سيل مستمر من المهام ومورد محدود</td><td>عمال نائمون وقت الهدوء، وكود إيقاف تكتبه بنفسك</td></tr><tr><td><code>errgroup</code> مع <code>SetLimit</code></td><td>دفعة معروفة تريد أن تتوقف عند أول خطأ</td><td>يعيد خطأً واحداً، ولا يلتقط panic</td></tr><tr><td><code>goroutine</code> لكل مهمة بلا حد</td><td>مهام قليلة وعددها معروف مسبقاً</td><td>يفتح اتصالات بعدد المهام يوم يكبر العدد</td></tr><tr><td>طابور خارج العملية، في القاعدة أو وسيط رسائل</td><td>مهام لا يجوز أن تضيع عند توقف العملية</td><td>نظام آخر تشغّله، وتنفيذ قد يتكرر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الخروج من حلقة العامل عند خطأ مهمة</strong> كل خطأ ينقص عاملاً حتى يتوقف كل شيء. أعد الخطأ مع رقم المهمة وتابع الحلقة.</li><li><strong>وضع <code>recover</code> في <code>main</code> أو في مطلق العمال</strong> <code>recover</code> لا يرى panic في <code>goroutine</code> أخرى. ضعه في الدالة التي تنفذ مهمة واحدة.</li><li><strong>كتابة الأخطاء في السجل والاكتفاء بها</strong> من طلب المهمة لا يقرأ السجل. أعد نتيجة لكل مهمة حتى يستطيع إعادة ما فشل.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر المهلة في المثال الثالث إلى 450 جزءاً من الألف ثم إلى 50. اكتب ما تتوقعه لكل مهمة قبل التشغيل ثم قارن.</li><li>أضف إلى <code>Result</code> مدة تنفيذ المهمة، واطبع أبطأ مهمة. تأكد أن المدة تُسجل أيضاً لمهمة رمت panic.</li><li>عرّف خطأ اسمه <code>ErrTemporary</code> وأعد المحاولة مرة واحدة داخل <code>runOne</code> إذا عادت به المهمة. لا تُعد <code>bad address</code>، فالعنوان الخاطئ لن يصلح وحده. اختبر أن المهمة نُفذت مرتين ولها نتيجة واحدة.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>صمّم مجموعة عمال لخدمة في الإنتاج. ما الذي تضيفه إلى مثال الكتب؟</summary><div><p>أبدأ من عقد واحد: لكل مهمة نتيجة واحدة. أنفذ كل مهمة في دالة فيها <code>recover</code>، فتصير panic خطأً لتلك المهمة ويبقى العامل حياً، وأعيد الخطأ مع رقمها. وللإيقاف إشارتان: إغلاق قناة المهام لتفريغ الطابور، ثم إلغاء <code>ctx</code> بعد مهلة. الثمن أن المستدعي ملزم بقراءة النتائج، وإلا توقف العمال عند إرسالها.</p></div></details><details class="qa"><summary>وصلت <code>SIGTERM</code> وفي الطابور ألف مهمة. ماذا تفعل الخدمة؟</summary><div><p>تتوقف عن قبول الجديد، وتغلق الطابور، وتترك العمال يفرغونه بمهلة أقصر من مهلة المنصة. عند انتهاء المهلة تلغي السياق وتعيد ما لم يبدأ إلى مخزن دائم. المهام المقطوعة تحتاج حذراً، لأن أثرها ربما حدث، فإما أن تكون متكررة النتيجة وإما أن تُفحص قبل الإعادة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/os/signal#NotifyContext">Go: الحزمة os/signal وNotifyContext</a></li><li><a href="https://go.dev/blog/defer-panic-and-recover">Go Blog: Defer, Panic, and Recover</a></li><li><a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination">Kubernetes: كيف ينتهي الـ Pod ومهلة الإيقاف</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/06/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"ثلاثة عمال يخرج كل منهم عند أول خطأ، وأول 3 مهام من 20 فاشلة. ماذا يحدث؟","options":["يتوقف التنفيذ بعد الخطأ الثالث وتبقى مهام بلا منفذ","تفشل ثلاث مهام وتكتمل المهام السبع عشرة الباقية","يوقف الخطأ الأول كل العمال ويعود إلى \u003ccode>main\u003c/code>","يعيد Go إطلاق عامل بدل كل عامل خرج"],"answer":0,"why":"كل خطأ ينقص عاملاً، وبعد خروج الثالث لا يبقى من يستقبل من قناة المهام."},{"q":"أين يوضع \u003ccode>recover\u003c/code> حتى تبقى الخدمة حية وتكتمل بقية المهام؟","options":["في العامل حول الحلقة كلها، مرة واحدة لكل عامل","في المنتج حول الإرسال على قناة المهام","في \u003ccode>main\u003c/code> قبل إطلاق العمال، ليغطي كل ما بعده","في دالة تنفذ مهمة واحدة ويستدعيها العامل"],"answer":3,"why":"\u003ccode>recover\u003c/code> يعمل في \u003ccode>goroutine\u003c/code> نفسها، ولو كان حول الحلقة لخرج العامل منها بعد أول panic."},{"q":"ما الفرق بين إغلاق قناة المهام وإلغاء السياق في \u003ccode>Run\u003c/code>؟","options":["الإغلاق يحذف ما في الطابور، والإلغاء يحفظه لتشغيل آخر","الإغلاق يوقف العمال، والإلغاء يوقف المنتج عن الإرسال","الإغلاق يُكمل ما في الطابور، والإلغاء يعيده بلا تنفيذ","الإغلاق يقطع المهمة الجارية، والإلغاء ينتظر حتى تكتمل"],"answer":2,"why":"القناة المغلقة تعطي ما بقي فيها فيُنفذ، والسياق الملغى يجعل كل مهمة لم تبدأ تعود مع السبب."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/06/lesson-01.html">السابق · ملكية القناة: من يغلقها</a><a href="../../concurrency/06/lesson-03.html">التالي · الضغط العكسي backpressure</a></nav></main>
+</div></div>
+</body></html>

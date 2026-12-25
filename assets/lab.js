@@ -773,6 +773,7 @@
         for (const frame of this.framesOf(step)) {
           if (token !== this.playToken) return;
           await this.scene.set(frame.set || {}, frame.ms ?? 650);
+          if (token !== this.playToken) return;
           if (frame.caption) this.setCaption(frame.caption);
           await sleep(reduceMotion ? 0 : frame.wait ?? 350);
         }

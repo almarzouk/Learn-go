@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجمود deadlock وشروطه الأربعة · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="خدمة حجز التذاكر تعمل منذ أيام. حجزت لينا مقعداً في اللحظة التي طلب فيها عمر استرداد ثمن مقعده، ومنذ تلك اللحظة لا يكتمل حجز ولا استرداد لأحد. صفحة /h">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/05/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التعثر</a></nav>
+<h1>الجمود deadlock وشروطه الأربعة</h1><p class="term" lang="en" dir="ltr">Deadlock</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خادم حي وفيه جمود</a></li><li><a href="#example-2">مثال: متى يعلن Go الجمود ومتى يصمت</a></li><li><a href="#example-3">مثال: أربعة شروط وأربعة حلول</a></li><li><a href="#example-4">مثال: فحص يقيس التقدم لا الحياة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-deadlock" lang="en" dir="ltr">Deadlock</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة حجز التذاكر تعمل منذ أيام. حجزت لينا مقعداً في اللحظة التي طلب فيها عمر استرداد ثمن مقعده، ومنذ تلك اللحظة لا يكتمل حجز ولا استرداد لأحد. صفحة <code>/health</code> تجيب <code>ok</code>، والمعالج خامل، والسجل بلا خطأ واحد.</p>
+<p>هذا الجمود deadlock: مهمتان أو أكثر، كل واحدة تنتظر شيئاً تمسكه الأخرى. <a href="../../core-concepts/04/lesson-04.html">درس الأقفال</a> أظهر الجمود الكامل الذي يعلنه Go بنفسه. هنا الجمود الجزئي: جزء من الخدمة وقف إلى الأبد وبقيتها تعمل، فلا يعلن عنه أحد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج جمود داخل خادم HTTP يبقى حياً، وتفسر لماذا لا يبلّغ عنه Go.</li><li>تسمّي الشروط الأربعة للجمود، وتكسره بإسقاط أي واحد منها.</li><li>تكتب فحص جاهزية يقيس التقدم ويفشل حين تعلق الأقفال.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>وصف Coffman وزميلاه سنة 1971 أربعة شروط لا يقع الجمود إلا إذا اجتمعت كلها. الاستبعاد المتبادل mutual exclusion: المورد لا يستخدمه إلا واحد في كل مرة. الإمساك مع الانتظار hold and wait: مهمة تمسك مورداً وتطلب آخر. عدم الانتزاع no preemption: لا أحد يأخذ المورد من صاحبه، هو وحده يعيده. والانتظار الدائري circular wait: الأول ينتظر الثاني، والثاني ينتظر الأول، أو حلقة أطول من ذلك.</p>
+<p>قيمة هذه القائمة أنها قائمة حلول أيضاً. الشروط الأربعة لازمة معاً، فإسقاط واحد يكفي ليستحيل الجمود. لا تحتاج أن تقلل احتماله، بل أن تختار الشرط الأرخص إسقاطاً في كودك.</p>
+<p>أما الرسالة <code>all goroutines are asleep - deadlock!</code> فلها معنى أضيق مما يظن كثيرون. مشغّل Go لا يبحث عن حلقة انتظار بين الأقفال، بل يفحص سؤالاً واحداً: هل بقي شيء يمكن أن يعمل؟ خادم HTTP ينتظر اتصالات جديدة، ومؤقت سيدق بعد ثانية، ومهمة تكتب المقاييس: كل واحد منها يجعل الجواب نعم. لهذا تكاد هذه الرسالة لا تظهر في خدمة حقيقية، مهما كان عدد المهام العالقة فيها.</p>
+<h2 id="example-1">مثال: خادم حي وفيه جمود</h2>
+<p>الحجز يأخذ قفل المقاعد ثم قفل المحفظة، والاسترداد يأخذهما بالعكس. نطلب الاثنين معاً، ثم نسأل الخادم عن صحته. الخيار <code>-m 1</code> يجعل <code>curl</code> ييأس بعد ثانية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	"sync"
+	"time"
+)
+
+var seats, wallet sync.Mutex
+
+func work() { time.Sleep(100 * time.Millisecond) }
+
+// book takes the seat, then the money.
+func book(w http.ResponseWriter, r *http.Request) {
+	seats.Lock()
+	defer seats.Unlock()
+	work()
+	wallet.Lock()
+	defer wallet.Unlock()
+	fmt.Fprintln(w, "booked")
+}
+
+// refund returns the money, then the seat.
+func refund(w http.ResponseWriter, r *http.Request) {
+	wallet.Lock()
+	defer wallet.Unlock()
+	work()
+	seats.Lock()
+	defer seats.Unlock()
+	fmt.Fprintln(w, "refunded")
+}
+
+func health(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, "ok") }
+
+func main() {
+	http.HandleFunc("/book", book)
+	http.HandleFunc("/refund", refund)
+	http.HandleFunc("/health", health)
+	log.Println("listening on :8000")
+	log.Fatal(http.ListenAndServe(":8000", nil))
+}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>go run main.go</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ curl -s -m 1 localhost:8000/book
+booked
+$ curl -s -m 1 localhost:8000/refund
+refunded
+$ curl -s -m 1 localhost:8000/book &gt; /dev/null &amp;
+$ curl -sS -m 1 localhost:8000/refund
+curl: (28) Operation timed out after 1002 milliseconds with 0 bytes received
+$ curl -sS -m 1 localhost:8000/book
+curl: (28) Operation timed out after 1002 milliseconds with 0 bytes received
+$ curl -s localhost:8000/health
+ok
+</code></pre>
+<p class="aside">وما طبعه الخادم في نافذته:</p><pre class="terminal"><code>2026/12/25 15:02:00 listening on :8000
+</code></pre>
+<p>الطلبان الأولان وصل كل منهما وحده فنجحا: الكود سليم ما دام لا يلتقي الاثنان. ثم أرسلنا حجزاً في الخلفية واسترداداً معه، فأخذ كل منهما قفله الأول ووقف عند قفل صاحبه، وانتهت مهلة <code>curl</code> بلا بايت واحد.</p>
+<p>انظر إلى الحجز الذي جاء بعدهما: انتهت مهلته أيضاً، مع أن العميلين العالقين انصرفا قبله. قطع الاتصال لا يحرر القفل، لأن <code>Lock</code> لا يعرف شيئاً عن العميل. من الآن كل حجز جديد سيقف في الصف نفسه، و<code>/health</code> تجيب <code>ok</code>، وسجل الخادم في آخر المخرجات ليس فيه إلا سطر البدء.</p>
+<h2 id="example-2">مثال: متى يعلن Go الجمود ومتى يصمت</h2>
+<p>الجمود نفسه في برنامج صغير. مرة وحده، ومرة ومعه مهمة تطبع سطراً كل 600 جزء من الألف من الثانية. الأمر <code>timeout 2</code> يوقف البرنامج بعد ثانيتين.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"sync"
+	"time"
+)
+
+var seats, wallet sync.Mutex
+
+func use(first, second *sync.Mutex) {
+	first.Lock()
+	defer first.Unlock()
+	time.Sleep(20 * time.Millisecond)
+	second.Lock()
+	defer second.Unlock()
+}
+
+func main() {
+	if len(os.Args) &gt; 1 {
+		go func() {
+			for range time.Tick(600 * time.Millisecond) {
+				fmt.Println("metrics: service is up")
+			}
+		}()
+	}
+	var wg sync.WaitGroup
+	wg.Go(func() { use(&amp;seats, &amp;wallet) })
+	wg.Go(func() { use(&amp;wallet, &amp;seats) })
+	wg.Wait()
+	fmt.Println("done")
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o shop .
+$ ./shop 2&gt;&amp;1 | grep -E '^(fatal|goroutine)'
+fatal error: all goroutines are asleep - deadlock!
+goroutine 1 [sync.WaitGroup.Wait]:
+goroutine 19 [sync.Mutex.Lock]:
+goroutine 20 [sync.Mutex.Lock]:
+$ timeout 2 ./shop metrics
+metrics: service is up
+metrics: service is up
+metrics: service is up
+</code></pre>
+<p>في التشغيل الأول لم يبقَ شيء يمكن أن يعمل: <code>main</code> تنتظر <code>WaitGroup</code>، والمهمتان تنتظران قفلين. فأوقف Go البرنامج وكتب حالة كل مهمة بين قوسين مربعين.</p>
+<p>في التشغيل الثاني الجمود هو نفسه، والمهمتان عالقتان في السطر نفسه، لكن مهمة المقاييس تستيقظ كل حين. فلا إعلان، ولا سطر <code>done</code>، بل برنامج يقول إنه بخير حتى أوقفه <code>timeout</code> من الخارج. كل خدمة حقيقية تشبه التشغيل الثاني.</p>
+<h2 id="example-3">مثال: أربعة شروط وأربعة حلول</h2>
+<p>الحجز ثابت لا يتغير، ونغيّر الاسترداد أربع مرات. كل نسخة تُسقط شرطاً واحداً. الدالة <code>run</code> تشغّل الاثنين معاً وتنتظرهما ثانية واحدة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type Shop struct {
+	seats, wallet sync.Mutex
+	balance       atomic.Int64
+}
+
+func work() { time.Sleep(20 * time.Millisecond) }
+
+// inOrder takes first, works, then asks for second while holding first.
+func inOrder(first, second *sync.Mutex) {
+	first.Lock()
+	defer first.Unlock()
+	work()
+	second.Lock()
+	defer second.Unlock()
+}
+
+func book(s *Shop)   { inOrder(&amp;s.seats, &amp;s.wallet) }
+func refund(s *Shop) { inOrder(&amp;s.wallet, &amp;s.seats) }
+
+// 1. No mutual exclusion on the wallet: the balance is one atomic number.
+func refundAtomic(s *Shop) {
+	s.balance.Add(20)
+	work()
+	s.seats.Lock()
+	defer s.seats.Unlock()
+}
+
+// 2. No hold and wait: give the wallet back before asking for the seats.
+func refundInSteps(s *Shop) {
+	s.wallet.Lock()
+	work()
+	s.wallet.Unlock()
+	s.seats.Lock()
+	defer s.seats.Unlock()
+}
+
+// 3. Preemption: the refund gives the wallet up when it cannot go on.
+func refundGivesWay(s *Shop) {
+	for {
+		s.wallet.Lock()
+		work()
+		if s.seats.TryLock() {
+			break
+		}
+		s.wallet.Unlock()
+		work()
+	}
+	s.seats.Unlock()
+	s.wallet.Unlock()
+}
+
+// 4. No circular wait: the refund uses the order of the booking.
+func refundSameOrder(s *Shop) { inOrder(&amp;s.seats, &amp;s.wallet) }
+
+func run(name string, refund func(*Shop)) {
+	s, done := &amp;Shop{}, make(chan string, 1)
+	go func() {
+		var wg sync.WaitGroup
+		wg.Go(func() { book(s) })
+		wg.Go(func() { refund(s) })
+		wg.Wait()
+		done &lt;- "both finished"
+	}()
+	select {
+	case result := &lt;-done:
+		fmt.Printf("%-26s %s\n", name, result)
+	case &lt;-time.After(time.Second):
+		fmt.Printf("%-26s STUCK\n", name)
+	}
+}
+
+func main() {
+	run("all four conditions", refund)
+	run("1 no mutual exclusion", refundAtomic)
+	run("2 no hold and wait", refundInSteps)
+	run("3 give way", refundGivesWay)
+	run("4 one order", refundSameOrder)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+all four conditions        STUCK
+1 no mutual exclusion      both finished
+2 no hold and wait         both finished
+3 give way                 both finished
+4 one order                both finished
+</code></pre>
+<p>سطر واحد عالق، وأربعة أسطر انتهت، وفي كل واحد منها حُذف شرط مختلف. الحلول ليست متساوية. الأول يصلح حين يكون المورد رقماً واحداً. والثاني يترك لحظة بين القفلين عاد فيها المال ولم يعد المقعد، فقد يقرأ غيرك حالة ناقصة. والثالث يعيد عملاً أنجزه، وله فخ هو موضوع <a href="lesson-03.html">الدرس الثالث</a>.</p>
+<p>الرابع هو الأرخص في أغلب الكود: لم يزد سطراً ولم يحذف قفلاً، وإنما بدّل ترتيب الطلب. لهذا له <a href="lesson-02.html">الدرس التالي</a> كله.</p>
+<h2 id="example-4">مثال: فحص يقيس التقدم لا الحياة</h2>
+<p>الفحص <code>/ready</code> يحاول أن يأخذ القفلين اللذين تحتاجهما الطلبات، ويجيب 503 إذا لم يستطع خلال 300 جزء من الألف. نجرّبه على الخدمة المعطلة وعلى المصلَحة.</p>
+<pre data-file="ready_test.go"><code class="language-go">package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+	"time"
+)
+
+type Service struct{ seats, wallet sync.Mutex }
+
+func hold(first, second *sync.Mutex) {
+	first.Lock()
+	defer first.Unlock()
+	time.Sleep(20 * time.Millisecond)
+	second.Lock()
+	defer second.Unlock()
+}
+
+// free reports whether the lock can be taken before the deadline.
+func free(mu *sync.Mutex, deadline time.Time) bool {
+	for !mu.TryLock() {
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	mu.Unlock()
+	return true
+}
+
+func (s *Service) ready(w http.ResponseWriter, r *http.Request) {
+	deadline := time.Now().Add(300 * time.Millisecond)
+	if !free(&amp;s.seats, deadline) || !free(&amp;s.wallet, deadline) {
+		http.Error(w, "locks are stuck", http.StatusServiceUnavailable)
+	}
+}
+
+// probe runs a booking and a refund together, then asks /ready.
+func probe(s *Service, refund func()) int {
+	go hold(&amp;s.seats, &amp;s.wallet) // the booking
+	go refund()
+	time.Sleep(10 * time.Millisecond)
+	w := httptest.NewRecorder()
+	s.ready(w, httptest.NewRequest("GET", "/ready", nil))
+	return w.Code
+}
+
+func TestBroken(t *testing.T) {
+	s := &amp;Service{}
+	if code := probe(s, func() { hold(&amp;s.wallet, &amp;s.seats) }); code != 200 {
+		t.Fatal("not ready after a booking and a refund: status", code)
+	}
+}
+
+func TestFixed(t *testing.T) {
+	s := &amp;Service{}
+	if code := probe(s, func() { hold(&amp;s.seats, &amp;s.wallet) }); code != 200 {
+		t.Fatal("not ready after a booking and a refund: status", code)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestBroken .
+--- FAIL: TestBroken (0.31s)
+    ready_test.go:53: not ready after a booking and a refund: status 503
+FAIL
+FAIL	demo	0.318s
+FAIL
+$ go test -run TestFixed -count=20 .
+ok  	demo	0.866s
+</code></pre>
+<p><code>/health</code> في المثال الأول سألت: هل العملية حية؟ و<code>/ready</code> تسأل: هل يستطيع طلب جديد أن يتقدم؟ الجمود يفرّق بين السؤالين، ولهذا فشل الاختبار مع النسخة المعطلة ونجح عشرين مرة مع المصلَحة.</p>
+<p>الفحص يستخدم <code>TryLock</code> في حلقة لها موعد نهائي، ولا يستدعي <code>Lock</code>. لو استدعاها لعلق الفحص نفسه مع العالقين، ولزادت كل زيارة من نظام المراقبة مهمة عالقة جديدة.</p>
+<p>وللفحص حدّان. قفل سليم لكنه مزدحم قد يُفشله مرة، فلا تتصرف إلا بعد إخفاقات متتالية. وفي Kubernetes يوقف فشل <code>readinessProbe</code> وصول الطلبات إلى النسخة ولا يعيد تشغيلها، أما إعادة التشغيل فعمل <code>livenessProbe</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السيناريو: ترتفع نسبة الرد 504 من موازن الأحمال على مسارين بعينهما، والمسارات الأخرى سليمة. يعيد المناوب تشغيل الخدمة فتعود، ثم تتكرر المشكلة بعد يومين. إعادة التشغيل التي «تصلح» كل شيء دون تغيير سطر واحد هي أول علامة على جمود.</p>
+<p>ثلاثة مقاييس معاً تكفي للاشتباه. <code>go_goroutines</code> يصعد مع كل طلب جديد ولا ينزل، لأن كل طلب يعلق. و<code>process_cpu_seconds_total</code> يكاد لا يتحرك، لأن العالقين لا يعملون. وزمن الاستجابة p99 للمسارين المتضررين يقف عند قيمة المهلة تماماً. لو كانت الخدمة بطيئة لرأيت زمناً متفاوتاً، والقيمة الثابتة عند المهلة تعني أن شيئاً لا ينتهي.</p>
+<p>الدليل القاطع في تفريغ المكدسات: مهمتان في الحالة <code>sync.Mutex.Lock</code>، وكل واحدة في دالة تمسك قفلاً تنتظره الأخرى. <a href="lesson-06.html">آخر درس في المرحلة</a> يعلّمك كيف تستخرجه وتقرؤه. ولا تنتظر من كاشف السباق مساعدة هنا: <code>-race</code> يبحث عن وصول غير محمي إلى الذاكرة، والجمود كود محمي أكثر مما يجب.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>إسقاط الاستبعاد: متغير ذري أو نسخة لا تتغير</td><td>المورد رقم واحد، أو بيانات تُقرأ كثيراً وتُكتب نادراً</td><td>لا يصلح لتغيير شيئين معاً</td></tr><tr><td>إسقاط الإمساك مع الانتظار: قفل واحد في كل مرة</td><td>الخطوتان مستقلتان، ولا يضر أن تُرى الحالة بينهما</td><td>تظهر حالة ناقصة، وفشل الخطوة الثانية يحتاج تعويضاً</td></tr><tr><td>السماح بالانتزاع: محاولة ثم تنازل وإعادة</td><td>أحد الطرفين عمله رخيص الإعادة</td><td>عمل ضائع، وخطر حركة بلا تقدم</td></tr><tr><td>إسقاط الحلقة: ترتيب واحد للأقفال</td><td>أغلب الحالات، وهو الاختيار الأول</td><td>قاعدة يجب أن يحفظها كل من يكتب كوداً جديداً</td></tr><tr><td>ترك الجمود وإعادة التشغيل حين يتكرر فشل فحص مثل <code>/ready</code></td><td>حل مؤقت حتى تجد السبب</td><td>تفقد كل الطلبات الجارية، والسبب باقٍ</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاطمئنان لأن Go «يكشف الجمود»</strong> يعلنه حين لا يبقى أي شيء قابل للعمل. خادم ينتظر اتصالات يكفي ليصمت إلى الأبد.</li><li><strong>إضافة <code>time.Sleep</code> بين القفلين أو تقصيره</strong> يغيّر عدد المرات التي يقع فيها الجمود. الشروط الأربعة ما زالت مجتمعة، فسيقع.</li><li><strong>الاعتماد على مهلة العميل أو <code>WriteTimeout</code> لتحرير الأقفال</strong> المهلة تغلق الاتصال، والدالة العالقة في <code>Lock</code> تبقى حية وتمسك قفلها الأول.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف <code>/ready</code> من المثال الأخير إلى خادم المثال الأول. اطلب <code>/health</code> و<code>/ready</code> قبل الجمود وبعده، وتأكد أن الثانية وحدها تتغير.</li><li>احذف <code>time.Sleep</code> من <code>use</code> في المثال الثاني، وشغّل <code>./shop</code> مئة مرة في حلقة <code>for</code>. كم مرة طبع <code>done</code>؟ اشرح لماذا لا يطمئنك ذلك.</li><li>اكتب نسخة خامسة من الاسترداد في مثال الحلول تستخدم قفلاً ثالثاً تأخذه <code>book</code> والاسترداد قبل أي قفل آخر. أي شرط أسقطتَ؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما شروط الجمود الأربعة، وأيها تكسر عادة في الكود؟</summary><div><p>الاستبعاد المتبادل، والإمساك مع الانتظار، وعدم الانتزاع، والانتظار الدائري، ولا يقع الجمود إلا باجتماعها. أكسر عادة الانتظار الدائري بترتيب ثابت للأقفال، لأنه لا يحذف حماية ولا يعيد عملاً، مثل أن يأخذ الحجز والاسترداد قفل المقاعد قبل قفل المحفظة. ثمنه أن الترتيب اتفاق لا يفرضه المترجم، فأوثّقه وأختبره.</p></div></details><details class="qa"><summary>خدمة Go توقفت عن الرد على بعض المسارات ولم تظهر رسالة <code>all goroutines are asleep</code>. هل يمكن أن يكون جموداً؟</summary><div><p>نعم، وهذا هو المعتاد. الرسالة تظهر حين لا يبقى في العملية شيء قابل للعمل، ومستمع HTTP أو مؤقت واحد يمنعها. أتأكد من تفريغ المكدسات: أبحث عن مهمتين في <code>sync.Mutex.Lock</code> تمسك كل منهما ما تطلبه الأخرى، وأنظر إلى <code>go_goroutines</code> الصاعد مع معالج خامل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://dl.acm.org/doi/10.1145/356586.356588">Coffman, Elphick, Shoshani: System Deadlocks (1971)</a></li><li><a href="https://pkg.go.dev/sync">Go: الحزمة sync</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/05/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"خادم HTTP فيه مهمتان في جمود، و\u003ccode>/health\u003c/code> تجيب \u003ccode>ok\u003c/code>. لماذا لا يوقف Go البرنامج؟","options":["لأن الجمود يُكشف عند البناء بالخيار \u003ccode>-race\u003c/code> وحده","لأن الفحص يعمل كل ساعة ولم يحن وقته بعد","لأن المهمتين العالقتين تستهلكان المعالج في الانتظار","لأن الخادم ما زال قادراً على استقبال اتصال جديد"],"answer":3,"why":"مشغّل Go يعلن الجمود حين لا يبقى شيء يمكن أن يعمل، ومستمع الشبكة يمكن أن يستيقظ في أي لحظة."},{"q":"غيّرتَ الكود ليعيد القفل الأول قبل أن يطلب الثاني. أي شرط أسقطتَ؟","options":["عدم انتزاع المورد من صاحبه بالقوة","الانتظار الدائري، والشروط الثلاثة الأخرى معه","الاستبعاد المتبادل على المورد الأول","الإمساك بمورد أثناء انتظار آخر"],"answer":3,"why":"المهمة لا تمسك شيئاً وهي تنتظر، فلا يمكن أن يكون أحد في انتظارها."},{"q":"ماذا يفعل الطلب العالق في \u003ccode>Lock\u003c/code> حين يغلق العميل اتصاله؟","options":["يبقى منتظراً ومعه القفل الأول الذي أخذه","يستيقظ بخطأ \u003ccode>context canceled\u003c/code> ويعيد ما يمسكه","يعيد القفل الأول ويبقى في انتظار الثاني","ينتهي حين تمر مهلة \u003ccode>WriteTimeout\u003c/code> على الخادم"],"answer":0,"why":"الدالة \u003ccode>Lock\u003c/code> لا تسمع السياق ولا الاتصال، فتبقى المهمة حية حتى يُفتح القفل أو تنتهي العملية."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/04/lesson-05.html">السابق · النسخ عند الكتابة: إعدادات تتغير بلا قفل</a><a href="../../concurrency/05/lesson-02.html">التالي · ترتيب الأقفال وكسر الجمود</a></nav></main>
+</div></div>
+</body></html>

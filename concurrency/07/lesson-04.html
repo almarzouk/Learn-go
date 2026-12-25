@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سباق بين await وawait · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="«برنامجنا خيط واحد، فلا سباقات عندنا». كتب أحدهم هذه الجملة في مراجعة كود لدالة الشراء، وكانت صحيحة يومها. بعد شهر أضاف زميل سطراً يرسل سجلاً إلى خدمة">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/07/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">async وحلقة الأحداث</a></nav>
+<h1>سباق بين await وawait</h1><p class="term" lang="en" dir="ltr">Race between awaits</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: سطر تدقيق يبيع القطعة ثلاث مرات</a></li><li><a href="#example-2">مثال: سباق في سطر واحد</a></li><li><a href="#example-3">مثال: احجز في دالة def ثم انتظر</a></li><li><a href="#example-4">مثال: قفل حين يكون الانتظار داخل المقطع</a></li><li><a href="#example-5">مثال: حد لعدد المستخدمين معاً</a></li><li><a href="#example-6">مثال: اختبار يدخل عند كل await</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-6">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>«برنامجنا خيط واحد، فلا سباقات عندنا». كتب أحدهم هذه الجملة في مراجعة كود لدالة الشراء، وكانت صحيحة يومها. بعد شهر أضاف زميل سطراً يرسل سجلاً إلى خدمة التدقيق، بين قراءة المخزون وكتابته. في أول ازدحام بيعت قطعة واحدة لثلاثة.</p>
+<p>الخيط الواحد يمنع <a href="../02/lesson-02.html">سباق البيانات</a>، ولا يمنع <a href="../02/lesson-01.html">حالة السباق</a>. التشابك هنا موجود، وأماكنه معروفة: كل <code>await</code> قد تدخل عندها مهمة أخرى وتغيّر ما قرأته.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدد في كود <code>async</code> المقاطع التي لا يدخلها أحد، والمواضع التي قد يدخل عندها غيرك.</li><li>تمنع البيع المزدوج بفحص وخصم لا <code>await</code> بينهما، وتعيد القطعة عند المهلة والإلغاء.</li><li>تعرف متى تحتاج <code>asyncio.Lock</code> ومتى تحتاج <code>asyncio.Semaphore</code>، وتكتب اختباراً يكشف السباق بلا توقيت.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الحلقة لا تقاطع مهمة. إذاً كل ما بين توقفين يعمل كأنه خطوة واحدة: لا مهمة أخرى على الحلقة نفسها ترى منتصفه. هذا ضمان قوي ومجاني، وهو أكثر مما تعطيه الخيوط، حيث قد يقع التبديل بين أي تعليمتين.</p>
+<p>لكن الضمان ينتهي عند أول <code>await</code> تتوقف فعلاً. كل ما قرأته قبلها صار قديماً بعدها: المخزون، وحالة الطلبية، وقيمة <code>if</code> التي بنيت عليها القرار. اقرأ <code>await</code> في الكود كأنها تعليق يقول «هنا قد يتغير كل شيء مشترك».</p>
+<p>والخطر أن هذا الضمان غير مكتوب في أي مكان. لا كلمة في الكود تقول «هذه الأسطر الثلاثة يجب أن تبقى بلا <code>await</code>»، فيكسره تعديل بريء. والحلول ثلاثة: اجعل المقطع الحرج دالة <code>def</code> عادية، لأن المفسر يرفض <code>await</code> داخلها. أو خذ <code>asyncio.Lock</code> حين يكون الانتظار جزءاً لا مفر منه من المقطع. أو انقل الحماية إلى قاعدة البيانات حين تكون الحالة فيها.</p>
+<h2 id="example-1">مثال: سطر تدقيق يبيع القطعة ثلاث مرات</h2>
+<p>الدالة <code>buy</code> نفسها مرتين: بلا سطر التدقيق ثم معه. في المخزون قطعة واحدة وثلاثة مشترين، وكل شيء في خيط واحد.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+state = {"stock": 1, "sold": []}
+
+
+async def audit(customer):
+    await asyncio.sleep(0.01)  # send one line to the audit service
+
+
+async def buy(customer, with_audit):
+    n = state["stock"]
+    if n == 0:
+        return
+    if with_audit:
+        await audit(customer)  # the line added last week
+    state["stock"] = n - 1
+    state["sold"].append(customer)
+
+
+async def main():
+    for with_audit in (False, True):
+        state.update(stock=1, sold=[])
+        customers = ["Lina", "Omar", "Sara"]
+        await asyncio.gather(*(buy(c, with_audit) for c in customers))
+        print(f"with audit: {with_audit!s:5}", state)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+with audit: False {'stock': 0, 'sold': ['Lina']}
+with audit: True  {'stock': 0, 'sold': ['Lina', 'Omar', 'Sara']}
+</code></pre>
+<p>في السطر الأول كود فيه قراءة ثم قرار ثم كتابة، وهو صحيح: لا <code>await</code> بينها، فأنهت لينا الخطوات الثلاث قبل أن يبدأ عمر. وفي السطر الثاني توقفت لينا عند <code>audit</code> وفي يدها <code>n = 1</code>، ثم فعل عمر وسارة الشيء نفسه، ثم كتب الثلاثة صفراً.</p>
+<p>المخزون 0 في الحالتين، كما في <a href="../02/lesson-01.html">أول سباق في المسار</a>. والجديد أن الكود كان سليماً فعلاً، ثم كسره سطر لا يلمس المخزون.</p>
+<h2 id="example-2">مثال: سباق في سطر واحد</h2>
+<p>ثلاث مهام تضيف أسعار 3 و12 و40 إلى مجموع مشترك، والصحيح 55. الفرق بين الدالتين موضع <code>await</code> من <code>+=</code>.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+PRICES = {"pen": 3, "book": 12, "bag": 40}
+total = 0
+
+
+async def price(item):
+    await asyncio.sleep(0.01)
+    return PRICES[item]
+
+
+async def add_racy(item):
+    global total
+    total += await price(item)
+
+
+async def add_safe(item):
+    global total
+    amount = await price(item)
+    total += amount
+
+
+async def main():
+    global total
+    for add in (add_racy, add_safe):
+        total = 0
+        await asyncio.gather(*(add(item) for item in PRICES))
+        print(f"{add.__name__}: {total}")
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+add_racy: 40
+add_safe: 55
+</code></pre>
+<p>السطر <code>total += await price(item)</code> يقرأ <code>total</code> أولاً، ثم ينتظر، ثم يجمع ويكتب. قرأت المهام الثلاث صفراً، ثم كتبت كل واحدة سعرها وحده، فبقيت كتابة الأخيرة. هذا هو التحديث الضائع lost update في سطر يبدو خطوة واحدة.</p>
+<p>في <code>add_safe</code> تأتي القيمة أولاً إلى متغير محلي، ثم يقرأ <code>total</code> ويكتب بلا انتظار بينهما. القاعدة: لا تضع <code>await</code> في الطرف الأيمن من <code>+=</code> على قيمة مشتركة.</p>
+<h2 id="example-3">مثال: احجز في دالة def ثم انتظر</h2>
+<p>الفحص والخصم في <code>reserve</code>، وهي <code>def</code> عادية. لينا تحجز ثم يتأخر دفعها عن المهلة، فيجب أن تعود القطعة وتحصل عليها سارة.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+state = {"stock": 1, "sold": []}
+
+
+def reserve():  # a plain def: an await cannot appear here
+    if state["stock"] == 0:
+        return False
+    state["stock"] -= 1
+    return True
+
+
+async def pay(customer):
+    print(customer, "is paying")
+    await asyncio.sleep(1 if customer == "Lina" else 0.01)
+
+
+async def buy(customer):
+    if not reserve():
+        print(customer, "sees: sold out")
+        return
+    paid = False
+    try:
+        async with asyncio.timeout(0.1):
+            await pay(customer)
+        paid = True
+        state["sold"].append(customer)
+    except TimeoutError:
+        print(customer, "took too long")
+    finally:
+        if not paid:  # an error, a timeout or a cancellation
+            state["stock"] += 1
+
+
+async def main():
+    await asyncio.gather(buy("Lina"), buy("Omar"))
+    print(state)
+    await buy("Sara")
+    print(state)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+Lina is paying
+Omar sees: sold out
+Lina took too long
+{'stock': 1, 'sold': []}
+Sara is paying
+{'stock': 0, 'sold': ['Sara']}
+</code></pre>
+<p>رأى عمر صفراً مع أن لينا لم تدفع بعد، لأن القطعة خرجت من المخزون قبل أول توقف. وحين انتهت المهلة أعادها <code>finally</code>، فاشترتها سارة.</p>
+<p>الدالة <code>reserve</code> محمية بنوعها: من يضيف فيها <code>await</code> يحصل على <code>SyntaxError</code> قبل أن يعمل البرنامج. أما الإرجاع فمكانه <code>finally</code> لا <code>except Exception</code>، لأن إلغاء المهمة يصل بصورة <code>CancelledError</code>، وهي لا ترث من <code>Exception</code>. فمع <code>except Exception</code> تبقى القطعة محجوزة بلا مشترٍ كلما أُلغي طلب في منتصف الدفع.</p>
+<h2 id="example-4">مثال: قفل حين يكون الانتظار داخل المقطع</h2>
+<p>رمز الدخول إلى شركة الدفع انتهت صلاحيته، وخمسة طلبات تحتاجه معاً. تسجيل الدخول نفسه <code>await</code>، فلا يمكن إخراجه من المقطع.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+state = {"token": None, "logins": 0}
+lock = asyncio.Lock()
+
+
+async def login():
+    state["logins"] += 1
+    number = state["logins"]
+    await asyncio.sleep(0.05)  # the payment company's login page
+    return f"token-{number}"
+
+
+async def get_token():
+    if state["token"] is None:
+        state["token"] = await login()
+    return state["token"]
+
+
+async def get_token_locked():
+    async with lock:
+        return await get_token()
+
+
+async def main():
+    for get in (get_token, get_token_locked):
+        state.update(token=None, logins=0)
+        tokens = await asyncio.gather(*(get() for _ in range(5)))
+        print(f"{get.__name__}: {state['logins']} logins, tokens: {sorted(set(tokens))}")
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+get_token: 5 logins, tokens: ['token-1', 'token-2', 'token-3', 'token-4', 'token-5']
+get_token_locked: 1 logins, tokens: ['token-1']
+</code></pre>
+<p>بلا قفل وجد الخمسة <code>None</code> فسجل كل منهم الدخول وحمل رمزاً مختلفاً. إن كانت الشركة تبطل الرمز القديم عند إصدار جديد فأربعة من الطلبات تُرفض بالحالة 401. ومع القفل دخل الأول وانتظر الباقون، ثم أعاد كل منهم الفحص داخل القفل فوجد الرمز جاهزاً. إعادة الفحص بعد أخذ القفل ضرورية: بدونها يسجل الخمسة الدخول واحداً بعد واحد.</p>
+<p>القفل <code>asyncio.Lock</code> يوقف المهمة ويترك الحلقة تعمل. أما <code>threading.Lock</code> حول <code>await</code> فيوقف الخيط كله: تنتظر المهمة الثانية القفل، والأولى لا تستطيع أن تعود لتحرره، فيتجمد البرنامج إلى الأبد.</p>
+<h2 id="example-5">مثال: حد لعدد المستخدمين معاً</h2>
+<p>ليست كل حماية استبعاداً كاملاً. شركة الدفع ترفض أكثر من 3 طلبات متزامنة، وعندنا 20 دفعة. نسجل أعلى عدد كان في الداخل في اللحظة نفسها.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+from contextlib import nullcontext
+
+busy = peak = 0
+
+
+async def pay(order, gate):
+    global busy, peak
+    async with gate:
+        busy += 1
+        peak = max(peak, busy)
+        await asyncio.sleep(0.02)  # the payment company
+        busy -= 1
+
+
+async def main():
+    global peak
+    for name, gate in [("no limit", nullcontext()), ("limit 3", asyncio.Semaphore(3))]:
+        peak = 0
+        async with asyncio.TaskGroup() as group:
+            for order in range(20):
+                group.create_task(pay(order, gate))
+        print(f"{name}: at most {peak} payments at once")
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+no limit: at most 20 payments at once
+limit 3: at most 3 payments at once
+</code></pre>
+<p>بلا حد انطلقت العشرون معاً، لأن إنشاء المهام لا يبطئه شيء. ومع <code>Semaphore(3)</code> لم يتجاوز العدد ثلاثة، وانتظر الباقون دورهم والحلقة حرة. والعدادان <code>busy</code> و<code>peak</code> بلا قفل، وهما سليمان: لا <code>await</code> بين القراءة والكتابة في أي منهما.</p>
+<p>الفكرة هي <a href="../03/lesson-04.html">Semaphore في مرحلة الأقفال</a>، والفرق أن المنتظر هنا مهمة لا خيط. وهو يحد التزامن لا المعدل: ثلاثة طلبات سريعة جداً قد تصير مئات في الثانية.</p>
+<h2 id="example-6">مثال: اختبار يدخل عند كل await</h2>
+<p>مئة مشترٍ وخمس قطع. بدل <code>sleep</code> بزمن نضع <code>asyncio.sleep(0)</code>، وهو توقف حقيقي بلا مدة، فيدخل الجميع من الفتحة نفسها في كل تشغيل.</p>
+<pre data-file="test_buy.py"><code class="language-python">import asyncio
+
+
+class Shop:
+    def __init__(self, stock):
+        self.stock = stock
+        self.sold = 0
+
+    async def buy_racy(self):
+        n = self.stock
+        if n &gt; 0:
+            await asyncio.sleep(0)  # any await that really suspends
+            self.stock = n - 1
+            self.sold += 1
+
+    async def buy_reserving(self):
+        if self.stock &gt; 0:
+            self.stock -= 1
+            await asyncio.sleep(0)
+            self.sold += 1
+
+
+async def sold(buy):
+    shop = Shop(stock=5)
+    await asyncio.gather(*(buy(shop) for _ in range(100)))
+    return shop.sold
+
+
+def test_racy():
+    assert asyncio.run(sold(Shop.buy_racy)) &lt;= 5
+
+
+def test_reserving():
+    assert asyncio.run(sold(Shop.buy_reserving)) == 5
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --no-header --tb=line
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+E   assert 100 &lt;= 5
+     +  where 100 = &lt;function run at 0x7f358732fcc0&gt;(&lt;coroutine object sold at 0x7f3587309d50&gt;)
+     +    where &lt;function run at 0x7f358732fcc0&gt; = asyncio.run
+     +    and   &lt;coroutine object sold at 0x7f3587309d50&gt; = sold(&lt;function Shop.buy_racy at 0x7f3587155e80&gt;)
+     +      where &lt;function Shop.buy_racy at 0x7f3587155e80&gt; = Shop.buy_racy
+~/work/test_buy.py:30: assert 100 &lt;= 5
+=========================== short test summary info ============================
+FAILED test_buy.py::test_racy - assert 100 &lt;= 5
+1 failed, 1 passed in 0.01s
+</code></pre>
+<p>باعت النسخة المتسابقة 100 قطعة من 5: قرأ الجميع المخزون نفسه قبل أن يكتب أحد. وباعت الأخرى 5. في كود الخيوط يعتمد مثل هذا الاختبار على الحظ أو على <a href="../02/lesson-01.html">خط بداية</a>، وهنا التبديل لا يقع إلا حيث تضعه، فالنتيجة ثابتة.</p>
+<p>شرط واحد لصدق الاختبار: أن يتوقف البديل فعلاً. لو استبدلت بخدمة الدفع دالة وهمية تعيد القيمة فوراً لما توقف أحد، ولنجحت النسخة الخاطئة. ضع <code>await asyncio.sleep(0)</code> في كل دالة وهمية تمثل الشبكة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>لا رسالة خطأ لهذا السباق. يظهر في البيانات: مقعد له حجزان مؤكدان يفصل بينهما بضعة أجزاء من الألف. الاستعلام <code>SELECT seat_id, count(*) FROM bookings WHERE status = 'confirmed' GROUP BY seat_id HAVING count(*) &gt; 1</code> يكشفه. وفي السجلات ضع رقم الطلب في كل سطر: ترى «قرأ المخزون» لطلبين متتاليين قبل «خصم» لأي منهما.</p>
+<p>ابحث في تاريخ الكود قبل ظهور أول حالة عن <code>await</code> جديدة دخلت بين قراءة وكتابة: استدعاء تدقيق، أو كاش صار على الشبكة، أو دالة تحولت من <code>def</code> إلى <code>async def</code>. وفي المراجعة اسأل عن كل <code>await</code> جديدة: ما الذي قُرئ قبلها ويُستعمل بعدها؟</p>
+<p>وتذكر حدود هذه الحلول: الأمر <code>uvicorn --workers 4</code> يشغّل أربع عمليات، لكل منها حلقتها وذاكرتها وقفلها. <code>asyncio.Lock</code> ودالة <code>def</code> تحميان داخل عملية واحدة. الحماية المشتركة في قاعدة البيانات: <code>UPDATE</code> بشرط، وقيد <code>UNIQUE</code> على المقعد يحوّل الحجز الثاني إلى خطأ <code>duplicate key value violates unique constraint</code> بدل بيع صامت. و<a href="../08/lesson-04.html">المرحلة التالية</a> كلها عن ذلك.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>فحص وتغيير بلا <code>await</code> بينهما، في دالة <code>def</code></td><td>الحالة في ذاكرة العملية والقرار لا يحتاج إلى الشبكة</td><td>يحتاج خطوة إرجاع عند الفشل، ولا يحمي بين عمليتين</td></tr><tr><td><code>asyncio.Lock</code></td><td>الانتظار جزء من المقطع، مثل تجديد رمز</td><td>الطالبون يصطفون، ومن ينسى القفل في موضع واحد يكسر الحماية</td></tr><tr><td><code>asyncio.Semaphore</code></td><td>مورد يتحمل عدداً محدوداً معاً</td><td>لا يمنع السباق على قيمة مشتركة، والعدد المناسب يحتاج إلى قياس</td></tr><tr><td>شرط أو قيد في قاعدة البيانات</td><td>أكثر من عملية أو خادم، وهو حال أغلب الخدمات</td><td>رحلة إلى القاعدة، وتعامل مع فشل التعارض</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«خيط واحد يعني لا سباقات»</strong> يعني لا سباق بيانات. الترتيب ما زال يتشابك عند كل <code>await</code> تتوقف، والقرار المبني على قراءة قديمة خاطئ.</li><li><strong>استعمال <code>threading.Lock</code> حول <code>await</code></strong> يتجمد البرنامج عند أول تنافس. استعمل <code>asyncio.Lock</code> داخل الحلقة، و<code>threading.Lock</code> بين الخيوط بلا <code>await</code> داخله.</li><li><strong>الإمساك بـ <code>asyncio.Lock</code> واحد أثناء استدعاء شبكة لكل المستخدمين</strong> يصير الخادم يخدم طلباً في كل مرة. اجعل القفل لكل مفتاح، كقفل لكل حساب، أو أخرج الاستدعاء من المقطع.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انقل <code>await audit(customer)</code> في المثال الأول إلى آخر <code>buy</code>، بعد الكتابة. كم مشترياً يحصل على القطعة الآن؟ ولماذا؟</li><li>استبدل بـ <code>asyncio.Lock</code> في مثال الرمز <code>threading.Lock</code> مع <code>with</code>، وشغّله بالأمر <code>timeout 3 python main.py</code>. ماذا طُبع قبل أن يوقفه <code>timeout</code>؟</li><li>أضف إلى الاختبار نسخة <code>buy_locked</code> تأخذ <code>asyncio.Lock</code> حول الدالة المتسابقة كلها. يجب أن تبيع 5.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تحدث حالة سباق في برنامج <code>asyncio</code> بخيط واحد؟</summary><div><p>المهمة تقرأ قيمة مشتركة، ثم تتوقف عند <code>await</code>، فتعمل مهمة أخرى على الحلقة وتغير القيمة، ثم تعود الأولى وتكتب بناء على ما قرأته. المقطع بين توقفين آمن، وما يعبر توقفاً ليس آمناً. الحل أن يكون الفحص والتغيير بلا <code>await</code> بينهما، كدالة <code>reserve</code> عادية تخصم قبل الدفع، أو <code>asyncio.Lock</code> إن كان الانتظار داخل المقطع، وثمنه أن الطالبين يصطفون.</p></div></details><details class="qa"><summary>متى تختار <code>asyncio.Lock</code> ومتى تعيد ترتيب الكود؟</summary><div><p>أعيد الترتيب كلما أمكن إخراج الانتظار من المقطع، لأن مقطعاً بلا <code>await</code> لا يحتاج قفلاً ولا يؤخر أحداً. أستعمل القفل حين يكون الانتظار هو العمل المحمي، مثل تجديد رمز دخول مرة واحدة لكل الطالبين، مع إعادة الفحص داخل القفل. وإن كانت الخدمة بعدة عمليات فلا يكفي أي منهما، والحماية في القاعدة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.python.org/3.14/library/asyncio-sync.html">Python: أدوات المزامنة في asyncio</a></li><li><a href="https://docs.python.org/3.14/library/asyncio-dev.html">Python: التطوير بـ asyncio</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/07/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"أي مقطع آمن من تدخل مهام أخرى على الحلقة نفسها؟","options":["مقطع داخل \u003ccode>async def\u003c/code> مهما كان فيه من \u003ccode>await\u003c/code>","مقطع قصير فيه \u003ccode>await\u003c/code> واحدة على خدمة سريعة","مقطع يستعمل متغيراً عاماً من نوع \u003ccode>dict\u003c/code> وحده","مقطع يقرأ ويقرر ويكتب بلا \u003ccode>await\u003c/code> بينها"],"answer":3,"why":"الحلقة لا تبدل إلا عند توقف، فما لا توقف فيه لا يدخله أحد، مهما كان نوع البيانات."},{"q":"\u003ccode>total = 0\u003c/code>، وثلاث مهام تنفذ \u003ccode>total += await price(x)\u003c/code> بأسعار 3 و12 و40، وكلها بدأت قبل أن يصل أي سعر. ما القيمة النهائية؟","options":["سعر واحد من الثلاثة، وهو آخر ما كُتب","خطأ، لأن \u003ccode>+=\u003c/code> لا تقبل \u003ccode>await\u003c/code> في يمينها","0، لأن \u003ccode>await\u003c/code> تلغي الكتابة على المتغير","55، لأن الجمع في سطر واحد لا يتجزأ"],"answer":0,"why":"قُرئت \u003ccode>total\u003c/code> قبل الانتظار في المهام الثلاث، فجمعت كل منها سعرها على صفر وكتبت فوق غيرها."},{"q":"خدمة تحمي حجز المقعد بـ \u003ccode>asyncio.Lock\u003c/code>، ثم شُغّلت بـ \u003ccode>--workers 4\u003c/code> فعاد البيع المزدوج. لماذا؟","options":["لأن لكل عملية قفلاً مستقلاً في ذاكرتها","لأن أربع عمليات تتشارك حلقة أحداث واحدة","لأن القفل يُحرَّر تلقائياً بعد مدة قصيرة","لأن \u003ccode>asyncio.Lock\u003c/code> لا يعمل تحت ضغط عالٍ"],"answer":0,"why":"القفل كائن في ذاكرة عملية واحدة، والعمليات الأخرى لا تراه، فتلتقي عند القاعدة بلا حماية."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/07/lesson-03.html">السابق · حظر الحلقة: سطر يجمّد كل الطلبات</a><a href="../../concurrency/07/lesson-05.html">التالي · TaskGroup والمهلات والإلغاء</a></nav></main>
+</div></div>
+</body></html>

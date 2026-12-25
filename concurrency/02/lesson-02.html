@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سباق البيانات data race وكاشفه · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="في المتجر خصمان يتناوبان: 10% من السعر، أو 50 ريالاً. مهمة في الخلفية تبدّل الخصم الحالي، وآلاف الطلبات تقرؤه. السلعة بألف، فالسعر إما 900 وإما 950. ث">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/02/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">السباقات</a></nav>
+<h1>سباق البيانات data race وكاشفه</h1><p class="term" lang="en" dir="ltr">Data race</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: سعر لا يعطيه أي خصم</a></li><li><a href="#example-2">مثال: تقرير الكاشف سطراً سطراً</a></li><li><a href="#example-3">مثال: خريطة مشتركة توقف البرنامج كله</a></li><li><a href="#example-4">مثال: قفل واحد للقراءة والكتابة</a></li><li><a href="#example-5">مثال: اختبار يرى واختبار لا يرى</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-4">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol><p class="seven-map">في خارطة المفاهيم: <a href="../../concepts/index.html#c-data-race" lang="en" dir="ltr">Data Race</a></p></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في المتجر خصمان يتناوبان: 10% من السعر، أو 50 ريالاً. مهمة في الخلفية تبدّل الخصم الحالي، وآلاف الطلبات تقرؤه. السلعة بألف، فالسعر إما 900 وإما 950. ثم اشتكت سارة من فاتورة بسعر 500، ولا يوجد في المتجر خصم يعطي هذا الرقم.</p>
+<p>لم يكتب أحد هذا الخصم. جمعه المعالج من نصفي خصمين، لأن قراءة وقعت وسط كتابة. هذا سباق البيانات data race، وله في Go أداة تكشفه بالسطر، بشرط أن تعرف كيف تقرؤها وما الذي لا تراه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى قيمة لم يكتبها أحد، وتشرح كيف تكوّنت.</li><li>تقرأ تقرير <code>-race</code> سطراً سطراً وتستخرج منه السطرين المتنازعين.</li><li>تكتب اختباراً يعطي الكاشف فرصة، وتضعه في CI.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>سباق البيانات تعريفه دقيق، وشروطه ثلاثة: وصولان من مهمتين إلى الموضع نفسه في الذاكرة، وأحدهما على الأقل كتابة، ولا شيء يرتّب أحدهما قبل الآخر (قفل أو قناة أو عملية ذرية). هذا غير حالة السباق في <a href="lesson-01.html">الدرس السابق</a>: تلك خطأ في منطق البرنامج، وهذا وصف لوصولين إلى الذاكرة. والمقدمة عنه في <a href="../../core-concepts/04/lesson-03.html">مفاهيم كل مبرمج</a>.</p>
+<p>يقول كثيرون إن بعض السباقات حميد: «أسوأ ما يحدث أن أقرأ القيمة القديمة». نموذج الذاكرة في Go لا يعدك بهذا إلا لقيمة لا تتجاوز كلمة واحدة، أي 8 بايت على جهاز 64 بت. أما <code>interface</code> و<code>slice</code> و<code>string</code> فكل منها عدة كلمات: نوع وعنوان، أو عنوان وطول. قراءتها وسط الكتابة قد تعطي نوعاً من قيمة وبيانات من قيمة أخرى، والوثيقة نفسها تقول إن هذا قد ينتهي بإفساد عشوائي للذاكرة. وتسمح الوثيقة أيضاً لأي تنفيذ للغة أن يوقف البرنامج عند أي سباق.</p>
+<p>الكاشف <code>-race</code> يبني برنامجك مع مراقبة كل قراءة وكتابة، ويتابع أحداث التزامن بين المهام. حين يرى وصولين بلا ترتيب بينهما يطبع تقريراً، ولو كانت النتيجة صحيحة ولو فصلت بينهما ثانية. لذلك تقريره دليل على خطأ حقيقي. أما صمته فمعناه أضيق: لم يرَ سباقاً <strong>في هذا التشغيل</strong>. السطر الذي لم يعمل، أو عمل من مهمة واحدة، لا يقول عنه الكاشف شيئاً. وقد يفوته سباق وقع فعلاً إذا فصلت بين الوصولين عشرات الآلاف من الوصولات الأخرى، لأن سجله عن كل مهمة محدود الحجم.</p>
+<h2 id="example-1">مثال: سعر لا يعطيه أي خصم</h2>
+<p>المتغير <code>current</code> يحمل خصماً من أحد نوعين. مهمة تبدّله باستمرار، و<code>main</code> يحسب به سعر سلعة بألف مدة ثلاثة أعشار الثانية، ثم نسأل عن أربعة أسعار: هل ظهرت؟</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Discount interface{ Apply(price int) int }
+
+type Percent struct{ n int }
+type Amount struct{ n int }
+
+func (d Percent) Apply(price int) int { return price - price*d.n/100 }
+func (d Amount) Apply(price int) int  { return price - d.n }
+
+var current Discount = Percent{10}
+
+func campaign() {
+	offers := []Discount{Percent{10}, Amount{50}}
+	for i := 0; ; i++ {
+		current = offers[i%2]
+	}
+}
+
+func main() {
+	go campaign()
+	seen := map[int]bool{}
+	for start := time.Now(); time.Since(start) &lt; 300*time.Millisecond; {
+		seen[current.Apply(1000)] = true
+	}
+	for _, price := range []int{900, 950, 500, 990} {
+		fmt.Printf("price %d seen: %t\n", price, seen[price])
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+price 900 seen: true
+price 950 seen: true
+price 500 seen: true
+price 990 seen: true
+</code></pre>
+<p>السعران 900 و950 صحيحان. السعر 500 نتج عن نوع <code>Percent</code> مع الرقم 50 الذي يخص <code>Amount</code>، أي خصم 50%. والسعر 990 عكسه: نوع <code>Amount</code> مع الرقم 10. الكتابة في <code>current</code> كتابتان: كلمة للنوع وكلمة لعنوان البيانات، والقارئ دخل بينهما.</p>
+<p>الحلقة السريعة تجعل الخطأ يظهر في كل تشغيل. في الإنتاج يتبدل الخصم مرة في الساعة، فتمر شهور قبل أن تصل فاتورة سارة. وهنا يتشابه النوعان في الحجم، فكانت النتيجة رقماً خاطئاً. لو كان أحدهما يحمل نصاً لحسب البرنامج السعر من عنوان في الذاكرة، والتمرين الأول في هذا الدرس يريك ذلك.</p>
+<h2 id="example-2">مثال: تقرير الكاشف سطراً سطراً</h2>
+<p>كتابة واحدة وقراءة واحدة، وبينهما 20 جزءاً من الألف من الثانية. النتيجة المطبوعة صحيحة، ومع ذلك انظر إلى ما يقوله الكاشف.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Prices struct {
+	discount int
+}
+
+func (p *Prices) Set(n int) { p.discount = n }
+func (p *Prices) Get() int  { return p.discount }
+
+func main() {
+	p := &amp;Prices{discount: 10}
+	go p.Set(50)
+	time.Sleep(20 * time.Millisecond)
+	fmt.Println("discount:", p.Get())
+}
+</code></pre>
+<pre class="terminal"><code>$ go run -race main.go
+==================
+WARNING: DATA RACE
+Read at 0x00c00009e028 by main goroutine:
+  main.(*Prices).Get()
+      ~/work/main.go:13 +0xb8
+  main.main()
+      ~/work/main.go:19 +0xc6
+
+Previous write at 0x00c00009e028 by goroutine 8:
+  main.(*Prices).Set()
+      ~/work/main.go:12 +0x30
+  main.main.gowrap1()
+      ~/work/main.go:17 +0xe
+
+Goroutine 8 (finished) created at:
+  main.main()
+      ~/work/main.go:17 +0xa4
+==================
+discount: 50
+Found 1 data race(s)
+exit status 66
+</code></pre>
+<p>اقرأ التقرير بهذا الترتيب:</p>
+<ul><li><code>Read at ... by main goroutine</code>: الوصول الثاني زمنياً، وتحته مكدس الاستدعاءات. أول سطر هو موضع القراءة نفسه، وما بعده من استدعاه.</li><li><code>Previous write at ... by goroutine</code>: الوصول الأول، وتحته مكدسه. هذان هما السطران المتنازعان، ولا بد أن يكون أحدهما على الأقل كتابة.</li><li><code>Goroutine ... created at</code>: أين أُطلقت المهمة الأخرى. حين يكون الموضعان في مكتبة، يدلك هذا السطر على مكانك أنت في الكود.</li><li><code>exit status 66</code>: رمز الخروج الذي يجعل CI يفشل، ولو طبع البرنامج نتيجة صحيحة.</li></ul>
+<p>العناوين وأرقام المهام تتغير من تشغيل إلى آخر فلا تبحث فيها عن معنى. ولاحظ أن <code>time.Sleep</code> لم يُسكت الكاشف: النوم يجعل الترتيب مرجحاً، ولا يجعله مضموناً.</p>
+<h2 id="example-3">مثال: خريطة مشتركة توقف البرنامج كله</h2>
+<p>مهمتان تعدّان المشاهدات في <code>map</code> واحدة، وفي كل منهما <code>recover</code>. لا نستعمل <code>-race</code> هنا: هذا البرنامج كما يعمل في الإنتاج.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func main() {
+	views := map[string]int{}
+	count := func() {
+		defer func() { fmt.Println("recovered:", recover()) }()
+		for {
+			views["book"]++
+		}
+	}
+	go count()
+	count()
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go 2&gt;&amp;1 | grep -E '^fatal|recovered|exit status'
+fatal error: concurrent map writes
+exit status 2
+</code></pre>
+<p>لم يُطبع <code>recovered</code>. هذا الخطأ <code>fatal error</code> وليس <code>panic</code>، فلا يوقفه <code>recover</code>، ولا الوسيط middleware الذي يستعمل <code>recover</code> ليحمي خادم HTTP، وتنتهي العملية كلها مع كل الطلبات التي فيها. الخريطة تكتشف الكتابة المتزامنة من نفسها حين تصادفها، وهذا الفحص قد يفوته السباق، فلا تعتمد عليه بدل الكاشف.</p>
+<h2 id="example-4">مثال: قفل واحد للقراءة والكتابة</h2>
+<p>الخصم الآن داخل <code>Offer</code>، ولا يصل إليه أحد إلا بالدالتين <code>Set</code> و<code>Price</code>، وكلتاهما تأخذ القفل. نشغّل البرنامج مرتين، الثانية مع الكاشف.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type Discount interface{ Apply(price int) int }
+
+type Percent struct{ n int }
+type Amount struct{ n int }
+
+func (d Percent) Apply(price int) int { return price - price*d.n/100 }
+func (d Amount) Apply(price int) int  { return price - d.n }
+
+type Offer struct {
+	mu      sync.Mutex
+	current Discount
+}
+
+func (o *Offer) Set(d Discount) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.current = d
+}
+
+func (o *Offer) Price(price int) int {
+	o.mu.Lock()
+	d := o.current
+	o.mu.Unlock()
+	return d.Apply(price)
+}
+
+func main() {
+	offer := &amp;Offer{current: Percent{10}}
+	go func() {
+		offers := []Discount{Percent{10}, Amount{50}}
+		for i := 0; ; i++ {
+			offer.Set(offers[i%2])
+		}
+	}()
+	seen := map[int]bool{}
+	for start := time.Now(); time.Since(start) &lt; 300*time.Millisecond; {
+		seen[offer.Price(1000)] = true
+	}
+	for _, price := range []int{900, 950, 500, 990} {
+		fmt.Printf("price %d seen: %t\n", price, seen[price])
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+price 900 seen: true
+price 950 seen: true
+price 500 seen: false
+price 990 seen: false
+$ go run -race main.go
+price 900 seen: true
+price 950 seen: true
+price 500 seen: false
+price 990 seen: false
+</code></pre>
+<p>اختفى السعران المستحيلان، ولم يطبع الكاشف شيئاً. القارئ يأخذ القفل أيضاً: قفل على الكتابة وحدها لا يمنع القارئ من الدخول وسطها. والدالة <code>Price</code> تنسخ الخصم تحت القفل ثم تحسب خارجه، لأن القيمة المنسوخة لم تعد مشتركة.</p>
+<h2 id="example-5">مثال: اختبار يرى واختبار لا يرى</h2>
+<p>النوع <code>Broken</code> بلا قفل. الاختبار <code>TestAlone</code> يستعمله من مهمة واحدة، و<code>TestTogether</code> يكتب ويقرأ من مهمتين معاً، ويجرّب النسختين.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="offer_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"testing"
+)
+
+type Offer interface {
+	Set(n int)
+	Get() int
+}
+
+type Broken struct{ n int }
+
+func (o *Broken) Set(n int) { o.n = n }
+func (o *Broken) Get() int  { return o.n }
+
+type Fixed struct {
+	mu sync.Mutex
+	n  int
+}
+
+func (o *Fixed) Set(n int) { o.mu.Lock(); defer o.mu.Unlock(); o.n = n }
+func (o *Fixed) Get() int  { o.mu.Lock(); defer o.mu.Unlock(); return o.n }
+
+func TestAlone(t *testing.T) {
+	o := &amp;Broken{}
+	o.Set(50)
+	if o.Get() != 50 {
+		t.Fatal("wrong discount")
+	}
+}
+
+func together(o Offer) {
+	var wg sync.WaitGroup
+	wg.Go(func() { o.Set(50) })
+	wg.Go(func() { o.Get() })
+	wg.Wait()
+}
+
+func TestTogether(t *testing.T) {
+	t.Run("broken", func(t *testing.T) { together(&amp;Broken{}) })
+	t.Run("fixed", func(t *testing.T) { together(&amp;Fixed{}) })
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -race -run TestAlone .
+ok  	demo	1.010s
+$ go test -race -run TestTogether/broken . 2&gt;&amp;1 | tail -6
+--- FAIL: TestTogether (0.00s)
+    --- FAIL: TestTogether/broken (0.00s)
+        testing.go:1867: race detected during execution of test
+FAIL
+FAIL	demo	0.016s
+FAIL
+$ go test -race -run TestTogether/fixed -count=50 .
+ok  	demo	1.032s
+</code></pre>
+<p>الأمر الأول نجح مع <code>-race</code> والكود فيه سباق. لم يخطئ الكاشف: في ذلك التشغيل مهمة واحدة، ولا سباق بمهمة واحدة. تشغيل <code>-race</code> على اختبارات لا تزامن فيها يعطي اطمئناناً بلا أساس.</p>
+<p>في الأمر الثاني رسالة <code>race detected during execution of test</code> هي ما يفشل الاختبار، ولا يوجد في <code>together</code> أي فحص للقيمة. يكفيك أن تكتب اختباراً يستعمل النوع من مهمتين معاً، والكاشف يتولى الحكم.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>بلا <code>-race</code> لا يعلن السباق عن نفسه باسمه. ما تراه هو قيمة مستحيلة في صف واحد من مليون، أو <code>fatal error: concurrent map writes</code> في آخر سطور حاوية أُعيد تشغيلها، أو <code>unexpected fault address</code> و<code>SIGSEGV</code> في سطر يقرأ نصاً عادياً. وفي Kubernetes يظهر الأخيران في <code>restartCount</code> متزايد مع رمز خروج 2، واقرأ السبب بأمر <code>kubectl logs --previous</code>. إذا رأيت <code>SIGSEGV</code> في كود لا يستعمل <code>unsafe</code> ولا cgo فابدأ بالبحث عن سباق.</p>
+<p>المكان الأول للكاشف هو CI: خطوة <code>go test -race ./...</code> تفشل البناء برمز غير الصفر. على Linux يحتاج مترجم C، ولذلك تفشل الخطوة في صورة حاوية صغيرة برسالة <code>go: -race requires cgo</code>. والتوثيق الرسمي يقدّر الثمن في برنامج معتاد: الذاكرة من 5 إلى 10 أضعاف، والزمن من ضعفين إلى 20 ضعفاً. فاجعلها خطوة مستقلة عن الاختبارات السريعة.</p>
+<p>الاختبارات لا تمر على كل مسار. لذلك تبني بعض الفرق نسخة واحدة من الخدمة بـ <code>go build -race</code> وتوجّه إليها جزءاً صغيراً من الزيارات في بيئة تجريبية، مع <code>GORACE="log_path=/var/log/app/race"</code> فتُكتب التقارير في ملفات. الكاشف لا يوقف البرنامج عند أول سباق إلا إذا أضفت <code>halt_on_error=1</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قفل حول كل قراءة وكتابة</td><td>الخيار الأول لأي حالة مشتركة</td><td>نسيان موضع واحد يعيد السباق، والقفل نقطة انتظار</td></tr><tr><td>قيمة ذرية تُستبدل كاملة مثل <code>atomic.Pointer</code></td><td>إعدادات تُقرأ كثيراً وتتغير نادراً</td><td>نسخة جديدة عند كل تغيير، ولها <a href="../04/lesson-05.html">درس</a></td></tr><tr><td>مهمة واحدة تملك البيانات والبقية تراسلها</td><td>حالة معقدة لها منطق خاص</td><td>كل قراءة تصير رسالة وانتظاراً</td></tr><tr><td><code>-race</code> في CI</td><td>كل مشروع فيه أكثر من مهمة</td><td>زمن وذاكرة أكثر، ولا يرى إلا ما نفّذته الاختبارات</td></tr><tr><td>ترك السباق لأنه «حميد»</td><td>لا يناسب كوداً في Go</td><td>قيمة ممزقة أو توقف كامل، وتقارير دائمة تخفي السباق الجديد</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«القراءة بلا قفل آمنة لأنها لا تغيّر شيئاً»</strong> القراءة وسط كتابة سباق، وقد تعطيك نصف قيمة ونصف أخرى. كل وصول إلى البيانات المشتركة يمر بالقفل نفسه.</li><li><strong>إضافة <code>time.Sleep</code> بين الكتابة والقراءة لترتيبهما</strong> النوم لا يرتّب شيئاً في نموذج الذاكرة، والكاشف يبلّغ كما في المثال الثاني. استعمل قفلاً أو قناة أو <code>WaitGroup</code>.</li><li><strong>اعتبار نجاح <code>go test -race</code> دليلاً على خلو الكود من السباق</strong> الكاشف يحكم على ما وقع في هذا التشغيل. اكتب اختبارات تستعمل النوع من عدة مهام معاً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>Amount</code> في المثال الأول ليصير <code>struct{ note string }</code> وتعيد <code>Apply</code> فيه <code>price - len(d.note)</code>، واستعمل <code>Amount{"summer"}</code>، واطبع <code>seen</code> كاملة. السعران الصحيحان 900 و994، وما عداهما قيم ممزقة تختلف من جهاز إلى آخر. اشرحها، وتذكّر أن <code>string</code> كلمتان (عنوان وطول) وأن <code>Percent</code> كلمة واحدة.</li><li>شغّل المثال الثاني مع <code>GORACE="halt_on_error=1"</code> ومع <code>GORACE="exitcode=3"</code>. ما الذي تغيّر في الناتج وفي رمز الخروج؟</li><li>أصلح المثال الثالث بقفل واجعل كل مهمة تعدّ 1000 مرة. تحقق أن المجموع 2000 وأن <code>-race</code> صامت.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين data race وrace condition؟ وهل يمكن أن يوجد أحدهما دون الآخر؟</summary><div><p>سباق البيانات وصولان إلى موضع واحد في الذاكرة، أحدهما كتابة، بلا ترتيب بينهما، وحالة السباق أن تتوقف صحة النتيجة على الترتيب. توجد حالة السباق وحدها حين تقرأ رصيداً تحت القفل ثم تكتبه في استدعاء مقفول آخر: الذاكرة محمية والقرار مكشوف. ويوجد سباق البيانات وحده حين تكتب مهمتان القيمة نفسها بلا قفل، فلا يغيّر الترتيب النتيجة، ويبقى الكود مخالفاً لنموذج الذاكرة. الكاشف <code>-race</code> يبحث عن سباق البيانات، أما حالة السباق فتحتاج اختباراً يفحص قاعدة من قواعد العمل.</p></div></details><details class="qa"><summary>زميلك يقول: هذا سباق حميد، فالعدّاد تقريبي ولا يهمني رقمه. بماذا ترد؟</summary><div><p>نموذج الذاكرة في Go يعد في القيم ذات الكلمة الواحدة بأن تقرأ قيمة كُتبت فعلاً، ولا يعد بأكثر من ذلك، ومع <code>map</code> أو <code>interface</code> أو <code>slice</code> قد تحصل على قيمة ممزقة أو على توقف البرنامج. وللسباق المقبول ثمن آخر: يملأ تقارير <code>-race</code> فلا يلاحظ أحد السباق الخطير. البديل رخيص: <code>atomic.Int64</code> للعدّاد، وهو أوضح لمن يقرأ الكود.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://go.dev/ref/mem">The Go Memory Model</a></li><li><a href="https://go.dev/doc/articles/race_detector">Data Race Detector</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/02/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"من أين جاء السعر 500 في المثال الأول؟","options":["من خصم 50% أضافته الحملة في إحدى الدورات","من قراءة السعر قبل أن يبدأ عمل \u003ccode>campaign\u003c/code>","من تطبيق خصم الخمسين ريالاً عشر مرات متتالية","من نوع \u003ccode>Percent\u003c/code> مع رقم كُتب مع نوع \u003ccode>Amount\u003c/code>"],"answer":3,"why":"قيمة \u003ccode>interface\u003c/code> كلمتان، والقارئ أخذ كلمة النوع من خصم وكلمة البيانات من الخصم الآخر."},{"q":"نجح \u003ccode>go test -race ./...\u003c/code> في CI، ثم ظهر سباق بيانات في الإنتاج. ما التفسير الأرجح؟","options":["الكاشف يبلّغ عن السباق بين العمليات لا بين المهام","لم يمر أي اختبار على ذلك الكود من مهمتين معاً","الكاشف يتجاهل السباق حين تكون النتيجة صحيحة","السباق في الإنتاج يأتي من نظام التشغيل لا من الكود"],"answer":1,"why":"الكاشف يحكم على الوصولات التي حدثت أثناء التشغيل، وما لم يحدث في الاختبار لا تقرير عنه."},{"q":"في التقرير كتلة \u003ccode>Read at\u003c/code> وكتلة \u003ccode>Previous write at\u003c/code>. أين تضع الإصلاح؟","options":["عند سطر الكتابة وحده، لأنه هو الذي يغيّر القيمة","عند سطر القراءة وحده، لأنه مذكور أولاً","عند السطرين معاً، بالقفل نفسه أو ما يعادله","عند السطر الذي أُطلقت منه المهمة الثانية"],"answer":2,"why":"السباق علاقة بين وصولين، ولا يرتّبهما إلا حماية يشترك فيها الاثنان."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/02/lesson-01.html">السابق · حالة السباق race condition: آخر قطعة في المخزون</a><a href="../../concurrency/02/lesson-03.html">التالي · سباق بلا data race: كود محمي ونتيجة خاطئة</a></nav></main>
+</div></div>
+</body></html>

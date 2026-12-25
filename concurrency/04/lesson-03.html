@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>happens-before: متى ترى ما كتبه غيرك · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="مهمة تعالج التذاكر وتزيد عدّاداً، وأخرى تطبع العدّاد كل ثانية. المعالج مشغول تماماً، والرقم المطبوع 0 ثم 0 ثم 0. أضافت سارة سطر تسجيل داخل الحلقة لتفه">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/04/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">العمليات الذرية ونموذج الذاكرة</a></nav>
+<h1>happens-before: متى ترى ما كتبه غيرك</h1><p class="term" lang="en" dir="ltr">Happens-before</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عدّاد لا يتحرك أبداً</a></li><li><a href="#example-2">مثال: كلاهما رأى المقعد فارغاً</a></li><li><a href="#example-3">مثال: الأعلام نفسها بعمليات ذرية</a></li><li><a href="#example-4">مثال: خمس طرق للتسليم، واحدة منها بلا حافة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>مهمة تعالج التذاكر وتزيد عدّاداً، وأخرى تطبع العدّاد كل ثانية. المعالج مشغول تماماً، والرقم المطبوع 0 ثم 0 ثم 0. أضافت سارة سطر تسجيل داخل الحلقة لتفهم، فبدأ العدّاد يتحرك. حذفت السطر فعاد الصفر.</p>
+<p>تفترض وأنت تقرأ الكود أن ما كُتب في الذاكرة يراه الجميع بعد لحظة، وبالترتيب الذي كتبته. لا اللغة تعد بهذا ولا المعالج. الوعد له اسم وشروط: <strong>حدث قبل</strong> happens-before. إذا وُجد هذا الترتيب بين كتابتك وقراءة غيرك رآها، وإن لم يوجد فلا وعد، مهما مرّ من الوقت.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى برنامجين يفشلان لأن المترجم أو المعالج غيّر ما ظننته ترتيباً ثابتاً.</li><li>تسمّي ما يصنع الترتيب بين مهمتين: قناة أو قفل أو عملية ذرية، وفي أي اتجاه.</li><li>تكتب اختباراً يكشف حافة ناقصة حين يغيّر أحدهم سعة قناة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>بين الكود الذي كتبته والذاكرة طرفان يحق لكل منهما أن يغيّر ما كتبت. <strong>المترجم</strong> يحذف كتابة لا يرى من يحتاجها، ويحتفظ بقيمة في سجل المعالج بدل إعادة قراءتها. و<strong>النواة</strong> لا تنتظر الذاكرة عند الكتابة: تضع القيمة في مخزن صغير خاص بها store buffer وتكمل، فتقرأ أشياء أخرى قبل أن تصل كتابتها إلى غيرها. كلاهما ملتزم بقاعدة واحدة: المهمة التي تكتب وتقرأ وحدها لا تلاحظ أي فرق. أما المهمة الأخرى فقد تلاحظ.</p>
+<p>نموذج الذاكرة في Go يقول متى تكون الرؤية مضمونة. داخل المهمة الواحدة السطور مرتبة كما كتبتها. وبين مهمتين لا يصنع الترتيب إلا حدث تزامن، ونسميه حافة:</p>
+<ul><li>جملة <code>go</code> قبل بداية المهمة الجديدة. أما <strong>نهاية</strong> المهمة فليست قبل أي شيء.</li><li>الإرسال في قناة قبل اكتمال الاستقبال المقابل له، و<code>close</code> قبل الاستقبال الذي يعود بسبب الإغلاق.</li><li>وفي قناة بلا سعة: الاستقبال قبل اكتمال الإرسال المقابل له. أما مع سعة C فالوعد أضعف: الاستقبال رقم k قبل اكتمال الإرسال رقم k+C، لا قبل الإرسال المقابل له.</li><li><code>Unlock</code> قبل كل <code>Lock</code> يأتي بعده، و<code>Done</code> قبل عودة <code>Wait</code> التي تنتظره.</li><li>عملية ذرية كتبت قيمة قبل العملية الذرية التي رأت تلك القيمة.</li></ul>
+<p>والترتيب ينتقل: إذا كتبتَ السعر، ثم أغلقتَ القناة، ثم استقبل عمر الإغلاق، ثم قرأ السعر، فكتابتك قبل قراءته مع أن السعر متغير عادي. الحافة تحمل معها كل ما سبقها. وإذا انقطعت السلسلة في موضع واحد فالقراءة والكتابة <a href="../02/lesson-02.html">سباق بيانات</a>. ولاحظ ما ليس في القائمة: مرور الوقت، و<code>time.Sleep</code>، وطباعة سطر في السجل.</p>
+<h2 id="example-1">مثال: عدّاد لا يتحرك أبداً</h2>
+<p>المهمة <code>worker</code> تزيد <code>processed</code> في حلقة لا تنتهي، و<code>main</code> يطبعه ثلاث مرات. بعد ذلك ننظر إلى ما بقي من <code>worker</code> في الملف المبني.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+)
+
+var processed int
+
+func worker() {
+	for {
+		processed++
+	}
+}
+
+func main() {
+	go worker()
+	for range 3 {
+		time.Sleep(100 * time.Millisecond)
+		fmt.Println("tickets processed so far:", processed)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app main.go &amp;&amp; ./app
+tickets processed so far: 0
+tickets processed so far: 0
+tickets processed so far: 0
+$ go tool objdump -s main.worker app | grep -oE '(INCQ|JMP) .*'
+JMP main.worker(SB)
+</code></pre>
+<p>لا أثر للزيادة: بقي من الدالة قفزة إلى بدايتها. رأى المترجم كتابات متتالية لا يقرؤها أحد في هذه المهمة، ولا حدث تزامن بينها يجبره على إظهارها، فحذفها كلها. وهذا حقه. الكود يقول إن قراءة <code>main</code> لا يرتّبها شيء مع هذه الكتابات، فلا وعد بأن يرى أيّاً منها.</p>
+<p>وهذا يفسر ما حدث لسارة. حين يدخل الحلقة استدعاء دالة لا يعرف المترجم ما في داخلها، لا يستطيع حذف الكتابة قبله، فيظهر الرقم. سطر التسجيل لم يصلح الخطأ، بل أخفاه.</p>
+<p>ومثال مشهور آخر نجح هنا: حلقة <code>for !stop {}</code> تنتظر علماً عادياً. جرّبناها على Go 1.27 ومعالج x86 فرأت المهمة العلم. الوثيقة نفسها تقول إن هذا غير مضمون، وإصدار قادم من المترجم يحق له أن يحوّلها إلى حلقة لا تنتهي. النجاح هنا حظ وليس وعداً.</p>
+<h2 id="example-2">مثال: كلاهما رأى المقعد فارغاً</h2>
+<p>كل عميل يرفع علمه «أريد المقعد» ثم ينظر إلى علم الآخر، ويتراجع إن وجده مرفوعاً. نعيد السباق حتى مليون جولة ونتوقف عند أول جولة لم يرَ فيها أي منهما علم الآخر. وفي النهاية نطبع تعليمات العميل.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync/atomic"
+)
+
+var linaWants, omarWants bool // plain variables: this is the bug
+var linaSeesOmar, omarSeesLina bool
+var round, finished atomic.Int32
+
+// customer raises a flag, then looks at the other flag, once per round.
+func customer(mine, other, sees *bool) {
+	for r := int32(1); ; r++ {
+		for round.Load() != r { // wait for the start signal
+		}
+		*mine = true
+		*sees = *other
+		finished.Add(1)
+	}
+}
+
+func bothGotSeat() bool {
+	for r := int32(1); r &lt;= 1_000_000; r++ {
+		linaWants, omarWants = false, false
+		finished.Store(0)
+		round.Store(r)
+		for finished.Load() != 2 { // wait for both customers
+		}
+		if !linaSeesOmar &amp;&amp; !omarSeesLina {
+			return true
+		}
+	}
+	return false
+}
+
+func main() {
+	go customer(&amp;linaWants, &amp;omarWants, &amp;linaSeesOmar)
+	go customer(&amp;omarWants, &amp;linaWants, &amp;omarSeesLina)
+	fmt.Println("both saw an empty seat:", bothGotSeat())
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o app main.go &amp;&amp; ./app
+both saw an empty seat: true
+$ go tool objdump -s main.customer app | grep -oE '(MOVB|MOVZX) .*'
+MOVB $0x1, 0(AX)
+MOVZX 0(BX), SI
+MOVB SI, 0(CX)
+</code></pre>
+<p>ارسم <a href="../01/lesson-01.html">كل الترتيبات الممكنة</a> لهذه الخطوات الأربع: لا يوجد ترتيب واحد يرى فيه الاثنان علماً نازلاً، لأن من ينظر أخيراً ينظر بعد أن رُفع العلمان. ومع ذلك حدث، وفي تجاربنا وقع كل مرة خلال بضعة آلاف جولة من المليون.</p>
+<p>والمترجم بريء هنا. التعليمات المطبوعة بترتيب الكود: كتابة 1 في علمي، ثم قراءة علم الآخر، ثم حفظ النتيجة. الذي أخّر الكتابة هو النواة: وضعتها في مخزنها الخاص وقرأت علم الآخر قبل أن تصل كتابتها إليه. والنواة الأخرى فعلت الشيء نفسه في اللحظة نفسها. معنى هذا أن قائمة الترتيبات التي تعلمتها في المرحلة الأولى صحيحة بشرط واحد: برنامج بلا سباق بيانات.</p>
+<h2 id="example-3">مثال: الأعلام نفسها بعمليات ذرية</h2>
+<p>البرنامجان السابقان في ملف واحد، والتغيير الوحيد أن العلمين والعدّاد صارت أنواعاً ذرية. نعيد السباق مليون جولة كاملة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sync/atomic"
+	"time"
+)
+
+var linaWants, omarWants atomic.Bool
+var linaSeesOmar, omarSeesLina bool // plain: ordered by round and finished
+var round, finished atomic.Int32
+var processed atomic.Int64
+
+func customer(mine, other *atomic.Bool, sees *bool) {
+	for r := int32(1); ; r++ {
+		for round.Load() != r {
+		}
+		mine.Store(true)
+		*sees = other.Load()
+		finished.Add(1)
+	}
+}
+
+func bothGotSeat() bool {
+	for r := int32(1); r &lt;= 1_000_000; r++ {
+		linaWants.Store(false)
+		omarWants.Store(false)
+		finished.Store(0)
+		round.Store(r)
+		for finished.Load() != 2 {
+		}
+		if !linaSeesOmar &amp;&amp; !omarSeesLina {
+			return true
+		}
+	}
+	return false
+}
+
+func worker() {
+	for {
+		processed.Add(1)
+	}
+}
+
+func main() {
+	go customer(&amp;linaWants, &amp;omarWants, &amp;linaSeesOmar)
+	go customer(&amp;omarWants, &amp;linaWants, &amp;omarSeesLina)
+	fmt.Println("both saw an empty seat:", bothGotSeat())
+
+	go worker()
+	time.Sleep(100 * time.Millisecond)
+	fmt.Println("the count is moving:", processed.Load() &gt; 0)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+both saw an empty seat: false
+the count is moving: true
+</code></pre>
+<p>مليون جولة ولا مرة واحدة. وليس السبب أن الحظ تحسّن: نموذج الذاكرة في Go يعد بأن العمليات الذرية كلها تتصرف كأنها في ترتيب واحد متفق عليه، فعادت قائمة الترتيبات الممكنة لتصدق. ولهذا الوعد ثمن: كل <code>Store</code> ذري ينتظر أن تصل كتابته إلى غيره قبل أن يكمل.</p>
+<p>والمتغيران <code>linaSeesOmar</code> و<code>omarSeesLina</code> عاديان، ولا سباق عليهما. كل عميل يكتب متغيره قبل <code>finished.Add</code>، و<code>main</code> يقرؤه بعد <code>finished.Load</code> التي رأت تلك الزيادة. الحافة حملت معها الكتابة العادية.</p>
+<h2 id="example-4">مثال: خمس طرق للتسليم، واحدة منها بلا حافة</h2>
+<p>مهمة تكتب السعر 90 في متغير عادي ثم تسلّمه بطريقة مختلفة في كل اختبار. الطريقتان الأخيرتان كود واحد، والفرق سعة القناة: 0 ثم 1. نعرض من الناتج سطور النتيجة ورسائل الكاشف.</p>
+<pre data-file="edges_test.go"><code class="language-go">package main
+
+import (
+	"sync"
+	"sync/atomic"
+	"testing"
+)
+
+func viaClose() (price int) {
+	ready := make(chan struct{})
+	go func() { price = 90; close(ready) }()
+	&lt;-ready
+	return price
+}
+
+func viaMutex() (price int) {
+	var mu sync.Mutex
+	mu.Lock()
+	go func() { price = 90; mu.Unlock() }()
+	mu.Lock()
+	return price
+}
+
+func viaAtomic() (price int) {
+	var ready atomic.Bool
+	go func() { price = 90; ready.Store(true) }()
+	for !ready.Load() {
+	}
+	return price
+}
+
+// viaReceive reads the price as soon as its own send is accepted.
+func viaReceive(capacity int) int {
+	price := 0
+	ready, exited := make(chan struct{}, capacity), make(chan struct{})
+	go func() { price = 90; &lt;-ready; close(exited) }()
+	ready &lt;- struct{}{}
+	seen := price
+	&lt;-exited
+	return seen
+}
+
+func TestEdges(t *testing.T) {
+	ways := []struct {
+		name string
+		read func() int
+	}{
+		{"close", viaClose},
+		{"mutex", viaMutex},
+		{"atomic", viaAtomic},
+		{"receive, capacity 0", func() int { return viaReceive(0) }},
+		{"receive, capacity 1", func() int { return viaReceive(1) }},
+	}
+	for _, way := range ways {
+		t.Run(way.name, func(t *testing.T) {
+			if price := way.read(); price != 90 {
+				t.Errorf("price is %d, want 90", price)
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -race -v . 2&gt;&amp;1 | grep -E -- '--- |DATA RACE|want 90|race detected'
+WARNING: DATA RACE
+    edges_test.go:57: price is 0, want 90
+    testing.go:1867: race detected during execution of test
+--- FAIL: TestEdges (0.00s)
+    --- PASS: TestEdges/close (0.00s)
+    --- PASS: TestEdges/mutex (0.00s)
+    --- PASS: TestEdges/atomic (0.00s)
+    --- PASS: TestEdges/receive,_capacity_0 (0.00s)
+    --- FAIL: TestEdges/receive,_capacity_1 (0.00s)
+</code></pre>
+<p>الطرق الأربع الأولى سلّمت السعر، وهو متغير عادي، لأن لكل منها حافة بعد الكتابة وقبل القراءة. في القناة بلا سعة يكتمل الإرسال بعد أن يحدث الاستقبال، فالكتابة التي قبل <code>&lt;-ready</code> سبقت القراءة التي بعد الإرسال.</p>
+<p>أما السعة 1 فتجعل الإرسال يكتمل فوراً في المكان الفارغ، ولا ينتظر أحداً. انقطعت السلسلة، فقرأ الاختبار السعر قبل أن يُكتب. وفي تشغيلات قليلة تسبق الكتابة فيقرأ 90 ويختفي سطر <code>want 90</code>، ويسقط الاختبار مع ذلك، لأن الكاشف يفحص الحواف نفسها ولا يكتفي بالقيمة.</p>
+<p>تخيل طلب مراجعة عنوانه «سعة 1 لتسريع القناة»: تغيير من رقم واحد، ولا خطأ عند البناء. ما يوقفه هو هذا الاختبار مع <code>-race</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>هذه الأخطاء تأتي بعد تغيير لا علاقة له بها: ترقية إصدار Go، أو نقل الخدمة من x86 إلى خوادم ARM، أو حذف سطر تسجيل. نموذج الذاكرة لمعالجات ARM أضعف من x86 ويسمح بتغييرات ترتيب أكثر، فكود فيه سباق عمل سنوات على الأول قد يتعطل على الثاني. إذا بدأت الشكوى يوم الترقية والكود لم يتغير، فلا تتهم المترجم قبل أن تشغّل <code>go test -race ./...</code> على الإصدارين.</p>
+<p>العلامات في الإنتاج: مقياس ثابت على قيمة واحدة بينما <code>rate(process_cpu_seconds_total[1m])</code> قريب من نواة كاملة، أو مهمة لا تتوقف بعد أن رُفع علم الإيقاف، أو قيمة صفرية في مكان لا تكون فيه صفراً مثل سعر 0. ولمهمة لا تتوقف خذ <code>/debug/pprof/goroutine?debug=2</code> مرتين بينهما ثوانٍ، وابحث عن مهمة حالتها <code>runnable</code> في المرتين وعلى سطر الحلقة نفسه، وانظر أي متغير تنتظر.</p>
+<p>ولأن الاختبارات لا تمر على كل المسارات، تبني فرق كثيرة نسخة واحدة من الخدمة بـ <code>go build -race</code> وتعطيها نسبة صغيرة من الحركة. اضبط <code>GORACE="log_path=/var/log/race"</code> لتُكتب التقارير في ملف. النسخة أبطأ عدة مرات وتستهلك ذاكرة أكثر، فلا تبنِ الكل بها.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قناة: <code>close</code> أو إرسال</td><td>تسليم قيمة مرة واحدة، أو إعلان بداية أو نهاية</td><td>أغلى من الذرية، والاتجاه والسعة جزء من الضمان</td></tr><tr><td>قفل حول القراءة والكتابة</td><td>القيمة تتغير طول الوقت ويقرؤها كثيرون</td><td>يجب أن يأخذه القارئ أيضاً، والنسيان في موضع واحد سباق</td></tr><tr><td>علم ذري ينشر بيانات كُتبت قبله</td><td>مسار ساخن، والبيانات لا تتغير بعد النشر</td><td>انتظاره في حلقة يحرق نواة، وتغيير البيانات بعد النشر سباق</td></tr><tr><td><code>sync.Once</code> أو تهيئة قبل <code>go</code></td><td>قيمة تُحسب مرة وتُقرأ دائماً</td><td>لا يصلح لقيمة تتغير لاحقاً</td></tr><tr><td>ترك السباق لأن النتيجة تبدو سليمة</td><td>لا يوجد موضع يناسبه</td><td>سلوك يتغير مع كل إصدار مترجم ومع كل معالج</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«القراءة وحدها لا تحتاج قفلاً، الكاتب يأخذه»</strong> الحافة تحتاج طرفين: <code>Unlock</code> عند الكاتب و<code>Lock</code> عند القارئ. قارئ بلا قفل خارج السلسلة، ولا وعد له بشيء.</li><li><strong><code>if cfg == nil { mu.Lock(); ... }</code> لتوفير القفل بعد التهيئة</strong> القراءة الأولى بلا حافة، فقد ترى المؤشر ولا ترى ما كُتب في البنية خلفه. استعمل <code>sync.Once</code> أو <code>atomic.Pointer</code>.</li><li><strong>«أنتظر ثانية وعندها يكون قد كُتب»</strong> الوقت ليس حدث تزامن. المثال الأول انتظر ثلاثمئة جزء من الألف من الثانية، ولن يرى الرقم بعد ساعة. انتظر حدثاً: قناة أو <code>Wait</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف <code>time.Now()</code> بعد <code>processed++</code> في المثال الأول وشغّله. تحرك العدّاد، فهل صار الكود صحيحاً؟ اسأل <code>go run -race</code>.</li><li>شغّل المثال الثاني بـ <code>go run -race main.go</code> وابحث عن تقرير فيه <code>main.customer</code> في الجهتين: على أي سطرين يدل؟ ثم اجعل جولات المثال الثالث عشرة آلاف، لأن الكاشف يبطئ حلقات الانتظار كثيراً، وشغّله بالطريقة نفسها وتأكد أن الكاشف صامت.</li><li>أضف إلى الاختبار طريقة سادسة بـ <code>sync.WaitGroup</code> وطريقة سابعة فيها <code>time.Sleep(10 * time.Millisecond)</code> بدل الحافة. أيهما يسقط رغم أن السعر الذي قرأته 90؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما معنى happens-before، ولماذا لا يكفي أن الكتابة تمت قبل القراءة بثانية؟</summary><div><p>هو ترتيب مضمون بين كتابة وقراءة: ترتيب السطور داخل المهمة، مع أحداث التزامن بين المهام مثل <code>close</code> أو <code>Unlock</code> ثم <code>Lock</code>. مرور ثانية ليس حدث تزامن، فيحق للمترجم أن يكون قد حذف الكتابة أو أن يقرأ القارئ قيمة محفوظة عنده. رأيت حلقة <code>for { n++ }</code> يحذف المترجم الزيادة منها كلها، فيقرأ غيرها 0 إلى الأبد.</p></div></details><details class="qa"><summary>تكتب بيانات في بنية عادية ثم <code>ready.Store(true)</code>، ومهمة أخرى ترى <code>ready</code> صحيحاً وتقرأ البنية. هل هذا آمن؟</summary><div><p>نعم في Go: <code>Load</code> التي رأت القيمة <code>true</code> تأتي بعد <code>Store</code> في ترتيب happens-before، فكل ما كُتب قبل <code>Store</code> مرئي للقارئ. الشرط ألا يغيّر أحد البنية بعد النشر، وإلا صار التغيير بلا ترتيب مع القراءات. إن كانت البيانات تتغير استعملت قفلاً، أو نشرت نسخة جديدة كل مرة بـ <code>atomic.Pointer</code>.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://go.dev/ref/mem">Go: نموذج الذاكرة</a></li><li><a href="https://go.dev/doc/articles/race_detector">Go: كاشف السباقات</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/04/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا طبع المثال الأول 0 ثلاث مرات والمهمة تعمل؟","options":["لأن المترجم حذف كتابات لا حدث تزامن يُظهرها","لأن المجدول لم يعطِ \u003ccode>worker\u003c/code> نواة تعمل عليها","لأن \u003ccode>main\u003c/code> قرأ نسخة من المتغير قبل بدء المهمة","لأن الرقم يحتاج أكثر من 100 جزء من الألف ليصل"],"answer":0,"why":"الدالة في الملف المبني قفزة إلى نفسها، فلا كتابة أصلاً تنتظر الوصول."},{"q":"غيّر زميلك \u003ccode>make(chan struct{})\u003c/code> إلى \u003ccode>make(chan struct{}, 1)\u003c/code>، والقارئ هو من \u003cstrong>يرسل\u003c/strong> ثم يقرأ البيانات. ما الذي تغيّر؟","options":["لا شيء، فالقناة تصنع الترتيب نفسه مع أي سعة","صارت البيانات تُنسخ داخل القناة فزاد زمن القراءة","صار البرنامج يتوقف لأن الرسالة تبقى في القناة","الإرسال لم يعد ينتظر الاستقبال، فضاعت الحافة"],"answer":3,"why":"مع قناة بلا سعة يحدث الاستقبال قبل اكتمال الإرسال، والمكان الفارغ في القناة يزيل هذا الوعد."},{"q":"أي من هذه يصنع ترتيباً مضموناً بين كتابة في مهمة وقراءة في أخرى؟","options":["\u003ccode>time.Sleep(time.Second)\u003c/code> في القارئ قبل أن يقرأ","طباعة القيمة في السجل بعد كتابتها مباشرة","انتهاء المهمة الكاتبة قبل أن يبدأ القارئ القراءة","\u003ccode>wg.Done()\u003c/code> عند الكاتب ثم \u003ccode>wg.Wait()\u003c/code> عند القارئ"],"answer":3,"why":"الترتيب تصنعه أحداث التزامن، وانتهاء المهمة وحده ليس قبل أي حدث في البرنامج."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/04/lesson-02.html">السابق · المقارنة والتبديل CAS</a><a href="../../concurrency/04/lesson-04.html">التالي · تقاسم سطر الكاش false sharing</a></nav></main>
+</div></div>
+</body></html>

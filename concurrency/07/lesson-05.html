@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskGroup والمهلات والإلغاء · مسار هندسة التزامن · الأكاديمية</title>
+<meta name="description" content="حجزت لينا مقعداً ورأت رسالة النجاح، ولم تصلها التذكرة. لا خطأ في رد الطلب، ولا مهمة تعمل، ولا أحد يعرف متى توقف الإرسال. كان الكود يطلق الإرسال بـ asy">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../concurrency/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="concurrency">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Concurrency Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="52" data-lesson="concurrency/07/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">async وحلقة الأحداث</a></nav>
+<h1>TaskGroup والمهلات والإلغاء</h1><p class="term" lang="en" dir="ltr">Structured concurrency in asyncio</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مهمة تختفي ومهمة تفشل بصمت</a></li><li><a href="#example-2">مثال: مهلة لا توقف شيئاً</a></li><li><a href="#example-3">مثال: حجز لا يترك أثراً عند الفشل</a></li><li><a href="#example-4">مثال: عمل خلفي له مالك</a></li><li><a href="#example-5">مثال: اختبار: لا مهمة بعد الفشل</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>حجزت لينا مقعداً ورأت رسالة النجاح، ولم تصلها التذكرة. لا خطأ في رد الطلب، ولا مهمة تعمل، ولا أحد يعرف متى توقف الإرسال. كان الكود يطلق الإرسال بـ <code>asyncio.create_task</code> ثم يعيد الرد مباشرة، وهو نمط يسمى fire-and-forget: أطلق وانسَ.</p>
+<p>المهمة التي لا يملكها أحد قد تفشل بلا علم أحد، أو تختفي، أو تبقى تعمل بعد أن مات الطلب الذي أنشأها. في هذا الدرس تعطي كل مهمة مالكاً ومدة، وتجعل الإلغاء يصل إلى آخرها وينظف ما تركته.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج مهمة تختفي في منتصف عملها، ومهلة لا توقف شيئاً، وتشرح سبب كل منهما.</li><li>تكتب خطوات متوازية بـ <code>TaskGroup</code> ومهلة، يعيد فشلها ما حجزته ولا يترك مهمة خلفه.</li><li>تدير المهام الخلفية بمالك يسجل أخطاءها وينهيها عند إيقاف الخدمة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>عرفت <code>TaskGroup</code> و<code>timeout</code> في <a href="../../python/07/lesson-05.html">درس المهام</a>. هنا نسأل عما يحدث للمهمة حين يذهب من أنشأها. حلقة الأحداث تحتفظ بمرجع ضعيف إلى المهام، أي مرجع لا يمنع حذف الكائن. ما يبقي المهمة حية هو الشيء الذي تنتظره: المؤقت أو الاتصال المسجل يشير إليها. فإن كانت تنتظر كائناً لا يعرفه غيرها، صار كل منهما يشير إلى الآخر ولا يشير إليهما أحد من الخارج، فيحذفهما جامع القمامة والمهمة في منتصف عملها.</p>
+<p>الإلغاء ليس إيقافاً من الخارج. استدعاء <code>task.cancel()</code> يطلب من الحلقة أن ترفع <code>CancelledError</code> داخل المهمة عند الـ <code>await</code> التي تقف عندها، فتمر عبر كل <code>finally</code> حتى تنتهي المهمة. وعلى هذه الآلية وحدها بنيت المهلات و<code>TaskGroup</code> وإيقاف البرنامج في <code>asyncio.run</code>. من يمسك <code>CancelledError</code> ولا يعيد رفعها يعطل الثلاثة معاً.</p>
+<p>والتزامن المهيكل قاعدة واحدة: لا تعيش مهمة أطول من الكتلة التي أنشأتها. رأيتها في Go مع <a href="../06/lesson-05.html">errgroup</a>. الفرق هنا أن الإلغاء استثناء يصل إلى المهمة بنفسه، ولا تحتاج المهمة إلى أن تفحص <code>context</code>.</p>
+<h2 id="example-1">مثال: مهمة تختفي ومهمة تفشل بصمت</h2>
+<p>الحجز يطلق مهمتين ويعيد 200. الأولى ترسل التذكرة وتنتظر رداً في <code>Future</code> لا يعرفها غيرها، والثانية ترسل الإيصال وتفشل. نستدعي جامع القمامة بيدنا ليحدث ذلك في كل تشغيل.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+import gc
+
+sent = []
+
+
+async def send_ticket(customer):
+    reply = asyncio.get_running_loop().create_future()  # only this task knows it
+    await reply
+    sent.append(customer)
+
+
+async def send_receipt(customer):
+    await asyncio.sleep(0.01)
+    raise ConnectionError(f"mail server refused {customer}")
+
+
+async def book(customer):
+    asyncio.create_task(send_ticket(customer))
+    asyncio.create_task(send_receipt(customer))
+    return f"{customer}: 200 OK"
+
+
+async def main():
+    print(await book("Lina"))
+    await asyncio.sleep(0.05)
+    print("tasks alive:", len(asyncio.all_tasks()) - 1)
+    gc.collect()  # runs by itself in a real program
+    print("tasks alive:", len(asyncio.all_tasks()) - 1, "sent:", sent)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+Lina: 200 OK
+Task exception was never retrieved
+future: &lt;Task finished name='Task-3' coro=&lt;send_receipt() done, defined at ~/work/main.py:13&gt; exception=ConnectionError('mail server refused Lina')&gt;
+Traceback (most recent call last):
+  File "~/work/main.py", line 15, in send_receipt
+    raise ConnectionError(f"mail server refused {customer}")
+ConnectionError: mail server refused Lina
+tasks alive: 1
+Task was destroyed but it is pending!
+task: &lt;Task pending name='Task-2' coro=&lt;send_ticket() done, defined at ~/work/main.py:7&gt; wait_for=&lt;Future pending cb=[Task.task_wakeup()]&gt;&gt;
+tasks alive: 0 sent: []
+</code></pre>
+<p>طُبع <code>200 OK</code> أولاً، وكل ما بعده لم يره المستخدم. مهمة الإيصال رفعت <code>ConnectionError</code> ولم ينتظرها أحد، فسجلت <code>asyncio</code> الرسالة <code>Task exception was never retrieved</code> وأكمل البرنامج.</p>
+<p>ومهمة التذكرة كانت حية بعد 0.05 ثانية، ثم صار العدد صفراً بعد <code>gc.collect()</code> والقائمة <code>sent</code> فارغة: حُذفت وهي تنتظر. في الإنتاج يعمل الجامع في وقت لا تختاره، فتضيع مهمة وتنجو أخرى. مهمة تنام بـ <code>asyncio.sleep</code> لا تختفي هكذا لأن المؤقت يشير إليها، ولا يجوز أن تعتمد على معرفة ذلك.</p>
+<h2 id="example-2">مثال: مهلة لا توقف شيئاً</h2>
+<p>الدفع يعيد المحاولة عند الخطأ، والمتصل وضع مهلة 0.1 ثانية. نقارن نسخة تبتلع <code>CancelledError</code> بنسخة تعيد رفعها.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+import time
+
+
+async def charge(stubborn):
+    for attempt in (1, 2):
+        try:
+            await asyncio.sleep(0.3)  # the bank is slow today
+            return f"paid on attempt {attempt}"
+        except asyncio.CancelledError:
+            if not stubborn:
+                raise
+            print("  error, trying again")
+
+
+async def main():
+    for stubborn in (True, False):
+        print("swallows cancellation:", stubborn)
+        start = time.perf_counter()
+        try:
+            async with asyncio.timeout(0.1):
+                print(" ", await charge(stubborn))
+        except TimeoutError:
+            print("  TimeoutError")
+        print(f"  took {time.perf_counter() - start:.1f}s, the limit was 0.1s")
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+swallows cancellation: True
+  error, trying again
+  paid on attempt 2
+  took 0.4s, the limit was 0.1s
+swallows cancellation: False
+  TimeoutError
+  took 0.1s, the limit was 0.1s
+</code></pre>
+<p>وصل الإلغاء إلى النسخة الأولى عند 0.1 ثانية فعدّته خطأ من البنك وحاولت مرة أخرى. انتظر المتصل 0.4 ثانية بمهلة 0.1، ولم يحصل على <code>TimeoutError</code> أصلاً. والأسوأ أن الدفع تم بعد أن انتهى الوقت الذي أعطاه المتصل.</p>
+<p>في النسخة الثانية أعاد <code>raise</code> رفع الإلغاء، فحولته <code>asyncio.timeout</code> إلى <code>TimeoutError</code> في موعده. هذا الابتلاع يأتي غالباً من <code>except:</code> بلا نوع أو من <code>except BaseException</code> حول حلقة إعادة المحاولة. أما <code>except Exception</code> فلا يمسك <code>CancelledError</code>.</p>
+<h2 id="example-3">مثال: حجز لا يترك أثراً عند الفشل</h2>
+<p>الدفع وتحضير التذكرة يعملان معاً داخل <code>TaskGroup</code> ومهلة 0.2 ثانية. لينا تنجح، وعمر تُرفض بطاقته، والبنك لا يرد على سارة. راقب العدد الأخير للمقاعد والمهام.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+free = {"seats": 3}
+BANK = {"Lina": 0.02, "Omar": 0.02, "Sara": 5}
+
+
+async def charge(customer):
+    await asyncio.sleep(BANK[customer])
+    if customer == "Omar":
+        raise PermissionError("card declined")
+
+
+async def prepare_ticket(customer):
+    try:
+        await asyncio.sleep(0.05)
+        print("  ticket ready")
+    except asyncio.CancelledError:
+        print("  ticket cancelled")
+        raise
+
+
+async def book(customer):
+    print(customer)
+    free["seats"] -= 1
+    booked = False
+    try:
+        async with asyncio.timeout(0.2), asyncio.TaskGroup() as group:
+            group.create_task(charge(customer))
+            group.create_task(prepare_ticket(customer))
+        booked = True
+    except* PermissionError as errors:
+        print("  refused:", errors.exceptions[0])
+    except* TimeoutError:
+        print("  the bank did not answer")
+    finally:
+        if not booked:
+            free["seats"] += 1
+
+
+async def main():
+    for customer in BANK:
+        await book(customer)
+    print("free seats:", free["seats"], "tasks left:", len(asyncio.all_tasks()) - 1)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+Lina
+  ticket ready
+Omar
+  ticket cancelled
+  refused: card declined
+Sara
+  ticket ready
+  the bank did not answer
+free seats: 2 tasks left: 0
+</code></pre>
+<p>رفض بطاقة عمر ألغى تحضير تذكرته، ولم يصل الخطأ إلى <code>book</code> إلا بعد أن انتهت المهمتان. ومهلة سارة ألغت الدفع المنتظر. بدأنا بثلاثة مقاعد وبقي اثنان ولا مهمة عالقة: الإرجاع في <code>finally</code> عمل في الحالتين.</p>
+<p>لاحظ <code>ticket ready</code> عند سارة: كانت تذكرتها جاهزة قبل المهلة. <code>TaskGroup</code> تلغي ما لم ينته، ولا تتراجع عما انتهى. لذلك وضعنا بجانب الدفع عملاً يمكن رميه، وإرسال التذكرة بالبريد مكانه بعد الكتلة. والمهلة لا تخبرك هل خصم البنك المبلغ أم لا: تعرف أنك توقفت عن الانتظار، ولا تعرف أكثر.</p>
+<p>والنجمة في <code>except*</code> لازمة لأن <code>TaskGroup</code> ترفع مجموعة أخطاء. وهي تمسك أيضاً <code>TimeoutError</code> المفردة التي ترفعها المهلة.</p>
+<h2 id="example-4">مثال: عمل خلفي له مالك</h2>
+<p>الإيصال لا يجب أن يؤخر الرد، فيبقى في الخلفية، لكن عند كائن يملكه: يحتفظ بمرجعه، ويسجل خطأه، ويعطيه مهلة عند الإيقاف.</p>
+<pre data-file="main.py"><code class="language-python">import asyncio
+
+
+class Background:
+    def __init__(self):
+        self.tasks = set()
+
+    def start(self, coro, name):
+        task = asyncio.create_task(coro, name=name)
+        self.tasks.add(task)  # a strong reference
+        task.add_done_callback(self.finished)
+
+    def finished(self, task):
+        self.tasks.discard(task)
+        if task.cancelled():
+            print(task.get_name(), "cancelled at shutdown")
+        elif task.exception():
+            print(task.get_name(), "failed:", task.exception())
+
+    async def drain(self, limit):
+        if self.tasks:
+            _, late = await asyncio.wait(self.tasks, timeout=limit)
+            for task in late:
+                task.cancel()
+            await asyncio.gather(*late, return_exceptions=True)
+
+
+async def send_receipt(customer, seconds):
+    await asyncio.sleep(seconds)
+    if customer == "Omar":
+        raise ConnectionError("mail server refused")
+    print("receipt sent to", customer)
+
+
+async def main():
+    background = Background()
+    for customer, seconds in [("Lina", 0.1), ("Omar", 0.02), ("Sara", 60)]:
+        background.start(send_receipt(customer, seconds), f"receipt-{customer}")
+    print("requests answered, shutting down")
+    await background.drain(limit=0.3)
+
+
+asyncio.run(main())
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+requests answered, shutting down
+receipt-Omar failed: mail server refused
+receipt sent to Lina
+receipt-Sara cancelled at shutdown
+</code></pre>
+<p>لكل مهمة الآن نهاية معروفة. خطأ عمر سُجل باسم مهمته لحظة وقوعه، وإيصال لينا وصل أثناء مهلة الإيقاف، ومهمة سارة ألغيت لأنها تجاوزتها. المجموعة <code>tasks</code> هي المرجع القوي الذي يمنع الاختفاء، و<code>discard</code> يمنعها من أن تكبر بلا نهاية.</p>
+<p>هذا يكفي لإيصال يمكن إعادة إرساله. عملية توقفت فجأة تفقد كل ما في هذه المجموعة، فالعمل الذي لا يجوز أن يضيع يُكتب في قاعدة البيانات أو في طابور قبل إعادة الرد.</p>
+<h2 id="example-5">مثال: اختبار: لا مهمة بعد الفشل</h2>
+<p>الدالة <code>leftovers</code> تشغّل حجزاً يفشل دفعه، ثم تعد المهام الحية وتنظر هل جُهزت تذكرة. القاعدة: بعد الفشل لا مهمة ولا تذكرة.</p>
+<pre data-file="test_book.py"><code class="language-python">import asyncio
+
+
+async def charge():
+    await asyncio.sleep(0)
+    raise PermissionError("card declined")
+
+
+async def prepare_ticket(ready):
+    for _ in range(5):
+        await asyncio.sleep(0)
+    ready.append("ticket")
+
+
+async def book_gather(ready):
+    await asyncio.gather(charge(), prepare_ticket(ready))
+
+
+async def book_group(ready):
+    async with asyncio.TaskGroup() as group:
+        group.create_task(charge())
+        group.create_task(prepare_ticket(ready))
+
+
+async def leftovers(book):
+    ready = []
+    try:
+        await book(ready)
+    except* PermissionError:
+        pass
+    alive = len(asyncio.all_tasks()) - 1
+    await asyncio.sleep(0.01)  # let whatever is left finish
+    return alive, ready
+
+
+def test_gather():
+    assert asyncio.run(leftovers(book_gather)) == (0, [])
+
+
+def test_group():
+    assert asyncio.run(leftovers(book_group)) == (0, [])
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --no-header --tb=line
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert (1, ['ticket']) == (0, [])
+
+      At index 0 diff: 1 != 0
+      Use -v to get more diff
+~/work/test_book.py:37: AssertionError: assert (1, ['ticket']) == (0, [])
+=========================== short test summary info ============================
+FAILED test_book.py::test_gather - AssertionError: assert (1, ['ticket']) == ...
+1 failed, 1 passed in 0.03s
+</code></pre>
+<p>مع <code>gather</code> وصل خطأ الدفع إلى المتصل ومهمة التذكرة ما زالت تعمل: واحدة حية، ثم أضافت تذكرتها لحجز مرفوض. ومع <code>TaskGroup</code> الرقم صفر والقائمة فارغة.</p>
+<p>عدد <code>asyncio.all_tasks()</code> بعد العملية فحص صغير يصلح لأي دالة. ضعه في نهاية اختبارات المسارات التي تنشئ مهاماً، فيكشف كل مهمة أُطلقت بلا مالك.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>ابحث في السجل عن رسالتين من المسجّل المسمى <code>asyncio</code> بمستوى <code>ERROR</code>: <code>Task exception was never retrieved</code> و<code>Task was destroyed but it is pending!</code>. كلتاهما تعني مهمة بلا مالك، ولا يظهر أثرهما في معدل أخطاء HTTP لأن الردود كلها 200. اجعل ظهور أي منهما تنبيهاً. وقبل النشر يكشف <code>ruff</code> المصدر بالقاعدة <code>RUF006</code>: كل استدعاء <code>create_task</code> لا يُحفظ ناتجه.</p>
+<p>وابتلاع الإلغاء يظهر عند النشر: ترسل Kubernetes الإشارة <code>SIGTERM</code>، والخدمة لا تتوقف، وبعد <code>terminationGracePeriodSeconds</code>، وهي 30 ثانية افتراضياً، تقتلها بـ <code>SIGKILL</code> ويظهر رمز الخروج 137. المثال المعتاد عامل رسائل يستلم الإشارة بـ <code>loop.add_signal_handler</code> فينهي <code>main</code>: تلغي <code>asyncio.run</code> المهام الباقية وتنتظر نهايتها، ومهمة تبتلع الإلغاء داخل <code>while True</code> لا تنتهي. الأمر <code>python -m asyncio pstree PID</code> خلال تلك المدة يسمي المهمة العالقة وسطرها.</p>
+<p>وراقب العدد <code>len(asyncio.all_tasks())</code> مقياساً ثابتاً في الخدمة. عدد يرتفع ومعدل الطلبات ثابت يعني مهام تُنشأ ولا تنتهي، وهو نظير <a href="../05/lesson-05.html">تسرب المهام</a> في Go.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td><code>TaskGroup</code> مع <code>asyncio.timeout</code></td><td>خطوات متوازية نجاحها كلها شرط للنتيجة</td><td>فشل واحدة يلغي الباقي، والأخطاء تصل في مجموعة تحتاج <code>except*</code></td></tr><tr><td><code>gather(return_exceptions=True)</code></td><td>نتائج مستقلة، تعرض ما نجح منها</td><td>عليك أن تفحص كل نتيجة، ومن ينسى يعامل الخطأ كأنه قيمة</td></tr><tr><td>مهام خلفية لها مالك</td><td>عمل قصير بعد الرد يمكن أن يضيع</td><td>كود إيقاف، وضياع العمل إن ماتت العملية</td></tr><tr><td>طابور دائم أو جدول مهام</td><td>عمل لا يجوز أن يضيع</td><td>خدمة أو جدول إضافي، وتنفيذ قد يتكرر</td></tr><tr><td>خطوة بعد خطوة بلا تزامن</td><td>خطوتان سريعتان أو تعتمد الثانية على الأولى</td><td>زمن أطول، وأبسط كود للفهم والاختبار</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إنشاء مهمة بـ <code>create_task</code> وترك ناتجها</strong> قد تُحذف قبل أن تكمل، وخطؤها لا يصل إلى أحد. أنشئها داخل <code>TaskGroup</code> أو احفظها عند مالك يعالج نهايتها.</li><li><strong>كتابة <code>except asyncio.CancelledError: pass</code> لتهدئة السجل</strong> المهلات والإيقاف يتوقفان عن العمل. نظّف في <code>finally</code>، وإن أمسكت الإلغاء فاختم بـ <code>raise</code>.</li><li><strong>اعتبار <code>TimeoutError</code> دليلاً على أن العملية لم تتم</strong> المهلة توقف انتظارك أنت، والطرف الآخر قد يكون نفذ الطلب. تحقق من الحالة قبل أن تعيد المحاولة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>احذف <code>gc.collect()</code> من المثال الأول واستبدل بـ <code>Future</code> نوم <code>asyncio.sleep(0.02)</code>. هل تُرسل التذكرة الآن؟ ولماذا لا يصح الاعتماد على ذلك؟</li><li>أضف إلى المثال الثالث نور، ويرد بنكها بعد 0.1 ثانية بنجاح. كم مقعداً يبقى؟</li><li>اكتب مهمة تبتلع الإلغاء داخل <code>while True</code>، وشغّلها بـ <code>timeout 3 python main.py</code> مع <code>main</code> تنتهي بعد 0.1 ثانية. لماذا لا يخرج البرنامج وحده؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ماذا يحدث لمهمة أنشأتها بـ <code>asyncio.create_task</code> ولم تحفظها؟</summary><div><p>الحلقة تحتفظ بمرجع ضعيف إليها، فقد يحذفها جامع القمامة قبل أن تنتهي إن لم يشر إليها شيء آخر، وتظهر <code>Task was destroyed but it is pending!</code>. وإن رفعت خطأ لا يستلمه أحد. أنشئها داخل <code>TaskGroup</code> حين تكون جزءاً من العملية، أو أحفظها في مجموعة مع <code>add_done_callback</code> حين تكون خلفية. والعمل الذي لا يجوز أن يضيع أكتبه في طابور دائم، بثمن خدمة إضافية.</p></div></details><details class="qa"><summary>كيف يعمل الإلغاء في <code>asyncio</code>، وما الخطأ الذي يعطله؟</summary><div><p>يُرفع <code>CancelledError</code> داخل المهمة عند نقطة الانتظار، ويمر عبر <code>finally</code> حتى تنتهي. المهلات و<code>TaskGroup</code> وإيقاف البرنامج كلها مبنية عليه. يعطله من يمسك <code>CancelledError</code> ولا يعيد رفعها، كحلقة إعادة محاولة فيها <code>except BaseException</code>: لا تصل المهلة إلى المتصل، ولا تنتهي الخدمة عند الإيقاف. والإلغاء لا يصل إلى كود لا ينتظر، ولا إلى دالة تعمل في خيط.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.python.org/3.14/library/asyncio-task.html">Python: المهام وTaskGroup والإلغاء</a></li><li><a href="https://peps.python.org/pep-0654/">PEP 654: مجموعات الاستثناءات</a></li><li><a href="https://docs.astral.sh/ruff/rules/asyncio-dangling-task/">Ruff: القاعدة RUF006</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="concurrency/07/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"\u003ccode>asyncio.timeout(1)\u003c/code> حول استدعاء استمر 4 ثوانٍ ثم أعاد نتيجة بلا \u003ccode>TimeoutError\u003c/code>. ما السبب الأرجح؟","options":["المهلة تبدأ بعد أول \u003ccode>await\u003c/code> داخل الكتلة","المهلة لا تعمل إلا مع \u003ccode>asyncio.TaskGroup\u003c/code>","الاستدعاء كان أسرع من دقة مؤقت الحلقة","كود في الداخل أمسك \u003ccode>CancelledError\u003c/code> ولم يرفعها"],"answer":3,"why":"المهلة تلغي ثم تحول الإلغاء إلى \u003ccode>TimeoutError\u003c/code> عند خروجه من الكتلة، فإن ابتُلع لم يبقَ ما تحوله."},{"q":"داخل \u003ccode>TaskGroup\u003c/code> ثلاث مهام، وفشلت الثانية بعد أن أكملت الأولى. ماذا يحدث؟","options":["تكمل الثالثة عملها ثم يظهر الخطأ","يظهر الخطأ فوراً والثالثة ما زالت تعمل","تلغى الثلاث، ويُمحى ما فعلته الأولى","تلغى الثالثة، ويبقى ما فعلته الأولى"],"answer":3,"why":"المجموعة تلغي ما لم ينته وتنتظر توقفه ثم ترفع الخطأ، ولا تتراجع عن عمل اكتمل."},{"q":"خدمة ترد بـ 200 ثم ترسل فاتورة لا يجوز أن تضيع. ما التصميم الأنسب؟","options":["سجل في القاعدة قبل الرد، وعامل يرسل منه","\u003ccode>create_task\u003c/code> مع حفظ المهمة في \u003ccode>set\u003c/code> عامة","\u003ccode>gather\u003c/code> بعد الرد مع \u003ccode>return_exceptions=True\u003c/code>","\u003ccode>asyncio.shield\u003c/code> حول الإرسال حتى لا يُلغى"],"answer":0,"why":"كل ما في ذاكرة العملية يضيع حين تتوقف فجأة، والسجل المكتوب قبل الرد يبقى حتى يُرسل."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../concurrency/07/lesson-04.html">السابق · سباق بين await وawait</a><a href="../../concurrency/07/lesson-06.html">التالي · خيوط أم عمليات أم async</a></nav></main>
+</div></div>
+</body></html>
