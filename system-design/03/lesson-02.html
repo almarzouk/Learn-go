@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقسيم sharding · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="النسخ وسّعت القراءة. ثم كبرت البيانات حتى لا يحملها قرص واحد، أو كثرت الكتابات حتى لا ينجزها خادم واحد. الآن فقط يأتي دور التقسيم sharding: كل خادم يح">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/03/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">البيانات على نطاق واسع</a></nav>
+<h1>التقسيم sharding</h1><p class="term" lang="en" dir="ltr">Sharding</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: متى نتجاوز خادماً واحداً</a></li><li><a href="#example-2">مثال: سؤال لقسم وسؤال للجميع</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>النسخ وسّعت القراءة. ثم كبرت البيانات حتى لا يحملها قرص واحد، أو كثرت الكتابات حتى لا ينجزها خادم واحد. الآن فقط يأتي دور <strong>التقسيم</strong> sharding: كل خادم يحمل جزءاً من الصفوف، ويكتب جزءاً من الكتابات. عملاء على هذا الخادم، وعملاء على ذاك.</p>
+<p>وهو آخر حل وليس أولها. فأنت تفقد به أشياء كانت مجانية: الربط بين جدولين على خادمين، والمعاملة التي تشملهما، والمفتاح الفريد على الجميع، والتقرير الذي يجمع كل شيء. في هذا الدرس تحسب متى تحتاجه، وماذا يكلفك كل سؤال بعده.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحسب متى يتجاوز نموك خادماً واحداً، بدل أن تقسّم خوفاً من المستقبل.</li><li>تعرف ما تجربه قبل التقسيم، بالترتيب.</li><li>ترى الفرق بين سؤال يصل إلى قسم واحد وسؤال يذهب إلى الجميع.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>قبل التقسيم جرّب بالترتيب: فهرس ناقص، ثم ذاكرة مؤقتة، ثم نقل البيانات القديمة إلى مكان أرخص، ثم خادم أكبر، ثم نسخ قراءة، ثم نقل جدول ضخم مستقل إلى قاعدة وحده. وكل خطوة من هذه أيام أو أسابيع عمل، والتقسيم أشهر. وخادم قاعدة جيد اليوم يحمل بضعة تيرابايت، وعشرات الآلاف من العمليات البسيطة في الثانية.</p>
+<p>فإن لزم، اختر <strong>مفتاح التقسيم</strong>: العمود الذي يقرر أين يعيش الصف. والهدف أن يحمل معظم الأسئلة هذا المفتاح، فيذهب كل سؤال إلى قسم واحد. متجر يقسم على العميل: كل طلباته وعناوينه وسلته في مكان واحد. وعندها سؤال «ماذا اشترى هذا العميل؟» رخيص، وسؤال «من اشترى هذا الكتاب؟» يذهب إلى كل الأقسام ويجمع الأجوبة، وهذا اسمه <strong>التشتيت والجمع</strong> scatter-gather. فالمفتاح قرار عن أسئلتك، وله درس وحده في آخر هذه المرحلة. وآلية التوجيه يكتبها لك أحياناً من سبقك: Citus لـ PostgreSQL وVitess لـ MySQL، وقواعد موزعة من البداية مثل CockroachDB.</p>
+<h2 id="example-1">مثال: متى نتجاوز خادماً واحداً</h2>
+<p>ثلاثة أنظمة تنمو كل شهر بنسبة. حد الخادم أربعة تيرابايت وعشرون ألف كتابة في الثانية. نحسب الشهر الذي يبلغ فيه كل نظام أحد الحدين.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+type System struct {
+	name   string
+	gb     float64 // stored today
+	writes float64 // per second at peak
+	perRow float64 // KB per write
+	growth float64 // per month
+}
+
+func main() {
+	const maxGB, maxWrites, busyShare = 4000.0, 20_000.0, 0.3 // the average is 30% of the peak
+	systems := []System{
+		{"bookshop", 40, 12, 1, 0.05},
+		{"chat", 600, 1500, 0.4, 0.08},
+		{"sensor readings", 300, 9000, 0.1, 0.06},
+	}
+	for _, s := range systems {
+		gb, writes := s.gb, s.writes
+		month, reason := 0, ""
+		for month &lt; 120 {
+			month++
+			gb += writes * busyShare * s.perRow * 86400 * 30 / 1e6
+			writes *= 1 + s.growth
+			if gb &gt; maxGB {
+				reason = "disk"
+				break
+			}
+			if writes &gt; maxWrites {
+				reason = "writes"
+				break
+			}
+		}
+		if reason == "" {
+			fmt.Printf("%-16s fits on one server for 10 years (%.0f GB, %.0f writes/s by then)\n", s.name, gb, writes)
+			continue
+		}
+		fmt.Printf("%-16s outgrows one server in month %d because of %s\n", s.name, month, reason)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+bookshop         outgrows one server in month 64 because of disk
+chat             outgrows one server in month 6 because of disk
+sensor readings  outgrows one server in month 5 because of disk
+</code></pre>
+<p>المتجر الذي ينمو خمسة بالمئة كل شهر، أي أكثر من ثلاثة أرباع في السنة، لا يبلغ حد خادم واحد قبل خمس سنوات. فمن يقسمه اليوم يدفع ثمن مشكلة لم تأتِ. والمحادثة تتجاوز القرص بعد ستة أشهر، فالتقسيم لها قرار يُتخذ الآن. والقياسات تتجاوز القرص بعد خمسة أشهر، لكن اسأل قبل أن تقسّم: هل نحتاج قراءات عمرها سنة؟ احتفاظ بتسعين يوماً مع تقسيم الجدول داخل الخادم نفسه partitioning يحل مشكلتها بلا خادم ثانٍ. لا تأخذ هذه الحدود كحقائق عن خادمك. خذ الطريقة: ضع أرقامك، واعرف كم شهراً عندك، ثم ابدأ العمل قبل الموعد بنصف سنة.</p>
+<h2 id="example-2">مثال: سؤال لقسم وسؤال للجميع</h2>
+<p>طلبات مئة ألف عميل مقسمة على ثمانية أقسام حسب رقم العميل. كل قسم يجيب في 5 ميلي ثانية، وأحياناً يتأخر. نقارن سؤالين: طلبات عميل، وطلبات كتاب.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"hash/fnv"
+	"math/rand/v2"
+	"slices"
+)
+
+const shards = 8
+
+func shardOf(customer int) int {
+	h := fnv.New32a()
+	fmt.Fprint(h, customer)
+	return int(h.Sum32() % shards)
+}
+
+type Order struct{ customer, book int }
+
+func main() {
+	random := rand.New(rand.NewPCG(1, 2))
+	var data [shards][]Order
+	for range 500_000 {
+		o := Order{random.IntN(100_000), random.IntN(20_000)}
+		s := shardOf(o.customer)
+		data[s] = append(data[s], o)
+	}
+	for s, orders := range data {
+		fmt.Printf("shard %d: %d orders\n", s, len(orders))
+	}
+
+	answerTime := func() float64 { // one shard, once
+		if random.IntN(100) == 0 {
+			return 80
+		}
+		return 5
+	}
+	const queries = 20_000
+	for _, q := range []struct {
+		name    string
+		touched int
+	}{{"orders of one customer", 1}, {"orders of one book", shards}} {
+		times := make([]float64, queries)
+		for i := range times {
+			for range q.touched { // asked at the same time, so the slowest one decides
+				times[i] = max(times[i], answerTime())
+			}
+		}
+		slices.Sort(times)
+		fmt.Printf("%-23s touches %d shards, p95 %2.0f ms, %6d shard queries for %d questions\n",
+			q.name, q.touched, times[queries*95/100], queries*q.touched, queries)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+shard 0: 62428 orders
+shard 1: 62543 orders
+shard 2: 62190 orders
+shard 3: 62377 orders
+shard 4: 62508 orders
+shard 5: 62437 orders
+shard 6: 62338 orders
+shard 7: 63179 orders
+orders of one customer  touches 1 shards, p95  5 ms,  20000 shard queries for 20000 questions
+orders of one book      touches 8 shards, p95 80 ms, 160000 shard queries for 20000 questions
+</code></pre>
+<p>التوزيع متساوٍ تقريباً لأننا مررنا الرقم على دالة تجزئة. والسؤال الأول يحمل مفتاح التقسيم، فيذهب إلى قسم واحد. والثاني لا يحمله، فيذهب إلى الثمانية. وخسر مرتين: زمنه زمن أبطأ قسم كما رأيت في درس المئينات، وعمله ثمانية أضعاف. والثانية هي الأخطر: لو كان معظم أسئلتك من هذا النوع لما أفادك التقسيم شيئاً، لأن كل قسم يعمل في كل سؤال. والحل المعتاد لسؤال الكتاب نسخة ثانية من البيانات مرتبة حسب الكتاب، تُحدَّث من أحداث الطلبات. وهذا تكرار مقصود، ثمنه تخزين وتأخر صغير.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>التقسيم من أول يوم «لأننا سنكبر»</strong> احسب الشهر الذي تبلغ فيه الحد، وابدأ قبله بنصف سنة.</li><li><strong>الخلط بين partitioning وsharding</strong> الأول يقسم الجدول داخل خادم واحد، والثاني بين خوادم. جرّب الأول قبل الثاني.</li><li><strong>معاملة تشمل قسمين في كل طلب شراء</strong> اختر مفتاحاً يجمع ما يتغير معاً في قسم واحد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ضع أرقام نظام تعرفه في المثال الأول، واحسب كم شهراً أمامه.</li><li>أضف إلى المثال الأول سياسة احتفاظ بتسعين يوماً للقياسات، وقارن.</li><li>في المثال الثاني أضف فهرساً حسب الكتاب في مكان مستقل، واحسب كلفة كل طلب شراء جديد.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/03/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الذي يوسّعه التقسيم ولا توسّعه نسخ القراءة؟","options":["عدد الاتصالات فقط","سرعة الشبكة","الكتابة وحجم البيانات","القراءة"],"answer":2,"why":"كل نسخة تحمل كل البيانات وكل الكتابات. والقسم يحمل جزءاً منها."},{"q":"أي خطوة تسبق التقسيم؟","options":["نقل البيانات القديمة وتجربة خادم أكبر ونسخ قراءة","إضافة قسم فارغ للاحتياط","حذف الفهارس","كتابة التطبيق من جديد بلغة أسرع لتخفيف حمل القاعدة"],"answer":0,"why":"التقسيم أغلى الحلول وأصعبها رجوعاً، فاستنفد ما قبله."},{"q":"سؤال لا يحمل مفتاح التقسيم. ماذا يحدث له؟","options":["يذهب إلى قسم عشوائي","يُجاب من الذاكرة","يذهب إلى كل الأقسام وينتظر أبطأها","يُرفض دائماً"],"answer":2,"why":"هذا التشتيت والجمع: عمل مضروب في عدد الأقسام وزمن أبطأ واحد."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/03/lesson-01.html">السابق · نسخ القراءة وتأخرها</a><a href="../../system-design/03/lesson-03.html">التالي · التجزئة المتسقة</a></nav></main>
+</div></div>
+</body></html>
