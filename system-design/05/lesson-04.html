@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نمط outbox · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="تحفظ الطلب في القاعدة، ثم تضع رسالة «طلب جديد» في الطابور. سطران بسيطان، وبينهما فجوة. إن سقط البرنامج بينهما فعندك طلب مدفوع لم يسمع به المستودع. وإن">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الرسائل والأحداث</a></nav>
+<h1>نمط outbox</h1><p class="term" lang="en" dir="ltr">The outbox pattern</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: الفجوة بين السطرين</a></li><li><a href="#example-2">مثال: الجدول والناقل في PostgreSQL</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تحفظ الطلب في القاعدة، ثم تضع رسالة «طلب جديد» في الطابور. سطران بسيطان، وبينهما فجوة. إن سقط البرنامج بينهما فعندك طلب مدفوع لم يسمع به المستودع. وإن عكست الترتيب فقد يسمع المستودع بطلب لم يُحفظ.</p>
+<p>لا توجد معاملة واحدة تشمل القاعدة والطابور معاً. ونمط <strong>outbox</strong>، أي صندوق الصادر، يتجنب المشكلة بفكرة بسيطة: اكتب الرسالة في جدول في القاعدة نفسها وفي المعاملة نفسها، ودع برنامجاً آخر ينقلها إلى الطابور.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تتعرف على الكتابة المزدوجة حين تراها في كود يبدو سليماً.</li><li>تكتب جدول outbox وناقلاً يعمل منه أكثر من نسخة.</li><li>تعرف ما يضمنه النمط وما لا يضمنه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في معاملة واحدة تدرج الطلب، وتدرج في جدول <code>outbox</code> سطراً يصف ما حدث. إما أن يُحفظا معاً أو لا يُحفظ شيء. ثم <strong>ناقل</strong> relay يعمل دائماً: يقرأ السطور التي لم تُرسل، ويضعها في الطابور، ثم يعلّمها مرسلة. إن سقط بعد الإرسال وقبل التعليم أرسلها مرة ثانية. فالنمط يعطيك «مرة على الأقل» وليس أكثر، والمستهلك ما زال يحتاج منع أثر التكرار. ورقم السطر نفسه مفتاح ممتاز لذلك.</p>
+<p>والناقل طريقتان. الأولى أن يسأل الجدول كل ثانية أو أقل: بسيطة، وتكفي معظم الأنظمة، وتأخيرها هو فترة السؤال. والثانية أن يقرأ سجل التغييرات في القاعدة نفسها، واسمها change data capture: أسرع ولا تسأل الجدول، وتحتاج أداة إضافية تشغلها. وفي الحالتين نظّف السطور المرسلة، وراقب عمر أقدم سطر لم يُرسل. ومتى لا تحتاج النمط؟ إن كان ضياع الرسالة مقبولاً، أو إن كان طابورك جدولاً في القاعدة نفسها، فإدراج الرسالة عندها جزء من المعاملة أصلاً.</p>
+<h2 id="example-1">مثال: الفجوة بين السطرين</h2>
+<p>مليون طلب، والبرنامج يسقط مرة كل عشرة آلاف خطوة. نقارن: القاعدة ثم الطابور، والطابور ثم القاعدة، وoutbox.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+func main() {
+	const orders = 1_000_000
+	for _, plan := range []string{"save, then publish", "publish, then save", "outbox"} {
+		random := rand.New(rand.NewPCG(1, 2))
+		crash := func() bool { return random.IntN(10_000) == 0 }
+		silent, ghost, twice := 0, 0, 0
+		for range orders {
+			switch plan {
+			case "save, then publish":
+				if crash() { // the order is saved, nobody hears about it
+					silent++
+				}
+			case "publish, then save":
+				if crash() { // the warehouse packs an order that does not exist
+					ghost++
+				}
+			case "outbox":
+				if crash() { // the transaction did not commit: neither the order nor the message
+					continue
+				}
+				for crash() { // the relay published the row and died before marking it
+					twice++
+				}
+			}
+		}
+		fmt.Printf("%-19s saved but never announced %3d   announced but never saved %3d   announced twice %3d\n",
+			plan, silent, ghost, twice)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+save, then publish  saved but never announced 113   announced but never saved   0   announced twice   0
+publish, then save  saved but never announced   0   announced but never saved 113   announced twice   0
+outbox              saved but never announced   0   announced but never saved   0   announced twice 115
+</code></pre>
+<p>مئة وثلاثة عشر طلباً من مليون عدد صغير، وهذا ما يجعله خطراً. لن تراه في الاختبار، ولن يظهر في لوحة الأخطاء، وسيتصل عميل بعد أسبوع يسأل عن كتابه. وترتيب السطرين يغيّر نوع المشكلة فقط: طلب لا يعرفه أحد، أو كتاب يُشحن بلا طلب. وoutbox حوّل النوعين إلى نوع ثالث تعرف علاجه من الدرس السابق: رسالة تصل مرتين.</p>
+<h2 id="example-2">مثال: الجدول والناقل في PostgreSQL</h2>
+<p>قاعدة حقيقية. نحفظ طلبين مع رسالتيهما، ونلغي ثالثاً. ثم يعمل ناقلان في الوقت نفسه: B في الخلفية بعد ثلث ثانية، وA أمامنا. والملف <code>relay.sql</code> ناقل صغير يأخذ رسالة، وينتظر ثانية بدل الإرسال الحقيقي، ثم يعلّمها مرسلة.</p>
+<pre data-file="shop.sql"><code class="language-sql">CREATE TABLE orders (id int PRIMARY KEY, book text NOT NULL);
+CREATE TABLE outbox (
+  id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  topic   text NOT NULL,
+  body    jsonb NOT NULL,
+  sent_at timestamptz
+);
+CREATE INDEX outbox_waiting ON outbox (id) WHERE sent_at IS NULL;
+
+BEGIN;
+INSERT INTO orders VALUES (1, 'Dune');
+INSERT INTO outbox (topic, body) VALUES ('order.created', '{"order": 1}');
+COMMIT;
+
+BEGIN;
+INSERT INTO orders VALUES (2, 'Emma');
+INSERT INTO outbox (topic, body) VALUES ('order.created', '{"order": 2}');
+COMMIT;
+
+BEGIN;
+INSERT INTO orders VALUES (3, 'Ulysses');
+INSERT INTO outbox (topic, body) VALUES ('order.created', '{"order": 3}');
+ROLLBACK;
+
+SELECT (SELECT count(*) FROM orders) AS orders, (SELECT count(*) FROM outbox) AS messages;
+</code></pre>
+<pre data-file="relay.sql"><code class="language-sql">BEGIN;
+SELECT :'name' AS relay, id, body FROM outbox
+WHERE sent_at IS NULL ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED \gset
+\echo :relay publishes message :id :body
+SELECT pg_sleep(1) \gset
+UPDATE outbox SET sent_at = now() WHERE id = :id;
+COMMIT;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f shop.sql
+ orders | messages
+--------+----------
+      2 |        2
+(1 row)
+$ (sleep 0.3; psql -q -v name=relay-B -f relay.sql) &amp;
+$ psql -q -v name=relay-A -f relay.sql
+relay-A publishes message 1 {"order": 1}
+relay-B publishes message 2 {"order": 2}
+$ wait
+$ psql -c 'SELECT id, sent_at IS NOT NULL AS sent FROM outbox ORDER BY id'
+ id | sent
+----+------
+  1 | t
+  2 | t
+(2 rows)
+</code></pre>
+<p>الطلب الملغى لم يترك رسالة، لأن رقمه ورسالته في المعاملة نفسها. والناقل A أخذ الرسالة الأولى وأقفل سطرها، و<code>SKIP LOCKED</code> جعل B يتخطاها إلى الثانية بدل أن ينتظر. فلو مات A الآن انفتح القفل وعادت رسالته لغيره، بلا مهلة ظهور ولا إعداد. والفهرس الجزئي <code>WHERE sent_at IS NULL</code> يبقى صغيراً مهما كبر الجدول، فلا يبطئ السؤال المتكرر. وانتبه: ناقلان معاً يكسران الترتيب. إن كان الترتيب مهماً فشغّل ناقلاً واحداً، أو قسّم السطور على الناقلين حسب رقم الطلب.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حفظ في القاعدة ثم إرسال إلى الطابور في سطرين</strong> سطر في outbox داخل المعاملة نفسها.</li><li><strong>الظن أن outbox يمنع التكرار</strong> هو يمنع الضياع، والمستهلك يمنع أثر التكرار.</li><li><strong>جدول outbox لا يُنظَّف أبداً</strong> احذف المرسل بعد أيام، وراقب عمر أقدم سطر ينتظر.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>ابحث في مشروع لك عن مكان يحفظ في القاعدة ثم ينادي خدمة أخرى، واكتب ما يحدث لو سقط بينهما.</li><li>عدّل <code>relay.sql</code> ليأخذ عشرة سطور في كل مرة بدل سطر، ولاحظ ما يفعله ناقل ثانٍ.</li><li>أضف عمود <code>attempts</code>، وانقل ما فشل خمس مرات إلى جدول آخر.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/05/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"ما مشكلة «احفظ في القاعدة ثم أرسل إلى الطابور»؟","options":["قد يسقط البرنامج بينهما فلا تُرسل الرسالة","الرسالة تصل دائماً مرتين إلى كل مستهلك","القاعدة ترفض الحفظ إن كان الطابور متوقفاً","الطابور أبطأ من القاعدة فتصل الرسالة قبل الطلب"],"answer":0,"why":"هما نظامان بلا معاملة مشتركة، فأي سقوط بينهما يتركهما مختلفين."},{"q":"ما الذي يضمنه نمط outbox؟","options":["كل رسالة تصل مرة واحدة بالضبط إلى المستهلك","تصل الرسائل في اللحظة نفسها التي يُحفظ فيها الطلب","لا يحتاج المستهلك إلى أي تعامل مع التكرار","كل طلب محفوظ تُرسل رسالته مرة على الأقل"],"answer":3,"why":"الناقل قد يسقط بعد الإرسال وقبل التعليم، فيرسل ثانية."},{"q":"ماذا تفعل \u003ccode>SKIP LOCKED\u003c/code> للناقلين؟","options":["تمنع تشغيل أكثر من ناقل في اللحظة نفسها","كل ناقل يتخطى ما يعمل عليه غيره","ترتب الرسائل حسب وقت إنشائها بالضبط","تحذف السطور المقفلة حتى لا تتكرر"],"answer":1,"why":"بدلاً من انتظار القفل يأخذ التالي، فيعملان معاً بلا تصادم."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/05/lesson-03.html">السابق · منع أثر التكرار</a><a href="../../system-design/05/lesson-05.html">التالي · السجل الموزع مثل Kafka</a></nav></main>
+</div></div>
+</body></html>
