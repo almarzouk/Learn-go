@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التتبع بـ OpenTelemetry · مسار Docker وDevOps · الأكاديمية</title>
+<meta name="description" content="المقاييس قالت إن الطلب صار بطيئاً. والسجل قال متى وصل ومتى انتهى. لكن الطلب الواحد يمر اليوم بخدمات كثيرة: الواجهة تسأل المخزون، والمخزون يسأل القاعدة">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../devops/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="devops">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>DevOps</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="44" data-lesson="devops/08/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المراقبة والاستجابة</a></nav>
+<h1>التتبع بـ OpenTelemetry</h1><p class="term" lang="en" dir="ltr">Tracing with OpenTelemetry</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: شجرة طلب واحد</a></li><li><a href="#example-2">مثال: طلب يعبر خدمتين</a></li><li><a href="#example-3">مثال: نحتفظ بعُشر الآثار</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>المقاييس قالت إن الطلب صار بطيئاً. والسجل قال متى وصل ومتى انتهى. لكن الطلب الواحد يمر اليوم بخدمات كثيرة: الواجهة تسأل المخزون، والمخزون يسأل القاعدة، والدفع يسأل شركة خارجية. فأين ذهب الوقت؟</p>
+<p><strong>التتبع</strong> tracing يرسم رحلة الطلب الواحد عبر الخدمات كلها. كل خطوة <strong>مقطع</strong> span له بداية ونهاية وأب، والمقاطع كلها شجرة واحدة اسمها <strong>أثر</strong> trace. و<strong>OpenTelemetry</strong> هو المعيار المفتوح لهذا: مكتبات لكل لغة، وصيغة نقل واحدة اسمها OTLP، فتغيّر الأداة التي تعرض الآثار ولا تغيّر كودك.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب مقاطع متداخلة، وتقرأ منها شجرة الطلب ومدة كل خطوة.</li><li>تتبع طلباً واحداً يمر بخدمتين، وترى الترويسة التي تربطهما.</li><li>تختار نسبة أخذ العينات، وتعرف لماذا يُتخذ القرار مرة واحدة في أول الرحلة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>يبدأ أول مقطع حين يصل الطلب، فيأخذ رقم أثر عشوائياً. وكل مقطع تفتحه بالسياق <code>ctx</code> نفسه يصير ابناً له. فالسياق هو الخيط: مرره إلى كل دالة، وإن نسيته بدأ أثر جديد منفصل. وتضيف إلى المقطع <strong>سمات</strong> attributes مثل رقم الكتاب، وتسجل عليه الخطأ إن وقع. وهنا مكان الأرقام الكثيرة التي منعناها في وسوم المقاييس: كل أثر يُخزن وحده ولا ينشئ سلسلة.</p>
+<p>وبين الخدمتين لا يوجد سياق مشترك في الذاكرة، فينتقل في ترويسة HTTP قياسية اسمها <code>traceparent</code>. فيها رقم الأثر، ورقم المقطع الأب، وهل يُسجَّل هذا الأثر. ومكتبة <code>otelhttp</code> تكتب الترويسة عند الإرسال وتقرؤها عند الاستقبال. ثم ترسل كل خدمة مقاطعها وحدها إلى جامع مثل Jaeger أو Tempo، وهو يجمع القطع بالرقم المشترك. والتصدير يجري في الخلفية وعلى دفعات، فلا ينتظره المستخدم. ولأن كل طلب ينتج مقاطع كثيرة، تحتفظ الأنظمة الكبيرة بنسبة منها فقط، وهذا <strong>أخذ العينات</strong> sampling.</p>
+<h2 id="example-1">مثال: شجرة طلب واحد</h2>
+<p>برنامج فيه مقطع أب وابنان، ومصدّر يطبع المقاطع على الشاشة بدل إرسالها. نعرض من كل مقطع اسمه ورقمه ورقم أبيه ومدته.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"log"
+	"time"
+
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+func main() {
+	ctx := context.Background()
+	exporter, err := stdouttrace.New()
+	if err != nil {
+		log.Fatal(err)
+	}
+	provider := sdktrace.NewTracerProvider(sdktrace.WithBatcher(exporter))
+	defer provider.Shutdown(ctx)
+	otel.SetTracerProvider(provider)
+	tracer := otel.Tracer("shelf")
+
+	ctx, order := tracer.Start(ctx, "POST /orders")
+	order.SetAttributes(attribute.Int("order.items", 3))
+
+	_, stock := tracer.Start(ctx, "check stock")
+	time.Sleep(20 * time.Millisecond)
+	stock.End()
+
+	_, charge := tracer.Start(ctx, "charge card")
+	time.Sleep(80 * time.Millisecond)
+	charge.End()
+
+	order.End()
+}
+</code></pre>
+<pre class="terminal"><code>$ go run . &gt; spans.jsonl
+$ jq -c -f spans.jq spans.jsonl
+{"name":"check stock","trace":"57a02ba9","span":"1aee7ac9","parent":"9396f399","ms":20}
+{"name":"charge card","trace":"57a02ba9","span":"2ef47e7c","parent":"9396f399","ms":80}
+{"name":"POST /orders","trace":"57a02ba9","span":"9396f399","parent":"00000000","ms":100}
+$ jq -c 'select(.Name == "POST /orders") | .Attributes' spans.jsonl
+[{"order.items":3}]
+</code></pre>
+<p>ثلاثة مقاطع تحمل رقم الأثر نفسه. والمقطعان الأولان أبوهما واحد، ورقمه هو رقم المقطع الثالث. وأبو الثالث أصفار: هو <strong>الجذر</strong>، ومنه بدأت الرحلة. وترتيب الأسطر ترتيب الانتهاء وليس البداية، فالأب ينتهي أخيراً. والآن السؤال الأول في كل تحقيق: أين ذهب الوقت؟ الطلب استغرق نحو مئة ميلي ثانية، ثمانون منها في <code>charge card</code>. لو حسّنت فحص المخزون حتى الصفر لما شعر المستخدم. والملف <code>spans.jq</code> يختار الحقول ويقصّر الأرقام للعرض فقط.</p>
+<h2 id="example-2">مثال: طلب يعبر خدمتين</h2>
+<p>البرنامج يعمل مرتين: على المنفذ 8080 واجهةً للكتب، وعلى 8081 خدمةَ مخزون. الأولى تسأل الثانية، وكل واحدة ترسل مقاطعها إلى Jaeger. الكتاب 999 يفشل دائماً.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	"go.opentelemetry.io/otel/propagation"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+var client = &amp;http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)}
+
+// book is the public endpoint: it asks the inventory service for the stock.
+func book(w http.ResponseWriter, r *http.Request) {
+	url := "http://localhost:8081/stock/" + r.PathValue("id")
+	req, _ := http.NewRequestWithContext(r.Context(), http.MethodGet, url, nil)
+	res, err := client.Do(req)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	defer res.Body.Close()
+	w.WriteHeader(res.StatusCode)
+	io.Copy(w, res.Body)
+}
+
+// stock is the inventory endpoint: one child span around the database work.
+func stock(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("traceparent:", r.Header.Get("traceparent"))
+	_, span := otel.Tracer("inventory").Start(r.Context(), "SELECT stock")
+	defer span.End()
+	span.SetAttributes(attribute.String("book.id", r.PathValue("id")))
+	time.Sleep(30 * time.Millisecond)
+	if r.PathValue("id") == "999" {
+		err := errors.New("stock row is locked")
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+		http.Error(w, "try again later", http.StatusServiceUnavailable)
+		return
+	}
+	fmt.Fprintln(w, `{"in_stock": 4}`)
+}
+
+func main() {
+	ctx := context.Background()
+	exporter, err := otlptracehttp.New(ctx)
+	if err != nil {
+		log.Fatal(err)
+	}
+	provider := sdktrace.NewTracerProvider(
+		sdktrace.WithBatcher(exporter, sdktrace.WithBatchTimeout(time.Second)),
+	)
+	otel.SetTracerProvider(provider)
+	otel.SetTextMapPropagator(propagation.TraceContext{})
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /books/{id}", book)
+	mux.HandleFunc("GET /stock/{id}", stock)
+	log.Fatal(http.ListenAndServe(os.Args[1], otelhttp.NewHandler(mux, "http.server")))
+}
+</code></pre>
+<pre class="terminal"><code>$ docker run -d --name jaeger -p 127.0.0.1:16686:16686 -p 127.0.0.1:4318:4318 jaegertracing/jaeger:2.23.0 &gt; /dev/null
+$ go build -o shelf .
+$ export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+$ OTEL_SERVICE_NAME=shelf-api ./shelf :8080 2&gt; api.log &amp;
+$ OTEL_SERVICE_NAME=shelf-inventory ./shelf :8081 &gt; inventory.log 2&gt;&amp;1 &amp;
+$ sleep 2
+$ curl -s localhost:8080/books/7
+{"in_stock": 4}
+$ curl -s -w '%{http_code}\n' localhost:8080/books/999
+try again later
+503
+$ sleep 3; kill %1 %2
+$ cat inventory.log
+traceparent: 00-a244d812af915e9923f885a461507a38-489f0d402f6bbf61-01
+traceparent: 00-e6abbddc76dc087721fb6131a8a9f1a3-29b08aeb34e14115-01
+$ trace() { curl -s "localhost:16686/api/v3/traces/$(sed -n "$1p" inventory.log | cut -d- -f2)" | jq -r -f spans.jq; }
+$ trace 1
+shelf-api	GET /books/{id}	31 ms	ok
+shelf-api	GET	31 ms	ok
+shelf-inventory	GET /stock/{id}	30 ms	ok
+shelf-inventory	SELECT stock	30 ms	ok
+$ trace 2
+shelf-api	GET /books/{id}	30 ms	ERROR
+shelf-api	GET	30 ms	ERROR
+shelf-inventory	GET /stock/{id}	30 ms	ERROR
+shelf-inventory	SELECT stock	30 ms	ERROR stock row is locked
+$ docker rm -f jaeger &gt; /dev/null
+</code></pre>
+<p>الملف <code>inventory.log</code> فيه الترويسة كما وصلت إلى الخدمة الثانية: الإصدار <code>00</code>، ثم رقم الأثر، ثم رقم المقطع الأب، ثم <code>01</code> وتعني أن الأثر مسجَّل. لم نكتبها نحن في الكود. كتبتها <code>otelhttp</code> لأننا أنشأنا الطلب بسياق الطلب الوارد. ثم سألنا Jaeger عن الأثر الأول بهذا الرقم، فأعاد أربعة مقاطع من خدمتين في رحلة واحدة: الواجهة استقبلت، ثم أرسلت، ثم المخزون استقبل، ثم سأل القاعدة. والمدد متقاربة، فالوقت كله في الخطوة الأخيرة. وفي الأثر الثاني حالة المقاطع الأربعة <code>ERROR</code>، لأن الفشل صعد من الأخير إلى الجذر. لكن واحداً منها فقط يحمل نص الخطأ: <code>stock row is locked</code>. من الجذر تعرف أن الطلب فشل، ومن آخر مقطع تعرف لماذا. المستخدم رأى 503 من الواجهة، وأنت رأيت أن السبب قفل في قاعدة خدمة أخرى. وعلى جهازك افتح <code>http://localhost:16686</code> لترى الأثر مرسوماً أشرطةً على خط الزمن.</p>
+<h2 id="example-3">مثال: نحتفظ بعُشر الآثار</h2>
+<p>ألف طلب، في كل طلب مقطعان. نشغّل البرنامج بنسبة 1 ثم 0.1 ثم صفر، ونعد المقاطع التي صُدِّرت.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"log"
+	"os"
+	"strconv"
+
+	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+)
+
+func main() {
+	ratio, err := strconv.ParseFloat(os.Args[1], 64)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ctx := context.Background()
+	exporter, _ := stdouttrace.New()
+	provider := sdktrace.NewTracerProvider(
+		sdktrace.WithBatcher(exporter),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(ratio))),
+	)
+	defer provider.Shutdown(ctx)
+	tracer := provider.Tracer("shelf")
+
+	for range 1000 {
+		ctx, request := tracer.Start(ctx, "GET /books")
+		_, query := tracer.Start(ctx, "SELECT books")
+		query.End()
+		request.End()
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o sampler .
+$ ./sampler 1 | wc -l
+2000
+$ ./sampler 0.1 | jq -r .Name | sort | uniq -c
+     81 GET /books
+     81 SELECT books
+$ ./sampler 0.1 | jq -r .SpanContext.TraceID | sort | uniq -c | awk '{print $1 " spans"}' | sort | uniq -c
+    104 2 spans
+$ ./sampler 0 | wc -l
+0
+</code></pre>
+<p>بالنسبة 1 خرج الألفان كلها. وبالنسبة 0.1 خرج نحو مئة أثر، والعدد يتغير قليلاً في كل تشغيل لأن القرار مبني على رقم الأثر العشوائي. وعدد المقاطع من النوعين متساوٍ، والسطر الذي بعده يؤكد السبب: كل أثر بقي فيه مقطعاه الاثنان. القرار اتُّخذ عند الجذر، و<code>ParentBased</code> جعل الابن يتبع أباه، والخانة الأخيرة في <code>traceparent</code> تنقل القرار إلى الخدمات التالية. لو قرر كل مقطع وحده لحصلت على أشجار مقطوعة لا تفيد. وعيب هذه الطريقة أنها تختار قبل أن تعرف النتيجة، فقد تضيع الآثار الفاشلة. والبديل قرار متأخر tail sampling: الجامع OpenTelemetry Collector ينتظر نهاية الأثر، ثم يحتفظ بكل فاشل وبطيء وبنسبة صغيرة من البقية.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استدعاء خدمة أخرى بطلب لا يحمل السياق، فينقطع الأثر عندها</strong> <code>http.NewRequestWithContext(ctx, …)</code> وعميل يلفه <code>otelhttp</code>.</li><li><strong>مقطع لكل دالة صغيرة، فيصير الأثر آلاف الأسطر</strong> مقطع لكل عمل له انتظار: طلب شبكة واستعلام وقراءة ملف.</li><li><strong>خروج البرنامج دون <code>Shutdown</code>، فتضيع الدفعة الأخيرة</strong> استدعِ <code>provider.Shutdown</code> عند الإيقاف.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول انسَ تمرير <code>ctx</code> في <code>charge card</code> وضع مكانه <code>context.Background()</code>، واقرأ ما يحدث لرقم الأثر والأب.</li><li>أضف في المثال الثاني خدمة ثالثة على 8082 يسألها المخزون، وتأكد أن المقاطع كلها في أثر واحد.</li><li>أضف رقم الأثر إلى سجلات الدرس الأول، لتنتقل من سطر خطأ إلى الأثر الكامل.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="devops/08/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"كيف تعرف خدمتان أن مقاطعهما من الطلب نفسه؟","options":["الخدمتان تكتبان في قاعدة واحدة","عنوان المستخدم واحد في الطلبين","الجامع يقارن الأوقات ويخمّن","الترويسة \u003ccode>traceparent\u003c/code> تنقل رقم الأثر بينهما"],"answer":3,"why":"المرسل يكتب رقم الأثر والمقطع الأب في الترويسة، والمستقبل يبني عليهما."},{"q":"لماذا يُتخذ قرار أخذ العينة عند الجذر؟","options":["لأن الجذر أبطأ مقطع دائماً","لأن الجامع لا يقبل أكثر من مقطع","ليبقى الأثر كاملاً أو يُترك كاملاً","لأن المقاطع الأبناء لا تملك رقماً"],"answer":2,"why":"لو قرر كل مقطع وحده لخرجت أشجار ناقصة. الأبناء يتبعون قرار الأب."},{"q":"أين تضع رقم الكتاب حين تريد أن تبحث به لاحقاً؟","options":["في اسم الخدمة","سمة على المقطع أو حقلاً في السجل","وسماً على عدّاد الطلبات","في اسم المقطع نفسه"],"answer":1,"why":"الأثر والسجل يتحملان قيماً كثيرة. ووسم المقياس ينشئ سلسلة لكل قيمة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../devops/08/lesson-03.html">السابق · لوحات Grafana</a><a href="../../devops/08/lesson-05.html">التالي · تنبيهات مفيدة وSLO</a></nav></main>
+</div></div>
+</body></html>
