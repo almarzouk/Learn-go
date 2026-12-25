@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نظرية CAP وحدودها · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="نسختان من البيانات في مدينتين. انقطع الخط بينهما، وكل واحدة تعمل ويصلها مستخدمون. وصل طلب كتابة إلى إحداهما. أمامك خياران لا ثالث لهما: ترفض الكتابة ل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">البيانات على نطاق واسع</a></nav>
+<h1>نظرية CAP وحدودها</h1><p class="term" lang="en" dir="ltr">CAP and its limits</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: انقطاع واحد وخياران</a></li><li><a href="#example-2">مثال: ثمن الاتساق في يوم عادي</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>نسختان من البيانات في مدينتين. انقطع الخط بينهما، وكل واحدة تعمل ويصلها مستخدمون. وصل طلب كتابة إلى إحداهما. أمامك خياران لا ثالث لهما: ترفض الكتابة لأنك لا تستطيع أن تخبر الأخرى، أو تقبلها وتعرف أن النسختين صارتا مختلفتين.</p>
+<p>هذه هي <strong>نظرية CAP</strong> في جملة: حين تنقطع الشبكة بين النسخ تختار بين <strong>الاتساق</strong> consistency، أي أن يرى الجميع آخر قيمة، و<strong>التوافر</strong> availability، أي أن يجيب كل خادم. ويُساء فهمها كثيراً، فيقول الناس «اختر اثنين من ثلاثة» كأن انقطاع الشبكة خيار. وهو ليس خياراً، سيحدث.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى الخيارين على انقطاع واحد، وتعد ما يخسره كل واحد.</li><li>تحسب ثمن الاتساق في الأيام العادية، حين لا انقطاع.</li><li>تختار لكل ميزة وحدها بدل أن تختار للنظام كله.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>أشهر طريقة لاختيار الاتساق هي <strong>الأغلبية</strong> quorum. مع ثلاث نسخ لا تنجح الكتابة إلا إذا أكدتها اثنتان. وحين تنقطع الشبكة تبقى الأغلبية في جهة واحدة، فتعمل هي، وتتوقف الجهة الأخرى. ولا يمكن أن تكون هناك أغلبيتان، فلا يحدث تعارض. ولهذا نستعمل عدداً فردياً من النسخ. وهذا سلوك أنظمة مثل etcd وSpanner وCockroachDB. واختيار التوافر يعني أن تقبل كل جهة الكتابات، ثم تصلح الفرق حين يعود الخط. وهذا سلوك Cassandra وDynamoDB في إعداداتهما المعتادة، وسلوك تطبيق هاتف يعمل بلا إنترنت.</p>
+<p>وللنظرية حدود يجب أن تعرفها. هي تتكلم عن لحظة الانقطاع فقط، والانقطاع دقائق في الشهر. والسؤال الذي تعيشه كل يوم غيره: كم أنتظر لأكون متسقاً والشبكة سليمة؟ كل كتابة تنتظر أغلبية النسخ، فإن كانت في قارات أخرى انتظرتَ الضوء. وتوسيع النظرية الذي يقول هذا اسمه <strong>PACELC</strong>: عند الانقطاع اختر بين التوافر والاتساق، وفي غيره اختر بين زمن الاستجابة والاتساق. وثلاثة أرباع قرارات التصميم الحقيقية في النصف الثاني.</p>
+<h2 id="example-1">مثال: انقطاع واحد وخياران</h2>
+<p>ثلاث نسخ: اثنتان في مدينة وواحدة في أخرى. تنقطع الشبكة بين المدينتين دقيقة، والطلبات مستمرة على المدينتين. مرة تُشترط الأغلبية، ومرة تقبل كل جهة وحدها.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+)
+
+type write struct {
+	seat int
+	user int
+}
+
+func simulate(needMajority bool) {
+	random := rand.New(rand.NewPCG(1, 2))
+	taken := [2]map[int]int{{}, {}} // seat -&gt; user, as each city sees it
+	reachable := [2]int{2, 1}       // replicas each city can reach during the cut
+	accepted, refused, conflicts := 0, 0, 0
+
+	for user := range 400 { // one minute without a link between the cities
+		city := random.IntN(2)
+		w := write{seat: random.IntN(1000), user: user}
+		if needMajority &amp;&amp; reachable[city] &lt; 2 {
+			refused++
+			continue
+		}
+		if _, sold := taken[city][w.seat]; sold {
+			continue // this city knows the seat is gone
+		}
+		taken[city][w.seat] = w.user
+		accepted++
+	}
+
+	// The link is back: compare the two cities.
+	for seat, user := range taken[0] {
+		if other, sold := taken[1][seat]; sold &amp;&amp; other != user {
+			conflicts++
+		}
+	}
+	name := "every city answers (AP)"
+	if needMajority {
+		name = "majority required (CP)"
+	}
+	fmt.Printf("%-25s accepted %3d   refused %3d   seats sold twice %2d\n", name, accepted, refused, conflicts)
+}
+
+func main() {
+	simulate(true)
+	simulate(false)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+majority required (CP)    accepted 177   refused 209   seats sold twice  0
+every city answers (AP)   accepted 372   refused   0   seats sold twice 29
+</code></pre>
+<p>الانقطاع نفسه والمستخدمون أنفسهم. حين اشترطنا الأغلبية رُفض كل من في المدينة الصغيرة، نحو نصف الطلبات، ولم يُبع مقعد مرتين. وحين قبلت كل جهة وحدها لم يُرفض أحد، وعشرات المقاعد بيعت لشخصين. أي الجوابين صحيح؟ يتوقف على ما نبيعه. مقعد طائرة يمكن تعويض صاحبه، وشركات الطيران تفعل ذلك عمداً. ورصيد بنكي يُسحب مرتين مشكلة أكبر. وإضافة كتاب إلى المفضلة لا تستحق أن ترفض بسببها أحداً. فالسؤال الصحيح: ما الأسوأ لعملي، أن أرفض أم أن أصلح لاحقاً؟</p>
+<h2 id="example-2">مثال: ثمن الاتساق في يوم عادي</h2>
+<p>لا انقطاع هنا. ثلاثة أماكن لخمس نسخ أو ثلاث، وزمن الرحلة بين كل مكانين معروف. نحسب متى تنتهي كتابة تنتظر الأغلبية، وكتابة تنتظر النسخة المحلية فقط.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"slices"
+)
+
+func main() {
+	// Round trip in ms from the client's region to each replica, the nearest first.
+	layouts := []struct {
+		name  string
+		trips []float64
+	}{
+		{"3 zones in one region", []float64{0.5, 1.2, 1.5}},
+		{"3 regions in Europe", []float64{0.5, 18, 25}},
+		{"3 continents", []float64{0.5, 90, 160}},
+		{"5 replicas, 3 continents", []float64{0.5, 1.2, 90, 91, 160}},
+	}
+	const disk = 1.0
+	fmt.Printf("%-26s %12s %14s %18s\n", "", "local only", "majority", "writes in a row/s")
+	for _, l := range layouts {
+		slices.Sort(l.trips)
+		local := l.trips[0] + disk
+		majority := l.trips[len(l.trips)/2] + disk // the slowest of the fastest majority
+		fmt.Printf("%-26s %9.1f ms %11.1f ms %18.0f\n", l.name, local, majority, 1000/majority)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+                             local only       majority  writes in a row/s
+3 zones in one region            1.5 ms         2.2 ms                455
+3 regions in Europe              1.5 ms        19.0 ms                 53
+3 continents                     1.5 ms        91.0 ms                 11
+5 replicas, 3 continents         1.5 ms        91.0 ms                 11
+</code></pre>
+<p>داخل منطقة واحدة الأغلبية تكاد تكون مجانية: ميلي ثانية إضافية تشتري بيانات لا تضيع بسقوط مبنى. فاخترها هناك بلا تردد. وبين القارات كل كتابة تنتظر نحو عُشر ثانية، والسبب سرعة الضوء في الألياف، فلا خادم أسرع يحلها. والعمود الأخير أهم مما يبدو: إن كان كل تعديل على السطر نفسه ينتظر الذي قبله، فلن يتجاوز عدّاد واحد إحدى عشرة زيادة في الثانية. ولهذا تضع الأنظمة العالمية بيانات كل عميل في منطقته، وتجعل أغلبيتها هناك، ولا تعبر المحيط إلا بنسخة متأخرة للطوارئ.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«نظامنا CA»</strong> انقطاع الشبكة ليس خياراً. اسأل ماذا يفعل نظامك حين يحدث.</li><li><strong>قرار واحد للنظام كله</strong> لكل ميزة قرارها: الدفع متسق، والمشاهدات متاحة.</li><li><strong>نسختان مع اشتراط الأغلبية</strong> ثلاث نسخ على الأقل، فأغلبية الاثنتين اثنتان، وسقوط واحدة يوقف الكتابة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل المقاعد 100 بدل 1000، وانظر ماذا يحدث للتعارضات.</li><li>في المثال الثاني أضف تخطيطاً: ثلاث نسخ في منطقة ونسختان في قارة أخرى، واحسب الأغلبية.</li><li>صنّف ست ميزات من متجر الكتب: أيها ترفض عند الانقطاع، وأيها تقبل وتصلح؟</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"متى تجبرك نظرية CAP على الاختيار؟","options":["حين تمتلئ القاعدة","حين يكون عندك خادم واحد","في كل طلب","حين تنقطع الشبكة بين النسخ"],"answer":3,"why":"في الأيام العادية يمكن أن تملك الاثنين، وتدفع زمناً للاتساق."},{"q":"لماذا لا تتكوّن أغلبيتان عند الانقطاع؟","options":["لأن أكثر من نصف النسخ لا يمكن أن يكون في جهتين معاً","لأن المسؤول عن النظام يوقف إحدى الجهتين بيده حين يرى الانقطاع","لأن النسخ مرتبة بالأرقام","لأن الشبكة تختار واحدة"],"answer":0,"why":"مجموعتان كل واحدة أكبر من النصف لا بد أن تشتركا في نسخة."},{"q":"كتابة بالأغلبية بين قارات تأخذ 90 ميلي ثانية. كيف تقللها؟","options":["وضع أغلبية نسخ العميل في منطقته","خوادم أسرع","ضغط البيانات","زيادة عدد النسخ في القارات الأخرى"],"answer":0,"why":"الزمن مسافة وليس حساباً. تقصّر المسافة إلى الأغلبية، ولا تسرّع الخوادم."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/03/lesson-03.html">السابق · التجزئة المتسقة</a><a href="../../system-design/03/lesson-05.html">التالي · الاتساق النهائي</a></nav></main>
+</div></div>
+</body></html>

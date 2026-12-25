@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موازنة الأحمال وخوارزمياتها · مسار تصميم الأنظمة · الأكاديمية</title>
+<meta name="description" content="صار عندك ثلاثة خوادم، والمستخدم يعرف عنواناً واحداً. يقف أمامها موازن أحمال load balancer: يستقبل كل طلب، ويختار له خادماً، ويمرر الجواب. ويراقبها، فإ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../system-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="system-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>System Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="system-design/02/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التوسع</a></nav>
+<h1>موازنة الأحمال وخوارزمياتها</h1><p class="term" lang="en" dir="ltr">Load balancing</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أربع طرق للاختيار</a></li><li><a href="#example-2">مثال: خادم يموت والموازن يلاحظ</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>صار عندك ثلاثة خوادم، والمستخدم يعرف عنواناً واحداً. يقف أمامها <strong>موازن أحمال</strong> load balancer: يستقبل كل طلب، ويختار له خادماً، ويمرر الجواب. ويراقبها، فإن مات واحد توقف عن إرسال الناس إليه.</p>
+<p>والسؤال الذي يبدو تافهاً هو: كيف يختار؟ بالدور يبدو عادلاً. وهو كذلك إن كانت الطلبات متشابهة والخوادم متشابهة، وهذا نادر. طلب يقرأ صفحة وطلب يولّد تقريراً ليسا سواء. ترى في هذا الدرس أن سطراً واحداً في طريقة الاختيار يغيّر أسوأ زمن استجابة عدة أضعاف.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقارن أربع خوارزميات اختيار على الحمل نفسه، وتقرأ أثرها على p99.</li><li>تفهم لماذا يكفي أن تنظر إلى خادمين عشوائيين بدل الجميع.</li><li>ترى موازناً يكتشف خادماً ميتاً، وتعرف كم طلباً يفشل قبل أن يكتشفه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الخوارزميات الشائعة أربع. <strong>الدور</strong> round robin: الأول ثم الثاني ثم الثالث ثم نعود. و<strong>العشوائي</strong>. و<strong>الأقل اتصالات</strong> least connections: اختر من عنده أقل طلبات جارية الآن، وهو أذكى لأنه يرى البطء: الخادم البطيء تتراكم طلباته فيقل نصيبه. و<strong>أفضل اثنين</strong> power of two choices: اختر خادمين عشوائياً وخذ أقلهما انشغالاً. وهذه الأخيرة تكفي تقريباً بلا أن تعرف حال الجميع، ولهذا تستعملها موازنات كثيرة حين يكون عندك عدة موازنات لا يعرف أحدها ما أرسله الآخر.</p>
+<p>ويعمل الموازن في طبقة من اثنتين. في الطبقة الرابعة يوزع اتصالات TCP ولا يقرأ ما فيها، فهو سريع وبسيط. وفي الطبقة السابعة يقرأ طلب HTTP، فيستطيع أن يوجّه حسب المسار، وأن ينهي TLS، وأن يعيد المحاولة. ومعظم تطبيقات الويب تحتاج السابعة. وللموازن <strong>فحص صحة</strong>: يسأل كل خادم كل ثوانٍ، وبعد عدة إجابات سيئة يخرجه، وبعد عدة إجابات جيدة يعيده. والموازن نفسه نقطة فشل وحيدة إن كان واحداً، ولهذا يكون اثنين، أو خدمة يديرها مزود السحابة.</p>
+<h2 id="example-1">مثال: أربع طرق للاختيار</h2>
+<p>عشرة خوادم، و200 ألف طلب. معظم الطلبات 10 ميلي ثانية، وواحد من عشرين 200. والحمل 80% من السعة. كل خادم ينفذ طلباً واحداً في كل مرة والبقية تنتظر دورها.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"slices"
+)
+
+const servers = 10
+
+// server remembers when each of its unfinished requests will end.
+type server struct{ ends []float64 }
+
+func (s *server) waiting(now float64) int {
+	for len(s.ends) &gt; 0 &amp;&amp; s.ends[0] &lt;= now {
+		s.ends = s.ends[1:]
+	}
+	return len(s.ends)
+}
+
+func (s *server) add(now, work float64) (finished float64) {
+	start := now
+	if s.waiting(now) &gt; 0 {
+		start = s.ends[len(s.ends)-1]
+	}
+	s.ends = append(s.ends, start+work)
+	return start + work
+}
+
+type policy func(pool []*server, now float64, i int, random *rand.Rand) int
+
+func simulate(choose policy) (p50, p99 float64) {
+	random := rand.New(rand.NewPCG(1, 2))
+	pool := make([]*server, servers)
+	for i := range pool {
+		pool[i] = &amp;server{}
+	}
+	const requests, load = 200_000, 0.80
+	averageWork := 0.95*10 + 0.05*200.0
+	now, times := 0.0, make([]float64, requests)
+	for i := range times {
+		now += random.ExpFloat64() * averageWork / (servers * load)
+		work := 10.0
+		if random.IntN(20) == 0 {
+			work = 200
+		}
+		times[i] = pool[choose(pool, now, i, random)].add(now, work) - now
+	}
+	slices.Sort(times)
+	return times[requests/2], times[requests*99/100]
+}
+
+func main() {
+	policies := []struct {
+		name   string
+		choose policy
+	}{
+		{"random", func(pool []*server, now float64, i int, r *rand.Rand) int { return r.IntN(servers) }},
+		{"round robin", func(pool []*server, now float64, i int, r *rand.Rand) int { return i % servers }},
+		{"best of two", func(pool []*server, now float64, i int, r *rand.Rand) int {
+			a, b := r.IntN(servers), r.IntN(servers)
+			if pool[b].waiting(now) &lt; pool[a].waiting(now) {
+				return b
+			}
+			return a
+		}},
+		{"least connections", func(pool []*server, now float64, i int, r *rand.Rand) int {
+			best := 0
+			for s := range pool {
+				if pool[s].waiting(now) &lt; pool[best].waiting(now) {
+					best = s
+				}
+			}
+			return best
+		}},
+	}
+	for _, p := range policies {
+		p50, p99 := simulate(p.choose)
+		fmt.Printf("%-18s p50 %5.0f ms   p99 %6.0f ms\n", p.name, p50, p99)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+random             p50   162 ms   p99   1252 ms
+round robin        p50   128 ms   p99    973 ms
+best of two        p50    19 ms   p99    410 ms
+least connections  p50    10 ms   p99    232 ms
+</code></pre>
+<p>الخوادم نفسها والطلبات نفسها بالترتيب نفسه، والفرق في الاختيار وحده. العشوائي والدور لا يعرفان أن خادماً عالق في تقرير طويل، فيرسلان إليه عشرات الطلبات القصيرة لتنتظر خلفه. والنظر إلى خادمين فقط أزال معظم الانتظار من الوسيط وأكثر من نصفه من المئين 99. هذه هي المفاجأة الجميلة: معلومة صغيرة تعطي معظم الفائدة. والأقل اتصالات هو الأفضل، ويحتاج أن يعرف الموازن حال الجميع. ففي nginx مثلاً اكتب <code>least_conn</code> حين تختلف مدد طلباتك، واترك الدور حين تتشابه. وأي طريقة تراها هنا أفضل من التي عليها، لكنها كلها لا تعالج السبب: التقرير الطويل مكانه طابور خلفي.</p>
+<h2 id="example-2">مثال: خادم يموت والموازن يلاحظ</h2>
+<p>موازن حقيقي مكتوب بـ <code>httputil.ReverseProxy</code> أمام ثلاثة خوادم. نرسل طلباً كل ميلي ثانيتين، وفي منتصف الطريق نوقف خادماً. مرة بفحص صحة كل 200 ميلي ثانية، ومرة معه إعادة محاولة على خادم آخر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"sync/atomic"
+	"time"
+)
+
+type backend struct {
+	url     *url.URL
+	healthy atomic.Bool
+	proxy   *httputil.ReverseProxy
+}
+
+type balancer struct {
+	backends []*backend
+	next     atomic.Int64
+	retry    bool
+}
+
+func (b *balancer) pick() *backend {
+	for range b.backends {
+		s := b.backends[int(b.next.Add(1))%len(b.backends)]
+		if s.healthy.Load() {
+			return s
+		}
+	}
+	return b.backends[0]
+}
+
+func (b *balancer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	b.pick().proxy.ServeHTTP(w, r)
+}
+
+func (b *balancer) checkHealth(every time.Duration) {
+	probe := http.Client{Timeout: 50 * time.Millisecond}
+	for range time.Tick(every) {
+		for _, s := range b.backends {
+			res, err := probe.Get(s.url.String() + "/healthz")
+			s.healthy.Store(err == nil &amp;&amp; res.StatusCode == 200)
+			if err == nil {
+				res.Body.Close()
+			}
+		}
+	}
+}
+
+func run(retry bool) {
+	b := &amp;balancer{retry: retry}
+	var servers []*httptest.Server
+	for range 3 {
+		app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "ok") }))
+		target, _ := url.Parse(app.URL)
+		s := &amp;backend{url: target, proxy: httputil.NewSingleHostReverseProxy(target)}
+		s.proxy.ErrorLog = log.New(io.Discard, "", 0)
+		s.proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+			if b.retry &amp;&amp; r.Method == http.MethodGet &amp;&amp; r.Header.Get("X-Retried") == "" {
+				r.Header.Set("X-Retried", "1")
+				b.pick().proxy.ServeHTTP(w, r) // the next server in turn
+				return
+			}
+			w.WriteHeader(http.StatusBadGateway)
+		}
+		s.healthy.Store(true)
+		b.backends = append(b.backends, s)
+		servers = append(servers, app)
+	}
+	go b.checkHealth(200 * time.Millisecond)
+	front := httptest.NewServer(b)
+
+	failed := 0
+	for i := range 500 {
+		if i == 250 {
+			go func() {
+				servers[1].CloseClientConnections()
+				servers[1].Close()
+			}()
+		}
+		res, err := http.Get(front.URL)
+		if err != nil || res.StatusCode != 200 {
+			failed++
+		}
+		if err == nil {
+			res.Body.Close()
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	fmt.Printf("retry=%-5t %d of 500 requests failed\n", retry, failed)
+}
+
+func main() {
+	run(false)
+	run(true)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+retry=false 25 of 500 requests failed
+retry=true  0 of 500 requests failed
+</code></pre>
+<p>الخادم مات في لحظة، والموازن عرف بعد الفحص التالي. وبين اللحظتين ذهب ثلث الطلبات إلى خادم ميت وعاد بخطأ. فحص أسرع يقصّر هذه النافذة، ولا يغلقها. والذي أغلقها إعادة المحاولة: فشل الاتصال بخادم، فجرّب الموازن غيره، ولم يعلم المستخدم. لاحظ الشرط <code>MethodGet</code>: نعيد القراءة فقط. إعادة طلب دفع قد تدفع مرتين، إلا إن كان الطلب يحمل مفتاحاً يمنع التكرار، وله درس في مرحلة الرسائل. وانتبه إلى ما يسأله الفحص: نقطة تجيب 200 وقاعدة الخدمة مقطوعة تكذب على الموازن. ونقطة تفحص القاعدة تُخرج كل الخوادم معاً حين تتعثر القاعدة لحظة. اختر بوعي.</p>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الدور مع طلبات مختلفة المدد</strong> الأقل اتصالات أو أفضل اثنين.</li><li><strong>فحص صحة يسأل الصفحة الرئيسية كلها</strong> نقطة خفيفة تقول إن الخادم قادر على خدمة الطلبات.</li><li><strong>موازن واحد أمام عشرة خوادم</strong> الموازن أيضاً يحتاج نسخة ثانية وعنواناً ينتقل بينهما.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل كل الطلبات 20 ميلي ثانية، وانظر هل يبقى الفرق بين الدور والأقل اتصالات.</li><li>أضف خوارزمية خامسة: الدور مع تجاوز أي خادم عنده أكثر من خمسة طلبات.</li><li>في المثال الثاني غيّر مدة الفحص إلى ثانية بلا إعادة محاولة، واحسب المتوقع قبل التشغيل.</li></ol>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="system-design/02/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا تفوّق «الأقل اتصالات» على الدور؟","options":["لأنه يرى الخادم المشغول فلا يرسل إليه المزيد","لأنه يعيد المحاولة تلقائياً","لأنه يجعل الخوادم أسرع","لأنه يرسل كل الطلبات إلى أسرع خادم ويترك البقية للطوارئ"],"answer":0,"why":"عدد الطلبات الجارية يكشف البطء. والدور يعطي الخادم العالق نصيبه كاملاً."},{"q":"خادم مات، والفحص كل خمس ثوانٍ. ماذا يحدث في هذه المدة بلا إعادة محاولة؟","options":["تتوقف كل الطلبات","لا شيء، لأن الموازن يعرف بموت الخادم في اللحظة نفسها","جزء من الطلبات يفشل حتى الفحص التالي","يُعاد تشغيل الخادم"],"answer":2,"why":"الموازن لا يعرف حتى يسأل. إعادة المحاولة على خادم آخر تغطي هذه النافذة للقراءات."},{"q":"متى تحتاج موازناً في الطبقة السابعة؟","options":["حين تكون الطلبات بـ UDP","حين يكون عندك خادم واحد","حين تمرر اتصالات قاعدة بيانات لا تستعمل HTTP","حين توجّه الطلب حسب مساره أو ترويساته"],"answer":3,"why":"الطبقة السابعة تقرأ HTTP. والرابعة ترى اتصالات فقط."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../system-design/02/lesson-01.html">السابق · التوسع الرأسي والأفقي</a><a href="../../system-design/02/lesson-03.html">التالي · خوادم بلا حالة</a></nav></main>
+</div></div>
+</body></html>
