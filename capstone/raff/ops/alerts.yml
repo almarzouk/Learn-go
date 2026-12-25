@@ -1,0 +1,13 @@
+groups:
+  - name: raff
+    rules:
+      - alert: RaffManyErrors
+        # More than 2% of the answers are 5xx, for two minutes. 4xx are mistakes of the callers.
+        expr: |
+          sum(rate(raff_request_seconds_count{status=~"5.."}[1m]))
+            / sum(rate(raff_request_seconds_count[1m])) > 0.02
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the requests fail"
+          runbook: docs/runbook.md#raffmanyerrors

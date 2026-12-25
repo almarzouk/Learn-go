@@ -1,0 +1,41 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The name of this job is the check that the rule of the main branch asks for.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:18-alpine
+        env: {POSTGRES_USER: raff, POSTGRES_PASSWORD: test}
+        ports: ["5433:5432"] # 5432 is for the database of compose below
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U raff" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://raff:test@127.0.0.1:5433/raff
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: {go-version-file: api/go.mod, cache-dependency-path: api/go.sum}
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt && rustup default stable
+      - run: make check
+      # The system must start on a machine that has only Docker.
+      - run: |
+          cp .env.example .env
+          docker compose up -d --build --wait api worker cache
+          curl --fail http://127.0.0.1:8080/readyz
+          docker compose run --rm api seed
+          ./scripts/backup-check.sh
+      - if: failure()
+        run: docker compose logs --tail 100
