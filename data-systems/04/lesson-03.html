@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protobuf من الداخل: أرقام الحقول لا أسماؤها · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="في الدرس السابق ذهب 61% من ملف JSON إلى أسماء الحقول، ولم يمنع شيء اسماً خاطئاً ولا رقماً فقد دقته. Protocol Buffers يحل الثلاثة بقرار واحد: المخطط sc">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/04/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الترميز وتطور المخطط</a></nav>
+<h1>Protobuf من الداخل: أرقام الحقول لا أسماؤها</h1><p class="term" lang="en" dir="ltr">Protobuf wire format and field numbers</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: رسالة Order بايتاً بايتاً</a></li><li><a href="#example-2">مثال: الحجم: JSON وmsgpack وProtobuf للقيد نفسه</a></li><li><a href="#example-3">مثال: إعادة ترقيم: المبلغ يظهر كمية</a></li><li><a href="#example-4">مثال: الأرقام لا تتغير، والمحذوف يُحجز</a></li><li><a href="#example-5">مثال: اختبار بايتات مرجعية</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-3">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-4">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في الدرس السابق ذهب 61% من ملف JSON إلى أسماء الحقول، ولم يمنع شيء اسماً خاطئاً ولا رقماً فقد دقته. Protocol Buffers يحل الثلاثة بقرار واحد: المخطط schema يُكتب في ملف <code>.proto</code> يعرفه الطرفان، والبايتات لا تحمل أسماء. يحمل كل حقل رقماً صغيراً بدل اسمه.</p>
+<p>ولهذا القرار ثمن يجب أن تراه بعينك. الرقم صار هوية الحقل في كل بايت كُتب. إن غيّر أحدهم رقم حقل، أو أعطى رقماً محذوفاً لحقل جديد، فالبايتات القديمة تُقرأ في الحقل الخطأ، ولا يقع خطأ: مبلغ الطلبية يظهر في خانة الكمية. أساسيات Protobuf وتوليد الكود في <a href="../../phases/08/lesson-29.html">درس Protocol Buffers</a>، وهنا نفتح البايتات.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تفك رسالة Protobuf بايتاً بايتاً: الوسم الذي يجمع رقم الحقل ونوع السلك، ثم القيمة، وتقارن حجمها بالقيد نفسه في JSON وmsgpack.</li><li>تعيد إنتاج الخطأ المعروف: مخطط أعيد ترقيمه يقرأ بايتات قديمة فيضع المبلغ في حقل الكمية بلا خطأ.</li><li>تحجز الأرقام والأسماء المحذوفة بـ <code>reserved</code>، وتثبّت الترميز باختبار بايتات مرجعية يفشل عند أي إعادة ترقيم.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل حقل في الرسالة يُكتب قطعتين: وسم ثم قيمة. الوسم عدد واحد يساوي رقم الحقل field number مُزاحاً ثلاثة بتات، وفي البتات الثلاثة الدنيا نوع السلك wire type. وأنواع السلك المستعملة أربعة: 0 لعدد متغير الطول اسمه varint، و1 لقيمة ثابتة من 8 بايتات، و2 لقيمة يسبقها طولها مثل النصوص والبايتات والرسائل المتداخلة، و5 لقيمة ثابتة من 4 بايتات. نوع السلك يخبر القارئ كم بايتاً تشغل القيمة حتى لو لم يعرف الحقل، وعلى هذا يقوم تطور المخطط schema evolution في الدرس التالي.</p>
+<p>varint يكتب العدد سبعة بتات في كل بايت، من الأدنى إلى الأعلى، والبت الثامن يقول: بعدي بايت آخر. العدد 3 بايت واحد، و1001 بايتان. والوسم نفسه varint، فأرقام الحقول من 1 إلى 15 تأخذ بايتاً واحداً مع نوع السلك.</p>
+<p>النتيجة أن الاسم غير موجود في البايتات عند أي طرف. تستطيع إعادة تسمية حقل في ملف <code>.proto</code> وفي الكود دون أن يتغير بايت واحد. أما الرقم فهو كل ما تعرفه البايتات عن الحقل. إذا تغيّر الرقم في المخطط بقيت البيانات القديمة تحمل الرقم القديم، وقرأها الكود الجديد في الحقل الذي يملك ذلك الرقم اليوم. وإن تطابق نوع السلك فلا شيء يكشف الخطأ: 5997 بصيغة varint كمية صالحة كما هي مبلغ صالح.</p>
+<p>فالقاعدة: رقم ظهر في بيانات منشورة لا يتغير ولا يُعاد استعماله. وحين تحذف حقلاً تكتب رقمه واسمه في سطر <code>reserved</code>، فيرفض المترجم أي مخطط يحاول أخذهما.</p>
+<h2 id="example-1">مثال: رسالة Order بايتاً بايتاً</h2>
+<p>يولّد <code>protoc</code> كود Python من <code>order.proto</code>، ويرمّز <code>encode.py</code> طلبية واحدة ويطبع بايتاتها ويفك أول حقل بدالة varint قصيرة. ثم يقرأ <code>main.go</code> الملف بالحزمة <code>protowire</code> دون أي مخطط، وآخر أمر يسأل <code>protoc</code> نفسه عن البايتات.</p>
+<p class="aside">أمثلة هذه المرحلة تعمل بلغة Go وPython 3، وبعضها يحتاج Node. مكتبات Python المستعملة فيها تُثبَّت مرة واحدة: <code>pip install grpcio-tools protobuf fastavro msgpack jsonschema pytest</code>. والأداة <code>buf</code> في الدرس الأخير تُثبَّت بالأمر <code>go install github.com/bufbuild/buf/cmd/buf@v1.76.0</code>.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get google.golang.org/protobuf@v1.36.12
+</code></pre>
+<pre data-file="order.proto"><code class="language-proto">syntax = "proto3";
+package shop;
+
+message Order {
+  int64 id = 1;
+  string customer = 2;
+  string sku = 3;
+  int32 quantity = 4;
+  int64 amount_cents = 5;
+}
+</code></pre>
+<pre data-file="encode.py"><code class="language-python">import order_pb2
+
+order = order_pb2.Order(id=1001, customer="Lina", sku="sku-0042", quantity=3, amount_cents=5997)
+data = order.SerializeToString()
+open("order.bin", "wb").write(data)
+print(f"{len(data)} bytes:", data.hex(" "))
+names = ("id", "customer", "quantity", "amount_cents")
+print("names in the bytes:", [n for n in names if n.encode() in data])
+
+
+def varint(data, pos):
+    value = shift = 0
+    while True:
+        byte = data[pos]
+        pos += 1
+        value |= (byte &amp; 0x7F) &lt;&lt; shift  # the low 7 bits carry the number
+        if byte &lt; 0x80:  # high bit clear: this was the last byte
+            return value, pos
+        shift += 7
+
+
+tag, pos = varint(data, 0)
+value, pos = varint(data, pos)
+print(f"tag {tag:#04x}: field {tag &gt;&gt; 3}, wire type {tag &amp; 7}, value {value}")
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+
+	"google.golang.org/protobuf/encoding/protowire"
+)
+
+func main() {
+	b, _ := os.ReadFile("order.bin")
+	for pos := 0; pos &lt; len(b); {
+		num, typ, n := protowire.ConsumeTag(b[pos:])
+		start := pos
+		pos += n
+		switch typ {
+		case protowire.VarintType:
+			v, n := protowire.ConsumeVarint(b[pos:])
+			pos += n
+			fmt.Printf("% -30x field %d, varint: %d\n", b[start:pos], num, v)
+		case protowire.BytesType:
+			v, n := protowire.ConsumeBytes(b[pos:])
+			pos += n
+			fmt.Printf("% -30x field %d, %d bytes: %q\n", b[start:pos], num, len(v), v)
+		default:
+			panic("wire type not used in this message")
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python encode.py
+24 bytes: 08 e9 07 12 04 4c 69 6e 61 1a 08 73 6b 75 2d 30 30 34 32 20 03 28 ed 2e
+names in the bytes: []
+tag 0x08: field 1, wire type 0, value 1001
+$ go run .
+08 e9 07                       field 1, varint: 1001
+12 04 4c 69 6e 61              field 2, 4 bytes: "Lina"
+1a 08 73 6b 75 2d 30 30 34 32  field 3, 8 bytes: "sku-0042"
+20 03                          field 4, varint: 3
+28 ed 2e                       field 5, varint: 5997
+$ python -m grpc_tools.protoc --decode_raw &lt; order.bin
+1: 1001
+2: "Lina"
+3: "sku-0042"
+4: 3
+5: 5997
+</code></pre>
+<p>الطلبية كلها 24 بايتاً، وليس فيها اسم واحد: القائمة فارغة. اقرأ السطر الأول من خرج Go. البايت <code>08</code> هو الوسم: 1 مُزاحاً ثلاثة بتات يساوي 8، ونوع السلك 0، أي الحقل 1 وقيمته varint. ثم <code>e9 07</code>: البت الثامن في <code>e9</code> مرفوع فهناك بايت تالٍ، وبتاته السبعة الدنيا 105، والبايت <code>07</code> يضيف 7 × 128، والمجموع 1001. هذا ما حسبته دالة Python أيضاً.</p>
+<p>الحقل 2 وسمه <code>12</code>، أي 2 مُزاحاً ثلاثة بتات مع نوع السلك 2: يأتي الطول <code>04</code> ثم أربعة بايتات هي <code>Lina</code>. والحقل 5 وسمه <code>28</code> وقيمته <code>ed 2e</code>، أي 5997. خمسة وسوم في خمسة بايتات، وبايتان للطول، و17 بايتاً للقيم.</p>
+<p>برنامج Go لم يرَ ملف <code>.proto</code> قط، ومع ذلك عرف حدود كل حقل من نوع السلك وحده. والذي لم يعرفه هو المعنى: يقول «الحقل 4 قيمته 3»، ولا يستطيع أن يقول إنها الكمية. وهذا ما يطبعه <code>--decode_raw</code> أيضاً: أرقام بلا أسماء. المعنى في المخطط، والمخطط خارج البايتات.</p>
+<h2 id="example-2">مثال: الحجم: JSON وmsgpack وProtobuf للقيد نفسه</h2>
+<p>نولّد 1000 طلبية ببذرة ثابتة ونرمّز كل واحدة بالصيغ الثلاث. msgpack صيغة ثنائية بلا مخطط: تكتب الأسماء في كل قيد مثل JSON لكن ببايتات أقل للأرقام والفواصل. انظر أين تظهر الأسماء في البايتات المطبوعة.</p>
+<pre data-file="sizes.py"><code class="language-python">import json
+import random
+
+import msgpack
+import order_pb2
+
+rng = random.Random(7)
+orders = [
+    {
+        "id": 100000 + i,
+        "customer": rng.choice(["Lina", "Omar", "Sara", "Noor"]),
+        "sku": f"sku-{rng.randrange(500):04d}",
+        "quantity": rng.randint(1, 5),
+        "amount_cents": rng.randint(500, 90000),
+    }
+    for i in range(1000)
+]
+
+formats = {
+    "json": lambda o: json.dumps(o, separators=(",", ":")).encode(),
+    "msgpack": msgpack.packb,
+    "protobuf": lambda o: order_pb2.Order(**o).SerializeToString(),
+}
+for name, encode in formats.items():
+    first = encode(orders[0])
+    print(f"{name:9}{len(first):3} bytes  {first}")
+
+base = sum(len(formats["json"](o)) for o in orders)
+for name, encode in formats.items():
+    total = sum(len(encode(o)) for o in orders)
+    print(f"1000 orders as {name:9}{total:6} bytes  {total * 100 // base:3}%")
+</code></pre>
+<pre data-file="order.proto"><code class="language-proto">syntax = "proto3";
+package shop;
+
+message Order {
+  int64 id = 1;
+  string customer = 2;
+  string sku = 3;
+  int32 quantity = 4;
+  int64 amount_cents = 5;
+}
+</code></pre>
+<pre class="terminal"><code>$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python sizes.py
+json      82 bytes  b'{"id":100000,"customer":"Sara","sku":"sku-0485","quantity":2,"amount_cents":52250}'
+msgpack   62 bytes  b'\x85\xa2id\xce\x00\x01\x86\xa0\xa8customer\xa4Sara\xa3sku\xa8sku-0485\xa8quantity\x02\xacamount_cents\xcd\xcc\x1a'
+protobuf  26 bytes  b'\x08\xa0\x8d\x06\x12\x04Sara\x1a\x08sku-0485 \x02(\x9a\x98\x03'
+1000 orders as json      81880 bytes  100%
+1000 orders as msgpack   62542 bytes   76%
+1000 orders as protobuf  25811 bytes   31%
+</code></pre>
+<p>القيد الأول 82 بايتاً في JSON و62 في msgpack و26 في Protobuf. في سطر msgpack ما زلت تقرأ <code>customer</code> و<code>quantity</code> و<code>amount_cents</code>: وفّر علامات الاقتباس والفواصل وكتب الأرقام ثنائية، والأسماء باقية، فنزل إلى 76% من JSON. وفي سطر Protobuf لا تقرأ إلا القيم النصية <code>Sara</code> و<code>sku-0485</code>، فنزل الحجم إلى 31%.</p>
+<p>الفرق كله تقريباً هو الأسماء. دفعه Protobuf مرة واحدة في ملف <code>.proto</code>، وصار على الطرفين أن يحملا هذا الملف وأن يتفقا على أرقامه. المثال التالي يريك ما يحدث حين يختل هذا الاتفاق.</p>
+<h2 id="example-3">مثال: إعادة ترقيم: المبلغ يظهر كمية</h2>
+<p>أضاف مطوّر الحقل <code>currency</code> بجانب <code>sku</code>، ثم أعاد ترقيم ما بعده لتبقى الأرقام متسلسلة في الملف. يقرأ <code>read.py</code> بالمخطط الجديد البايتات الأربعة والعشرين نفسها التي كتبها الإصدار القديم في المثال الأول.</p>
+<pre data-file="order.proto"><code class="language-proto">syntax = "proto3";
+package shop;
+
+message Order {
+  int64 id = 1;
+  string customer = 2;
+  string sku = 3;
+  string currency = 4;    // new, placed next to sku
+  int32 quantity = 5;     // was 4
+  int64 amount_cents = 6; // was 5
+}
+</code></pre>
+<pre data-file="read.py"><code class="language-python">import order_pb2
+
+# The 24 bytes of the first example, written by the old version.
+OLD = bytes.fromhex("08e907 12044c696e61 1a08736b752d30303432 2003 28ed2e")
+
+order = order_pb2.Order.FromString(OLD)
+print("parsed without error:")
+print(order, end="")
+print(f"quantity={order.quantity} amount_cents={order.amount_cents} currency={order.currency!r}")
+</code></pre>
+<pre class="terminal"><code>$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python read.py
+parsed without error:
+id: 1001
+customer: "Lina"
+sku: "sku-0042"
+quantity: 5997
+quantity=5997 amount_cents=0 currency=''
+</code></pre>
+<p>نجح الفك بلا خطأ، والطلبية الآن كميتها 5997 ومبلغها صفر. في البايتات القديمة الحقل 5 هو المبلغ 5997 بصيغة varint. وفي المخطط الجديد الرقم 5 اسمه <code>quantity</code> ونوعه يُكتب varint أيضاً، فقبلت المكتبة القيمة. لا توجد في البايتات معلومة تقول إن هذا الرقم كان يعني شيئاً آخر.</p>
+<p>وأين ذهبت الكمية الحقيقية 3؟ هي في البايتات تحت الرقم 4، والرقم 4 صار نصاً يُنتظر له نوع السلك 2، وما وُجد هو النوع 0. عدم التطابق هذا لا يُعد خطأ: تعامل المكتبة القيمة على أنها حقل لا تعرفه وتضعها جانباً. والمبلغ صفر لأن الرقم 6 لم يرد في البايتات.</p>
+<p>المخزن سيجهّز 5997 قطعة، والتقرير سيسجّل إيراداً صفراً، والكود في الطرفين يعمل كما كُتب.</p>
+<h2 id="example-4">مثال: الأرقام لا تتغير، والمحذوف يُحجز</h2>
+<p>المخطط الصحيح للتغيير نفسه: <code>currency</code> يأخذ رقماً جديداً هو 6 والأرقام القديمة في مكانها. وحذفنا <code>customer</code> فحجزنا رقمه واسمه. بعد قراءة البايتات القديمة نحاول بأمر <code>sed</code> أن نعطي الرقم 2 لحقل جديد، ثم أن نعيد الاسم <code>customer</code> برقم آخر.</p>
+<pre data-file="order.proto"><code class="language-proto">syntax = "proto3";
+package shop;
+
+message Order {
+  reserved 2;          // was: string customer
+  reserved "customer"; // the name is retired too
+  int64 id = 1;
+  string sku = 3;
+  int32 quantity = 4;
+  int64 amount_cents = 5;
+  string currency = 6; // new field, new number
+}
+</code></pre>
+<pre data-file="read.py"><code class="language-python">import order_pb2
+
+# The 24 bytes of the first example, written by the old version.
+OLD = bytes.fromhex("08e907 12044c696e61 1a08736b752d30303432 2003 28ed2e")
+
+order = order_pb2.Order.FromString(OLD)
+print("parsed without error:")
+print(order, end="")
+print(f"quantity={order.quantity} amount_cents={order.amount_cents} currency={order.currency!r}")
+</code></pre>
+<pre class="terminal"><code>$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python read.py
+parsed without error:
+id: 1001
+sku: "sku-0042"
+quantity: 3
+amount_cents: 5997
+quantity=3 amount_cents=5997 currency=''
+$ sed -i 's/^}/  string coupon = 2;\n}/' order.proto
+$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+order.proto:5:12: Field "coupon" uses reserved number 2.
+order.proto:5:12: Suggested field numbers for shop.Order: 7
+$ sed -i 's/string coupon = 2;/string customer = 7;/' order.proto
+$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+order.proto:12:10: Field name "customer" is reserved.
+</code></pre>
+<p>البايتات القديمة تُقرأ الآن بمعناها الصحيح: الكمية 3 والمبلغ 5997. الحقل الجديد <code>currency</code> لم يرد فيها فأخذ قيمته الافتراضية، وهي النص الفارغ. والحقل المحذوف <code>customer</code> ما زال في البايتات تحت الرقم 2، ولم يعد المخطط يعرفه فتجاوزته القراءة. ترتيب الأسطر في الملف وتسلسل الأرقام لا يعنيان شيئاً للترميز، فلا حاجة إلى أن تبدو الأرقام مرتبة.</p>
+<p>ثم المحاولتان. رفض <code>protoc</code> الحقل <code>coupon</code> لأن الرقم 2 محجوز، واقترح أول رقم حر، وهو 7. ورفض إعادة الاسم <code>customer</code> حتى برقم جديد. حجز الاسم يحمي من يقرأ الرسالة بصيغة JSON أو النص، حيث الأسماء هي المفاتيح، ويمنع عودة اسم قديم بمعنى مختلف.</p>
+<p>لاحظ أن الحجز لا يصلح شيئاً في البيانات. هو سطر في المخطط يحوّل خطأ صامتاً عند القراءة إلى خطأ بناء عند من يكتب التغيير. وإن حُذف سطر <code>reserved</code> نفسه عاد الخطر، ولهذا يأتي الاختبار التالي.</p>
+<h2 id="example-5">مثال: اختبار بايتات مرجعية</h2>
+<p>نحفظ في الاختبار بايتات رسالة معروفة كتبها إصدار منشور. الاختبار الأول يقرؤها ويفحص معناها، والثاني يرمّز الرسالة نفسها ويقارن. نشغّلهما، ثم نعيد ترقيم <code>quantity</code> من 4 إلى 7 كما قد يفعل تنظيف للملف، ونشغّلهما ثانية.</p>
+<pre data-file="test_golden.py"><code class="language-python">import order_pb2
+
+# Written once by a released version. Never edited by hand.
+GOLDEN = bytes.fromhex("08e907 1a08736b752d30303432 2003 28ed2e 3203455552")
+
+
+def test_old_bytes_keep_their_meaning():
+    order = order_pb2.Order.FromString(GOLDEN)
+    assert order.id == 1001
+    assert order.sku == "sku-0042"
+    assert order.quantity == 3
+    assert order.amount_cents == 5997
+    assert order.currency == "EUR"
+
+
+def test_encoding_is_pinned():
+    order = order_pb2.Order(id=1001, sku="sku-0042", quantity=3, amount_cents=5997, currency="EUR")
+    assert order.SerializeToString(deterministic=True).hex(" ") == GOLDEN.hex(" ")
+</code></pre>
+<pre data-file="order.proto"><code class="language-proto">syntax = "proto3";
+package shop;
+
+message Order {
+  reserved 2;
+  reserved "customer";
+  int64 id = 1;
+  string sku = 3;
+  int32 quantity = 4;
+  int64 amount_cents = 5;
+  string currency = 6;
+}
+</code></pre>
+<pre class="terminal"><code>$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python -B -m pytest -q
+..                                                                       [100%]
+2 passed in 0.02s
+$ sed -i 's/int32 quantity = 4;/int32 quantity = 7;/' order.proto
+$ python -m grpc_tools.protoc -I. --python_out=. order.proto
+$ python -B -m pytest -q --tb=short | grep -E "^(E  |FAILED|[0-9]+ failed)"
+E   assert 0 == 3
+E    +  where 0 = id: 1001\nsku: "sku-0042"\namount_cents: 5997\ncurrency: "EUR"\n.quantity
+E   AssertionError: assert '08 e9 07 1a ...5 55 52 38 03' == '08 e9 07 1a ...2 03 45 55 52'
+E
+E     - 08 e9 07 1a 08 73 6b 75 2d 30 30 34 32 20 03 28 ed 2e 32 03 45 55 52
+E     + 08 e9 07 1a 08 73 6b 75 2d 30 30 34 32 28 ed 2e 32 03 45 55 52 38 03
+FAILED test_golden.py::test_old_bytes_keep_their_meaning - assert 0 == 3
+FAILED test_golden.py::test_encoding_is_pinned - AssertionError: assert '08 e...
+2 failed in 0.03s
+</code></pre>
+<p>مع المخطط الصحيح نجح الاختباران. بعد تغيير رقم واحد فشلا معاً. الأول قرأ البايتات المرجعية فوجد الكمية 0 بدل 3: القيمة ما زالت تحت الرقم 4 ولم يعد أحد يقرؤه. والثاني يريك الفرق في البايتات نفسها: كان الحقل <code>20 03</code> في وسط الرسالة، وصار <code>38 03</code> في آخرها، و<code>38</code> هو الرقم 7 مُزاحاً ثلاثة بتات.</p>
+<p>الاختبار الأول هو العقد: كل بايت كُتب في الماضي يجب أن يبقى على معناه، وهو صحيح مهما تغيّرت المكتبة. الثاني أضيق: Protobuf لا يعد بأن ترميز الرسالة نفسها يطابق بايتاً ببايت بين المكتبات واللغات والإصدارات، فلا تقارن بايتات كتبتها لغتان. استعمله لتثبيت خرج مكتبة واحدة، واقبل أن تحديث المكتبة قد يطلب تحديثه.</p>
+<p>الخيار <code>-B</code> يمنع Python من كتابة ملفات <code>.pyc</code>. بدونه قد يحمّل <code>order_pb2</code> القديم من الكاش إذا أُعيد التوليد في الثانية نفسها وبالحجم نفسه، فينجح الاختبار على كود لم يعد موجوداً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>هذا الخطأ لا يكتب سطراً في السجل. تراه في القيم: كميات بالآلاف، ومبالغ صفرية، بدأت كلها ساعة نشر إصدار غيّر ملف <code>.proto</code>. مراقبة توزيع القيم تكشفه، مثل أكبر كمية في الدقيقة ونسبة الطلبيات التي مبلغها صفر، وتنبيه على قفزة فيهما بعد النشر يختصر ساعات من البحث.</p>
+<p>حين تشك، خذ رسالة واحدة من الطابور أو من الملف واسأل البايتات مباشرة: <code>protoc --decode_raw &lt; order.bin</code> يطبع أرقام الحقول وقيمها دون مخطط، كما رأيت في المثال الأول. ثم قارن بما يطبعه <code>protoc -I. --decode=shop.Order order.proto &lt; order.bin</code> بالمخطط الحالي، وهو يطبع الأسماء مع القيم. إن ظهرت قيمة تحت رقم لا يطابق معناها اليوم فقد تغيّر الترقيم بين الكاتب والقارئ.</p>
+<p>ثم ابحث عن التغيير: <code>git log -p -- order.proto</code> يعرض كل تعديل على الملف. السطر الذي تغيّر فيه الرقم بعد علامة <code>=</code> وبقي الاسم، أو تغيّر الاسم والنوع وبقي الرقم، هو ما تبحث عنه. وفحص آلي للمخطط في CI يمنع وصول هذا التغيير إلى الفرع الرئيسي، وهو موضوع آخر درس في هذه المرحلة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>JSON</td><td>واجهات عامة ومتصفحات ورسائل يقرؤها إنسان</td><td>الأسماء في كل قيد: ثلاثة أضعاف حجم Protobuf في قياسنا، ولا مخطط يفرض شيئاً</td></tr><tr><td>msgpack</td><td>تريد حجماً أصغر من JSON دون مخطط ولا توليد كود</td><td>الأسماء باقية في كل قيد، والتوفير هنا ربع الحجم، ولا فحص للأنواع</td></tr><tr><td>Protobuf</td><td>رسائل كثيرة بين خدمات تملكها، وبيانات تُخزَّن وتتطور</td><td>أرقام الحقول التزام دائم يحتاج انضباطاً وفحصاً، وبايتات لا تُفهم دون المخطط، وخطوة توليد كود في البناء</td></tr><tr><td>Protobuf مع اختبار بايتات مرجعية وفحص للمخطط في CI</td><td>كل مخطط كُتبت به بيانات محفوظة</td><td>ملفات مرجعية تُحفظ مع الكود، واختبار قد يطلب تحديثاً عند ترقية المكتبة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة ترقيم الحقول لتبدو متسلسلة بعد إضافة حقل في وسط الملف</strong> الرقم هوية الحقل في كل بايت كُتب من قبل. أعطِ الحقل الجديد رقماً جديداً أينما وضعته في الملف، ولا تلمس رقماً منشوراً.</li><li><strong>حذف حقل وترك رقمه بلا حجز</strong> سيأخذه حقل جديد بعد شهور، وتُقرأ البيانات القديمة بمعناه الجديد. اكتب <code>reserved</code> للرقم وللاسم في التغيير نفسه الذي يحذف الحقل.</li><li><strong>انتظار خطأ عند فك الترميز حين يختلف المخططان</strong> إن تطابق نوع السلك قُبلت القيمة في الحقل الخطأ، وإن لم يتطابق وُضعت جانباً بصمت. الذي يكشف الخلاف اختبار بايتات مرجعية أو فحص للمخطط قبل الدمج.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل <code>quantity</code> تساوي 300 وأعد التشغيل. يجب أن تصير الرسالة 25 بايتاً وأن يظهر الحقل 4 بالبايتات <code>20 ac 02</code>. احسب 300 من البايتين بيدك.</li><li>أضف إلى <code>order.proto</code> في المثال الأول الحقل <code>string note = 16;</code> وأعطه قيمة في <code>encode.py</code>. يجب أن يبدأ الحقل بالبايتين <code>82 01</code>. اشرح لماذا أخذ الوسم بايتين.</li><li>في مثال الاختبار المرجعي أعد تسمية <code>sku</code> إلى <code>product_code</code> في <code>order.proto</code> وفي الاختبار، وأبقِ الرقم 3. يجب أن ينجح الاختباران دون تغيير البايتات المرجعية.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لماذا لا يجوز تغيير رقم حقل في Protobuf بعد نشره؟ وما الذي يجوز تغييره؟</summary><div><p>لأن البايتات تعرّف الحقل برقمه ونوع السلك فقط، والاسم لا يُكتب. إن تغيّر الرقم قرأ الكود الجديد البيانات القديمة في الحقل الذي يملك الرقم اليوم، وإذا تطابق نوع السلك فلا خطأ: مبلغ يظهر كمية. يجوز تغيير الاسم وترتيب الأسطر لأنهما خارج الترميز الثنائي، مع الانتباه إلى أن صيغة JSON لـ Protobuf تستعمل الأسماء. والحقل المحذوف يُحجز رقمه واسمه بـ <code>reserved</code>.</p></div></details><details class="qa"><summary>كيف يتجاوز قارئ Protobuf حقلاً لا يعرفه دون أن يملك مخططه؟</summary><div><p>الوسم قبل كل قيمة يحمل نوع السلك، وهو يكفي لمعرفة طول القيمة: varint يُقرأ حتى بايت بتّه الثامن صفر، والقيمة ذات الطول يسبقها طولها، والثابتة 4 أو 8 بايتات. فيقفز القارئ فوق القيمة ويكمل. الثمن أن القارئ يعرف الحدود ولا يعرف المعنى، فكل ما يخص المعنى، ومنه ثبات الأرقام، مسؤولية من يدير المخطط.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://protobuf.dev/programming-guides/encoding/">Protocol Buffers: الترميز Encoding</a></li><li><a href="https://protobuf.dev/programming-guides/proto3/#fieldreserved">Protocol Buffers: الأرقام المحجوزة reserved</a></li><li><a href="https://pkg.go.dev/google.golang.org/protobuf/encoding/protowire">Go: الحزمة protowire</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/04/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"رسالة المثال الأول 24 بايتاً. أين اسم الحقل \u003ccode>customer\u003c/code> فيها؟","options":["في أول الرسالة ضمن جدول يسرد أسماء الحقول كلها","في آخر الرسالة بعد القيم مع أرقام مواضعها","ليس فيها، والحقل يعرّفه الرقم 2 في بايت الوسم","قبل القيمة \u003ccode>Lina\u003c/code> مباشرة مضغوطاً في بايتين"],"answer":2,"why":"البايتات تحمل لكل حقل وسماً فيه الرقم ونوع السلك ثم القيمة، والأسماء تبقى في ملف \u003ccode>.proto\u003c/code> عند الطرفين."},{"q":"في مثال إعادة الترقيم قرأ الكود الجديد بايتات قديمة فظهرت الكمية 5997. لماذا لم يقع خطأ؟","options":["لأن المكتبة تطابق الحقول بالاسم حين تختلف الأرقام بين المخططين","لأن الحقل 5 في البايتات varint، والحقل 5 الجديد varint أيضاً","لأن proto3 يحوّل كل قيمة إلى نوع الحقل الذي يسبقها في الملف","لأن المبلغ والكمية يحملان الاسم نفسه في المخطط القديم والجديد"],"answer":1,"why":"القارئ يطابق الرقم ونوع السلك فقط، وكلاهما متطابق، وليس في البايتات ما يدل على معنى الرقم عند من كتبه."},{"q":"حذفت الحقل \u003ccode>customer = 2\u003c/code> من الرسالة. ما الذي يمنع زميلاً من إعطاء الرقم 2 لحقل جديد بعد سنة؟","options":["سطر \u003ccode>reserved 2;\u003c/code> يجعل المترجم يرفض المخطط","الأرقام المحذوفة تُحجز آلياً في كل ملف \u003ccode>.proto\u003c/code>","المكتبة ترفض وقت التشغيل كل رقم سبق استعماله","تعليق فوق مكان الحقل المحذوف يشرح سبب حذفه"],"answer":0,"why":"المترجم لا يعرف تاريخ الملف، والذي يخبره أن الرقم كان مستعملاً هو سطر \u003ccode>reserved\u003c/code> وحده."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/04/lesson-02.html">السابق · ما لا يستطيع JSON قوله</a><a href="../../data-systems/04/lesson-04.html">التالي · تطور مخطط Protobuf: ما يجوز تغييره</a></nav></main>
+</div></div>
+</body></html>

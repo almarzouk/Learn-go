@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المعالج والمخزن العمودي: نوافذ وملفات Parquet · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="في events.log أحد عشر ألف حدث لثلاثة أيام، وفريق المبيعات يسأل كل صباح: كم بعنا في كل بلد، كل خمس دقائق؟ معالج يقرأ السجل ويجمع، ومخزن يكتب النتائج مل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/08/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">مشروع: من الطلبية إلى التقرير</a></nav>
+<h1>المعالج والمخزن العمودي: نوافذ وملفات Parquet</h1><p class="term" lang="en" dir="ltr">Project: window processor and columnar sink</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: انهيار وعودة: الإيراد يُحسب مرتين</a></li><li><a href="#example-2">مثال: نقطة حفظ، ومخرج لكل سطر فيه مفتاح</a></li><li><a href="#example-3">مثال: ثلاثة انهيارات وملفات Parquet واحدة</a></li><li><a href="#example-4">مثال: استعلام يوم واحد يترك مجموعات الصفوف الأخرى</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في <code>events.log</code> أحد عشر ألف حدث لثلاثة أيام، وفريق المبيعات يسأل كل صباح: كم بعنا في كل بلد، كل خمس دقائق؟ معالج يقرأ السجل ويجمع، ومخزن يكتب النتائج ملفات Parquet. يعمل المعالج أسابيع، ثم يُعاد تشغيل الخادم ظهراً لترقية. يعود المعالج إلى عمله ولا خطأ في سجله، وأرقام التقرير بعدها أعلى من الحقيقة بنحو الثلثين.</p>
+<p>المعالج الجاري يحمل في ذاكرته ما لم يكتمل: نوافذ مفتوحة، وموضعه في السجل. الانهيار يمحو الذاكرة ولا يمحو ما كُتب في المخرج، وعند العودة يجب أن يتفق الاثنان من جديد. هذا الدرس يبني الحلقتين الثالثة والرابعة من الخط: المعالج، والمخزن العمودي.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تبني معالجاً بلغة Go يحسب إيراد كل نافذة من خمس دقائق لكل بلد بوقت الحدث، وتعدّ ما تتركه العلامة المائية خارج الحساب.</li><li>تعيد إنتاج العدّ المزدوج بعد انهيار، ثم تمنعه بنقطة حفظ تجمع الحالة والإزاحة، وبمخرج لكل سطر فيه مفتاح.</li><li>تكتب النتائج ملفات Parquet مقسّمة باليوم ومرتبة بوقت النافذة، وتثبت بالعدّ أن استعلام يوم واحد يترك مجموعات الصفوف الأخرى.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المعالج يقرأ الأحداث بترتيب السجل، ويضع مبلغ كل طلبية جديدة في نافذتها: <a href="../06/lesson-03.html">نافذة قافزة</a> من خمس دقائق يحددها وقت الحدث <code>ts</code>، لا وقت وصول السطر. ولا يكتب النافذة عند انتهاء دقائقها، لأن طلبية سُجلت متأخرة قد تصل بعد ذلك. ينتظر <a href="../06/lesson-04.html">العلامة المائية watermark</a>: أحدث وقت حدث رآه ناقص عشر دقائق. حين تتجاوز العلامة نهاية نافذة تُكتب سطراً في المخرج وتخرج من الذاكرة. وما يصل بعد ذلك لنافذة كُتبت يُسقَط ويُعدّ، وحسابه في الدرس التالي.</p>
+<p>ما في ذاكرة المعالج اسمه الحالة: النوافذ المفتوحة، وأحدث وقت، وموضعه في السجل. انهيار العملية يمحوها، والسجل باقٍ، فيعود المعالج إلى القراءة. من أين؟ إن عاد إلى أول السجل كتب من جديد كل نافذة كتبها قبل موته. وإن حفظ <a href="../06/lesson-01.html">الإزاحة offset</a> وحدها وعاد إليها، بدأت النوافذ التي كانت مفتوحة من الصفر وضاع ما جُمع فيها. الحالة والإزاحة وجهان لشيء واحد، وتُحفظان معاً في ملف واحد يُستبدل بخطوة واحدة: هذه <a href="../06/lesson-06.html">نقطة الحفظ checkpoint</a>، و<a href="../05/lesson-06.html">الاستبدال بإعادة التسمية</a> يضمن أن يجد العائد ملفاً كاملاً، قديماً أو جديداً.</p>
+<p>نقطة الحفظ تُكتب كل 500 حدث، لا عند كل حدث. فبين آخر نقطة والانهيار نوافذ كُتبت في المخرج، والعائد من النقطة سيكتبها ثانية. الوصول إلى المخرج إذن مرة على الأقل. والعلاج أن يكون لكل سطر مفتاح، هو هنا بداية النافذة مع البلد، وأن يحتفظ قارئ المخرج بآخر سطر لكل مفتاح. السطر المكرر يكتب القيمة نفسها فوق نفسها، فالكتابة متكررة النتيجة idempotent، والأثر مرة واحدة. ولهذا ترتيب لا يُعكس: يثبَّت المخرج على القرص أولاً، ثم تُكتب نقطة الحفظ التي تقول إنه كُتب.</p>
+<p>والمخزن يحوّل السطور إلى <a href="../03/lesson-03.html">ملفات Parquet</a>: مجلد لكل يوم، وصفوف مرتبة بوقت النافذة. المجلد يجعل اليوم وحدة تُعاد كتابتها أو تُحذف وحدها، والترتيب يجعل إحصاءات كل مجموعة صفوف row group مدى ضيقاً من الوقت، فيترك الاستعلام ما لا يعنيه.</p>
+<h2 id="example-1">مثال: انهيار وعودة: الإيراد يُحسب مرتين</h2>
+<p>هذا الدرس لا يحتاج PostgreSQL. الملف <code>workload.py</code> من الدرس السابق كما هو، ويطبع بالخيار <code>--events</code> الأحداث التي يلتقطها المستهلك، وقد قارنّاهما هناك سطراً بسطر. الفرق الوحيد أن <code>lsn</code> هنا عدّاد. والمعالج نموذجنا، في ملفين: <code>processor/main.go</code> محرك يقرأ السجل ويكتب المخرج ونقطة الحفظ، و<code>processor/logic.go</code> قواعد الحساب. نشغّله هنا بلا الخيار <code>-ckpt</code>، أي بلا نقطة حفظ: مرة كاملة، ثم مرة يموت فيها عند الحدث 7300 ويُعاد تشغيله. والأمر <code>jq</code> يجمع عمود الإيراد كما يفعل تقرير بسيط.</p>
+<p class="aside">أمثلة المشروع تعمل بلغة Go وPython 3 وتستعمل الأداة <code>jq</code>، والدرسان الأول والثالث يحتاجان أوامر PostgreSQL 18. مكتبات Python المستعملة فيه تُثبَّت مرة واحدة: <code>pip install "psycopg[binary]" pyarrow duckdb pytest</code>.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="processor/main.go"><code class="language-go">// Command processor reads events.log and writes one JSON line for every window that closes.
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+)
+
+// State is everything the processor must remember. A checkpoint is this struct in a file.
+type State struct {
+	Offset int64 `json:"offset"` // bytes of the input that are already processed
+	Events int   `json:"events"` // the same position, counted in events
+	Logic        // the windows and the watermark: logic.go
+}
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+// save replaces the checkpoint in one step: a crash leaves the old file or the new one, never half.
+func save(path string, s State) {
+	data, _ := json.Marshal(s)
+	f, err := os.Create(path + ".tmp")
+	must(err)
+	_, err = f.Write(data)
+	must(err)
+	must(f.Sync())
+	must(f.Close())
+	must(os.Rename(path+".tmp", path))
+}
+
+func main() {
+	inPath := flag.String("in", "events.log", "the change log")
+	outPath := flag.String("out", "windows.jsonl", "closed windows, one JSON line each")
+	ckptPath := flag.String("ckpt", "", "checkpoint file; empty means no checkpoint")
+	every := flag.Int("every", 500, "events between two checkpoints")
+	crashAt := flag.Int("crash-at", 0, "die when this many events are processed")
+	flag.Parse()
+
+	state := State{Logic: newLogic()}
+	if data, err := os.ReadFile(*ckptPath); err == nil {
+		must(json.Unmarshal(data, &amp;state))
+	}
+	in, err := os.Open(*inPath)
+	must(err)
+	_, err = in.Seek(state.Offset, 0)
+	must(err)
+	out, err := os.OpenFile(*outPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	must(err)
+
+	from, written, peak := state.Events, 0, 0
+	emit := func(w Window) {
+		line, _ := json.Marshal(w)
+		_, err := out.Write(append(line, '\n'))
+		must(err)
+		written++
+	}
+	checkpoint := func() {
+		if *ckptPath != "" {
+			must(out.Sync()) // the output first, then the checkpoint that says it is done
+			save(*ckptPath, state)
+		}
+	}
+	reader := bufio.NewReader(in)
+	for {
+		line, err := reader.ReadBytes('\n')
+		if err != nil {
+			break // end of the log, for now
+		}
+		var e Event
+		must(json.Unmarshal(line, &amp;e))
+		state.apply(e, emit)
+		state.Offset += int64(len(line))
+		state.Events++
+		peak = max(peak, len(state.Open))
+		if state.Events%*every == 0 {
+			checkpoint()
+		}
+		if state.Events == *crashAt {
+			fmt.Printf("crash at event %d\n", state.Events)
+			os.Exit(1)
+		}
+	}
+	checkpoint()
+	fmt.Printf("events read: %d (from event %d), lines written: %d, windows still open: %d, most open at once: %d\n",
+		state.Events-from, from, written, len(state.Open), peak)
+	fmt.Println(state.summary())
+}
+</code></pre>
+<pre data-file="processor/logic.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"sort"
+	"strconv"
+	"time"
+)
+
+const (
+	size     = 5 * time.Minute  // tumbling windows of event time
+	lateness = 10 * time.Minute // how long a window waits for events that arrive out of order
+)
+
+type Event struct {
+	Op  string            `json:"op"`
+	TS  time.Time         `json:"ts"`
+	Row map[string]string `json:"row"`
+}
+
+type Window struct {
+	Start   time.Time `json:"window_start"`
+	Country string    `json:"country"`
+	Revenue int       `json:"revenue"`
+	Orders  int       `json:"orders"`
+}
+
+// Logic is the part of the state that the business rules own.
+type Logic struct {
+	MaxTS      time.Time         `json:"max_ts"`       // the watermark is MaxTS - lateness
+	Open       map[string]Window `json:"open"`         // windows that are not written yet
+	OutOfOrder int               `json:"out_of_order"` // inserts older than an event seen before them
+	Late       int               `json:"late"`         // of those: arrived after their window was written
+	LateAmount int               `json:"late_amount"`
+}
+
+func newLogic() Logic { return Logic{Open: map[string]Window{}} }
+
+// apply takes one event, and calls emit for every window that the event closes.
+func (l *Logic) apply(e Event, emit func(Window)) {
+	if e.Op == "insert" { // revenue is counted when the order is placed
+		amount, _ := strconv.Atoi(e.Row["amount"])
+		start := e.TS.Truncate(size)
+		if e.TS.Before(l.MaxTS) {
+			l.OutOfOrder++
+		}
+		if !start.Add(size).After(l.MaxTS.Add(-lateness)) {
+			l.Late++ // its window is already written: dropped, but counted
+			l.LateAmount += amount
+		} else {
+			key := start.Format(time.RFC3339) + "|" + e.Row["country"]
+			w := l.Open[key]
+			w.Start, w.Country = start, e.Row["country"]
+			w.Revenue, w.Orders = w.Revenue+amount, w.Orders+1
+			l.Open[key] = w
+		}
+	}
+	if !e.TS.After(l.MaxTS) {
+		return
+	}
+	l.MaxTS = e.TS // the watermark moved: write the windows that it has passed
+	var closed []string
+	for key, w := range l.Open {
+		if !w.Start.Add(size).After(l.MaxTS.Add(-lateness)) {
+			closed = append(closed, key)
+		}
+	}
+	sort.Strings(closed)
+	for _, key := range closed {
+		emit(l.Open[key])
+		delete(l.Open, key)
+	}
+}
+
+func (l *Logic) summary() string {
+	return fmt.Sprintf("inserts out of order: %d, of them too late and dropped: %d (amount %d)", l.OutOfOrder, l.Late, l.LateAmount)
+}
+</code></pre>
+<pre data-file="workload.py"><code class="language-python">"""The shop's activity: SQL statements for PostgreSQL, or with --events the change events they cause."""
+import argparse
+import datetime
+import json
+import random
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--days", type=int, default=3)
+parser.add_argument("--events", action="store_true")
+args = parser.parse_args()
+
+rng = random.Random(7)
+minutes = lambda n: datetime.timedelta(minutes=n)
+start = datetime.datetime(2026, 3, 1, tzinfo=datetime.timezone.utc)
+pg = lambda t: t.strftime("%Y-%m-%d %H:%M:%S+00")
+
+steps, order_id = [], 0          # a step: (system time, sequence, operation, order id, new values)
+for day in range(args.days):
+    t, close = start + minutes(day * 1440 + 480), start + minutes(day * 1440 + 1320)
+    while (t := t + datetime.timedelta(seconds=rng.randrange(10, 70))) &lt; close:
+        order_id += 1
+        row = {"id": str(order_id), "customer": rng.choice(["Lina", "Omar", "Sara", "Noor"]),
+               "country": rng.choice(["SA", "SA", "SA", "EG", "EG", "AE", "AE", "MA", "JO"]),
+               "amount": str(rng.randrange(20, 400, 5)), "status": "placed",
+               "placed_at": pg(t), "updated_at": pg(t)}
+        # an order taken offline in the afternoon reaches the database up to an hour late
+        offline = 14 &lt;= t.hour &lt; 17 and rng.random() &lt; 0.08
+        seen = t + minutes(rng.randrange(2, 60)) if offline else t
+        steps.append((seen, len(steps), "insert", order_id, row))
+        paid = seen + datetime.timedelta(seconds=rng.randrange(30, 600))
+        fate = rng.random()
+        cancelled = seen + minutes(rng.randrange(5, 120)) if fate &lt; 0.02 else None
+        if not cancelled or paid &lt; cancelled:
+            steps.append((paid, len(steps), "update", order_id, {"status": "paid", "updated_at": pg(paid)}))
+        if cancelled:
+            steps.append((cancelled, len(steps), "delete", order_id, {}))
+        elif fate &lt; 0.85:
+            shipped = paid + minutes(rng.randrange(20, 90))
+            steps.append((shipped, len(steps), "update", order_id, {"status": "shipped", "updated_at": pg(shipped)}))
+
+rows, hour = {}, None
+for n, (now, _, op, order_id, values) in enumerate(sorted(steps), 1):
+    if op == "delete":
+        row = rows.pop(order_id)
+    else:
+        row = rows[order_id] = {**rows.get(order_id, {}), **values}
+    if args.events:
+        event = {"lsn": f"0/{n:X}", "op": op}
+        if op != "delete":
+            event["ts"] = row["updated_at"].replace(" ", "T").replace("+00", "Z")
+        print(json.dumps({**event, "row": dict(sorted(row.items()))}, separators=(",", ":")))
+        continue
+    if hour != now.strftime("%Y-%m-%d %H:00"):
+        hour = now.strftime("%Y-%m-%d %H:00")
+        print("--", hour)
+    if op == "insert":
+        print("INSERT INTO orders VALUES (%s, '%s', '%s', %s, '%s', '%s', '%s');" % tuple(row.values()))
+    elif op == "update":
+        print("UPDATE orders SET status = '%s', updated_at = '%s' WHERE id = %d;" % (*values.values(), order_id))
+    else:
+        print("DELETE FROM orders WHERE id = %d;" % order_id)
+</code></pre>
+<pre class="terminal"><code>$ python workload.py --events &gt; events.log
+$ wc -l &lt; events.log
+11019
+$ go build -o bin/ ./processor
+$ bin/processor
+events read: 11019 (from event 0), lines written: 1914, windows still open: 0, most open at once: 15
+inserts out of order: 63, of them too late and dropped: 50 (amount 10805)
+$ head -n 2 windows.jsonl
+{"window_start":"2026-03-01T08:00:00Z","country":"AE","revenue":390,"orders":4}
+{"window_start":"2026-03-01T08:00:00Z","country":"JO","revenue":490,"orders":2}
+$ jq -s 'map(.revenue) | add' windows.jsonl
+786035
+$ rm windows.jsonl
+$ bin/processor -crash-at 7300
+crash at event 7300
+$ bin/processor
+events read: 11019 (from event 0), lines written: 1914, windows still open: 0, most open at once: 15
+inserts out of order: 63, of them too late and dropped: 50 (amount 10805)
+$ wc -l &lt; windows.jsonl
+3192
+$ jq -s 'map(.revenue) | add' windows.jsonl
+1302820
+</code></pre>
+<p>التشغيل الكامل قرأ 11019 حدثاً وكتب 1914 سطراً، سطر لكل نافذة وبلد. وفي آخر السجل لا نافذة مفتوحة: آخر طلبية قبل 22:00، وتحديثات الشحن استمرت بعدها ودفعت العلامة المائية فوق آخر نافذة. وأكبر عدد للنوافذ المفتوحة في لحظة واحدة 15، فالحالة صغيرة مهما طال السجل.</p>
+<p>السطر الثاني من الملخص عن الترتيب. 63 طلبية وصلت ووقتها أقدم من وقت حدث سبقها: هذه طلبيات بعد الظهر المسجلة متأخرة. 13 منها وجدت نافذتها مفتوحة بفضل الدقائق العشر. و50 وصلت بعد أن كُتبت نافذتها فأُسقطت، ومجموعها 10805. المجموع الذي كتبه المعالج 786035، وهو مرجعنا في هذا الدرس، وللمبلغ المُسقَط <a href="lesson-03.html">الدرس التالي</a>.</p>
+<p>ثم الانهيار. مات المعالج عند الحدث 7300 وقد كتب 1278 سطراً. العائد لا يذكر شيئاً، فقرأ من الحدث 0 وألحق بالملف 1914 سطراً أخرى. صار في الملف 3192 سطراً ومجموعها 1302820: كل نافذة أُغلقت قبل الانهيار محسوبة مرتين. لا رسالة خطأ في أي من التشغيلين، والتشغيل الثاني طبع الملخص نفسه الذي طبعه التشغيل السليم.</p>
+<h2 id="example-2">مثال: نقطة حفظ، ومخرج لكل سطر فيه مفتاح</h2>
+<p>الانهيار نفسه عند الحدث 7300، والمعالج نفسه مع الخيار <code>-ckpt</code>: يحفظ حالته وإزاحته في <code>ckpt.json</code> كل 500 حدث، ويبدأ منها إن وجدها. ثم المخزن العمودي <code>sink.py</code>، وهو الأداة الحقيقية pyarrow: يقرأ <code>windows.jsonl</code>، ويحتفظ بآخر سطر لكل مفتاح، ويكتب ملف Parquet لكل يوم، مرتباً ببداية النافذة، 128 صفاً في كل مجموعة صفوف.</p>
+<pre data-file="sink.py"><code class="language-python">"""The columnar sink: windows.jsonl becomes Parquet files, one folder per day, sorted by window start."""
+import datetime
+import json
+import os
+import sys
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+
+def load(path):
+    """Keyed output: a (window, country) that was written twice keeps its last line."""
+    rows, lines = {}, 0
+    for line in open(path):
+        w = json.loads(line)
+        rows[w["window_start"], w["country"]] = w
+        lines += 1
+    return rows, lines
+
+
+def write(rows, folder):
+    """Rewrites the file of every day, each in one step: a reader never sees half a file."""
+    days = {}
+    for key in sorted(rows):
+        days.setdefault(key[0][:10], []).append(rows[key])
+    for day, windows in days.items():
+        starts = [datetime.datetime.fromisoformat(w["window_start"]).replace(tzinfo=None) for w in windows]
+        table = pa.table({
+            "window_start": pa.array(starts, pa.timestamp("ms")),   # UTC
+            "country": [w["country"] for w in windows],
+            "revenue": pa.array([w["revenue"] for w in windows], pa.int64()),
+            "orders": pa.array([w["orders"] for w in windows], pa.int32()),
+        })
+        os.makedirs(f"{folder}/day={day}", exist_ok=True)
+        pq.write_table(table, f"{folder}/day={day}/part-0.tmp", row_group_size=128)
+        os.replace(f"{folder}/day={day}/part-0.tmp", f"{folder}/day={day}/part-0.parquet")
+        groups = pq.ParquetFile(f"{folder}/day={day}/part-0.parquet").metadata.num_row_groups
+        print(f"day={day}: {len(windows)} rows in {groups} row groups, revenue {sum(w['revenue'] for w in windows)}")
+
+
+if __name__ == "__main__":
+    rows, lines = load(sys.argv[1])
+    print(f"{lines} lines for {len(rows)} keys: {lines - len(rows)} replaced by a later line with the same key")
+    write(rows, sys.argv[2])
+    print("total revenue", sum(w["revenue"] for w in rows.values()))
+</code></pre>
+<pre class="terminal"><code>$ rm windows.jsonl
+$ bin/processor -ckpt ckpt.json -crash-at 7300
+crash at event 7300
+$ jq -c '{events, offset, max_ts, open: (.open | length)}' ckpt.json
+{"events":7000,"offset":1526626,"max_ts":"2026-03-02T21:04:37Z","open":11}
+$ bin/processor -ckpt ckpt.json
+events read: 4019 (from event 7000), lines written: 691, windows still open: 0, most open at once: 15
+inserts out of order: 63, of them too late and dropped: 50 (amount 10805)
+$ jq -s 'map(.revenue) | add' windows.jsonl
+808640
+$ python sink.py windows.jsonl parquet
+1969 lines for 1914 keys: 55 replaced by a later line with the same key
+day=2026-03-01: 642 rows in 6 row groups, revenue 251995
+day=2026-03-02: 636 rows in 5 row groups, revenue 264790
+day=2026-03-03: 636 rows in 5 row groups, revenue 269250
+total revenue 786035
+</code></pre>
+<p>عند الانهيار كانت آخر نقطة حفظ عند الحدث 7000. فيها الإزاحة بالبايتات، وأحدث وقت حدث، و11 نافذة مفتوحة بما جُمع فيها. العائد قرأ الملف وقفز إلى الإزاحة، فقرأ 4019 حدثاً بدل 11019، وأكمل النوافذ الإحدى عشرة من حيث كانت.</p>
+<p>لكن <code>jq</code> يعطي 808640، لا 786035. بين الحدث 7000 والحدث 7300 أُغلقت نوافذ وكُتب منها 55 سطراً، ثم كتبها العائد مرة ثانية. نقطة الحفظ قلّلت التكرار من 1278 سطراً إلى 55 ولم تمحه. هذا معنى «مرة على الأقل»، ومن يجمع السطور كما هي يخطئ بنحو 3% بدل 66%، وخطأ بهذا الحجم تصعب ملاحظته.</p>
+<p>المخزن أنهى المسألة: 1969 سطراً فيها 1914 مفتاحاً، والسطور الخمسة والخمسون المكررة استُبدل بكل منها سطر يحمل القيم نفسها. والمجموع 786035، مجموع التشغيل الذي لم ينهر. وكُتبت ثلاثة ملفات، ملف لكل يوم في مجلد اسمه <code>day=...</code>، وكل ملف يُكتب باسم مؤقت ثم يُستبدل به القديم، فلا يرى قارئ نصف ملف.</p>
+<p>لهذا العلاج شرط: أن يعيد المعالج السطر نفسه كلما أعاد القراءة. معالجنا يفي به، لأن ناتجه يتبع السجل وحده، ولا يدخل فيه وقت الجهاز ولا ترتيب خريطة: المفاتيح تُرتَّب قبل الكتابة.</p>
+<h2 id="example-3">مثال: ثلاثة انهيارات وملفات Parquet واحدة</h2>
+<p>الاختبار <code>test_crash.py</code> يشغّل الخط مرة بلا انهيار، ثم يعيده ثلاث مرات يموت المعالج في كل منها عند حدث مختلف: 300 قبل أي نقطة حفظ، و7499 قبل نقطة حفظ بحدث واحد، و11000 بعد نقطة حفظ مباشرة وقبل آخر السجل. وفي كل مرة يقارن جدول Parquet الناتج بجدول التشغيل السليم. والاختبار الرابع يمثّل النسخة الخاطئة: يجمع السطور دون مفتاحها.</p>
+<pre data-file="test_crash.py"><code class="language-python">import json
+import subprocess
+
+import pyarrow.parquet as pq
+import pytest
+
+from sink import load, write
+
+
+def run(folder, crash_at=None):
+    """Runs the processor in its own folder. With crash_at it dies there and is started again."""
+    command = ["bin/processor", "-out", f"{folder}/windows.jsonl", "-ckpt", f"{folder}/ckpt.json"]
+    if crash_at:
+        assert subprocess.run(command + ["-crash-at", str(crash_at)], capture_output=True).returncode == 1
+    subprocess.run(command, capture_output=True, check=True)
+    write(load(f"{folder}/windows.jsonl")[0], f"{folder}/parquet")
+    return folder
+
+
+@pytest.fixture(scope="module")
+def clean(tmp_path_factory):
+    return run(tmp_path_factory.mktemp("clean"))
+
+
+@pytest.mark.parametrize("crash_at", [300, 7499, 11000])
+def test_same_parquet_after_crash(clean, tmp_path, crash_at):
+    crashed = run(tmp_path, crash_at)
+    assert pq.read_table(f"{crashed}/parquet").equals(pq.read_table(f"{clean}/parquet"))
+
+
+def total(folder):
+    """The wrong reader: adds up the lines as they are, without the key."""
+    return sum(json.loads(line)["revenue"] for line in open(f"{folder}/windows.jsonl"))
+
+
+def test_sum_without_key(clean, tmp_path):
+    crashed, expected = total(run(tmp_path, 7499)), total(clean)
+    assert crashed == expected
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --tb=no -rA test_crash.py
+...F                                                                     [100%]
+=========================== short test summary info ============================
+PASSED test_crash.py::test_same_parquet_after_crash[300]
+PASSED test_crash.py::test_same_parquet_after_crash[7499]
+PASSED test_crash.py::test_same_parquet_after_crash[11000]
+FAILED test_crash.py::test_sum_without_key - assert 822480 == 786035
+1 failed, 3 passed in 0.48s
+</code></pre>
+<p>الاختبارات الثلاثة الأولى تقارن محتوى الملفات كله: كل نافذة، وكل بلد، وكل مبلغ، في الأيام الثلاثة. نجحت عند النقاط الثلاث، وهي حالات مختلفة فعلاً: الأولى عودة من الحدث 0 فوق مخرج فيه سطور، والثانية أبعد مسافة ممكنة عن آخر نقطة حفظ، والثالثة عودة لا تكرر شيئاً.</p>
+<p>والاختبار الرابع يسقط كما يجب، وسطره يقول السبب: 822480 لا تساوي 786035. لو نجح لكان معناه أن الاختبار لا يرى التكرار، ولما كان لنجاح الثلاثة الأولى قيمة. ثلاث نقاط عيّنة وليست برهاناً، و<a href="../06/lesson-06.html">درس نقاط الحفظ</a> يميت المعالج عند كل حدث. يكفينا هنا أن الخط كله، من السجل إلى Parquet، يعطي الملفات نفسها أياً كان موضع الانهيار.</p>
+<h2 id="example-4">مثال: استعلام يوم واحد يترك مجموعات الصفوف الأخرى</h2>
+<p>الملفات الثلاثة فيها 16 مجموعة صفوف. يعدّ <code>prune.py</code> من تذييل كل ملف المجموعات التي يتقاطع مدى <code>window_start</code> فيها مع يوم 2 مارس، ثم مع ساعة واحدة منه. ثم يطلب من DuckDB خطة التنفيذ الفعلية بـ<code>EXPLAIN ANALYZE</code> لثلاثة استعلامات: اليوم بشرط على <code>window_start</code>، والساعة بالشرط نفسه، واليوم بشرط على عمود المجلد <code>day</code>.</p>
+<pre data-file="prune.py"><code class="language-python">"""Which row groups can hold the windows of a period? Counted from the footers, then by DuckDB itself."""
+import datetime
+import glob
+
+import duckdb
+import pyarrow.parquet as pq
+
+FILES = sorted(glob.glob("parquet/*/*.parquet"))
+
+
+def from_footers(first, after):
+    """Counts the row groups whose min..max of window_start overlaps [first, after)."""
+    for path in FILES:
+        meta = pq.ParquetFile(path).metadata
+        stats = [meta.row_group(g).column(0).statistics for g in range(meta.num_row_groups)]
+        read = sum(s.min &lt; after and s.max &gt;= first for s in stats)
+        print(f"  {path}  {stats[0].min:%d %H:%M} .. {stats[-1].max:%d %H:%M}  read {read} of {len(stats)} row groups")
+
+
+def duck(where):
+    query = f"SELECT sum(revenue) FROM read_parquet('parquet/*/*.parquet') WHERE {where}"
+    plan = duckdb.sql("EXPLAIN ANALYZE " + query).fetchall()[0][1]
+    facts = [line.strip("│ ") for line in plan.splitlines() if "Files" in line or "Row Groups" in line]
+    print(f"  revenue {duckdb.sql(query).fetchall()[0][0]}: " + ", ".join(facts))
+
+
+day = datetime.datetime(2026, 3, 2)
+print("footers, the day 2026-03-02:")
+from_footers(day, day + datetime.timedelta(days=1))
+print("footers, one hour of it, 10:00 to 11:00:")
+from_footers(day.replace(hour=10), day.replace(hour=11))
+print("DuckDB, the day by window_start:")
+duck("window_start &gt;= TIMESTAMP '2026-03-02' AND window_start &lt; TIMESTAMP '2026-03-03'")
+print("DuckDB, the hour by window_start:")
+duck("window_start &gt;= TIMESTAMP '2026-03-02 10:00' AND window_start &lt; TIMESTAMP '2026-03-02 11:00'")
+print("DuckDB, the day by its folder:")
+duck("day = DATE '2026-03-02'")
+</code></pre>
+<pre class="terminal"><code>$ python prune.py
+footers, the day 2026-03-02:
+  parquet/day=2026-03-01/part-0.parquet  01 08:00 .. 01 21:55  read 0 of 6 row groups
+  parquet/day=2026-03-02/part-0.parquet  02 08:00 .. 02 21:55  read 5 of 5 row groups
+  parquet/day=2026-03-03/part-0.parquet  03 08:00 .. 03 21:55  read 0 of 5 row groups
+footers, one hour of it, 10:00 to 11:00:
+  parquet/day=2026-03-01/part-0.parquet  01 08:00 .. 01 21:55  read 0 of 6 row groups
+  parquet/day=2026-03-02/part-0.parquet  02 08:00 .. 02 21:55  read 2 of 5 row groups
+  parquet/day=2026-03-03/part-0.parquet  03 08:00 .. 03 21:55  read 0 of 5 row groups
+DuckDB, the day by window_start:
+  revenue 264790: Total Files Read: 3, Row Groups Scanned: 5 / 16
+DuckDB, the hour by window_start:
+  revenue 17110: Total Files Read: 3, Row Groups Scanned: 2 / 16
+DuckDB, the day by its folder:
+  revenue 264790: Scanning Files: 1/3, Total Files Read: 1, Row Groups Scanned: 5 / 5
+</code></pre>
+<p>التذييل يقول ما سيفعله القارئ قبل أن يقرأ صفاً. كل ملف يغطي يومه من 08:00 إلى 21:55، فمدى اليومين الآخرين لا يتقاطع مع 2 مارس، ومن الملف الأوسط تلزم مجموعاته الخمس. وللساعة من 10:00 إلى 11:00 تلزم مجموعتان من خمس، لأن الصفوف مرتبة بالوقت وكل مجموعة تغطي نحو ثلاث ساعات.</p>
+<p>وDuckDB يؤكد العدّ من جهته. بالشرط على <code>window_start</code> فتح الملفات الثلاثة ليقرأ تذييلاتها، ثم مسح 5 مجموعات من 16 لليوم، و2 من 16 للساعة. وبالشرط على <code>day</code> لم يفتح إلا ملفاً واحداً: قيمة العمود مأخوذة من اسم المجلد، فاستُبعد الملفان الآخران من مساريهما. والإيراد 264790 في الطريقتين، وهو ما طبعه المخزن لذلك اليوم.</p>
+<p>الطريقتان تتكاملان. المجلد يستبعد أياماً كاملة دون أن يُفتح ملف، وإحصاءات المجموعات تعمل داخل اليوم. والثمن أن هذا الترتيب يخدم الفلتر بالوقت وحده: سؤال عن بلد واحد يمر على المجموعات كلها.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في الإنتاج يظهر العدّ المزدوج قفزةً في رقم يوم بعينه، يوم أُعيد فيه تشغيل المعالج، ولا يظهر خطأً في سجل. والأرقام التي تكشفه قبل أن يراه أحد في تقرير تأتي من الخط نفسه. المخزن يطبع عدد السطور التي استُبدلت: صفر في يوم هادئ، وعشرات بعد كل عودة، ورقم يكبر بلا إعادة تشغيل معناه معالج يعيد قراءة ما قرأه. والمعالج يطبع من أي حدث بدأ: <code>from event 0</code> في تشغيل يُنتظر منه أن يكمل معناه أن نقطة الحفظ لم تُقرأ.</p>
+<p>وراقب ثلاثة أرقام أخرى. تأخر المعالج: حجم <code>events.log</code> ناقص <code>offset</code> في نقطة الحفظ، بالبايتات. وعمر نقطة الحفظ وحجمها: ملف لم يتغير منذ ساعة والسجل يكبر معناه معالج واقف، وملف يكبر كل يوم معناه حالة لا تُغلق نوافذها. وعدّاد الأحداث المُسقطة لتأخرها: 50 عندنا، وارتفاعه المفاجئ خبر عن المصدر لا عن المعالج، مثل تطبيق يرسل طلبياته دفعة كل ساعة.</p>
+<p>وفي ملفات Parquet شغّل <code>EXPLAIN ANALYZE</code> على استعلام يفلتر بيوم واقرأ <code>Row Groups Scanned</code> و<code>Total Files Read</code>. إذا مسح استعلام اليوم كل المجموعات فقد كُتبت الملفات بلا ترتيب أو في مجموعة واحدة. وفي المحركات الحقيقية الفكرة نفسها بأسماء أخرى: نقاط الحفظ في Flink معطلة حتى تفعّلها بـ<code>enableCheckpointing</code>، وKafka Streams يجمع حفظ الإزاحة وكتابة المخرج في معاملة واحدة بالإعداد <code>processing.guarantee=exactly_once_v2</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>بلا نقطة حفظ: العودة من أول السجل إلى مخرج يُستبدل كله</td><td>سجل صغير، أو مهمة ليلية بالدفعات</td><td>زمن العودة يكبر مع السجل، ولا يصلح لسجل تُحذف مقاطعه القديمة</td></tr><tr><td>نقطة حفظ كل 500 حدث، ومخرج بمفتاح</td><td>معالج جارٍ والمخرج يقبل الاستبدال بالمفتاح</td><td>سطور مكررة يُسقطها القارئ: 55 عندنا بعد عودة واحدة، و384 إن كانت النقطة كل 5000 حدث</td></tr><tr><td>نقطة حفظ عند كل حدث</td><td>حالة صغيرة ومعدل أحداث منخفض</td><td>نقطة حفظ تُكتب وتُثبَّت بـ<code>fsync</code> 11020 مرة بدل 23، وتكرار لا يتجاوز ما يكتبه حدث واحد</td></tr><tr><td>علامة مائية أبعد: 30 دقيقة بدل 10</td><td>مصدر تتأخر أحداثه كثيراً والتقرير لا يستعجل</td><td>تُسقَط 29 طلبية بدل 50، وكل نافذة تُكتب بعد نصف ساعة، والنوافذ المفتوحة 32 على الأكثر بدل 15</td></tr><tr><td>ملف Parquet واحد لكل الأيام</td><td>بيانات قليلة لا تُحذف</td><td>تصحيح يوم يعيد كتابة كل شيء، واستبعاد الأيام بالإحصاءات وحدها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حفظ الإزاحة وحدها، أو حفظها في ملف والحالة في ملف آخر</strong> العائد يكمل القراءة من مكانه بنوافذ فارغة، فينقص مجموع كل نافذة كانت مفتوحة، بلا أي خطأ. الحالة والإزاحة في ملف واحد يُستبدل بإعادة تسمية واحدة.</li><li><strong>كتابة نقطة الحفظ قبل أن يثبَّت المخرج على القرص</strong> إن وقع الانهيار بينهما قالت النقطة إن نوافذ كُتبت وهي لم تُكتب، ولن يعيدها أحد. الترتيب: <code>Sync</code> للمخرج، ثم نقطة الحفظ.</li><li><strong>جمع سطور المخرج كما هي لأن التكرار «لا يحدث عندنا»</strong> يحدث بعد كل عودة، ورأيته: 808640 بدل 786035. أعطِ كل سطر مفتاحاً، واجعل القارئ يحتفظ بآخر سطر للمفتاح.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أعد مثال الانهيار عند الحدث 7499 مرتين، واحذف <code>windows.jsonl</code> و<code>ckpt.json</code> قبل كل مرة: الأولى بالخيار <code>-every 1</code> في التشغيلين، والثانية بالخيار <code>-every 5000</code>. في كل مرة سجّل كم حدثاً قرأ العائد وكم سطراً استبدل المخزن. يجب أن تحصل على 3520 حدثاً بلا تكرار، ثم 6019 حدثاً و418 سطراً مكرراً.</li><li>غيّر <code>lateness</code> في <code>logic.go</code> إلى صفر ثم إلى 30 دقيقة، وفي كل مرة أعد بناء المعالج بالأمر <code>go build -o bin/ ./processor</code> وشغّله على السجل كله بالأمر <code>bin/processor -out /dev/null</code>. يجب أن ترى 60 طلبية مُسقطة و5 نوافذ مفتوحة على الأكثر، ثم 29 طلبية و32 نافذة. ما الذي اشتريته بالانتظار وما الذي دفعته؟</li><li>ضع الوسم <code>json:"-"</code> على الحقل <code>Open</code> في <code>logic.go</code>، فتصير نقطة الحفظ إزاحة بلا نوافذ، وشغّل <code>test_crash.py</code>. يجب أن يسقط اختبار النقطة 7499 وينجح اختبارا 300 و11000. اشرح لماذا نجا هذان.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>معالج تدفق يقرأ من سجل ويكتب نتائجه في مخزن. كيف تضمن ألا تُحسب نتيجة مرتين بعد انهيار، دون معاملة موزعة؟</summary><div><p>أحفظ حالة المعالج وإزاحته في السجل معاً في نقطة حفظ تُستبدل ذرياً، فيعود المعالج إلى لحظة متسقة. ما كُتب بين آخر نقطة والانهيار سيُكتب ثانية، فالتسليم إلى المخرج مرة على الأقل. لذلك أعطي كل نتيجة مفتاحاً ثابتاً، مثل بداية النافذة مع البلد، وأجعل الكتابة في المخزن upsert بالمفتاح، فيصير الأثر مرة واحدة. الثمن أن المعالج يجب أن يعيد النتيجة نفسها عند إعادة القراءة، وأن المخزن يجب أن يقبل الاستبدال بالمفتاح.</p></div></details><details class="qa"><summary>كيف تختار المدة بين نقطتي حفظ؟</summary><div><p>هي موازنة بين كلفة تُدفع دائماً وكلفة تُدفع عند العودة. نقطة متكررة تعني كتابة الحالة و<code>fsync</code> مرات كثيرة، وهذا يثقل مع حالة كبيرة. ونقطة متباعدة تعني أحداثاً أكثر تُعاد قراءتها بعد الانهيار، ونتائج أكثر تُكتب مرتين وعلى المخزن أن يسقطها. في مثالنا، بنقطة كل 500 حدث أعاد العائد 300 حدث وكرر 55 سطراً، وبنقطة كل 5000 حدث يعيد 2300 حدث ويكرر 384. أبدأ من زمن العودة الذي يُقبل، ثم أقيس كلفة النقطة الواحدة بحجم الحالة الفعلي، ولا أخمّن أياً منهما.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://arrow.apache.org/docs/python/parquet.html">Apache Arrow: Reading and Writing the Apache Parquet Format</a></li><li><a href="https://duckdb.org/docs/stable/data/partitioning/hive_partitioning">DuckDB: Hive Partitioning</a></li><li><a href="https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/fault-tolerance/checkpointing/">Apache Flink: Checkpointing</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/08/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"عاد المعالج من نقطة حفظ عند الحدث 7000 بعد انهيار عند 7300، ومجموع سطور المخرج 808640 بدل 786035. لماذا؟","options":["لأن 55 سطراً كُتبت قبل الانهيار وكُتبت بعده","لأن 55 طلبية متأخرة حُسبت في نافذتين معاً","لأن العائد قرأ السجل من الحدث 0 مرة ثانية","لأن النوافذ المفتوحة عند الانهيار بدأت من الصفر"],"answer":0,"why":"النوافذ التي أُغلقت بين نقطة الحفظ والانهيار كانت في المخرج، والعائد من النقطة أغلقها وكتبها من جديد."},{"q":"ما الذي يجعل السطر المكرر في \u003ccode>windows.jsonl\u003c/code> غير مؤذٍ بعد المخزن؟","options":["أن المخزن يحتفظ بآخر سطر لكل نافذة وبلد","أن نقطة الحفظ تسجّل أرقام السطور المكتوبة","أن المعالج يحذف من الملف ما كتبه قبل الانهيار","أن ملف Parquet يرفض صفين بالقيم نفسها"],"answer":0,"why":"المفتاح بداية النافذة مع البلد، والسطر المعاد يحمل القيم نفسها، فاستبداله بسابقه لا يغيّر شيئاً."},{"q":"استعلام يفلتر \u003ccode>window_start\u003c/code> بيوم 2 مارس مسح 5 مجموعات صفوف من 16. ما الذي سمح بترك الإحدى عشرة؟","options":["مدى الوقت في إحصاءات كل مجموعة لا يتقاطع مع اليوم","فهرس B-tree على العمود \u003ccode>window_start\u003c/code> يُبنى داخل كل ملف","ضغط العمود \u003ccode>window_start\u003c/code> بترميز القاموس","ترتيب الصفوف بالبلد قبل كتابة الملفات"],"answer":0,"why":"الصفوف مرتبة بالوقت ومقسّمة بالأيام، فإحصاءات min و max لكل مجموعة مدى ضيق، وما لا يتقاطع مداه مع الشرط يُترك."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/08/lesson-01.html">السابق · المصدر والتدفق: من جدول الطلبيات إلى سجل أحداث</a><a href="../../data-systems/08/lesson-03.html">التالي · التقرير والمطابقة وإعادة المعالجة</a></nav></main>
+</div></div>
+</body></html>

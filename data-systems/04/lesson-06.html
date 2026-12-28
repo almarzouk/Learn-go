@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التوافق أثناء الترقية المتدرجة وفحصه في CI · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="عصر الخميس ينشر الفريق الإصدار الجديد من خدمة الطلبيات، وهو يكتب الحقل loyalty_points . النشر متدرج : تُستبدل النسخ واحدة بعد أخرى، فتعمل نسخ قديمة وج">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/04/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الترميز وتطور المخطط</a></nav>
+<h1>التوافق أثناء الترقية المتدرجة وفحصه في CI</h1><p class="term" lang="en" dir="ltr">Compatibility in a rolling upgrade</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أنواع التوافق الثلاثة في جدول واحد</a></li><li><a href="#example-2">مثال: المنتِج حُدّث أولاً والمستهلك يتعطل</a></li><li><a href="#example-3">مثال: المستهلك أولاً، ثم التغيير على خطوتين</a></li><li><a href="#example-4">مثال: <code>buf breaking</code> مقابل الفرع الرئيسي</a></li><li><a href="#example-5">مثال: مدقق توافق Avro كما يشغّله سجل المخططات</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-2">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>عصر الخميس ينشر الفريق الإصدار الجديد من خدمة الطلبيات، وهو يكتب الحقل <code>loyalty_points</code>. <a href="../../devops/05/lesson-01.html">النشر متدرج</a>: تُستبدل النسخ واحدة بعد أخرى، فتعمل نسخ قديمة وجديدة معاً دقائق. مستهلك المخزن ما زال بإصداره القديم ويرفض كل حقل لا يعرفه. تصله أول رسالة من نسخة جديدة فيتوقف، ثم يعاد تشغيله فيقرأ الرسالة نفسها ويتوقف. يتراجع الفريق عن النشر، والرسائل الجديدة باقية في سجل الرسائل.</p>
+<p>سؤال التوافق إذن ليس عن مخططين على الورق. هو عمّن يعمل الآن، وعمّا كُتب من قبل وما زال يُقرأ: رسالة في سجل رسائل أو صف في قاعدة بيانات قد يقرؤه بعد سنوات كود لم يُكتب بعد. في هذا الدرس تسمّي أنواع التوافق الثلاثة، وتختار منها ترتيب النشر، وتجعل CI يرفض التغيير الكاسر قبل أن يُدمج.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تصنّف أي تغيير في المخطط: متوافق خلفياً أو أمامياً أو في الاتجاهين، بجدول يحسب ذلك تشغيلاً، وتستنتج منه أي طرف يُنشر أولاً.</li><li>تعيد إنتاج مستهلك يتعطل عند أول رسالة من منتِج حُدّث قبله، وتصلحه بترتيب النشر الصحيح وبتغيير من خطوتين.</li><li>تضع فحصين في CI: <code>buf breaking</code> لملفات <code>.proto</code> مقابل الفرع الرئيسي، ومدقق توافق لمخططات Avro كالذي يشغّله سجل المخططات.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في أي لحظة من النشر هناك مجموعتان: إصدارات تكتب وإصدارات تقرأ. الكتّاب هم المنتِجون الذين يعملون الآن، ومعهم كل إصدار كتب بيانات ما زالت محفوظة. والقرّاء هم المستهلكون الذين يعملون الآن. يجب أن يعمل كل زوج من كاتب وقارئ، والنشر المتدرج يضمن أن الأزواج المتقاطعة ستظهر: كاتب جديد مع قارئ قديم، وكاتب قديم مع قارئ جديد.</p>
+<p>من هنا الأسماء الثلاثة. التغيير متوافق خلفياً إن قرأ الكود الجديد البيانات القديمة، ومتوافق أمامياً إن قرأ الكود القديم البيانات الجديدة، ومتوافق توافقاً كاملاً إن تحقق الاثنان. والنوع يحدد ترتيب النشر. التغيير المتوافق خلفياً فقط يبدأ بالقرّاء: حين يكتب أول منتِج بالشكل الجديد يكون كل قارئ قد صار جديداً. والمتوافق أمامياً فقط يبدأ بالكتّاب، ولا يُحدَّث القرّاء إلا بعد أن تخرج البيانات القديمة من مدى القراءة. والكامل لا يهمه الترتيب. وما لا يتوافق في أي اتجاه يُقسم إلى خطوات كل منها متوافقة.</p>
+<p>أشهر تقسيم هو التغيير من خطوتين لحقل مطلوب: أضفه اختيارياً، وهذه خطوة متوافقة توافقاً كاملاً. ثم انتظر حتى يكتبه كل منتِج وتنتهي البيانات التي لا تحمله أو تُعبَّأ. ثم اجعله مطلوباً. هي الفكرة نفسها التي عرفتها في قواعد البيانات باسم <a href="../../database-design/08/lesson-02.html">توسيع ثم تقليص</a>.</p>
+<p>والقواعد تُنسى، فمكان الفحص هو CI: قارن المخطط المقترح بالمخطط المنشور، وأفشل البناء إن كسر التغيير التوافق المتفق عليه. لملفات <code>.proto</code> تفعل ذلك أداة <code>buf</code>. ولمخططات Avro يفعله سجل المخططات عند التسجيل: يرفض المخطط الكاسر قبل أن تُكتب به رسالة واحدة. وسجل المخططات المستعمل مع Kafka يسمّي أنماطه بهذه الأسماء نفسها: <code>BACKWARD</code> و<code>FORWARD</code> و<code>FULL</code>.</p>
+<h2 id="example-1">مثال: أنواع التوافق الثلاثة في جدول واحد</h2>
+<p>الدالة <code>can_read</code> تجيب عن سؤال واحد: هل يقرأ كود يحمل مخطط القارئ بيانات كُتبت بمخطط الكاتب؟ تولّد قيمة من مخطط الكاتب وترمّزها، ثم تحاول مطابقتها بمخطط القارئ كما في درس Avro. نسألها عن خمسة تغييرات في الاتجاهين، ومن الجوابين يخرج نوع التوافق وترتيب النشر.</p>
+<p class="aside">أمثلة هذه المرحلة تعمل بلغة Go وPython 3، وبعضها يحتاج Node. مكتبات Python المستعملة فيها تُثبَّت مرة واحدة: <code>pip install grpcio-tools protobuf fastavro msgpack jsonschema pytest</code>. والأداة <code>buf</code> في الدرس الأخير تُثبَّت بالأمر <code>go install github.com/bufbuild/buf/cmd/buf@v1.76.0</code>.</p>
+<pre data-file="main.py"><code class="language-python">import io
+
+import fastavro
+from fastavro.utils import generate_one
+
+
+def record(*fields):
+    return fastavro.parse_schema({"type": "record", "name": "Order", "fields": list(fields)})
+
+
+def can_read(reader, writer):
+    """Can code that holds `reader` decode data written with `writer`?"""
+    buf = io.BytesIO()
+    fastavro.schemaless_writer(buf, writer, generate_one(writer))
+    try:
+        fastavro.schemaless_reader(io.BytesIO(buf.getvalue()), writer, reader)
+        return True
+    except fastavro.read.SchemaResolutionError:
+        return False
+
+
+ID = {"name": "id", "type": "long"}
+QTY = {"name": "quantity", "type": "int"}
+COUPON = {"name": "coupon", "type": "string"}
+OLD = record(ID, QTY, COUPON)
+CHANGES = {
+    "add a field with a default": record(ID, QTY, COUPON, {"name": "loyalty_points", "type": "int", "default": 0}),
+    "add a field without a default": record(ID, QTY, COUPON, {"name": "loyalty_points", "type": "int"}),
+    "remove a field": record(ID, QTY),
+    "rename with an alias": record(ID, {"name": "qty", "type": "int", "aliases": ["quantity"]}, COUPON),
+    "change int to string": record(ID, {"name": "quantity", "type": "string"}, COUPON),
+}
+VERDICT = {
+    (True, True): "FULL      any order",
+    (True, False): "BACKWARD  readers first",
+    (False, True): "FORWARD   writers first",
+    (False, False): "NONE      split the change",
+}
+
+print(f"{'change':31}{'new reads old':&gt;14}{'old reads new':&gt;15}  compatible deploy")
+for name, new in CHANGES.items():
+    backward, forward = can_read(new, OLD), can_read(OLD, new)
+    print(f"{name:31}{'yes' if backward else 'NO':&gt;14}{'yes' if forward else 'NO':&gt;15}  {VERDICT[backward, forward]}")
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+change                          new reads old  old reads new  compatible deploy
+add a field with a default                yes            yes  FULL      any order
+add a field without a default              NO            yes  FORWARD   writers first
+remove a field                            yes             NO  BACKWARD  readers first
+rename with an alias                      yes             NO  BACKWARD  readers first
+change int to string                       NO             NO  NONE      split the change
+</code></pre>
+<p>العمود الأول من الأجوبة هو التوافق الخلفي، والثاني هو الأمامي. تغيير واحد من الخمسة متوافق توافقاً كاملاً: إضافة حقل له قيمة افتراضية. هذا التغيير تنشره بأي ترتيب، ولهذا تدور عليه القواعد كلها.</p>
+<p>حذف الحقل وإعادة تسميته متوافقان خلفياً فقط: الكود الجديد يقرأ القديم، والكود القديم يطلب حقلاً لم يعد يُكتب. فالقرّاء أولاً: إذا حُدّث المنتِج قبلهم وصلت إلى قارئ قديم رسالة لا يقرؤها. والإضافة بلا قيمة افتراضية متوافقة أمامياً فقط: الكتّاب أولاً، لكن القارئ الجديد لن يقرأ ما كُتب قبل التغيير، فلا يصلح هذا التغيير ما دامت بيانات قديمة تُقرأ.</p>
+<p>وتغيير النوع لا يتوافق في أي اتجاه، وليس له ترتيب نشر ينقذه. يُقسم: حقل جديد بالنوع الجديد يضاف بقيمة افتراضية، ثم يُحذف القديم لاحقاً، وكل من الخطوتين له سطر في هذا الجدول.</p>
+<p>الجدول محسوب بمخططات Avro لأن أخطاءها صريحة، والتعريفات نفسها تنطبق على Protobuf وJSON. الذي يختلف هو شكل الفشل: خطأ هنا، وصمت هناك.</p>
+<h2 id="example-2">مثال: المنتِج حُدّث أولاً والمستهلك يتعطل</h2>
+<p>سجل الرسائل هنا ملف <code>orders.log</code> فيه رسالة JSON في كل سطر. المنتِج <code>producer.py</code> يكتب بالإصدار الذي نطلبه، والمستهلك <code>consumer.go</code> بإصداره القديم: يعرف ثلاثة حقول ويرفض غيرها، ويحفظ الإزاحة offset بعد كل رسالة في <code>offset.txt</code>. نكتب ثلاث رسائل قديمة، ثم نحدّث المنتِج وحده.</p>
+<pre data-file="producer.py"><code class="language-python">import json
+import random
+import sys
+
+version, count = sys.argv[1], int(sys.argv[2])
+rng = random.Random(7)
+try:
+    next_id = 1001 + sum(1 for _ in open("orders.log"))
+except FileNotFoundError:
+    next_id = 1001
+
+with open("orders.log", "a") as log:
+    for i in range(count):
+        order = {"id": str(next_id + i), "sku": f"sku-{rng.randrange(500):04d}", "quantity": rng.randint(1, 5)}
+        if version == "v2":
+            order["loyalty_points"] = order["quantity"] * 10
+        log.write(json.dumps(order) + "\n")
+print(f"producer {version}: appended {count} orders")
+</code></pre>
+<pre data-file="consumer.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"strconv"
+)
+
+// The consumer as deployed last month: it knows three fields and rejects anything else.
+type Order struct {
+	ID       string `json:"id"`
+	SKU      string `json:"sku"`
+	Quantity int    `json:"quantity"`
+}
+
+func main() {
+	saved, _ := os.ReadFile("offset.txt")
+	offset, _ := strconv.Atoi(string(saved)) // 0 when the file does not exist yet
+	f, _ := os.Open("orders.log")
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for n := 0; sc.Scan(); n++ {
+		if n &lt; offset {
+			continue
+		}
+		dec := json.NewDecoder(bytes.NewReader(sc.Bytes()))
+		dec.DisallowUnknownFields()
+		var o Order
+		if err := dec.Decode(&amp;o); err != nil {
+			fmt.Printf("offset %d: CRASH: %v\n", n, err)
+			os.Exit(1)
+		}
+		fmt.Printf("offset %d: order %s, %d x %s\n", n, o.ID, o.Quantity, o.SKU)
+		os.WriteFile("offset.txt", []byte(strconv.Itoa(n+1)), 0o644)
+	}
+	fmt.Println("caught up")
+}
+</code></pre>
+<pre class="terminal"><code>$ python producer.py v1 3
+producer v1: appended 3 orders
+$ go run consumer.go
+offset 0: order 1001, 2 x sku-0165
+offset 1: order 1002, 1 x sku-0202
+offset 2: order 1003, 5 x sku-0037
+caught up
+$ python producer.py v2 2
+producer v2: appended 2 orders
+$ go run consumer.go
+offset 3: CRASH: json: unknown field "loyalty_points"
+exit status 1
+$ go run consumer.go
+offset 3: CRASH: json: unknown field "loyalty_points"
+exit status 1
+</code></pre>
+<p>الرسائل الثلاث الأولى مرّت. ثم كتب المنتِج الجديد رسالتين، فتوقف المستهلك عند الإزاحة 3، وهي أول رسالة جديدة. والتشغيل الثاني يمثّل إعادة التشغيل الآلية: المستهلك يبدأ من الإزاحة المحفوظة، فيقرأ الرسالة نفسها ويتوقف عندها. لن يتقدم مهما أعيد تشغيله، والرسالة عند الإزاحة 4 وكل ما بعدها ينتظر خلفها.</p>
+<p>والتراجع عن إصدار المنتِج لا يحل شيئاً: الرسالتان في سجل الرسائل، وهو لا يُعدَّل. المستهلك القديم يجب أن يمرّ بهما في كل الأحوال.</p>
+<p>الصرامة نفسها ليست الخطأ. في الدرس الثاني كانت <code>DisallowUnknownFields</code> ما كشف الاسم الخاطئ. الخطأ أن إضافة حقل صارت عند هذا المستهلك تغييراً غير متوافق أمامياً، ثم نُشر المنتِج أولاً، وهو الترتيب الذي لا يحتمله تغيير كهذا.</p>
+<h2 id="example-3">مثال: المستهلك أولاً، ثم التغيير على خطوتين</h2>
+<p>المنتِج <code>producer.py</code> هو نفسه. المستهلك الجديد يعرف <code>loyalty_points</code> حقلاً اختيارياً، ويبقى صارماً مع كل اسم آخر. ننشره قبل المنتِج. ثم نجرّب الخطوة الثانية بالخيار <code>-require</code> الذي يجعل الحقل مطلوباً: مرة والرسائل القديمة ما زالت في السجل، ومرة من الإزاحة 3 بعد أن خرجت من مدى القراءة.</p>
+<pre data-file="consumer.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"strconv"
+)
+
+// Step one: the consumer learns the new field as OPTIONAL, before any producer writes it.
+type Order struct {
+	ID            string `json:"id"`
+	SKU           string `json:"sku"`
+	Quantity      int    `json:"quantity"`
+	LoyaltyPoints *int   `json:"loyalty_points"` // nil: the producer did not send it
+}
+
+func main() {
+	require := flag.Bool("require", false, "step two: reject orders without loyalty_points")
+	from := flag.Int("from", -1, "start at this offset instead of the saved one")
+	flag.Parse()
+
+	saved, _ := os.ReadFile("offset.txt")
+	offset, _ := strconv.Atoi(string(saved))
+	if *from &gt;= 0 {
+		offset = *from
+	}
+	f, _ := os.Open("orders.log")
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	for n := 0; sc.Scan(); n++ {
+		if n &lt; offset {
+			continue
+		}
+		dec := json.NewDecoder(bytes.NewReader(sc.Bytes()))
+		dec.DisallowUnknownFields() // still strict: a misspelled name is still an error
+		var o Order
+		err := dec.Decode(&amp;o)
+		if err == nil &amp;&amp; *require &amp;&amp; o.LoyaltyPoints == nil {
+			err = fmt.Errorf("loyalty_points is required")
+		}
+		if err != nil {
+			fmt.Printf("offset %d: CRASH: %v\n", n, err)
+			os.Exit(1)
+		}
+		points := "not set"
+		if o.LoyaltyPoints != nil {
+			points = strconv.Itoa(*o.LoyaltyPoints)
+		}
+		fmt.Printf("offset %d: order %s, points: %s\n", n, o.ID, points)
+		os.WriteFile("offset.txt", []byte(strconv.Itoa(n+1)), 0o644)
+	}
+	fmt.Println("caught up")
+}
+</code></pre>
+<pre data-file="producer.py"><code class="language-python">import json
+import random
+import sys
+
+version, count = sys.argv[1], int(sys.argv[2])
+rng = random.Random(7)
+try:
+    next_id = 1001 + sum(1 for _ in open("orders.log"))
+except FileNotFoundError:
+    next_id = 1001
+
+with open("orders.log", "a") as log:
+    for i in range(count):
+        order = {"id": str(next_id + i), "sku": f"sku-{rng.randrange(500):04d}", "quantity": rng.randint(1, 5)}
+        if version == "v2":
+            order["loyalty_points"] = order["quantity"] * 10
+        log.write(json.dumps(order) + "\n")
+print(f"producer {version}: appended {count} orders")
+</code></pre>
+<pre class="terminal"><code>$ python producer.py v1 3
+producer v1: appended 3 orders
+$ go run consumer.go
+offset 0: order 1001, points: not set
+offset 1: order 1002, points: not set
+offset 2: order 1003, points: not set
+caught up
+$ python producer.py v2 2
+producer v2: appended 2 orders
+$ go run consumer.go
+offset 3: order 1004, points: 20
+offset 4: order 1005, points: 10
+caught up
+$ go run consumer.go -require -from 0
+offset 0: CRASH: loyalty_points is required
+exit status 1
+$ go run consumer.go -require -from 3
+offset 3: order 1004, points: 20
+offset 4: order 1005, points: 10
+caught up
+</code></pre>
+<p>الترتيب انعكس فاختفى التعطل. المستهلك الجديد نُشر والمنتِج ما زال قديماً، فقرأ الرسائل الثلاث ووجد النقاط غير مضبوطة. المؤشر <code>*int</code> هو ما يفرّق هنا بين الغياب والصفر. ثم حُدّث المنتِج، فقرأ المستهلك الرسالتين الجديدتين بنقاطهما. في كل لحظة من هذا التسلسل كان كل قارئ يعمل قادراً على قراءة كل ما في السجل.</p>
+<p>الخطوة الثانية هي جعل الحقل مطلوباً، وهي تغيير غير متوافق خلفياً: الكود الجديد يرفض البيانات القديمة. جرّبناها قبل أوانها من الإزاحة 0 فتوقف المستهلك عند أول رسالة قديمة. وجرّبناها من الإزاحة 3 فمرّت، لأن كل ما بقي في مدى القراءة يحمل الحقل. شرط الخطوة الثانية إذن ليس ترتيب نشر، بل حالة بيانات: كل كاتب يكتب الحقل، وكل رسالة لا تحمله خرجت من السجل بانتهاء مدة حفظها أو أعيدت كتابتها.</p>
+<p>والقاعدة لكل تغيير: اسأل الجدول الأول عن نوعه، وابدأ النشر بالطرف الذي يسمّيه. المتوافق خلفياً يبدأ بالقرّاء، والمتوافق أمامياً يبدأ بالكتّاب، وما سواهما يُقسم.</p>
+<h2 id="example-4">مثال: <code>buf breaking</code> مقابل الفرع الرئيسي</h2>
+<p>المستودع فيه <code>proto/order.proto</code> المنشور، و<code>buf.yaml</code> يختار فئة القواعد <code>WIRE_JSON</code>: ما يكسر الترميز الثنائي أو صيغة JSON. نثبّت النسخة المنشورة على الفرع <code>main</code>، ثم نجرّب ثلاثة تعديلات ونسأل <code>buf</code> بعد كل واحد: التعديل الصحيح من <code>next/order.proto</code>، ثم هو نفسه بعد حذف سطرَي <code>reserved</code>، ثم تغيير نوع <code>quantity</code>.</p>
+<pre data-file="proto/order.proto"><code class="language-proto">syntax = "proto3";
+package shop.v1;
+
+message Order {
+  int64 id = 1;
+  string customer = 2;
+  string sku = 3;
+  int32 quantity = 4;
+  string coupon = 5;
+}
+</code></pre>
+<pre data-file="buf.yaml"><code class="language-yaml">version: v2
+modules:
+  - path: proto
+breaking:
+  use:
+    - WIRE_JSON
+</code></pre>
+<pre data-file="next/order.proto"><code class="language-proto">syntax = "proto3";
+package shop.v1;
+
+message Order {
+  reserved 5;
+  reserved "coupon";
+  int64 id = 1;
+  string customer = 2;
+  string sku = 3;
+  int32 quantity = 4;
+  optional int32 loyalty_points = 6;
+}
+</code></pre>
+<pre class="terminal"><code>$ git init -q -b main . &amp;&amp; git add . &amp;&amp; git commit -q -m "release: order v1"
+$ cp next/order.proto proto/order.proto
+$ buf breaking --against '.git#branch=main' &amp;&amp; echo "no breaking changes"
+no breaking changes
+$ sed -i '/reserved/d' proto/order.proto
+$ buf breaking --against '.git#branch=main'
+proto/order.proto:4:1:Previously present field "5" with name "coupon" on message "Order" was deleted without reserving the name "coupon".
+proto/order.proto:4:1:Previously present field "5" with name "coupon" on message "Order" was deleted without reserving the number "5".
+$ git checkout -q proto/order.proto &amp;&amp; sed -i 's/int32 quantity = 4;/string quantity = 4;/' proto/order.proto
+$ buf breaking --against '.git#branch=main'
+proto/order.proto:8:3:Field "4" with name "quantity" on message "Order" changed type from "int32" to "string". See https://developers.google.com/protocol-buffers/docs/proto3#updating for wire compatibility rules and https://developers.google.com/protocol-buffers/docs/proto3#json for JSON compatibility rules.
+</code></pre>
+<p>الأمر واحد في المرات الثلاث، وهو ما يوضع في CI كما هو: قارن ملفات المجلد الحالي بما في الفرع <code>main</code>. التعديل الأول حذف <code>coupon</code> مع حجز رقمه واسمه وأضاف حقلاً اختيارياً برقم جديد، فلم يطبع <code>buf</code> شيئاً وخرج بالرمز صفر.</p>
+<p>بعد حذف سطرَي <code>reserved</code> صار الحذف نفسه كاسراً، وجاء الاعتراض في سطرين: الاسم غير محجوز، والرقم غير محجوز. وكل سطر يبدأ بالملف ورقم السطر والعمود، فتستطيع أداة CI أن تعرضه في طلب الدمج عند مكانه. وتغيير النوع رُفض برسالة تسمّي الحقل والنوعين. في الحالتين خرج <code>buf</code> برمز غير صفري، وهذا ما يوقف البناء.</p>
+<p>هذه هي الأخطاء التي رأيتها في الدرسين الثالث والرابع تمرّ بصمت عند القراءة. الفحص نقلها من بيانات تالفة في الإنتاج إلى سطر أحمر في طلب الدمج. والفئة قرار منك: <code>WIRE_JSON</code> تسمح بحذف حقل محجوز، وهناك فئات أشد تمنع كل ما يكسر الكود المولَّد، وفئة <code>WIRE</code> أخف لا تهتم بالأسماء.</p>
+<h2 id="example-5">مثال: مدقق توافق Avro كما يشغّله سجل المخططات</h2>
+<p>سجل المخططات <code>Registry</code> يحفظ إصدارات المخطط ونمط التوافق المتفق عليه. قبل أن يقبل إصداراً جديداً يسأل <code>can_read</code> من المثال الأول، مقارنة بآخر إصدار مسجَّل. نسجّل السلسلة نفسها مرتين: بنمط <code>BACKWARD</code> ثم بنمط <code>FULL</code>.</p>
+<pre data-file="registry.py"><code class="language-python">import io
+
+import fastavro
+from fastavro.utils import generate_one
+
+
+def can_read(reader, writer):
+    """Can code that holds `reader` decode data written with `writer`?"""
+    buf = io.BytesIO()
+    fastavro.schemaless_writer(buf, writer, generate_one(writer))
+    try:
+        fastavro.schemaless_reader(io.BytesIO(buf.getvalue()), writer, reader)
+        return True
+    except fastavro.read.SchemaResolutionError:
+        return False
+
+
+class Registry:
+    def __init__(self, mode):
+        self.mode, self.versions = mode, []
+
+    def register(self, *fields):
+        new = fastavro.parse_schema({"type": "record", "name": "Order", "fields": list(fields)})
+        for old in self.versions[-1:]:  # compare with the latest registered version
+            if self.mode in ("BACKWARD", "FULL") and not can_read(new, old):
+                return "REJECTED: code with the new schema cannot read existing data"
+            if self.mode in ("FORWARD", "FULL") and not can_read(old, new):
+                return "REJECTED: code with the current schema cannot read new data"
+        self.versions.append(new)
+        return f"registered as version {len(self.versions)}"
+
+
+ID = {"name": "id", "type": "long"}
+QTY = {"name": "quantity", "type": "int"}
+COUPON = {"name": "coupon", "type": "string"}
+POINTS = {"name": "loyalty_points", "type": ["null", "int"], "default": None}
+NOTE = {"name": "gift_note", "type": "string"}
+
+for mode in ("BACKWARD", "FULL"):
+    registry = Registry(mode)
+    print(f"mode {mode}:")
+    print("  v1 id, quantity, coupon:      ", registry.register(ID, QTY, COUPON))
+    print("  v2 add loyalty_points=null:   ", registry.register(ID, QTY, COUPON, POINTS))
+    print("  v3 add gift_note, no default: ", registry.register(ID, QTY, COUPON, POINTS, NOTE))
+    print("  v3 remove coupon instead:     ", registry.register(ID, QTY, POINTS))
+</code></pre>
+<pre class="terminal"><code>$ python registry.py
+mode BACKWARD:
+  v1 id, quantity, coupon:       registered as version 1
+  v2 add loyalty_points=null:    registered as version 2
+  v3 add gift_note, no default:  REJECTED: code with the new schema cannot read existing data
+  v3 remove coupon instead:      registered as version 3
+mode FULL:
+  v1 id, quantity, coupon:       registered as version 1
+  v2 add loyalty_points=null:    registered as version 2
+  v3 add gift_note, no default:  REJECTED: code with the new schema cannot read existing data
+  v3 remove coupon instead:      REJECTED: code with the current schema cannot read new data
+</code></pre>
+<p>في النمطين قُبل الإصدار الثاني: حقل جديد بقيمة افتراضية. ورُفض الحقل <code>gift_note</code> الذي لا قيمة افتراضية له، لأن كوداً يحمل هذا المخطط لن يقرأ ما كُتب من قبل. الرفض وقع عند التسجيل. المنتِج يسجّل مخططه قبل أن يكتب أول رسالة به، فلا تدخل سجل الرسائل رسالة كُتبت بمخطط مرفوض. قارن هذا بالمثال الثاني، حيث عرفنا بالمشكلة من مستهلك متعطل ورسائل لا تُسحب.</p>
+<p>والفرق بين النمطين في السطر الأخير. حذف <code>coupon</code> مقبول في <code>BACKWARD</code> ومرفوض في <code>FULL</code>، لأن القرّاء الحاليين يطلبونه بلا قيمة افتراضية. اختيار النمط اختيار لترتيب النشر: <code>BACKWARD</code> يعد بأن القرّاء يُحدَّثون قبل الكتّاب، و<code>FULL</code> لا يشترط ترتيباً ويسمح بتغييرات أقل.</p>
+<p>هذا المدقق يفحص بالتجربة: يولّد قيمة ويحاول قراءتها، ويقارن بآخر إصدار وحده. سجلات المخططات الحقيقية تقارن بنية المخططين مباشرة، وفيها أنماط تقارن بكل الإصدارات السابقة لا بآخرها. السؤال الذي تجيب عنه هو نفسه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>المشهد في الإنتاج هو ما رأيته في المثال الثاني، وله ثلاث علامات تظهر معاً. عدّاد إعادة تشغيل المستهلك يرتفع، وفي Kubernetes تظهر الحالة <code>CrashLoopBackOff</code>. و<a href="../../distributed-systems/06/lesson-05.html">تأخر المستهلك</a> يكبر بخط مستقيم لأن لا شيء يُسحب. وسجل أخطاء المستهلك يكرر السطر نفسه بالإزاحة نفسها: <code>json: unknown field "loyalty_points"</code> أو <code>SchemaResolutionError</code>. إزاحة واحدة تتكرر مع خطأ فك ترميز تعني رسالة لا يقرؤها هذا الإصدار، وقد بدأت كلها بعد نشر عند طرف آخر.</p>
+<p>للخروج طريقان، ولكل منهما ثمن. تحديث المستهلك إلى إصدار يقرأ الشكل الجديد يحل المشكلة من أصلها ويحتاج نشراً تحت الضغط. وتحويل الرسالة إلى <a href="../../distributed-systems/06/lesson-04.html">صندوق الرسائل الميتة</a> يحرّك الطابور، لكنه سيحوّل كل رسالة جديدة بعدها، فهو مهلة لا حل. أما <a href="../../devops/05/lesson-05.html">التراجع عن المنتِج</a> فليس طريقاً ثالثاً: يوقف كتابة رسائل جديدة ولا يزيل ما كُتب.</p>
+<p>ولكي تعرف متى تجوز الخطوة الثانية من تغيير الخطوتين، عُدّ الرسائل حسب إصدار كاتبها: وسم بإصدار المخطط على عدّاد الرسائل المستهلكة، أو نسبة الرسائل التي لا تحمل الحقل الجديد. حين تبلغ هذه النسبة صفراً وتمضي مدة حفظ سجل الرسائل كلها بعد ذلك، لم يبقَ في مدى القراءة ما يكسره جعل الحقل مطلوباً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قارئ متساهل يتجاوز ما لا يعرفه</td><td>إضافة الحقول يجب ألا تحتاج تنسيق نشر بين فرق</td><td>الاسم الخاطئ يمرّ بصمت، فيلزمه فحص للمخطط عند المنتِج وفي CI</td></tr><tr><td>قارئ صارم يرفض ما لا يعرفه</td><td>فريق واحد يملك الطرفين وينشر القارئ دائماً قبل الكاتب</td><td>كل إضافة تغيير كاسر أمامياً، وخطأ في الترتيب يوقف المستهلك</td></tr><tr><td>تغيير من خطوتين: اختياري ثم مطلوب</td><td>حقل جديد سيعتمد عليه الكود</td><td>نشران بدل واحد، وبينهما انتظار يحتاج قياساً يقول متى انتهت البيانات القديمة</td></tr><tr><td>فحص التوافق في CI أو في سجل مخططات</td><td>مخطط يشترك فيه أكثر من فريق أو يُكتب به ما يُحفظ</td><td>نمط يجب الاتفاق عليه، وقرار صريح حين يكون الكسر مقصوداً</td></tr><tr><td>موضوع جديد أو إصدار جديد للرسالة</td><td>تغيير كاسر لا يُقسم إلى خطوات متوافقة</td><td>الشكلان يُكتبان معاً مدة، وكل مستهلك ينتقل بنفسه</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اختبار الإصدار الجديد من المنتِج مع الإصدار الجديد من المستهلك فقط</strong> في النشر المتدرج يعمل القديم مع الجديد دقائق أو أياماً. اختبر الخليتين المتقاطعتين: كاتب جديد مع قارئ قديم، وكاتب قديم مع قارئ جديد.</li><li><strong>عدّ التراجع عن النشر علاجاً لرسالة لا يقرؤها المستهلك</strong> الرسائل الجديدة باقية في سجل الرسائل بعد التراجع، والمستهلك القديم سيصل إليها. افحص التوافق الأمامي قبل النشر، أو حدّث المستهلك.</li><li><strong>جعل الحقل الجديد مطلوباً في النشر نفسه الذي يضيفه</strong> البيانات القديمة والكتّاب القدامى لا يحملونه. أضفه اختيارياً، وانتظر حتى يكتبه الجميع وتنتهي البيانات القديمة، ثم اطلبه.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في الجدول الأول أعطِ <code>COUPON</code> قيمة افتراضية هي النص الفارغ وأعد التشغيل. يجب أن يصير سطر <code>remove a field</code> من النوع <code>FULL</code>. اشرح لماذا صار القارئ القديم قادراً على قراءة الجديد.</li><li>في المثال الثاني احذف السطر <code>dec.DisallowUnknownFields()</code> من <code>consumer.go</code> وأعد التسلسل نفسه. يجب أن يصل المستهلك إلى <code>caught up</code> في كل تشغيل، وألا يظهر <code>CRASH</code>. ما الخطأ الذي لن يكتشفه هذا المستهلك بعد الآن؟</li><li>في مثال <code>buf</code> غيّر رقم <code>quantity</code> من 4 إلى 7 في <code>proto/order.proto</code> وشغّل الفحص. يجب أن يعترض <code>buf</code> بسطرين عن حذف الحقل 4 دون حجز. لماذا يرى <code>buf</code> إعادة الترقيم حذفاً؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عندك منتِج ومستهلك لرسائل في سجل، وتريد إضافة حقل يعتمد عليه المستهلك، دون توقف. كيف تنشر التغيير؟</summary><div><p>على خطوتين. الأولى أضيف الحقل اختيارياً بقيمة افتراضية، وهو تغيير متوافق في الاتجاهين: أنشر مستهلكاً يقبل غياب الحقل، ثم المنتِج الذي يكتبه. ثم أقيس نسبة الرسائل التي لا تحمل الحقل وأنتظر حتى تبلغ صفراً وتمضي مدة حفظ سجل الرسائل. الثانية أجعل المستهلك يطلب الحقل. الثمن نشران وفترة انتظار، وهي الفكرة نفسها في توسيع ثم تقليص لمخطط قاعدة بيانات.</p></div></details><details class="qa"><summary>ما الذي يفحصه <code>buf breaking</code> أو سجل المخططات، وما الذي لا يفحصانه؟</summary><div><p>يقارنان المخطط المقترح بالمخطط المنشور ويرفضان ما يكسر التوافق المتفق عليه: حذف حقل دون حجزه، وتغيير نوع، وحقل Avro جديد بلا قيمة افتراضية. لا يفحصان المعنى: حقل بقي نوعه وصار يحمل الدولارات بدل السنتات يمرّ. ولا يفحصان أن الكود يتصرف صواباً مع الحقل الغائب، ولا أن ترتيب النشر احتُرم. لذلك أضيف اختبار مصفوفة بين الإصدارين، ومراجعة بشرية لكل تغيير في معنى حقل.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://buf.build/docs/breaking/">Buf: كشف التغييرات الكاسرة وقواعده</a></li><li><a href="https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html">Confluent Schema Registry: تطور المخطط وأنماط التوافق</a></li><li><a href="https://avro.apache.org/docs/1.12.0/specification/">Apache Avro: المواصفة، وفيها Schema Resolution</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/04/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"تغيير متوافق خلفياً فقط: الكود الجديد يقرأ البيانات القديمة، والكود القديم لا يقرأ الجديدة. أي طرف يُنشر أولاً؟","options":["الكتّاب كلهم أولاً، ثم القرّاء بعدهم","القرّاء كلهم أولاً، ثم الكتّاب بعدهم","لا يهم الترتيب في هذا النوع","الطرفان معاً في اللحظة نفسها"],"answer":1,"why":"ما دام قارئ قديم يعمل فلا يجوز أن تُكتب بيانات جديدة، فيُحدَّث القرّاء كلهم قبل أن يكتب أول كاتب بالشكل الجديد."},{"q":"تعطل المستهلك القديم عند رسالة من المنتِج الجديد، فتراجع الفريق عن إصدار المنتِج. لماذا يبقى المستهلك متعطلاً؟","options":["لأن الرسائل الجديدة باقية في سجل الرسائل وسيقرؤها من الإزاحة نفسها","لأن الإزاحة المحفوظة تعود إلى الصفر عند كل تراجع عن المنتِج","لأن المستهلك حفظ مخطط المنتِج الجديد ولا ينساه بعد التراجع عنه","لأن التراجع يعيد كتابة الرسائل القديمة في سجل الرسائل بالمخطط الجديد"],"answer":0,"why":"سجل الرسائل لا يُعدَّل بالتراجع، والمستهلك يبدأ من إزاحته المحفوظة، وهي الرسالة التي لا يستطيع قراءتها."},{"q":"أي تغيير يمرّ من \u003ccode>buf breaking\u003c/code> ومن سجل المخططات ويبقى خطراً على البيانات؟","options":["حقل حُذف من الرسالة دون حجز رقمه ولا اسمه في المخطط","حقل أضيف إلى مخطط Avro بلا قيمة افتراضية يأخذها القارئ","حقل تغيّر نوعه من \u003ccode>int32\u003c/code> إلى \u003ccode>string\u003c/code> مع بقاء رقمه واسمه","حقل بقي نوعه \u003ccode>int64\u003c/code> وصار يحمل الدولارات بدل السنتات"],"answer":3,"why":"الأدوات تقارن شكل المخطط: الأسماء والأرقام والأنواع والقيم الافتراضية، وتغيّر المعنى مع بقاء الشكل لا يراه إلا اختبار أو مراجعة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/04/lesson-05.html">السابق · Avro: مخطط الكاتب ومخطط القارئ</a><a href="../../data-systems/05/lesson-01.html">التالي · أدوات Unix كخط معالجة بالدفعات</a></nav></main>
+</div></div>
+</body></html>

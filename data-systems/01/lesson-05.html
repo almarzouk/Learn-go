@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSTable: مقاطع مرتبة وفهرس متفرق · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="كبر المتجر: مئة ألف قطعة اليوم، وصفحة تعرض قطع مورّد واحد من A10050 إلى A10150 تُفتح كل دقيقة. فهرس hash يجيب عن قطعة واحدة بقراءة واحدة. ولهذه الصفحة">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/01/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">محرك تخزين من ملف واحد</a></nav>
+<h1>SSTable: مقاطع مرتبة وفهرس متفرق</h1><p class="term" lang="en" dir="ltr">Sorted string table and sparse index</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مدى على فهرس hash</a></li><li><a href="#example-2">مثال: ملف مرتب وفهرس من كل مئة</a></li><li><a href="#example-3">مثال: مطابقة خريطة مرتبة</a></li><li><a href="#example-4">مثال: دمج متدفق لمقطعين</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كبر المتجر: مئة ألف قطعة اليوم، وصفحة تعرض قطع مورّد واحد من <code>A10050</code> إلى <code>A10150</code> تُفتح كل دقيقة. فهرس hash يجيب عن قطعة واحدة بقراءة واحدة. ولهذه الصفحة يسأل مداخله المئة ألف كلها، ثم يقرأ 101 قيمة من 101 موضع في الملف. ويحتاج فوق ذلك أن تسع الذاكرة كل مفتاح.</p>
+<p>للعيبين سبب واحد: القيود في الملف بترتيب وصولها، فلا يُعرف مكان مفتاح إلا إذا حُفظ موضعه. رتّب المقطع بالمفتاح فيتغير ذلك كله: يكفي أن تعرف موضع مفتاح من كل مئة، والمدى يصير قطعة متصلة من الملف، ودمج مقطعين يصير قراءة متتابعة لهما. اسم المقطع المرتب SSTable.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب مقطعاً مرتباً بالمفتاح، وتحتفظ في الذاكرة بمفتاح من كل مئة: فهرس متفرق sparse index.</li><li>تقيس القيود المقروءة لكل <code>Get</code> ولكل استعلام مدى، وتقارنها بما يفعله فهرس hash.</li><li>تدمج مقطعين مرتبين دمجاً متدفقاً لا يحمل في الذاكرة أكثر من قيدين.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>SSTable اختصار Sorted String Table، والاسم من ورقة Bigtable: ملف قيوده مرتبة بالمفتاح، وكل مفتاح فيه مرة واحدة، يُكتب دفعة واحدة ولا يتغير بعدها. والترتيب يشتري ثلاثة أشياء.</p>
+<p>الأول فهرس متفرق sparse index. في ملف غير مرتب يجب أن تحفظ موضع كل مفتاح، لأن موضع مفتاح لا يدل على موضع جاره. في ملف مرتب يكفي أن تحفظ مفتاحاً من كل مئة مع موضعه. المفتاح المطلوب يقع بين مدخلين متتاليين من الفهرس، فتجد بـ<a href="../../algorithms/02/lesson-05.html">البحث الثنائي</a> آخر مدخل لا يتجاوزه، وتقفز إلى موضعه، وتقرأ نحو مئة قيد على الأكثر. الذاكرة 1% من المفاتيح، والثمن مسح كتلة قصيرة بدل قراءة واحدة.</p>
+<p>الثاني المدى. المفاتيح بين <code>A10050</code> و<code>A10150</code> متجاورة في الملف، فتقفز إلى أولها وتقرأ إلى أن تتجاوز آخرها: قطعة متصلة واحدة. هذه أوراق <a href="../../databases/04/lesson-01.html">B-tree</a> التي تعرفها: قيم مرتبة متجاورة، وفوقها ما يدل على أول المدى. والفرق أن B-tree يعدّل صفحاته في مكانها، وSSTable لا يُعدَّل.</p>
+<p>الثالث الدمج merge. مقطعان مرتبان يُدمجان بقراءة كل منهما من أوله: تقارن القيدين الحاضرين، وتكتب صاحب المفتاح الأصغر، وتتقدم في ملفه. وإذا تساوى المفتاحان غلب المقطع الأحدث وأُهمل قيد الأقدم. هذه خطوة الدمج من <a href="../../algorithms/05/lesson-03.html">الترتيب بالدمج</a>، وهي هنا الرصّ نفسه بلا خريطة في الذاكرة فيها كل المفاتيح: في اليد قيدان مهما كبر الملفان.</p>
+<h2 id="example-1">مثال: مدى على فهرس hash</h2>
+<p>مخزن الدرس الثاني، وهو نموذجنا: سجل وفهرس hash، وفيه مئة ألف قطعة وصلت بترتيب عشوائي. نطلب القطع من <code>A10050</code> إلى <code>A10150</code> ونعدّ ما يفحصه المخزن وما يقرؤه.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"slices"
+)
+
+type loc struct {
+	off int64
+	n   int
+}
+
+// Store is the log with a hash index of lesson 2.
+type Store struct {
+	f     *os.File
+	size  int64
+	index map[string]loc
+}
+
+func (s *Store) Set(key, value string) {
+	s.f.WriteString(key + "," + value + "\n")
+	s.index[key] = loc{s.size + int64(len(key)) + 1, len(value)}
+	s.size += int64(len(key) + 1 + len(value) + 1)
+}
+
+// Range has no better plan than asking every entry of the index.
+func (s *Store) Range(from, to string) (pairs []string, examined, reads int, lo, hi int64) {
+	var keys []string
+	for key := range s.index {
+		examined++
+		if key &gt;= from &amp;&amp; key &lt;= to {
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	lo = s.size
+	for _, key := range keys {
+		l := s.index[key]
+		buf := make([]byte, l.n)
+		s.f.ReadAt(buf, l.off)
+		reads++
+		lo, hi = min(lo, l.off), max(hi, l.off)
+		pairs = append(pairs, key+"="+string(buf))
+	}
+	return pairs, examined, reads, lo, hi
+}
+
+func main() {
+	f, err := os.Create("stock.log")
+	if err != nil {
+		panic(err)
+	}
+	s := &amp;Store{f: f, index: map[string]loc{}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for _, i := range rng.Perm(100_000) { // stock updates arrive in no particular order
+		s.Set(fmt.Sprintf("A%05d", i), fmt.Sprint(rng.IntN(500)))
+	}
+	fmt.Println("keys in the file:", len(s.index), "| index entries in memory:", len(s.index))
+	pairs, examined, reads, lo, hi := s.Range("A10050", "A10150")
+	fmt.Println("Range A10050..A10150:", len(pairs), "results, first", pairs[0], "last", pairs[len(pairs)-1])
+	fmt.Println("  index entries examined:", examined)
+	fmt.Printf("  ReadAt calls: %d, scattered between byte %d and byte %d of a %d-byte file\n", reads, lo, hi, s.size)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+keys in the file: 100000 | index entries in memory: 100000
+Range A10050..A10150: 101 results, first A10050=258 last A10150=435
+  index entries examined: 100000
+  ReadAt calls: 101, scattered between byte 10110 and byte 1075834 of a 1078000-byte file
+</code></pre>
+<p>الجواب 101 قطعة. للوصول إليها فُحصت مداخل الفهرس المئة ألف كلها، ثم قُرئت القيم بـ 101 استدعاء <code>ReadAt</code> مواضعها بين البايت 10110 والبايت 1075834، أي على طول الملف كله. والسطر الأول هو الحدّ الآخر: في الذاكرة مدخل لكل مفتاح في الملف.</p>
+<h2 id="example-2">مثال: ملف مرتب وفهرس من كل مئة</h2>
+<p>نموذجنا لملف SSTable. الدالة <code>Write</code> تكتب الأزواج مرتبة بالمفتاح وتحفظ في <code>sparse</code> المفتاح الأول من كل مئة مع موضعه. و<code>seek</code> تجد بالبحث الثنائي آخر مدخل لا يتجاوز المفتاح المطلوب وتبدأ القراءة من موضعه. البيانات هي بيانات المثال السابق، والاستعلام نفسه.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"maps"
+	"math/rand/v2"
+	"os"
+	"slices"
+	"sort"
+	"strings"
+)
+
+const every = 100 // one index entry for every 100 records
+
+type entry struct {
+	key string
+	off int64
+}
+
+// SST is our model of an SSTable: a file of records sorted by key, written once and never changed.
+type SST struct {
+	f       *os.File
+	size    int64
+	sparse  []entry // every 100th key and the offset of its record
+	Scanned int     // records read by Get and Range
+}
+
+// Write stores the pairs in key order and remembers every 100th key.
+func Write(path string, data map[string]string) (*SST, error) {
+	f, err := os.Create(path)
+	if err != nil {
+		return nil, err
+	}
+	t, w := &amp;SST{f: f}, bufio.NewWriter(f)
+	for i, key := range slices.Sorted(maps.Keys(data)) {
+		if i%every == 0 {
+			t.sparse = append(t.sparse, entry{key, t.size})
+		}
+		n, _ := fmt.Fprintf(w, "%s,%s\n", key, data[key])
+		t.size += int64(n)
+	}
+	return t, w.Flush()
+}
+
+// seek returns a reader that starts at the last indexed key &lt;= key: the only block where key can be.
+func (t *SST) seek(key string) (*bufio.Scanner, int64) {
+	i := sort.Search(len(t.sparse), func(i int) bool { return t.sparse[i].key &gt; key }) - 1
+	start := int64(0)
+	if i &gt; 0 {
+		start = t.sparse[i].off
+	}
+	return bufio.NewScanner(io.NewSectionReader(t.f, start, t.size-start)), start
+}
+
+func (t *SST) Get(key string) (string, bool) {
+	for sc, _ := t.seek(key); sc.Scan(); {
+		t.Scanned++
+		k, v, _ := strings.Cut(sc.Text(), ",")
+		if k == key {
+			return v, true
+		}
+		if k &gt; key {
+			break // the file is sorted: key is not in it
+		}
+	}
+	return "", false
+}
+
+// Range returns the pairs with from &lt;= key &lt;= to, and the byte range of the file it walked.
+func (t *SST) Range(from, to string) (pairs []string, start, end int64) {
+	sc, start := t.seek(from)
+	end = start
+	for sc.Scan() {
+		t.Scanned++
+		end += int64(len(sc.Bytes()) + 1)
+		k, v, _ := strings.Cut(sc.Text(), ",")
+		if k &gt; to {
+			break
+		}
+		if k &gt;= from {
+			pairs = append(pairs, k+"="+v)
+		}
+	}
+	return pairs, start, end
+}
+
+func main() {
+	rng, data := rand.New(rand.NewPCG(1, 2)), map[string]string{}
+	for _, i := range rng.Perm(100_000) {
+		data[fmt.Sprintf("A%05d", i)] = fmt.Sprint(rng.IntN(500))
+	}
+	t, err := Write("stock.sst", data)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("keys in the file:", len(data), "| index entries in memory:", len(t.sparse))
+	total, worst := 0, 0
+	for range 10_000 {
+		t.Scanned = 0
+		t.Get(fmt.Sprintf("A%05d", rng.IntN(100_000)))
+		total, worst = total+t.Scanned, max(worst, t.Scanned)
+	}
+	fmt.Println("10000 random Gets: records scanned per Get: average", total/10_000, "| worst", worst)
+	t.Scanned = 0
+	_, ok := t.Get("A10050x")
+	fmt.Println("Get of a key that is not there: found", ok, "| records scanned", t.Scanned)
+	t.Scanned = 0
+	pairs, start, end := t.Range("A10050", "A10150")
+	fmt.Println("Range A10050..A10150:", len(pairs), "results, first", pairs[0], "last", pairs[len(pairs)-1])
+	fmt.Printf("  records scanned: %d, all in one slice: byte %d to byte %d of a %d-byte file\n", t.Scanned, start, end, t.size)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+keys in the file: 100000 | index entries in memory: 1000
+10000 random Gets: records scanned per Get: average 50 | worst 100
+Get of a key that is not there: found false | records scanned 52
+Range A10050..A10150: 101 results, first A10050=258 last A10150=435
+  records scanned: 152, all in one slice: byte 107741 to byte 109377 of a 1078000-byte file
+</code></pre>
+<p>السطر الأول: المفاتيح مئة ألف وفي الذاكرة ألف مدخل، أي 1%.</p>
+<p>السطر الثاني: عشرة آلاف قراءة عشوائية متوسطها 50 قيداً وأسوؤها 100، أي نصف كتلة في المتوسط وكتلة كاملة في أسوأ حالة. فهرس hash كان يصل بقراءة واحدة، وهذا ثمن الذاكرة التي وفرناها.</p>
+<p>السطر الثالث: المفتاح الغائب <code>A10050x</code> كلّف 52 قيداً. الملف المرتب يثبت الغياب دون أن يُقرأ كله: القراءة تتوقف عند أول مفتاح أكبر من المطلوب. لكنها كتلة مُسحت من أجل لا شيء، والمرحلة القادمة تعود إلى هذا الثمن.</p>
+<p>السطران الأخيران: النتائج هي نتائج المثال السابق، أول زوج وآخر زوج. قُرئ 152 قيداً: خمسون من بداية الكتلة قبل أول المدى، ثم 101 في المدى، ثم قيد واحد تجاوز نهايته فأوقف القراءة. وكلها قطعة متصلة من البايت 107741 إلى البايت 109377: 1636 بايتاً من ملف فيه أكثر من مليون.</p>
+<p>في النموذج تبسيط: القيود سطور نصية بلا CRC حتى يبقى الدرس في الترتيب. الملف الحقيقي يجمع قيوده في كتل حجمها بضعة كيلوبايتات، لكل كتلة مجموع تحقق ومدخل في الفهرس. بهذا الشكل تُبنى ملفات LevelDB وRocksDB وPebble.</p>
+<h2 id="example-3">مثال: مطابقة خريطة مرتبة</h2>
+<p>ملف الاختبار يُضاف إلى مجلد المثال السابق. يقارن 2000 قراءة عشوائية و500 مدى عشوائي بخريطة <code>map</code> ومفاتيحها المرتبة، ويثبّت حداً لعدد القيود المقروءة. ثم نكسر الشرط الذي يقوم عليه كل شيء: نجعل <code>Write</code> بأمر <code>sed</code> تكتب المفاتيح بلا ترتيب، ونعيد الاختبار.</p>
+<pre data-file="sst_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"math/rand/v2"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func TestMatchesSortedMap(t *testing.T) {
+	rng, data := rand.New(rand.NewPCG(7, 7)), map[string]string{}
+	for range 5_000 { // about a fifth of the 20,000 possible keys: reads both hit and miss
+		data[fmt.Sprintf("A%05d", rng.IntN(20_000))] = fmt.Sprint(rng.IntN(500))
+	}
+	sst, err := Write(filepath.Join(t.TempDir(), "stock.sst"), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keys := slices.Sorted(maps.Keys(data)) // the model: a map and its keys in order
+
+	worstGet := 0
+	for _, key := range append([]string{"0", "Z", keys[0], keys[len(keys)-1]}, randomKeys(rng, 2_000)...) {
+		sst.Scanned = 0
+		got, ok := sst.Get(key)
+		if want, wantOK := data[key]; got != want || ok != wantOK {
+			t.Fatalf("Get(%s) = %q, %v; the map says %q, %v", key, got, ok, want, wantOK)
+		}
+		worstGet = max(worstGet, sst.Scanned)
+	}
+	if worstGet &gt; every+1 {
+		t.Fatalf("a Get scanned %d records; one block and the record after it is %d", worstGet, every+1)
+	}
+
+	worstExtra := 0
+	for range 500 {
+		from := fmt.Sprintf("A%05d", rng.IntN(20_000))
+		to := fmt.Sprintf("A%05d", rng.IntN(20_000))
+		var want []string
+		for _, key := range keys {
+			if key &gt;= from &amp;&amp; key &lt;= to {
+				want = append(want, key+"="+data[key])
+			}
+		}
+		sst.Scanned = 0
+		got, _, _ := sst.Range(from, to)
+		if !slices.Equal(got, want) {
+			t.Fatalf("Range(%s, %s) returned %d pairs, the map says %d", from, to, len(got), len(want))
+		}
+		worstExtra = max(worstExtra, sst.Scanned-len(want))
+	}
+	if worstExtra &gt; every+1 {
+		t.Fatalf("a Range scanned %d records beyond its result; the limit is %d", worstExtra, every+1)
+	}
+	t.Logf("%d keys, %d index entries; worst Get scanned %d records; worst Range scanned %d beyond its result",
+		len(keys), len(sst.sparse), worstGet, worstExtra)
+}
+
+func randomKeys(rng *rand.Rand, n int) []string {
+	keys := make([]string, n)
+	for i := range keys {
+		keys[i] = fmt.Sprintf("A%05d", rng.IntN(20_000))
+	}
+	return keys
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v .
+=== RUN   TestMatchesSortedMap
+    sst_test.go:56: 4419 keys, 45 index entries; worst Get scanned 101 records; worst Range scanned 101 beyond its result
+--- PASS: TestMatchesSortedMap (0.12s)
+PASS
+ok  	demo	0.120s
+$ sed -i 's/slices.Sorted(maps.Keys(data))/slices.Collect(maps.Keys(data))/' main.go
+$ go test .
+--- FAIL: TestMatchesSortedMap (0.01s)
+    sst_test.go:28: Get(A00001) = "", false; the map says "24", true
+FAIL
+FAIL	demo	0.009s
+FAIL
+</code></pre>
+<p>الاختبار يقارن النتائج ثم يقارن العمل. أسوأ قراءة 101 قيد: كتلة كاملة والقيد الذي بعدها، وهي حال مفتاح غائب أكبر من كل ما في كتلته. وأسوأ مدى قرأ 101 قيد فوق نتيجته. لو غيّر أحد <code>seek</code> فجعلها تبدأ من أول الملف لبقيت النتائج صحيحة وفشل الاختبار عند هذا الحد.</p>
+<p>بعد أمر <code>sed</code> صار الملف بترتيب الخريطة العشوائي والفهرس المتفرق فوقه كما هو، ففشل الاختبار: مفتاح موجود في الخريطة لم يجده المخزن. وقد يختلف المفتاح المذكور في الرسالة من تشغيل إلى آخر، لأن ترتيب الخريطة يتغير. الفهرس المتفرق لا يعرف شيئاً عن 99% من المفاتيح، وصحته كلها مستعارة من ترتيب الملف.</p>
+<h2 id="example-4">مثال: دمج متدفق لمقطعين</h2>
+<p>مقطعان مرتبان، وهما نموذجنا. القديم فيه مئة ألف قطعة كمية كل منها 10. والأحدث فيه خُمس تلك القطع وقد صارت كميتها 99، ومعها عشرة آلاف قطعة جديدة رموزها تبدأ بالحرف <code>B</code>. الدالة <code>merge</code> تقرؤهما معاً من الأول وتكتب مقطعاً ثالثاً، والعدّاد <code>peak</code> يسجل أكبر عدد من القيود حملته الذاكرة في لحظة واحدة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"strings"
+)
+
+var held, peak int // records in memory right now, and the most there ever were
+
+// cursor reads one sorted file from front to back and holds a single record.
+type cursor struct {
+	sc       *bufio.Scanner
+	key, val string
+	ok       bool
+}
+
+func open(path string) *cursor {
+	f, err := os.Open(path)
+	if err != nil {
+		panic(err)
+	}
+	c := &amp;cursor{sc: bufio.NewScanner(f)}
+	c.next()
+	return c
+}
+
+func (c *cursor) next() {
+	if c.ok {
+		held--
+	}
+	if c.ok = c.sc.Scan(); c.ok {
+		c.key, c.val, _ = strings.Cut(c.sc.Text(), ",")
+		held++
+		peak = max(peak, held)
+	}
+}
+
+// merge writes the union of two sorted files in key order. A key found in both keeps the newer value.
+func merge(older, newer, out string) (written, replaced int) {
+	a, b := open(older), open(newer)
+	f, _ := os.Create(out)
+	w := bufio.NewWriter(f)
+	defer w.Flush()
+	for a.ok || b.ok {
+		switch {
+		case !b.ok || (a.ok &amp;&amp; a.key &lt; b.key):
+			fmt.Fprintf(w, "%s,%s\n", a.key, a.val)
+			a.next()
+		case !a.ok || b.key &lt; a.key:
+			fmt.Fprintf(w, "%s,%s\n", b.key, b.val)
+			b.next()
+		default: // the same key in both files: the older record is dead
+			fmt.Fprintf(w, "%s,%s\n", b.key, b.val)
+			a.next()
+			b.next()
+			replaced++
+		}
+		written++
+	}
+	return written, replaced
+}
+
+func main() {
+	old, _ := os.Create("seg-0001.sst") // 100,000 items, quantity 10
+	for i := range 100_000 {
+		fmt.Fprintf(old, "A%05d,10\n", i)
+	}
+	fresh, _ := os.Create("seg-0002.sst") // later: every 5th item restocked to 99, and 10,000 new items
+	for i := 0; i &lt; 100_000; i += 5 {
+		fmt.Fprintf(fresh, "A%05d,99\n", i)
+	}
+	for i := range 10_000 {
+		fmt.Fprintf(fresh, "B%05d,99\n", i)
+	}
+	written, replaced := merge("seg-0001.sst", "seg-0002.sst", "seg-0003.sst")
+	fmt.Println("inputs: 100000 and 30000 records | merged:", written, "| older records dropped:", replaced)
+	fmt.Println("most records in memory at once:", peak)
+
+	sorted, last, n := true, "", 0
+	for c := open("seg-0003.sst"); c.ok; c.next() {
+		sorted, last, n = sorted &amp;&amp; c.key &gt; last, c.key, n+1
+		if c.key == "A00004" || c.key == "A00005" || c.key == "B00001" {
+			fmt.Println(" ", c.key, "=", c.val)
+		}
+	}
+	fmt.Println("output:", n, "records, every key once and in order:", sorted)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+inputs: 100000 and 30000 records | merged: 110000 | older records dropped: 20000
+most records in memory at once: 2
+  A00004 = 10
+  A00005 = 99
+  B00001 = 99
+output: 110000 records, every key once and in order: true
+</code></pre>
+<p>دخل 130 ألف قيد وخرج 110 آلاف. العشرون ألفاً التي سقطت هي القيود القديمة للقطع التي تغيّرت كميتها. القطعة <code>A00004</code> لم تتغير فبقيت 10، و<code>A00005</code> موجودة في المقطعين فغلب الأحدث بالقيمة 99، و<code>B00001</code> جديدة فدخلت في مكانها من الترتيب. والخرج مرتب وكل مفتاح فيه مرة واحدة: هو SSTable صالح يُبنى له فهرس متفرق كغيره.</p>
+<p>والسطر الثاني هو المقصود: لم يكن في الذاكرة أكثر من قيدين في أي لحظة، قيد من كل ملف. لو كان كل ملف مئة غيغابايت لبقي الرقم 2. قارن هذا برصّ الدرس الثالث، وقد احتاج فهرساً فيه كل المفاتيح ليعرف أي قيد هو الحي.</p>
+<p>ويبقى سؤال مفتوح. الدالة <code>Write</code> أخذت البيانات كلها في خريطة ورتبتها قبل أن تكتب، والدمج يأخذ ملفات مرتبة أصلاً. لكن تعديلات المخزون تصل واحداً بعد واحد وبلا ترتيب، والملف المرتب لا يُلحق بآخره إلا مفتاح أكبر من كل ما فيه. فمن يرتب الكتابات قبل أن تصير SSTable، وأين تعيش إلى أن تُكتب؟ هذا أول درس في المرحلة القادمة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>الفهرس المتفرق موجود في PostgreSQL باسم BRIN: يحفظ أصغر قيمة وأكبر قيمة لكل 128 صفحة من الجدول، ولا يحفظ شيئاً عن الصفوف نفسها. جرّبناه على جدول فيه مليون قطعة: الجدول 5440 صفحة والفهرس 3 صفحات، أي 24 كيلوبايتاً. وهو مثل فهرسنا لا ينفع إلا إذا كان الجدول مرتباً على القرص بذلك العمود. والرقم الذي يخبرك بذلك هو <code>correlation</code> في <code>pg_stats</code>: قريب من 1 أو من -1 للمرتب، وقريب من 0 للمبعثر.</p>
+<p>وترى الفرق في <code>EXPLAIN (ANALYZE, BUFFERS)</code>. على الجدول المرتب أظهر استعلام مدى يعيد 101 صف السطر <code>Heap Blocks: lossy=128</code>، أي نطاقاً واحداً من الصفحات. وعلى نسخة مبعثرة من الجدول نفسه ترك المخطِّط الفهرس واختار <code>Seq Scan</code>. وحين أجبرناه على الفهرس بـ <code>SET enable_seqscan = off</code> أظهر <code>lossy=5312</code> من 5440 صفحة، ومعه <code>Rows Removed by Index Recheck: 976219</code>. يتغير الرقمان قليلاً مع كل تبعثر ومعناهما واحد: الفهرس موجود ولا يستبعد شيئاً يُذكر، فيُقرأ الجدول كله تقريباً ليعود 101 صف. والجدول الذي رتّبته مرة بـ <code>CLUSTER</code> يعود إلى التبعثر مع الكتابات الجديدة، وهو السؤال المفتوح نفسه بصيغة أخرى.</p>
+<p>وفي مخزن تكتبه أنت راقب رقمين متعاكسين: القيود المقروءة لكل <code>Get</code>، وحدّها حجم الكتلة، وبايتات الفهرس المتفرق في الذاكرة. الأول يصعد إذا كبّرت الكتلة، والثاني يصعد إذا صغّرتها. وإذا تجاوز الأول حجم الكتلة فالقراءة تبدأ من غير موضعها أو الملف غير مرتب.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>SSTable وفهرس متفرق</td><td>مفاتيح لا تسعها الذاكرة، واستعلامات مدى</td><td>الملف لا يُعدَّل: يلزم شيء يرتب الكتابات قبله ودمج بعده، والقراءة تمسح كتلة</td></tr><tr><td>سجل وفهرس hash، كما في الدرس الثاني</td><td>قراءة بالمفتاح وحده ومفاتيح تسعها الذاكرة</td><td>لا مدى، وكل مفتاح في الذاكرة</td></tr><tr><td>فهرس أكثف، مدخل لكل 10 قيود</td><td>قراءات نقطية كثيرة وذاكرة متاحة</td><td>عشرة أضعاف الذاكرة لفهرس المئة</td></tr><tr><td>فهرس أكثر تفرقاً، مدخل لكل 1000 قيد</td><td>مفاتيح كثيرة جداً وقراءات قليلة</td><td>كل قراءة تمسح مئات القيود</td></tr><tr><td>B-tree يُعدَّل في مكانه</td><td>قراءات ومدى مع كتابات معتدلة</td><td>كتابة عشوائية في الصفحات، كما في <a href="../../databases/04/lesson-06.html">تكلفة الفهارس على الكتابة</a></td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>بناء فهرس متفرق فوق ملف غير مرتب</strong> المفتاح قد يكون في أي كتلة، فلا يدل الفهرس على شيء. الفهرس المتفرق يصح لأن الملف مرتب، فتحقق من الترتيب عند الكتابة.</li><li><strong>تحميل الملفين في الذاكرة وترتيبهما عند الدمج</strong> ينجح في الاختبار ويفشل حين يكبر الملف عن الذاكرة. الملفان مرتبان أصلاً: احمل قيداً من كل واحد واكتب الأصغر.</li><li><strong>كتابة القيدين معاً أو أخذ الأقدم عند تساوي المفتاحين في الدمج</strong> يخرج المفتاح مرتين أو بقيمته القديمة. الأحدث يغلب، ولذلك يجب أن يعرف الدمج أي الملفين أحدث.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل <code>every</code> في المثال الثاني 10 ثم 1000 وشغّله. يجب أن ترى 10000 مدخل ومتوسط 5 قيود، ثم 100 مدخل ومتوسطاً قريباً من 500. أي قيمة تختار لمئة مليون مفتاح طول كل منها 16 بايتاً، ولماذا؟</li><li>ادمج ثلاثة مقاطع باستدعاء <code>merge</code> مرتين، وفي الثلاثة مفتاح واحد مشترك بثلاث قيم. اكتب اختباراً يثبت أن قيمة أحدث مقطع هي التي تخرج، ثم اعكس ترتيب المعاملين في أحد الاستدعاءين وانظر أي قيمة تخرج.</li><li>اطلب من مخزن المثال الثاني ألف مفتاح غائب بإضافة <code>x</code> إلى آخر مفاتيح عشوائية، واطبع متوسط القيود المقروءة لكل طلب. قارنه بمتوسط المفاتيح الموجودة وفسّر لماذا يتقاربان.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما SSTable، ولماذا يكفيه فهرس متفرق؟</summary><div><p>ملف قيوده مرتبة بالمفتاح، يُكتب مرة ولا يُعدَّل. ولأنه مرتب يكفي أن يُحفظ في الذاكرة مفتاح من كل كتلة مع موضعه: أي مفتاح يقع بين مدخلين متتاليين، فيوصل إليه ببحث ثنائي في الفهرس ثم مسح كتلة واحدة. الذاكرة جزء صغير من المفاتيح، واستعلام المدى قراءة متصلة. الثمن أن القراءة النقطية تمسح كتلة بدل قيد، وأن الملف لا يقبل كتابة في وسطه، فيلزم ما يرتب الكتابات قبله ودمج بعده.</p></div></details><details class="qa"><summary>كيف تدمج ملفين مرتبين كل منهما أكبر من الذاكرة، وما مصير المفتاح الموجود في الاثنين؟</summary><div><p>أفتح الملفين وأحمل قيداً واحداً من كل منهما. في كل خطوة أكتب صاحب المفتاح الأصغر وأتقدم في ملفه، فيخرج الناتج مرتباً والذاكرة قيدان. وإذا تساوى المفتاحان أكتب قيد الملف الأحدث وأتخطى قيد الأقدم، ولهذا يجب أن يعرف الدمج أي الملفين أحدث، من رقم المقطع مثلاً. القراءة والكتابة كلها متتابعة، وهذا هو الرصّ في المحركات المبنية على ملفات مرتبة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://research.google/pubs/bigtable-a-distributed-storage-system-for-structured-data/">Bigtable: A Distributed Storage System for Structured Data، الورقة التي جاء منها اسم SSTable</a></li><li><a href="https://www.postgresql.org/docs/18/brin.html">PostgreSQL 18: فهارس BRIN</a></li><li><a href="https://pkg.go.dev/sort#Search">Go: الدالة sort.Search</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/01/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"الفهرس المتفرق يحفظ مفتاحاً من كل 100، والمطلوب مفتاح ليس فيه. كيف تصل إليه \u003ccode>Get\u003c/code>؟","options":["تمسح الملف من أوله، فالفهرس لا يفيد إلا المفاتيح المحفوظة فيه","تطلبه من فهرس hash كامل محفوظ على القرص بجانب الملف","تحسب موضعه من طول القيد، فقيود الملف المرتب متساوية الطول","تبدأ من آخر مدخل لا يتجاوزه، وتقرأ حتى تجده أو تتجاوزه"],"answer":3,"why":"الملف مرتب، فالمفتاح إن وُجد يقع بين المدخل الذي لا يتجاوزه والمدخل الذي بعده."},{"q":"كُتب الملف بلا ترتيب ففشل الاختبار، والفهرس المتفرق لم يتغير فيه شيء. لماذا؟","options":["لأن \u003ccode>sort.Search\u003c/code> تعيد خطأ حين يكون الملف غير مرتب","لأن الفهرس يفترض أن ما بين كل مدخلين منه مرتب في الملف","لأن الخريطة العشوائية تكتب بعض المفاتيح مرتين في الملف","لأن الملف غير المرتب أكبر حجماً فتتغير مواضع القيود فيه"],"answer":1,"why":"الفهرس المتفرق لا يحفظ مواضع أغلب المفاتيح ويستنتجها من الترتيب، فإذا غاب الترتيب بطل الاستنتاج."},{"q":"تدمج \u003ccode>merge\u003c/code> ملفين حجم كل منهما 50 غيغابايت والذاكرة 1 غيغابايت. ما الذي يجعل ذلك ممكناً؟","options":["الملفان مرتبان، فيكفي قيد واحد حاضر من كل ملف في كل خطوة","الدمج يقسم كل ملف إلى أجزاء صغيرة ويرتب كل جزء وحده","الفهرس المتفرق للملفين يغني عن قراءة قيودهما من القرص","نظام التشغيل يحمّل الملفين في الذاكرة الافتراضية عند فتحهما"],"answer":0,"why":"أصغر مفتاح لم يُكتب بعد هو دائماً أحد القيدين الحاضرين، فلا حاجة إلى رؤية ما بعدهما."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/01/lesson-04.html">السابق · الاستعادة بعد الانهيار: سجل نصفه مكتوب</a><a href="../../data-systems/02/lesson-01.html">التالي · جدول الذاكرة memtable والتفريغ flush: من يرتّب الكتابات</a></nav></main>
+</div></div>
+</body></html>

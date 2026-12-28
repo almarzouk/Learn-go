@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avro: مخطط الكاتب ومخطط القارئ · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="سارة تحفظ كل ليلة أسطر الطلبيات في أرشيف يقرؤه فريق التحليل بعد شهور، واختارت له صيغة Avro. هذه الصيغة تذهب خطوة أبعد من Protobuf: البايتات لا تحمل أس">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/04/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الترميز وتطور المخطط</a></nav>
+<h1>Avro: مخطط الكاتب ومخطط القارئ</h1><p class="term" lang="en" dir="ltr">Avro: writer schema and reader schema</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: بايتات Avro: قيم بترتيب المخطط</a></li><li><a href="#example-2">مثال: مخطط آخر على البايتات نفسها</a></li><li><a href="#example-3">مثال: مخطط الكاتب يسافر مع البيانات، والقارئ يطابق</a></li><li><a href="#example-4">مثال: حقل جديد: بقيمة افتراضية وبدونها</a></li><li><a href="#example-5">مثال: اختبارات المطابقة: إضافة وحذف وإعادة تسمية</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-2">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>سارة تحفظ كل ليلة أسطر الطلبيات في أرشيف يقرؤه فريق التحليل بعد شهور، واختارت له صيغة Avro. هذه الصيغة تذهب خطوة أبعد من Protobuf: البايتات لا تحمل أسماء ولا أرقاماً، تحمل القيم وحدها. الطلبية التي أخذت 24 بايتاً في الدرس الثالث تأخذ هنا 19، ولا أرقام حقول يديرها أحد.</p>
+<p>بعد شهور قدّم أحدهم حقل المبلغ على حقل الكمية في المخطط. تفك نور قيداً قديماً بمخطط الكود الجديد فتقرأ طلبية كميتها 5997 ومبلغها 3، ولا يقع خطأ. ليس في البايتات وسم يدل على الحقل، فمعناها كله في المخطط الذي كُتبت به. فصار السؤال: كيف يصل هذا المخطط إلى من يقرأ بعد سنة بكود تغيّر؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقرأ بايتات قيد Avro بيدك وتقارنها ببايتات Protobuf، وترى ما يحدث حين تُفك بمخطط غير الذي كُتبت به.</li><li>تعطي القارئ مخطط الكاتب من ترويسة الملف أو بمعرّف في سجل مخططات، وتتركه يطابقه بمخططه: بالاسم، وبالقيم الافتراضية، وبالأسماء المستعارة.</li><li>تكتب اختبارات للإضافة والحذف وإعادة التسمية، وتعرف أي تغيير متوافق في الاتجاهين وأيها في اتجاه واحد.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>قيد Avro هو قيم حقوله متتابعة بترتيب المخطط. العدد الصحيح يُكتب varint بعد ترميز zigzag الذي يجعل الأعداد السالبة الصغيرة قصيرة أيضاً، والنص يُكتب طوله ثم بايتاته. لا وسم قبل القيمة ولا نوع سلك. فليس في البايتات ما يدل على أين يبدأ حقل أو ما نوعه، والخريطة الوحيدة هي المخطط الذي استعمله الكاتب، واسمه مخطط الكاتب writer schema.</p>
+<p>لهذا لا ينفع مخطط قريب من الصحيح. قارئ Protobuf بمخطط مختلف قليلاً يجد حدود الحقول من الوسوم ويتجاوز ما لا يعرفه. قارئ Avro بمخطط مختلف يقرأ البايتات من مواضع خاطئة، فيحصل على قيم في غير أماكنها أو على خطأ. فقاعدة Avro أن الفك يأخذ مخططين: مخطط الكاتب كما هو، ومخطط القارئ reader schema الذي ينتظره الكود. تفك المكتبة بالأول وتترجم إلى الثاني. الحقول تُطابَق بالاسم لا بالموضع. حقل عند الكاتب لا يعرفه القارئ يُتجاوز، وطوله معروف من مخطط الكاتب. وحقل عند القارئ لم يكتبه الكاتب يأخذ القيمة الافتراضية <code>default</code> من مخطط القارئ، وإن لم تكن له قيمة افتراضية فالنتيجة خطأ. والقارئ يذكر في <code>aliases</code> الأسماء القديمة لحقل أعيدت تسميته.</p>
+<p>يبقى أن يصل مخطط الكاتب إلى القارئ، وله ثلاث طرق شائعة. في الملفات يُكتب المخطط مرة في ترويسة الملف وبعده آلاف القيود. وفي الرسائل تحمل كل رسالة معرّفاً قصيراً، ويحفظ سجل مخططات schema registry المخطط المقابل لكل معرّف، وهكذا تُستعمل Avro مع Kafka. وفي اتصال مباشر يتبادل الطرفان المخططين عند بدايته.</p>
+<p>قارن بما عرفته عن Protobuf. هناك هوية الحقل رقمه، وهنا هويته اسمه. لا أحد يوزّع أرقاماً، فيمكن توليد المخطط آلياً من أعمدة جدول. والمقابل أن بايتات Avro بلا مخطط كاتبها لا تُقرأ أبداً.</p>
+<h2 id="example-1">مثال: بايتات Avro: قيم بترتيب المخطط</h2>
+<p>نرمّز الطلبية نفسها التي رمّزناها بصيغة Protobuf في الدرس الثالث ونطبع البايتات تحت بايتات Protobuf، وهي منقولة من خرج ذلك الدرس. ثم نفكّها بدالتين قصيرتين تمشيان على حقول المخطط بالترتيب، ونقارن بما تعيده <code>fastavro</code>.</p>
+<p class="aside">أمثلة هذه المرحلة تعمل بلغة Go وPython 3، وبعضها يحتاج Node. مكتبات Python المستعملة فيها تُثبَّت مرة واحدة: <code>pip install grpcio-tools protobuf fastavro msgpack jsonschema pytest</code>. والأداة <code>buf</code> في الدرس الأخير تُثبَّت بالأمر <code>go install github.com/bufbuild/buf/cmd/buf@v1.76.0</code>.</p>
+<pre data-file="main.py"><code class="language-python">import io
+
+import fastavro
+
+SCHEMA = fastavro.parse_schema({
+    "type": "record",
+    "name": "Order",
+    "fields": [
+        {"name": "id", "type": "long"},
+        {"name": "customer", "type": "string"},
+        {"name": "sku", "type": "string"},
+        {"name": "quantity", "type": "int"},
+        {"name": "amount_cents", "type": "long"},
+    ],
+})
+order = {"id": 1001, "customer": "Lina", "sku": "sku-0042", "quantity": 3, "amount_cents": 5997}
+
+buf = io.BytesIO()
+fastavro.schemaless_writer(buf, SCHEMA, order)
+data = buf.getvalue()
+print(f"avro:     {len(data)} bytes:", data.hex(" "))
+PROTOBUF = "08 e9 07 12 04 4c 69 6e 61 1a 08 73 6b 75 2d 30 30 34 32 20 03 28 ed 2e"
+print(f"protobuf: {len(bytes.fromhex(PROTOBUF))} bytes:", PROTOBUF)
+
+
+def read_long(data, pos):
+    value = shift = 0
+    while True:
+        byte = data[pos]
+        pos += 1
+        value |= (byte &amp; 0x7F) &lt;&lt; shift
+        if byte &lt; 0x80:
+            return (value &gt;&gt; 1) ^ -(value &amp; 1), pos  # undo zigzag
+        shift += 7
+
+
+def decode(schema, data):
+    pos, record = 0, {}
+    for field in schema["fields"]:  # the schema is the only map of the bytes
+        value, pos = read_long(data, pos)
+        if field["type"] == "string":
+            value, pos = data[pos:pos + value].decode(), pos + value
+        record[field["name"]] = value
+    return record
+
+
+print("by hand: ", decode(SCHEMA, data))
+print("fastavro:", fastavro.schemaless_reader(io.BytesIO(data), SCHEMA))
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+avro:     19 bytes: d2 0f 08 4c 69 6e 61 10 73 6b 75 2d 30 30 34 32 06 da 5d
+protobuf: 24 bytes: 08 e9 07 12 04 4c 69 6e 61 1a 08 73 6b 75 2d 30 30 34 32 20 03 28 ed 2e
+by hand:  {'id': 1001, 'customer': 'Lina', 'sku': 'sku-0042', 'quantity': 3, 'amount_cents': 5997}
+fastavro: {'id': 1001, 'customer': 'Lina', 'sku': 'sku-0042', 'quantity': 3, 'amount_cents': 5997}
+</code></pre>
+<p>ضع السطرين فوق بعضهما. في Protobuf يسبق كل قيمة وسم: <code>08</code> ثم <code>12</code> ثم <code>1a</code> ثم <code>20</code> ثم <code>28</code>. في Avro لا وسوم: <code>d2 0f</code> هو المعرّف 1001، ثم <code>08</code> طول الاسم وبعده <code>Lina</code>، ثم <code>10</code> طول الرمز وبعده بايتاته، ثم <code>06</code> الكمية 3، ثم <code>da 5d</code> المبلغ. الفرق خمسة بايتات، وهي الوسوم الخمسة. والأعداد تبدو مضاعفة لأن zigzag يكتب العدد الموجب n على أنه 2n: الكمية 3 كُتبت 6، والطول 4 كُتب 8.</p>
+<p>وانظر إلى <code>decode</code>: لا تبحث عن شيء في البايتات. تمشي على <code>schema["fields"]</code> بالترتيب وتقرأ لكل حقل ما يقوله نوعه. البايت <code>06</code> كمية لأن الحقل الرابع في المخطط اسمه <code>quantity</code> ونوعه <code>int</code>، وليس لأن شيئاً في البايتات يقول ذلك. غيّر المخطط فيتغير معنى كل بايت.</p>
+<h2 id="example-2">مثال: مخطط آخر على البايتات نفسها</h2>
+<p>الكاتب استعمل <code>V1</code>. قارئ يفك بمخططه هو دون مخطط الكاتب: مرة بمخطط <code>V2</code> الذي قدّم المبلغ على الكمية، ومرة بمخطط <code>V3</code> الذي أضاف <code>currency</code> بعد <code>sku</code>. في الحالتين نعطي المكتبة مخططاً واحداً، كأن البايتات كُتبت به.</p>
+<pre data-file="main.py"><code class="language-python">import io
+
+import fastavro
+
+
+def record(*fields):
+    return fastavro.parse_schema({"type": "record", "name": "Order",
+                                  "fields": [{"name": n, "type": t} for n, t in fields]})
+
+
+V1 = record(("id", "long"), ("customer", "string"), ("sku", "string"),
+            ("quantity", "int"), ("amount_cents", "long"))
+V2 = record(("id", "long"), ("customer", "string"), ("sku", "string"),
+            ("amount_cents", "long"), ("quantity", "int"))
+V3 = record(("id", "long"), ("customer", "string"), ("sku", "string"),
+            ("currency", "string"), ("quantity", "int"), ("amount_cents", "long"))
+
+buf = io.BytesIO()
+fastavro.schemaless_writer(buf, V1, {"id": 1001, "customer": "Lina", "sku": "sku-0042",
+                                     "quantity": 3, "amount_cents": 5997})
+data = buf.getvalue()
+
+for name, schema in [("V1", V1), ("V2", V2), ("V3", V3)]:
+    try:
+        print(name, fastavro.schemaless_reader(io.BytesIO(data), schema))
+    except Exception as e:
+        print(name, type(e).__name__, e)
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+V1 {'id': 1001, 'customer': 'Lina', 'sku': 'sku-0042', 'quantity': 3, 'amount_cents': 5997}
+V2 {'id': 1001, 'customer': 'Lina', 'sku': 'sku-0042', 'amount_cents': 3, 'quantity': 5997}
+V3 EOFError Expected 3 bytes, read 2
+</code></pre>
+<p>مع <code>V1</code> عادت الطلبية سليمة. مع <code>V2</code> عادت بلا خطأ والمبلغ 3 والكمية 5997: القارئ قرأ البايت <code>06</code> في الحقل الرابع عنده، وهو المبلغ، ثم قرأ <code>da 5d</code> في الخامس. تغيير ترتيب حقلين في المخطط، وهو تغيير لا يمس شيئاً في Protobuf، قلب القيمتين هنا.</p>
+<p>ومع <code>V3</code> وقع خطأ، وهذا من حسن الحظ. القارئ انتظر نصاً في الموضع الرابع، فقرأ <code>06</code> على أنه طول نص من 3 بايتات، ولم يجد بعده إلا بايتين. لو كان القيد أطول، أو تبعه قيد آخر في الملف، لقرأ ثلاثة بايتات من بيانات غيره وأكمل بقيم لا معنى لها.</p>
+<p>في الحالتين لم يخطئ الكاتب ولا المكتبة. الخطأ أن القارئ فك بمخططه هو. بايتات Avro لا تُفك إلا بمخطط كاتبها.</p>
+<h2 id="example-3">مثال: مخطط الكاتب يسافر مع البيانات، والقارئ يطابق</h2>
+<p>مخطط القارئ <code>NEW</code> يختلف عن مخطط الكاتب <code>OLD</code> في أربعة أشياء: حذف <code>customer</code>، وقدّم المبلغ، وأعاد تسمية <code>quantity</code> إلى <code>qty</code>، وأضاف <code>loyalty_points</code>. نكتب ملف Avro ونقرؤه بمخطط القارئ، ثم نرسل رسالة مفردة يسبقها معرّف مخطط من 4 بايتات يُبحث عنه في سجل مخططات.</p>
+<pre data-file="main.py"><code class="language-python">import io
+import struct
+
+import fastavro
+
+
+def record(*fields):
+    return fastavro.parse_schema({"type": "record", "name": "Order", "fields": list(fields)})
+
+
+OLD = record(
+    {"name": "id", "type": "long"},
+    {"name": "customer", "type": "string"},
+    {"name": "sku", "type": "string"},
+    {"name": "quantity", "type": "int"},
+    {"name": "amount_cents", "type": "long"},
+)
+NEW = record(
+    {"name": "id", "type": "long"},
+    {"name": "sku", "type": "string"},
+    {"name": "amount_cents", "type": "long"},  # moved up
+    {"name": "qty", "type": "int", "aliases": ["quantity"]},  # renamed
+    {"name": "loyalty_points", "type": "int", "default": 0},  # added
+)  # customer was removed
+order = {"id": 1001, "customer": "Lina", "sku": "sku-0042", "quantity": 3, "amount_cents": 5997}
+
+# 1. A data file: the writer's schema is in the header, once.
+with open("orders.avro", "wb") as out:
+    fastavro.writer(out, OLD, [order])
+raw = open("orders.avro", "rb").read()
+print(f"file: {len(raw)} bytes, starts with {raw[:36]}")
+with open("orders.avro", "rb") as f:
+    reader = fastavro.reader(f, reader_schema=NEW)
+    print("writer schema found in the file:", [field["name"] for field in reader.writer_schema["fields"]])
+    print("resolved:", next(reader))
+
+# 2. Single messages: a 4-byte schema id in front, the schema itself in a registry.
+REGISTRY = {1: OLD, 2: NEW}
+body = io.BytesIO()
+fastavro.schemaless_writer(body, OLD, order)
+message = struct.pack("&gt;I", 1) + body.getvalue()
+print(f"message: {len(message)} bytes:", message.hex(" "))
+
+(schema_id,) = struct.unpack("&gt;I", message[:4])
+resolved = fastavro.schemaless_reader(io.BytesIO(message[4:]), REGISTRY[schema_id], NEW)
+print(f"schema id {schema_id} -&gt; resolved:", resolved)
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+file: 322 bytes, starts with b'Obj\x01\x04\x14avro.codec\x08null\x16avro.schema\xd2\x03{'
+writer schema found in the file: ['id', 'customer', 'sku', 'quantity', 'amount_cents']
+resolved: {'id': 1001, 'sku': 'sku-0042', 'qty': 3, 'amount_cents': 5997, 'loyalty_points': 0}
+message: 23 bytes: 00 00 00 01 d2 0f 08 4c 69 6e 61 10 73 6b 75 2d 30 30 34 32 06 da 5d
+schema id 1 -&gt; resolved: {'id': 1001, 'sku': 'sku-0042', 'qty': 3, 'amount_cents': 5997, 'loyalty_points': 0}
+</code></pre>
+<p>الملف يبدأ بالبايتات <code>Obj\x01</code>، ثم بيانات وصفية فيها المفتاح <code>avro.schema</code> وبعده مخطط الكاتب نص JSON كامل. لهذا صار الملف 322 بايتاً لقيد من 19: المخطط يُدفع مرة لكل ملف. مع مليون قيد لا يُحس، ومع قيد واحد هو أغلب الملف. والقارئ لم يُعطَ <code>OLD</code> في الكود: وجده <code>fastavro.reader</code> في الترويسة.</p>
+<p>ثم المطابقة، وهي في السطر <code>resolved</code>. الكمية 3 وصلت إلى <code>qty</code> عبر الاسم المستعار. والمبلغ في مكانه مع أن ترتيبه تغيّر، لأن المطابقة بالاسم. و<code>customer</code> تجاوزه القارئ: يعرف من مخطط الكاتب أنه نص فيقرأ طوله ويقفز. و<code>loyalty_points</code> لم يكتبه أحد فأخذ القيمة الافتراضية من مخطط القارئ. هذه هي التغييرات التي أفسدت القراءة في المثال السابق، وقد مرّت كلها لأن المكتبة عرفت المخططين.</p>
+<p>والرسالة المفردة 23 بايتاً: 4 للمعرّف و19 للقيم. إرسال المخطط كله مع كل رسالة يكلّف مئات البايتات، فيُرسل معرّفه ويُحفظ هو في سجل المخططات، يسأله القارئ مرة لكل معرّف. سجل المخططات هنا قاموس في الذاكرة يمثّل خدمة حقيقية. ومنه تفهم لماذا تصير هذه الخدمة جزءاً لا يُستغنى عنه: إن ضاع المخطط رقم 1 فكل رسالة كُتبت به بايتات بلا معنى.</p>
+<h2 id="example-4">مثال: حقل جديد: بقيمة افتراضية وبدونها</h2>
+<p>نضيف <code>loyalty_points</code> إلى المخطط مرتين: مرة نوعه <code>["null", "int"]</code> وقيمته الافتراضية <code>null</code>، ومرة <code>int</code> بلا قيمة افتراضية. لكل منهما نجرّب الاتجاهين: قارئ جديد مع بيانات قديمة، وقارئ قديم مع بيانات جديدة. في كل مرة نعطي المكتبة مخطط الكاتب ومخطط القارئ.</p>
+<pre data-file="main.py"><code class="language-python">import io
+
+import fastavro
+
+BASE = [{"name": "id", "type": "long"}, {"name": "quantity", "type": "int"}]
+
+
+def record(*extra):
+    return fastavro.parse_schema({"type": "record", "name": "Order", "fields": BASE + list(extra)})
+
+
+OLD = record()
+WITH_DEFAULT = record({"name": "loyalty_points", "type": ["null", "int"], "default": None})
+NO_DEFAULT = record({"name": "loyalty_points", "type": "int"})
+
+
+def transfer(writer, reader, value):
+    buf = io.BytesIO()
+    fastavro.schemaless_writer(buf, writer, value)
+    try:
+        return fastavro.schemaless_reader(io.BytesIO(buf.getvalue()), writer, reader)
+    except fastavro.read.SchemaResolutionError as e:
+        return f"SchemaResolutionError: {e}"
+
+
+old_data = {"id": 1001, "quantity": 3}
+new_data = {"id": 1002, "quantity": 1, "loyalty_points": 120}
+for name, new in [("with a default", WITH_DEFAULT), ("without a default", NO_DEFAULT)]:
+    print(f"new field {name}:")
+    print("  new reader, old data:", transfer(OLD, new, old_data))
+    print("  old reader, new data:", transfer(new, OLD, new_data))
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+new field with a default:
+  new reader, old data: {'id': 1001, 'quantity': 3, 'loyalty_points': None}
+  old reader, new data: {'id': 1002, 'quantity': 1}
+new field without a default:
+  new reader, old data: SchemaResolutionError: No default value for field loyalty_points in Order
+  old reader, new data: {'id': 1002, 'quantity': 1}
+</code></pre>
+<p>مع القيمة الافتراضية يعمل الاتجاهان. القارئ الجديد وجد البيانات القديمة بلا الحقل فأعطاه <code>None</code>، والقارئ القديم تجاوز الحقل الذي لا يعرفه. النوع <code>["null", "int"]</code> اتحاد union: القيمة إما غائبة وإما عدد. هذه طريقة Avro في قول ما قاله <code>optional</code> في Protobuf: الغياب شيء والصفر شيء آخر.</p>
+<p>بلا قيمة افتراضية ينكسر اتجاه واحد. القارئ القديم ما زال يقرأ البيانات الجديدة، أما القارئ الجديد فلا يقرأ أي قيد قديم: مخطط الكاتب لا يحوي الحقل، ومخطط القارئ لا يقول ماذا يضع مكانه، فترفض المكتبة بخطأ يسمّي الحقل. هذا أفضل من صمت Protobuf الذي يضع صفراً، وأسوأ منه حين يقع في الإنتاج: كل الأرشيف صار غير مقروء لهذا القارئ.</p>
+<p>والحذف صورة معكوسة. إن حذفت حقلاً لا قيمة افتراضية له عند القراء القدامى فلن يقرؤوا البيانات الجديدة. فالقاعدة واحدة للاثنين: أضف أو احذف الحقول التي لها قيمة افتراضية فقط.</p>
+<h2 id="example-5">مثال: اختبارات المطابقة: إضافة وحذف وإعادة تسمية</h2>
+<p>المخططان في <code>schemas.py</code>، والاختبارات تنقل قيداً من كاتب إلى قارئ وتفحص ما وصل. ثلاثة اختبارات لقراءة القديم بالجديد، واختبار رابع يوثّق حداً: القارئ القديم لا يقرأ البيانات الجديدة بعد هذا التغيير. نشغّلها، ثم نحذف القيمة الافتراضية بأمر <code>sed</code> ونشغّلها ثانية.</p>
+<pre data-file="test_resolution.py"><code class="language-python">import io
+
+import fastavro
+import pytest
+
+from schemas import NEW, OLD
+
+OLD_ORDER = {"id": 1001, "customer": "Lina", "quantity": 3}
+NEW_ORDER = {"id": 1002, "qty": 1, "loyalty_points": 120}
+
+
+def transfer(writer, reader, value):
+    buf = io.BytesIO()
+    fastavro.schemaless_writer(buf, writer, value)
+    return fastavro.schemaless_reader(io.BytesIO(buf.getvalue()), writer, reader)
+
+
+def test_added_field_takes_its_default():
+    assert transfer(OLD, NEW, OLD_ORDER)["loyalty_points"] is None
+
+
+def test_removed_field_is_skipped():
+    assert "customer" not in transfer(OLD, NEW, OLD_ORDER)
+
+
+def test_renamed_field_arrives_through_its_alias():
+    assert transfer(OLD, NEW, OLD_ORDER)["qty"] == 3
+
+
+def test_old_reader_cannot_read_new_data():
+    # customer was removed and quantity renamed: the old reader has no default for them.
+    with pytest.raises(fastavro.read.SchemaResolutionError, match="customer"):
+        transfer(NEW, OLD, NEW_ORDER)
+</code></pre>
+<pre data-file="schemas.py"><code class="language-python">import fastavro
+
+
+def record(*fields):
+    return fastavro.parse_schema({"type": "record", "name": "Order", "fields": list(fields)})
+
+
+OLD = record(
+    {"name": "id", "type": "long"},
+    {"name": "customer", "type": "string"},
+    {"name": "quantity", "type": "int"},
+)
+NEW = record(
+    {"name": "id", "type": "long"},
+    {"name": "qty", "type": "int", "aliases": ["quantity"]},
+    {"name": "loyalty_points", "type": ["null", "int"], "default": None},
+)
+</code></pre>
+<pre class="terminal"><code>$ pytest -q
+....                                                                     [100%]
+4 passed in 0.02s
+$ sed -i 's/, "default": None//' schemas.py
+$ pytest -q | grep -E "^(E  |FAILED|[0-9]+ failed)"
+E   fastavro._read_common.SchemaResolutionError: No default value for field loyalty_points in Order
+E   fastavro._read_common.SchemaResolutionError: No default value for field loyalty_points in Order
+E   fastavro._read_common.SchemaResolutionError: No default value for field loyalty_points in Order
+FAILED test_resolution.py::test_added_field_takes_its_default - fastavro._rea...
+FAILED test_resolution.py::test_removed_field_is_skipped - fastavro._read_com...
+FAILED test_resolution.py::test_renamed_field_arrives_through_its_alias - fas...
+3 failed, 1 passed in 0.02s
+</code></pre>
+<p>التشغيل الأول: الإضافة والحذف وإعادة التسمية تمرّ كلها حين يقرأ الجديد ما كتبه القديم. والاختبار الرابع ينجح لأنه ينتظر خطأ: القارئ القديم يطلب <code>customer</code> وليس له عنده قيمة افتراضية، والبيانات الجديدة لا تحمله. وحتى لو كانت له قيمة افتراضية، فالاسم المستعار مكتوب في مخطط القارئ الجديد وحده، والقارئ القديم يبحث عن <code>quantity</code> فلا يجد إلا <code>qty</code>. الحذف وإعادة التسمية هنا متوافقان في اتجاه واحد، ويناسبان ملفات يقرؤها دائماً كود أحدث منها، ولا يناسبان طابوراً ما زال فيه مستهلك قديم.</p>
+<p>التشغيل الثاني: حذف القيمة الافتراضية لحقل واحد أسقط ثلاثة اختبارات لا واحداً، بالخطأ نفسه. المطابقة تفشل للقيد كله لا للحقل وحده، فحقل واحد بلا قيمة افتراضية يمنع قراءة كل قيد قديم.</p>
+<p>اكتب اختباراً كالرابع لكل حدّ تعرفه. إن أصلح أحد التوافق الأمامي يوماً ففشل هذا الاختبار خبر سار يُحدَّث معه، وإن لم يصلحه أحد فالاختبار وثيقة تقول للقادم الجديد أين الحد.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة الأوضح سطر في سجل أخطاء المستهلك بعد نشر: <code>SchemaResolutionError: No default value for field loyalty_points in Order</code>. اسم الحقل في الرسالة يدلّك على التغيير. إن ظهر عند القارئ الجديد فقد أضيف حقل بلا قيمة افتراضية، وإن ظهر عند قارئ قديم فقد حُذف حقل يحتاجه.</p>
+<p>العلامة الثانية أخبث: <code>EOFError</code>، أو قيم لا تُعقل مثل كمية بالآلاف ونصوص مقطوعة. معناها أن القارئ لا يفك بمخطط الكاتب الصحيح: معرّف مخطط خاطئ، أو كود يفك بمخططه هو. تحقق أولاً من المخطط الذي كُتبت به البيانات فعلاً. للملف: <code>fastavro.reader(f).writer_schema</code>، أو الأمر <code>getschema</code> في أداة <code>avro-tools</code> الرسمية، وأول أربعة بايتات في ملف Avro سليم هي <code>Obj</code> ثم البايت 1. وللرسالة: اقرأ المعرّف من أول بايتاتها واطلب مخططه من سجل المخططات.</p>
+<p>والعدّاد الذي يستحق لوحة: عدد أخطاء الفك لكل معرّف مخطط كاتب. خطأ يتركز في معرّف واحد يعني مخططاً واحداً غير متوافق. وخطأ يتوزع على كل المعرّفات يعني أن المشكلة في القارئ.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>ملف Avro بمخططه في الترويسة</td><td>تصدير وأرشيف ودفعات: قيود كثيرة في الملف الواحد</td><td>بضع مئات من البايتات لكل ملف، لا تُحس مع مليون قيد وتغلب على ملف فيه قيد واحد</td></tr><tr><td>رسالة Avro بمعرّف مخطط وسجل مخططات</td><td>رسائل صغيرة كثيرة في طابور</td><td>خدمة يتوقف عليها كل قارئ، ومعرّف في أول كل رسالة، ومخطط لا يجوز أن يضيع</td></tr><tr><td>Protobuf</td><td>استدعاءات بين خدمات، وقارئ قد لا يملك مخطط الكاتب بعينه</td><td>أرقام حقول يديرها إنسان ولا تُعاد، وبايتات أكثر قليلاً: 24 مقابل 19 في مثالنا</td></tr><tr><td>JSON</td><td>قارئ لا تعرفه ولا تستطيع أن توصل إليه مخططاً</td><td>الحجم والأنواع كما في الدرس الثاني، ولا قواعد تطور تُفحص</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>فك بايتات Avro بمخطط القارئ وحده لأنه قريب من مخطط الكاتب</strong> لا وسوم في البايتات تحدد الحقول، فالنتيجة قيم في غير أماكنها أو خطأ قراءة. أعطِ المكتبة مخطط الكاتب نفسه ومعه مخططك.</li><li><strong>إضافة حقل بلا <code>default</code></strong> القارئ الجديد لا يستطيع قراءة أي قيد قديم. كل حقل يضاف، وكل حقل قد يُحذف يوماً، يحتاج قيمة افتراضية.</li><li><strong>إعادة تسمية حقل مع <code>aliases</code> والظن أن التغيير صار متوافقاً في الاتجاهين</strong> الاسم المستعار يعمل عند القارئ الذي كتبه فقط. القراء القدامى لا يعرفون الاسم الجديد، فحدّثهم قبل أن يكتب أحد به.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل <code>quantity</code> تساوي <code>-3</code>. يجب أن يصير بايت الكمية <code>05</code>. اشرح كيف يكتب zigzag العدد السالب في بايت واحد.</li><li>في مثال الملف اكتب القائمة <code>[order] * 1000</code> بدل <code>[order]</code> واقسم حجم الملف على 1000. يجب أن يقل نصيب القيد عن 20 بايتاً. أين ذهبت كلفة المخطط؟</li><li>في الاختبارات الأخيرة أعطِ <code>customer</code> و<code>quantity</code> في <code>OLD</code> قيمتين افتراضيتين، <code>""</code> و<code>0</code>. سيفشل الاختبار الرابع لأن الخطأ لم يقع. اطبع ما يقرؤه القارئ القديم الآن، واشرح لماذا الكمية 0 أسوأ من الخطأ.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين طريقة Avro وطريقة Protobuf في تطور المخطط؟</summary><div><p>في Protobuf يحمل كل حقل في البايتات وسماً فيه رقمه، فيجد أي قارئ حدود الحقول ويتجاوز ما لا يعرفه، وهوية الحقل رقمه الذي يديره إنسان. في Avro لا وسوم: البايتات قيم بترتيب مخطط الكاتب، والقارئ يحتاج ذلك المخطط بعينه ثم يطابقه بمخططه بالاسم ويملأ الغائب بالقيمة الافتراضية. Avro أصغر حجماً ويناسب مخططات تتولد آلياً من جداول، وثمنه أن مخطط الكاتب يجب أن يسافر مع البيانات أو يُحفظ في سجل مخططات، وإن ضاع ضاعت البيانات.</p></div></details><details class="qa"><summary>في Avro، متى تكون إضافة حقل متوافقة في الاتجاهين؟ وماذا عن إعادة التسمية؟</summary><div><p>حين يكون للحقل قيمة افتراضية: القارئ الجديد يملأ بها القيود القديمة، والقارئ القديم يتجاوز الحقل في القيود الجديدة. بلا قيمة افتراضية يتوقف القارئ الجديد عن قراءة كل قديم بخطأ <code>SchemaResolutionError</code>. إعادة التسمية تُحل باسم مستعار في مخطط القارئ الجديد، وهذا يغطي قراءة القديم فقط، فالقراء القدامى لا يعرفون الاسم الجديد. لذلك تُحدَّث القراء أولاً ثم الكتّاب، أو يضاف حقل جديد ويبقى القديم مدة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://avro.apache.org/docs/1.12.0/specification/">Apache Avro: المواصفة، وفيها Schema Resolution</a></li><li><a href="https://fastavro.readthedocs.io/en/latest/">fastavro: التوثيق</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/04/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"قيد المثال الأول 19 بايتاً في Avro و24 في Protobuf. ما الذي لم يكتبه Avro؟","options":["طول كل نص قبل بايتاته","القيم التي تساوي صفر نوعها","أسماء الحقول التي تسبق كل قيمة","وسم كل حقل برقمه ونوع سلكه"],"answer":3,"why":"الصيغتان لا تكتبان الأسماء وتكتبان طول النص، والفرق خمسة بايتات هي وسوم الحقول الخمسة التي يستغني عنها Avro بترتيب المخطط."},{"q":"قارئ جديد أضاف حقلاً بلا \u003ccode>default\u003c/code>، ويقرأ ملفاً قديماً ومعه مخطط كاتبه. ماذا يحدث؟","options":["تُزاح القيم حقلاً واحداً فتظهر في غير أماكنها","يأخذ الحقل صفر نوعه بلا أي خطأ كما يفعل Protobuf","خطأ \u003ccode>SchemaResolutionError\u003c/code> يسمّي الحقل الناقص","يُقرأ القيد ويُحذف الحقل الجديد من النتيجة"],"answer":2,"why":"المطابقة تجد حقلاً عند القارئ لم يكتبه الكاتب ولا تجد له قيمة افتراضية، فترفض القيد كله بدل أن تخمّن قيمة."},{"q":"لماذا يحتاج قارئ Avro مخطط الكاتب بعينه ولا يكفيه مخططه هو؟","options":["لأن البايتات قيم متتابعة بلا وسوم، وترتيبها وأنواعها في مخطط الكاتب وحده","لأن مكتبات Avro ترفض كل مخطط لم يُسجَّل قبل ذلك في سجل مخططات مركزي","لأن أسماء الحقول مكتوبة في البايتات ويجب مطابقتها بأسماء مخطط الكاتب","لأن مخطط الكاتب يحمل مفتاحاً لا تُفك البايتات إلا به وهو سر مشترك بين الطرفين"],"answer":0,"why":"ليس في البايتات ما يدل على بداية حقل أو نوعه، فمن يفك بترتيب آخر يقرأ القيم من مواضع خاطئة كما رأيت مع \u003ccode>V2\u003c/code> و\u003ccode>V3\u003c/code>."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/04/lesson-04.html">السابق · تطور مخطط Protobuf: ما يجوز تغييره</a><a href="../../data-systems/04/lesson-06.html">التالي · التوافق أثناء الترقية المتدرجة وفحصه في CI</a></nav></main>
+</div></div>
+</body></html>

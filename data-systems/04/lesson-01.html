@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترميز خاص بلغة واحدة: gob وpickle · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="خدمة المخزون مكتوبة بلغة Go، وعمر يريد أن يحفظ الطلبية في ملف. أقصر طريق سطر واحد: gob.NewEncoder(f).Encode(order) . وسارة تكتب التقارير بلغة Python و">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/04/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الترميز وتطور المخطط</a></nav>
+<h1>ترميز خاص بلغة واحدة: gob وpickle</h1><p class="term" lang="en" dir="ltr">Language-specific serialization</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ملف gob لا يفتحه Python، وملف pickle لا يفتحه Go</a></li><li><a href="#example-2">مثال: إعادة تسمية: pickle يرفض، وgob يسكت</a></li><li><a href="#example-3">مثال: بايتات pickle تستدعي دالة عند التحميل</a></li><li><a href="#example-4">مثال: الطلبية بصيغة JSON بين اللغتين</a></li><li><a href="#example-5">مثال: اختبار ذهاب وعودة بين Go وPython</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-4">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>خدمة المخزون مكتوبة بلغة Go، وعمر يريد أن يحفظ الطلبية في ملف. أقصر طريق سطر واحد: <code>gob.NewEncoder(f).Encode(order)</code>. وسارة تكتب التقارير بلغة Python وتحفظ كائناتها بسطر مثله: <code>pickle.dump(order, f)</code>. لا مخطط يُكتب، ولا أسماء حقول تُختار، والقيمة تعود كما كانت.</p>
+<p>ثم تصل ثلاث فواتير. تقرير سارة لا يستطيع فتح ملف عمر. وبعد شهر يعيد أحدهم تسمية صنف أو حقل، فتتوقف الملفات القديمة عن التحميل، أو تُحمَّل وقد ضاعت منها قيمة. والثالثة أخطر: من يكتب بايتات pickle يختار دالة تُستدعى عند من يقرؤها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج ثلاث مشكلات للترميز الخاص بلغة واحدة: ملف لا تقرؤه لغة أخرى، وإعادة تسمية تكسر القديم أو تُسقط قيمة بصمت، وبايتات تستدعي دالة عند تحميلها.</li><li>تنقل الطلبية نفسها بين Go وPython بصيغة لها مواصفة خارج اللغتين، وتفصل اسم الحقل في الملف عن اسمه في الكود.</li><li>تكتب اختبار ذهاب وعودة بين اللغتين يفشل حين يختلف الطرفان على اسم حقل.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الترميز encoding هو تحويل قيمة في الذاكرة، ببنيتها ومؤشراتها، إلى سلسلة بايتات تُكتب في ملف أو تُرسل على الشبكة، وفك الترميز هو الطريق المعاكس. الترميز الخاص بلغة واحدة يختصر الطريق: يصف القيمة بأنواع البرنامج نفسه. لهذا لا يطلب منك شيئاً، ولهذا يربط البايتات بالكود الذي كتبها.</p>
+<p>pickle يكتب اسم الوحدة واسم الصنف، ثم تعليمات إعادة بناء الكائن. ما في الملف برنامج صغير لآلة مكدّس: تعليمة تستورد اسماً، وتعليمة تستدعيه بوسائط مأخوذة من الملف. فالتحميل تنفيذ، والاسم المكتوب في الملف يجب أن يبقى موجوداً في الكود في المكان نفسه. أما gob فيكتب في أول التدفق وصفاً لنوع Go بأسماء حقوله، ثم القيم، ولا ينفّذ شيئاً. ويطابق الحقول بالاسم: حقل في الملف لا تعرفه البنية المستقبِلة يُتجاوز، وحقل في البنية لا يذكره الملف يبقى على قيمته الصفرية. هذا مقصود ليسمح بإضافة الحقول، وهو نفسه ما يجعل إعادة التسمية تبدو حذفاً لحقل وإضافة لآخر، بلا خطأ.</p>
+<p>الحل صيغة لها مواصفة مكتوبة خارج أي لغة، يلتزم بها الطرفان. نستعمل هنا JSON لأنك تعرفه، والدروس التالية تنتقل إلى صيغ ثنائية بمخطط schema. في هذه الصيغ اسم الحقل في الملف قرار تتخذه أنت وتكتبه صراحة، فلا يتغير حين تعيد تسمية متغير.</p>
+<p>وللصيغتين مكانهما: حين يكتب البرنامج نفسه بالإصدار نفسه ويقرأ بعد لحظات، والبايتات لا تخرج من يدك. هكذا يرسل <code>ProcessPoolExecutor</code> الوسائط إلى <a href="../../python/07/lesson-03.html">العمليات العاملة</a>. المشكلة تبدأ حين تعيش البيانات أطول من نسخة الكود التي كتبتها.</p>
+<h2 id="example-1">مثال: ملف gob لا يفتحه Python، وملف pickle لا يفتحه Go</h2>
+<p>يكتب <code>main.go</code> الطلبية في <code>order.gob</code> ويطبع بايتاتها. ثم يكتب <code>peer.py</code> الطلبية نفسها في <code>order.pkl</code> ويحاول فتح ملف Go، وأخيراً يحاول Go فتح ملف Python. ابحث عن الأسماء داخل البايتات.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"encoding/gob"
+	"fmt"
+	"os"
+)
+
+type Order struct {
+	ID       int64
+	Customer string
+	SKU      string
+	Qty      int
+}
+
+func main() {
+	if os.Args[1] == "write" {
+		f, _ := os.Create("order.gob")
+		if err := gob.NewEncoder(f).Encode(Order{1001, "Lina", "sku-0042", 3}); err != nil {
+			panic(err)
+		}
+		f.Close()
+		b, _ := os.ReadFile("order.gob")
+		fmt.Printf("order.gob: %d bytes\n%q\n", len(b), b)
+		return
+	}
+	f, err := os.Open(os.Args[2])
+	if err != nil {
+		panic(err)
+	}
+	var o Order
+	err = gob.NewDecoder(f).Decode(&amp;o)
+	fmt.Printf("go reads %s: %+v, error: %v\n", os.Args[2], o, err)
+}
+</code></pre>
+<pre data-file="peer.py"><code class="language-python">import pickle
+from dataclasses import dataclass
+
+
+@dataclass
+class Order:
+    id: int
+    customer: str
+    sku: str
+    qty: int
+
+
+with open("order.pkl", "wb") as f:
+    pickle.dump(Order(1001, "Lina", "sku-0042", 3), f)
+data = open("order.pkl", "rb").read()
+print(f"order.pkl: {len(data)} bytes")
+print(data)
+
+try:
+    print(pickle.load(open("order.gob", "rb")))
+except Exception as e:
+    print("python reads order.gob:", type(e).__name__, e)
+</code></pre>
+<pre class="terminal"><code>$ go run main.go write
+order.gob: 81 bytes
+"6\x7f\x03\x01\x01\x05Order\x01\xff\x80\x00\x01\x04\x01\x02ID\x01\x04\x00\x01\bCustomer\x01\f\x00\x01\x03SKU\x01\f\x00\x01\x03Qty\x01\x04\x00\x00\x00\x19\xff\x80\x01\xfe\a\xd2\x01\x04Lina\x01\bsku-0042\x01\x06\x00"
+$ python peer.py
+order.pkl: 92 bytes
+b'\x80\x05\x95Q\x00\x00\x00\x00\x00\x00\x00\x8c\x08__main__\x94\x8c\x05Order\x94\x93\x94)\x81\x94}\x94(\x8c\x02id\x94M\xe9\x03\x8c\x08customer\x94\x8c\x04Lina\x94\x8c\x03sku\x94\x8c\x08sku-0042\x94\x8c\x03qty\x94K\x03ub.'
+python reads order.gob: UnpicklingError invalid load key, '6'.
+$ go run main.go read order.pkl
+go reads order.pkl: {ID:0 Customer: SKU: Qty:0}, error: gob: encoded unsigned integer out of range
+</code></pre>
+<p>الطلبية واحدة والملفان لا يتشابهان في بايت. في ملف gob ترى <code>Order</code> ثم <code>ID</code> و<code>Customer</code> و<code>SKU</code> و<code>Qty</code>: أسماء بنية Go كما كتبتها في الكود، مكتوبة مرة في أول التدفق، وبعدها القيم. وفي ملف pickle ترى <code>__main__</code> و<code>Order</code>: اسم الوحدة واسم الصنف اللذين سيبحث عنهما Python عند التحميل.</p>
+<p>كل طرف يرفض ملف الآخر من أول بايت. Python يقرأ الحرف <code>6</code> فلا يجده تعليمة pickle، وGo يقرأ بداية ملف pickle على أنها طول رسالة فيجده خارج المدى. لصيغة gob وصف منشور، لكن من يطبّقه عملياً هو Go وحده. وpickle تعرّفه مكتبة Python نفسها. لكي يقرأ تقرير سارة ملف عمر عليها أن تكتب مفكك gob بيدها، أو أن يغيّر عمر الصيغة.</p>
+<h2 id="example-2">مثال: إعادة تسمية: pickle يرفض، وgob يسكت</h2>
+<p>نحفظ الطلبية بلغة Python ثم نعيد تسمية الصنف <code>Order</code> إلى <code>OrderLine</code> بأمر <code>sed</code>، كما يفعل أي تنظيف للكود. وفي Go يكتب الإصدار <code>v1</code> الحقل <code>Qty</code> ويقرأ الإصدار <code>v2</code> بعد أن صار اسمه <code>Quantity</code>. لاحظ أن <code>store.py</code> لا يستورد <code>models</code> عند التحميل.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="models.py"><code class="language-python">from dataclasses import dataclass
+
+
+@dataclass
+class Order:
+    id: int
+    sku: str
+    qty: int
+</code></pre>
+<pre data-file="store.py"><code class="language-python">import pickle
+import sys
+
+if sys.argv[1] == "save":
+    from models import Order
+
+    with open("order.pkl", "wb") as f:
+        pickle.dump(Order(1001, "sku-0042", 3), f)
+    print("saved order.pkl")
+else:
+    with open("order.pkl", "rb") as f:
+        print("loaded:", pickle.load(f))
+</code></pre>
+<pre data-file="v1/main.go"><code class="language-go">package main
+
+import (
+	"encoding/gob"
+	"fmt"
+	"os"
+)
+
+type Order struct {
+	ID  int64
+	SKU string
+	Qty int
+}
+
+func main() {
+	f, _ := os.Create("order.gob")
+	defer f.Close()
+	o := Order{ID: 1001, SKU: "sku-0042", Qty: 3}
+	if err := gob.NewEncoder(f).Encode(o); err != nil {
+		panic(err)
+	}
+	fmt.Printf("v1 wrote: %+v\n", o)
+}
+</code></pre>
+<pre data-file="v2/main.go"><code class="language-go">package main
+
+import (
+	"encoding/gob"
+	"fmt"
+	"os"
+)
+
+type Order struct {
+	ID       int64
+	SKU      string
+	Quantity int // was Qty
+}
+
+func main() {
+	f, _ := os.Open("order.gob")
+	defer f.Close()
+	var o Order
+	err := gob.NewDecoder(f).Decode(&amp;o)
+	fmt.Printf("v2 read:  %+v, error: %v\n", o, err)
+}
+</code></pre>
+<pre class="terminal"><code>$ python store.py save
+saved order.pkl
+$ python store.py load
+loaded: Order(id=1001, sku='sku-0042', qty=3)
+$ sed -i 's/class Order/class OrderLine/' models.py
+$ python store.py load 2&gt;&amp;1 | tail -1
+AttributeError: module 'models' has no attribute 'Order'
+$ go run ./v1
+v1 wrote: {ID:1001 SKU:sku-0042 Qty:3}
+$ go run ./v2
+v2 read:  {ID:1001 SKU:sku-0042 Quantity:0}, error: &lt;nil&gt;
+</code></pre>
+<p>التحميل الأول نجح مع أن <code>store.py</code> لم يستورد <code>models</code>: pickle قرأ الاسمين من الملف واستورد الوحدة بنفسه. بعد إعادة التسمية بحث عن <code>Order</code> في <code>models</code> فلم يجده، وتوقف بخطأ <code>AttributeError</code>. الملف لم يتغير فيه بايت، والذي تغيّر هو الكود. كل ملف حُفظ قبل اليوم صار غير قابل للتحميل، إلا إن أبقيت الاسم القديم في الكود إلى الأبد.</p>
+<p>وانظر إلى السطر الأخير. قرأ <code>v2</code> الملف بلا خطأ، و<code>Quantity</code> صفر. الكمية 3 موجودة في الملف تحت الاسم <code>Qty</code>، ولم يجد لها gob حقلاً بهذا الاسم فتجاوزها. خطأ Python مزعج ويُرى في أول دقيقة. صمت Go أسوأ: طلبيات بكمية صفر تدخل التقارير ولا ينبّهك شيء.</p>
+<h2 id="example-3">مثال: بايتات pickle تستدعي دالة عند التحميل</h2>
+<p>مثال دفاعي بحمولة لا تفعل إلا طباعة سطر. الصنف <code>Coupon</code> يعرّف <code>__reduce__</code>، وهي الطريقة التي يسأل بها pickle الكائن: كيف أعيد بناءك؟ والجواب هنا: استدعِ <code>print</code>. ثم نجرّب قارئاً يرفض كل اسم، ونقارن مع JSON.</p>
+<pre data-file="main.py"><code class="language-python">import io
+import json
+import pickle
+
+
+class Coupon:
+    def __reduce__(self):
+        # pickle stores "call this function with these arguments"
+        return (print, ("  &gt;&gt; this line was printed while LOADING the bytes",))
+
+
+payload = pickle.dumps(Coupon())
+print("the bytes name a function:", b"builtins" in payload, b"print" in payload)
+
+print("pickle.loads:")
+value = pickle.loads(payload)
+print("  returned:", value)
+
+
+class DataOnly(pickle.Unpickler):
+    def find_class(self, module, name):
+        raise pickle.UnpicklingError(f"refused global {module}.{name}")
+
+
+print("restricted unpickler:")
+try:
+    DataOnly(io.BytesIO(payload)).load()
+except pickle.UnpicklingError as e:
+    print("  error:", e)
+
+print("json.loads on text that looks like code:")
+print("  returned:", json.loads('{"coupon": "print(1)"}'))
+</code></pre>
+<pre class="terminal"><code>$ python main.py
+the bytes name a function: True True
+pickle.loads:
+  &gt;&gt; this line was printed while LOADING the bytes
+  returned: None
+restricted unpickler:
+  error: refused global builtins.print
+json.loads on text that looks like code:
+  returned: {'coupon': 'print(1)'}
+</code></pre>
+<p>الكود القارئ سطر واحد، <code>pickle.loads(payload)</code>، ولا يذكر <code>print</code>. السطر المطبوع جاء من البايتات: فيها الاسمان <code>builtins</code> و<code>print</code> وتعليمة استدعاء. وما عاد من <code>loads</code> ليس قسيمة أصلاً، إنه <code>None</code>، أي ما أعادته الدالة المستدعاة. فلا ينفعك أن تفحص القيمة بعد التحميل: الاستدعاء تم قبل أن تعود.</p>
+<p>هنا الدالة <code>print</code>. من يكتب البايتات يختار أي دالة يصل إليها المفسّر وأي وسائط، ولهذا تبدأ صفحة pickle في توثيق Python بتحذير صريح. القاعدة: لا تحمّل pickle لم تكتبه أنت، ولا pickle مرّ بمكان يستطيع غيرك الكتابة فيه، مثل طابور مشترك أو كاش أو حقل رفع ملفات.</p>
+<p>القارئ المقيّد <code>DataOnly</code> يرفض كل اسم يطلب الملف استيراده، وهو الأسلوب الذي يذكره التوثيق لمن لا يستطيع ترك pickle. وJSON لا يحتاج هذا الحذر: مفككه يبني قواميس وقوائم ونصوصاً وأرقاماً، وليس في الصيغة ما يسمّي دالة. النص <code>print(1)</code> عاد نصاً.</p>
+<h2 id="example-4">مثال: الطلبية بصيغة JSON بين اللغتين</h2>
+<p>الطرفان يتفقان على أسماء مكتوبة في الملف: <code>id</code> و<code>customer</code> و<code>sku</code> و<code>qty</code>. في Go أعدنا تسمية الحقل إلى <code>Quantity</code> وبقي الوسم <code>json:"qty"</code>. وفي Python اسم الصنف <code>OrderLine</code>. يكتب Go، ثم يقرأ Python ويزيد الكمية ويكتب، ثم يقرأ Go.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+)
+
+// The JSON names are the contract. The Go names are free to change.
+type Order struct {
+	ID       int64  `json:"id"`
+	Customer string `json:"customer"`
+	SKU      string `json:"sku"`
+	Quantity int    `json:"qty"` // renamed in code from Qty
+}
+
+func main() {
+	if os.Args[1] == "write" {
+		b, _ := json.Marshal(Order{1001, "Lina", "sku-0042", 3})
+		os.WriteFile("order.json", b, 0o644)
+		fmt.Printf("go wrote %d bytes: %s\n", len(b), b)
+		return
+	}
+	b, _ := os.ReadFile("order.json")
+	var o Order
+	err := json.Unmarshal(b, &amp;o)
+	fmt.Printf("go read: %+v, error: %v\n", o, err)
+}
+</code></pre>
+<pre data-file="peer.py"><code class="language-python">import json
+from dataclasses import asdict, dataclass
+
+
+@dataclass
+class OrderLine:  # the class name is not in the file either
+    id: int
+    customer: str
+    sku: str
+    qty: int
+
+
+with open("order.json") as f:
+    order = OrderLine(**json.load(f))
+print("python read:", order)
+order.qty += 2
+with open("order.json", "w") as f:
+    json.dump(asdict(order), f)
+print("python wrote:", json.dumps(asdict(order)))
+</code></pre>
+<pre class="terminal"><code>$ go run main.go write
+go wrote 54 bytes: {"id":1001,"customer":"Lina","sku":"sku-0042","qty":3}
+$ python peer.py
+python read: OrderLine(id=1001, customer='Lina', sku='sku-0042', qty=3)
+python wrote: {"id": 1001, "customer": "Lina", "sku": "sku-0042", "qty": 5}
+$ go run main.go read
+go read: {ID:1001 Customer:Lina SKU:sku-0042 Quantity:5}, error: &lt;nil&gt;
+</code></pre>
+<p>المشكلات الثلاث حُلّت بتغيير واحد. الملف يقرؤه الطرفان لأن مواصفة JSON ليست ملكاً لأحدهما. وإعادة التسمية لم تكسر شيئاً: الحقل اسمه <code>Quantity</code> في Go والصنف اسمه <code>OrderLine</code> في Python، والملف لا يعرف هذا ولا ذاك، فيه <code>qty</code> لأن الوسم يقول ذلك. والتحميل لا يستدعي شيئاً.</p>
+<p>لاحظ <code>OrderLine(**json.load(f))</code> في Python: لو حمل الملف مفتاحاً لا يعرفه الصنف، أو نقصه مفتاح، لتوقف بخطأ <code>TypeError</code>. هذا فحص صارم اخترناه نحن، وليس من JSON نفسه. وJSON وحده لا يمنع الطرفين من الاختلاف على اسم، وهذا ما يكشفه المثال التالي.</p>
+<h2 id="example-5">مثال: اختبار ذهاب وعودة بين Go وPython</h2>
+<p>يرسل الاختبار كل طلبية بصيغة JSON إلى برنامج Python يسميه المتغير <code>PEER</code>، ويقرأ ما يعيده ويقارنه بما أرسل. نشغّله مع <code>peer_bad.py</code> الذي يكتب المفتاح <code>quantity</code> بدل <code>qty</code>، ثم مع <code>peer.py</code> السليم.</p>
+<pre data-file="order_test.go"><code class="language-go">package shop
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"testing"
+)
+
+// viaPython sends JSON to the Python program and returns what it writes back.
+func viaPython(t *testing.T, in []byte) []byte {
+	cmd := exec.Command("python", os.Getenv("PEER"))
+	cmd.Stdin = bytes.NewReader(in)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("python failed: %v", err)
+	}
+	return out
+}
+
+func TestRoundTrip(t *testing.T) {
+	cases := []Order{
+		{1001, "Lina", "sku-0042", 3},
+		{1002, "لينا", "sku-0007", 0},
+		{1003, `Omar "the" &lt;b&gt;`, "", 1 &lt;&lt; 40},
+	}
+	for _, want := range cases {
+		in, _ := json.Marshal(want)
+		var got Order
+		if err := json.Unmarshal(viaPython(t, in), &amp;got); err != nil {
+			t.Fatalf("order %d: %v", want.ID, err)
+		}
+		if got != want {
+			t.Errorf("order %d: sent %+v, got back %+v", want.ID, want, got)
+		}
+	}
+}
+</code></pre>
+<pre data-file="order.go"><code class="language-go">package shop
+
+type Order struct {
+	ID       int64  `json:"id"`
+	Customer string `json:"customer"`
+	SKU      string `json:"sku"`
+	Quantity int    `json:"qty"`
+}
+</code></pre>
+<pre data-file="peer.py"><code class="language-python">import json
+import sys
+from dataclasses import asdict, dataclass
+
+
+@dataclass
+class OrderLine:
+    id: int
+    customer: str
+    sku: str
+    qty: int
+
+
+order = OrderLine(**json.load(sys.stdin))
+json.dump(asdict(order), sys.stdout, ensure_ascii=False)
+</code></pre>
+<pre data-file="peer_bad.py"><code class="language-python">import json
+import sys
+
+d = json.load(sys.stdin)
+out = {"id": d["id"], "customer": d["customer"], "sku": d["sku"], "quantity": d["qty"]}
+json.dump(out, sys.stdout)
+</code></pre>
+<pre class="terminal"><code>$ PEER=peer_bad.py go test .
+--- FAIL: TestRoundTrip (0.07s)
+    order_test.go:36: order 1001: sent {ID:1001 Customer:Lina SKU:sku-0042 Quantity:3}, got back {ID:1001 Customer:Lina SKU:sku-0042 Quantity:0}
+    order_test.go:36: order 1003: sent {ID:1003 Customer:Omar "the" &lt;b&gt; SKU: Quantity:1099511627776}, got back {ID:1003 Customer:Omar "the" &lt;b&gt; SKU: Quantity:0}
+FAIL
+FAIL	demo	0.074s
+FAIL
+$ PEER=peer.py go test -v .
+=== RUN   TestRoundTrip
+--- PASS: TestRoundTrip (0.11s)
+PASS
+ok  	demo	0.116s
+</code></pre>
+<p>مع <code>peer_bad.py</code> لم يقع خطأ في أي من اللغتين: Python كتب JSON سليماً، وGo قرأه بلا اعتراض وتجاهل المفتاح <code>quantity</code> الذي لا يعرفه. الذي كشف الخلاف هو المقارنة: أرسلنا 3 وعاد 0. هذا هو الصمت الذي رأيته مع gob، وقد عاد مع JSON لأن الاسم المتفق عليه لا يفرضه شيء.</p>
+<p>وانظر أي الحالات فشلت: الطلبية 1001 والطلبية 1003، أما 1002 فمرّت مع البرنامج الخاطئ لأن كميتها صفر، والصفر هو ما يتركه Go في الحقل الغائب. حالة قيمتها صفر لا تثبت أن الحقل وصل. ضع في جدول الاختبار قيماً غير صفرية لكل حقل، ومعها الحالات الحدّية: اسم عربي، ونص فيه علامات اقتباس، ونص فارغ، ورقم كبير.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة الأولى تأتي بعد نشر. العمال يقرؤون من طابور أو من كاش ما كتبه الإصدار السابق، فيمتلئ السجل بسطر مثل <code>AttributeError: module 'models' has no attribute 'Order'</code> أو <code>ModuleNotFoundError: No module named 'models'</code>، ويقف الخطأ حين تنفد العناصر القديمة أو يُفرَّغ الكاش. إذا رأيت خطأ يظهر مع النشر ويختفي وحده بعد دقائق، فابحث عن كائنات محفوظة بترميز اللغة.</p>
+<p>حالة gob لا تترك سطراً في السجل. تراها في البيانات: نسبة الطلبيات التي كميتها صفر تقفز ساعة النشر. استعلام يعدّ القيم الصفرية في الحقل قبل النشر وبعده يكشفها، ومثله اختبار يقرأ ملفاً كتبه الإصدار السابق ويقارن القيم.</p>
+<p>ولكي تعرف أين يُستعمل pickle قبل أن يسألك أحد: ابحث في الكود عن <code>pickle.load</code> و<code>pickle.loads</code>، وشغّل أداة الفحص Bandit فقاعدتها <code>B301</code> تشير إلى كل استعمال. وملف pickle من البروتوكول 2 فما فوق يبدأ بالبايت <code>0x80</code> ثم رقم البروتوكول، كما رأيت <code>\x80\x05</code> في المثال الأول، فيكفي <code>head -c 2 FILE | od -An -tx1</code> لتعرف ما في ملف مجهول: يطبع <code>80 05</code> لملف pickle من البروتوكول 5.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>gob أو pickle</td><td>البرنامج نفسه بالإصدار نفسه يكتب ويقرأ بعد لحظات، والبايتات لا تخرج من نطاق تثق به</td><td>لغة واحدة، وأسماء الكود تصير جزءاً من البيانات، وpickle ينفّذ ما في الملف</td></tr><tr><td>JSON بأسماء صريحة</td><td>بيانات تعبر بين لغات أو فرق، أو يقرؤها إنسان</td><td>لا يفرض الأسماء ولا الأنواع، وحجمه أكبر، وله حدود يشرحها الدرس التالي</td></tr><tr><td>صيغة ثنائية بمخطط مثل Protobuf أو Avro</td><td>بيانات كثيرة تعيش سنوات ويتغير شكلها</td><td>مخطط يُدار، وأداة توليد، وبايتات لا تُقرأ بالعين</td></tr><tr><td>pickle مع توقيع HMAC يُفحص قبل التحميل</td><td>نظام داخلي قائم لا تستطيع تغيير صيغته الآن</td><td>يمنع العبث ولا يحل إعادة التسمية ولا اللغة الواحدة، والمفتاح سرّ جديد تديره</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حفظ كائنات pickle في كاش أو طابور يعيش بعد النشر</strong> أول نشر يعيد تسمية صنف أو ينقله يجعل كل ما حُفظ قبله غير قابل للتحميل. احفظ JSON أو صيغة بمخطط، أو أفرغ الكاش مع كل نشر واقبل ثمن ذلك.</li><li><strong>اعتبار غياب الخطأ في gob دليلاً على سلامة القراءة</strong> gob يتجاوز الحقل الذي لا يجد له اسماً مطابقاً ويترك مكانه صفراً. اختبر قراءة ملف كتبه الإصدار السابق وقارن القيم نفسها.</li><li><strong>تحميل pickle وصل من مستخدم أو من الشبكة مع نية فحص المحتوى بعد التحميل</strong> الدالة التي يسميها الملف تُستدعى أثناء التحميل، قبل أن يعود شيء تفحصه. استقبل JSON، ولا تحمّل pickle لم تكتبه أنت.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في مثال إعادة التسمية، أبقِ اسم الصنف <code>Order</code> وانقل <code>models.py</code> إلى مجلد جديد اسمه <code>shop</code>، ثم شغّل <code>python store.py load</code>. يجب أن ترى <code>ModuleNotFoundError</code> بدل <code>AttributeError</code>.</li><li>في المثال نفسه غيّر أسماء الحقول الثلاثة كلها في <code>v2/main.go</code> وشغّل <code>go run ./v1</code> ثم <code>go run ./v2</code>. هذه المرة يعيد gob خطأ يحوي <code>no fields matched</code>. اشرح لماذا سكت حين بقي حقلان متطابقان.</li><li>في الاختبار الأخير أضف حالة رابعة كميتها <code>-1</code>، وشغّل الاختبار مع <code>peer_bad.py</code>. يجب أن تفشل ثلاث حالات وتمرّ حالة الصفر وحدها.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لماذا يُعدّ <code>pickle.loads</code> على بيانات من مصدر غير موثوق ثغرة تنفيذ كود؟ وما البديل؟</summary><div><p>ملف pickle برنامج لآلة مكدّس: فيه تعليمة تستورد أي اسم يصل إليه المفسّر، وتعليمة تستدعيه بوسائط يختارها كاتب الملف، فالتحميل نفسه تنفيذ. البديل صيغة تحمل بيانات فقط مثل JSON أو Protobuf مع فحص القيم بعد القراءة. وإن كان pickle مفروضاً في نظام داخلي فأوقّع البايتات بـ HMAC وأفحص التوقيع قبل التحميل، أو أقيّد <code>find_class</code>، والثمن أن إعادة التسمية ما زالت تكسر الملفات القديمة.</p></div></details><details class="qa"><summary>متى يكون gob أو pickle اختياراً معقولاً، ومتى يجب تركه؟</summary><div><p>معقول حين يكتب ويقرأ البرنامج نفسه بالإصدار نفسه خلال وقت قصير، والبايتات لا تخرج من نطاق أثق به، مثل وسائط تُرسل إلى عملية عاملة أو كاش يُفرَّغ مع كل نشر. يجب تركه حين تعيش البيانات أطول من نشر واحد، أو تعبر إلى لغة أخرى أو فريق آخر، لأن أسماء الأصناف والحقول في الكود تصير جزءاً من البيانات. مثال: طابور مهام فيه كائنات pickle يتعطل عماله بخطأ <code>AttributeError</code> بعد أول إعادة تسمية.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.python.org/3/library/pickle.html">Python: pickle، والتحذير الأمني في أول الصفحة</a></li><li><a href="https://pkg.go.dev/encoding/gob">Go: الحزمة encoding/gob</a></li><li><a href="https://dataintensive.net/">Martin Kleppmann وChris Riccomini: Designing Data-Intensive Applications، الطبعة الثانية</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/04/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في مثال إعادة التسمية قرأ \u003ccode>v2\u003c/code> ملفاً كتبه \u003ccode>v1\u003c/code> بعد أن صار الحقل \u003ccode>Qty\u003c/code> اسمه \u003ccode>Quantity\u003c/code>. ماذا حدث؟","options":["فشلت القراءة بخطأ يذكر اسم الحقل المفقود","فشل بناء البرنامج لأن الملف يذكر حقلاً غير معرّف","نجحت القراءة ووصلت القيمة 3 إلى \u003ccode>Quantity\u003c/code>","نجحت القراءة بلا خطأ وبقيت \u003ccode>Quantity\u003c/code> صفراً"],"answer":3,"why":"gob يطابق الحقول بالاسم ويتجاوز ما لا يجد له مقابلاً، فبقيت الكمية في الملف وبقي الحقل الجديد على قيمته الصفرية."},{"q":"خدمة تستقبل ملف pickle من المستخدمين وتفحص نوع الكائن بعد \u003ccode>pickle.loads\u003c/code>. لماذا لا يحميها هذا الفحص؟","options":["لأن Python يحفظ الكائن المحمّل في ذاكرة لا يراها الكود","لأن الدالة التي يسميها الملف تُستدعى أثناء التحميل نفسه","لأن pickle يشفّر الكائن فلا يُعرف نوعه بعد التحميل","لأن التحميل يحذف الملف قبل أن يعيد القيمة إلى الكود"],"answer":1,"why":"تعليمات الاستيراد والاستدعاء تُنفَّذ داخل \u003ccode>loads\u003c/code>، والفحص يأتي بعد أن يكون الاستدعاء قد تم."},{"q":"في الاختبار الأخير مرّت الطلبية 1002 مع \u003ccode>peer_bad.py\u003c/code> وفشلت الطلبيتان الأخريان. ما السبب؟","options":["لأن Go يقارن أول حالة وآخر حالة في الجدول فقط","لأن \u003ccode>peer_bad.py\u003c/code> يكتب \u003ccode>qty\u003c/code> صحيحاً للأرقام الزوجية","لأن اسم العميل فيها عربي فتجاوزها برنامج Python","لأن كميتها صفر، وهو ما يتركه Go في الحقل الغائب"],"answer":3,"why":"المفتاح \u003ccode>quantity\u003c/code> تجاهله Go في الحالات الثلاث، لكن القيمة المتوقعة في 1002 تساوي القيمة الصفرية فلم يظهر الفرق."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/03/lesson-05.html">السابق · مخطط النجمة: جدول حقائق وأبعاد</a><a href="../../data-systems/04/lesson-02.html">التالي · ما لا يستطيع JSON قوله</a></nav></main>
+</div></div>
+</body></html>

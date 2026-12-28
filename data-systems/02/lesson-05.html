@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B-tree أم LSM: قياس على محركين حقيقيين · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="بنيت محرك LSM في أربعة دروس وعرفت ما يدفعه: كتابة مكررة، وقراءة تمر على عدة جداول، ومساحة تنتظر الرصّ. PostgreSQL وأغلب القواعد العلائقية تسير على الط">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/02/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أشجار LSM</a></nav>
+<h1>B-tree أم LSM: قياس على محركين حقيقيين</h1><p class="term" lang="en" dir="ltr">B-tree against LSM, measured</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: كتابة ثلاثين ألف قيد: كم بايتاً يكتب كل محرك؟</a></li><li><a href="#example-2">مثال: القراءة: شجرة واحدة مقابل عدة مواضع مرتبة</a></li><li><a href="#example-3">مثال: المساحة بعد عشرة تحديثات لكل مفتاح</a></li><li><a href="#example-4">مثال: اختبار تفاضلي: العمليات نفسها والأجوبة نفسها</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بنيت محرك LSM في أربعة دروس وعرفت ما يدفعه: كتابة مكررة، وقراءة تمر على عدة جداول، ومساحة تنتظر الرصّ. PostgreSQL وأغلب القواعد العلائقية تسير على الطريق الآخر: <a href="../../databases/04/lesson-01.html">شجرة B-tree</a>، لكل مفتاح فيها مكان واحد في صفحة تُعدَّل حين يتغير.</p>
+<p>سؤال «أيهما أفضل» لا جواب له بهذه الصيغة. السؤال الذي له جواب: ماذا يدفع كل واحد منهما، وعلى أي حمل؟ في هذا الدرس تقيس ذلك على محركين حقيقيين، كلاهما مكتبة Go تعمل داخل برنامجك: bbolt، وهو شجرة B+tree في ملف واحد يعتمد عليها etcd، وPebble، وهو محرك LSM يعتمد عليه CockroachDB. البيانات نفسها والعمليات نفسها، ونعدّ البايتات والخطوات قبل أن ننظر إلى الزمن.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس على محركين حقيقيين كم بايتاً يكتب كل منهما على القرص مقابل كل بايت من بياناتك، وترى كيف يغيّر حجم الدفعة وترتيب المفاتيح النتيجة.</li><li>تقارن القراءة النقطية ومسح المدى والمساحة بعد التحديث المتكرر، وتفسّر كل فرق من بنية المحرك.</li><li>تكتب اختباراً تفاضلياً يرسل العمليات نفسها إلى المحركين ويطابق كل جواب.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في B-tree لكل مفتاح مكان واحد. الكتابة تنزل من الجذر إلى الورقة التي تحمل المفتاح وتغيّرها، والمحرك يكتب على القرص صفحات كاملة: 4 كيلوبايت في bbolt هنا و8 في PostgreSQL. تغيير 58 بايتاً يكلّف صفحة على الأقل، والمفاتيح العشوائية تقع في صفحات متفرقة، فكل مفتاح يكلّف صفحته. bbolt لا يعدّل الصفحة في مكانها: يكتب نسخة جديدة منها ومن آبائها حتى الجذر في صفحات حرة، ثم يبدّل صفحة تعريف صغيرة تشير إلى الجذر الجديد، ولا يحتاج WAL. PostgreSQL يعدّل الصفحة في مكانها ويحميها بـ WAL. والنتيجة من النوع نفسه في الحالتين: وحدة الكتابة صفحة لا قيد، وهذا ما قسته من جهة أخرى في <a href="../../databases/04/lesson-06.html">درس تكلفة الفهارس</a>.</p>
+<p>في LSM لا مكان ثابتاً للمفتاح. الكتابة إلحاق بـ WAL ثم تفريغ ثم رصّ يعيد كتابة القيد عدة مرات، لكن كل إعادة تنقل آلاف القيود المتجاورة دفعة واحدة، فنصيب القيد الواحد منها صغير. والثمن في الجهة الأخرى: القراءة تفحص عدة مواضع مرتبة، ومسح المدى يدمجها، والقيم القديمة تبقى حتى يبلغها الرصّ.</p>
+<p>فالمقايضة هذه: B-tree يدفع عند الكتابة، فوراً وبمقدار يمكن توقعه، ثم يقرأ من مكان واحد. وLSM يكتب بثمن قليل ويؤجل الباقي إلى رصّ يعمل في الخلفية وإلى كل قراءة. والحمل هو ما يرجّح: نسبة الكتابة إلى القراءة، وترتيب المفاتيح، وحجم الدفعة، وحجم القيد.</p>
+<p>ملاحظتان على القياس. البيانات صغيرة، 30000 منتج في أقل من 2 ميغابايت، حتى ينتهي كل مثال في ثوانٍ. لذلك صغّرنا أحجام Pebble إلى جزء من 64 من قيمها الافتراضية، فتمر هذه البيانات بتفريغات كثيرة وعدة مستويات كما تمر بها غيغابايتات بالإعداد الافتراضي. وكل البيانات هنا تسعها الذاكرة، فالأزمنة لا تحمل كلفة قرص حقيقية: ثق بعدد البايتات والخطوات أكثر من النسب الزمنية.</p>
+<h2 id="example-1">مثال: كتابة ثلاثين ألف قيد: كم بايتاً يكتب كل محرك؟</h2>
+<p><code>Engine</code> واجهة صغيرة فوق المكتبتين، و<code>Written</code> تقرأ عدّادات كل محرك نفسه: الصفحات التي خصصها bbolt، وما كتبه Pebble في WAL والتفريغ والرصّ. <code>load</code> تكتب كل منتج مرة واحدة، ويُنتظر <code>fsync</code> في نهاية كل معاملة في المحركين. ثلاثة أحمال: مفاتيح عشوائية بدفعات من 10، ثم من 1000، ثم مفاتيح مرتبة بدفعات من 1000.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/cockroachdb/pebble/v2@v2.1.7 go.etcd.io/bbolt@v1.5.1
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func main() {
+	fmt.Println("keys    batch  engine  bytes written  written/user")
+	for _, w := range []struct {
+		order string
+		batch int
+	}{{"random", 10}, {"random", 1000}, {"sorted", 1000}} {
+		check(os.RemoveAll("data"))
+		check(os.MkdirAll("data", 0o755))
+		b, p := openBolt("data/stock.bolt"), openPebble("data/pebble", 0)
+		user, tookB := load(b, w.batch, w.order == "sorted", 1)
+		_, tookP := load(p, w.batch, w.order == "sorted", 1)
+		fmt.Printf("%-6s  %5d  bbolt   %13d  %11.1fx\n", w.order, w.batch, b.Written(), float64(b.Written())/float64(user))
+		fmt.Printf("%-6s  %5d  pebble  %13d  %11.1fx   (bbolt took about %.0fx as long)\n", w.order, w.batch,
+			p.Written(), float64(p.Written())/float64(user), float64(tookB)/float64(tookP))
+		b.Close()
+		p.Close()
+	}
+}
+</code></pre>
+<pre data-file="engines.go"><code class="language-go">package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble/v2/bloom"
+	bolt "go.etcd.io/bbolt"
+)
+
+type kv struct{ k, v []byte }
+
+// Engine is the part of both libraries that the measurements use.
+type Engine interface {
+	Write(batch []kv) error        // one durable transaction
+	Get(key []byte) ([]byte, bool) // point read
+	Scan(start []byte, n int) []kv // n records in key order, from start
+	Written() int64                // bytes written to the files so far
+	Size() int64                   // bytes the data occupies on disk now
+	Compact()                      // rewrite the data in its most compact form
+	Shape() string
+	Close()
+}
+
+// ---- bbolt: a B+tree of 4 KB pages in one file ----
+
+var bucket = []byte("stock")
+
+// 4 KB pages on every machine: the default is the page size of the operating system.
+var boltOptions = &amp;bolt.Options{PageSize: 4096}
+
+type boltEngine struct {
+	db      *bolt.DB
+	path    string
+	commits int64
+}
+
+func openBolt(path string) Engine {
+	db, err := bolt.Open(path, 0o600, boltOptions)
+	check(err)
+	check(db.Update(func(tx *bolt.Tx) error {
+		_, err := tx.CreateBucketIfNotExists(bucket)
+		return err
+	}))
+	return &amp;boltEngine{db: db, path: path}
+}
+
+func (e *boltEngine) Write(batch []kv) error {
+	e.commits++
+	return e.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucket)
+		for _, r := range batch {
+			if err := b.Put(r.k, r.v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (e *boltEngine) Get(key []byte) (val []byte, found bool) {
+	check(e.db.View(func(tx *bolt.Tx) error {
+		if v := tx.Bucket(bucket).Get(key); v != nil {
+			val, found = bytes.Clone(v), true
+		}
+		return nil
+	}))
+	return val, found
+}
+
+func (e *boltEngine) Scan(start []byte, n int) (out []kv) {
+	check(e.db.View(func(tx *bolt.Tx) error {
+		c := tx.Bucket(bucket).Cursor()
+		for k, v := c.Seek(start); k != nil &amp;&amp; len(out) &lt; n; k, v = c.Next() {
+			out = append(out, kv{bytes.Clone(k), bytes.Clone(v)})
+		}
+		return nil
+	}))
+	return out
+}
+
+// Written: a commit writes every changed page to a newly allocated page, then one meta page.
+func (e *boltEngine) Written() int64 {
+	stats := e.db.Stats().TxStats
+	return stats.GetPageAlloc() + e.commits*int64(e.db.Info().PageSize)
+}
+
+// Size: the file up to its last used page, the free pages inside it included.
+func (e *boltEngine) Size() (n int64) {
+	check(e.db.View(func(tx *bolt.Tx) error {
+		n = tx.Size()
+		return nil
+	}))
+	return n
+}
+
+// Compact copies the live records into a new file and puts it in place of the old one.
+func (e *boltEngine) Compact() {
+	dst, err := bolt.Open(e.path+".new", 0o600, boltOptions)
+	check(err)
+	check(bolt.Compact(dst, e.db, 1&lt;&lt;20))
+	check(dst.Close())
+	check(e.db.Close())
+	check(os.Rename(e.path+".new", e.path))
+	e.db, err = bolt.Open(e.path, 0o600, boltOptions)
+	check(err)
+}
+
+func (e *boltEngine) Shape() (s string) {
+	check(e.db.View(func(tx *bolt.Tx) error {
+		st := tx.Bucket(bucket).Stats()
+		s = fmt.Sprintf("one tree, %d pages deep, %d leaf pages, %d%% full",
+			st.Depth, st.LeafPageN, 100*st.LeafInuse/st.LeafAlloc)
+		return nil
+	}))
+	return s
+}
+
+func (e *boltEngine) Close() { check(e.db.Close()) }
+
+// ---- Pebble: an LSM tree in a directory ----
+
+type pebbleEngine struct{ db *pebble.DB }
+
+type quiet struct{}
+
+func (quiet) Infof(string, ...any)         {}
+func (quiet) Errorf(string, ...any)        {}
+func (quiet) Fatalf(f string, args ...any) { panic(fmt.Sprintf(f, args...)) }
+
+// The sizes are 1/64 of Pebble's defaults, so that a few megabytes go through
+// what gigabytes go through with the defaults: many flushes and several levels.
+func openPebble(dir string, bloomBits int) Engine {
+	opts := &amp;pebble.Options{Logger: quiet{}, MemTableSize: 64 &lt;&lt; 10, LBaseMaxBytes: 1 &lt;&lt; 20}
+	opts.TargetFileSizes[0] = 32 &lt;&lt; 10
+	opts.ApplyCompressionSettings(func() pebble.DBCompressionSettings { return pebble.DBCompressionNone })
+	if bloomBits &gt; 0 {
+		opts.Levels[0].FilterPolicy = bloom.FilterPolicy(bloomBits)
+	}
+	db, err := pebble.Open(dir, opts)
+	check(err)
+	return &amp;pebbleEngine{db: db}
+}
+
+func (e *pebbleEngine) Write(batch []kv) error {
+	b := e.db.NewBatch()
+	for _, r := range batch {
+		if err := b.Set(r.k, r.v, nil); err != nil {
+			return err
+		}
+	}
+	return b.Commit(pebble.Sync)
+}
+
+func (e *pebbleEngine) Get(key []byte) ([]byte, bool) {
+	v, closer, err := e.db.Get(key)
+	if err == pebble.ErrNotFound {
+		return nil, false
+	}
+	check(err)
+	defer closer.Close()
+	return bytes.Clone(v), true
+}
+
+func (e *pebbleEngine) Scan(start []byte, n int) (out []kv) {
+	it, err := e.db.NewIter(nil)
+	check(err)
+	defer it.Close()
+	for ok := it.SeekGE(start); ok &amp;&amp; len(out) &lt; n; ok = it.Next() {
+		out = append(out, kv{bytes.Clone(it.Key()), bytes.Clone(it.Value())})
+	}
+	return out
+}
+
+// settle waits until the background flushes and compactions have nothing left to do.
+func (e *pebbleEngine) settle() *pebble.Metrics {
+	for calm := 0; ; time.Sleep(10 * time.Millisecond) {
+		m := e.db.Metrics()
+		if m.Compact.NumInProgress &gt; 0 || m.Flush.NumInProgress &gt; 0 {
+			calm = 0
+		} else if calm++; calm == 5 {
+			return m
+		}
+	}
+}
+
+// Written: the WAL, the flushed tables, and the tables rewritten by compactions.
+func (e *pebbleEngine) Written() int64 {
+	total := e.settle().Total()
+	return int64(total.TableBytesFlushed + total.TableBytesCompacted)
+}
+
+func (e *pebbleEngine) Size() int64 {
+	m := e.settle()
+	return m.Total().TablesSize + int64(m.WAL.Size)
+}
+
+func (e *pebbleEngine) Compact() {
+	check(e.db.Compact(context.Background(), []byte{0}, []byte{0xff}, false))
+}
+
+func (e *pebbleEngine) Shape() string {
+	m := e.settle()
+	return fmt.Sprintf("%d tables, sorted runs a read may have to check: %d", m.Total().TablesCount, m.ReadAmp())
+}
+
+func (e *pebbleEngine) Close() { check(e.db.Close()) }
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+</code></pre>
+<pre data-file="workload.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"slices"
+	"time"
+)
+
+const records = 30_000 // SKUs in the shop
+
+func key(i int) []byte { return fmt.Appendf(nil, "sku-%07d", i) }
+
+func value(rng *rand.Rand) []byte {
+	return fmt.Appendf(nil, `{"qty":%04d,"warehouse":"AMM-%d","reserved":%03d}`,
+		rng.IntN(10000), rng.IntN(9), rng.IntN(1000))
+}
+
+// load writes every SKU once, batchSize records per transaction,
+// in random key order or, with sorted, in key order.
+func load(e Engine, batchSize int, sorted bool, seed uint64) (user int64, took time.Duration) {
+	rng := rand.New(rand.NewPCG(7, seed))
+	order := rng.Perm(records)
+	if sorted {
+		slices.Sort(order)
+	}
+	start := time.Now()
+	var batch []kv
+	for n, i := range order {
+		r := kv{key(i), value(rng)}
+		user += int64(len(r.k) + len(r.v))
+		if batch = append(batch, r); len(batch) == batchSize || n == records-1 {
+			check(e.Write(batch))
+			batch = batch[:0]
+		}
+	}
+	return user, time.Since(start)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+keys    batch  engine  bytes written  written/user
+random     10  bbolt       210763776        121.1x
+random     10  pebble       15942331          9.2x   (bbolt took about 4x as long)
+random   1000  bbolt        43347968         24.9x
+random   1000  pebble        9223320          5.3x   (bbolt took about 3x as long)
+sorted   1000  bbolt         5328896          3.1x
+sorted   1000  pebble        3746834          2.2x   (bbolt took about 1x as long)
+</code></pre>
+<p>السطران الأولان هما حمل متجر عادي: تحديثات صغيرة لمنتجات متفرقة. بيانات المستخدم 1740000 بايت، وbbolt كتب لها 210763776 بايتاً، أي 121 ضعفاً. الحساب بسيط: كل معاملة من عشرة قيود غيّرت عشر أوراق في أماكن متفرقة، فكتب المحرك نحو 17 صفحة من 4 كيلوبايت، هي الأوراق وآباؤها والجذر وقائمة الصفحات الحرة وصفحة التعريف، ليحفظ 580 بايتاً. وPebble كتب أقل من 10 أضعاف: مرة في WAL، ومرة عند التفريغ، والباقي رصّ إلى مستويين تحت L0. رقم Pebble يتغير قليلاً من تشغيل إلى آخر لأن الرصّ يعمل في الخلفية بتوقيت لا يتكرر، ورقم bbolt ثابت.</p>
+<p>مع دفعات من 1000 نزل bbolt إلى 24.9: ألف مفتاح في معاملة واحدة تتقاسم الصفحات، فكل صفحة تُكتب تحمل عدة قيود جديدة. ونزل Pebble أيضاً، من نحو 9 إلى نحو 5: الدفعات الكبيرة تصل إلى القرص في تفريغات أقل عدداً، فيقلّ ما يعيد الرصّ كتابته. ومع مفاتيح مرتبة نزل bbolt إلى 3.1 وصار قريباً من Pebble: القيود المتتابعة تملأ الورقة نفسها، فلا تُكتب صفحة من أجل قيد واحد. المحرك واحد في الصفوف الثلاثة، وتغيّر الحمل فتغيّر الرقم أربعين مرة.</p>
+<p>النسبة الزمنية بين قوسين تتبع البايتات: الفرق كبير في الحمل الأول ويختفي في الأخير. قيمتها تخص هذا الجهاز وقرصه، فلا تنقلها إلى جهاز آخر.</p>
+<h2 id="example-2">مثال: القراءة: شجرة واحدة مقابل عدة مواضع مرتبة</h2>
+<p>نحمّل البيانات نفسها في ثلاثة محركات: bbolt، وPebble بلا مرشح، وPebble بمرشح بلوم من 10 بتات. ثم نقيس 100000 قراءة لمفاتيح موجودة، و100000 لمفاتيح غير موجودة تقع بين المفاتيح الموجودة، و300 مسح لألف قيد متتابع. الأزمنة تُطبع نسبةً إلى bbolt.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"time"
+)
+
+// timeReads measures three kinds of reads on one engine.
+func timeReads(e Engine) (hit, miss, scan time.Duration) {
+	rng := rand.New(rand.NewPCG(7, 2))
+	start := time.Now()
+	for range 100_000 { // a key that exists
+		if _, found := e.Get(key(rng.IntN(records))); !found {
+			panic("a written key is missing")
+		}
+	}
+	hit = time.Since(start)
+	start = time.Now()
+	for range 100_000 { // a key between two existing keys
+		if _, found := e.Get(append(key(rng.IntN(records)), 'x')); found {
+			panic("found a key that was never written")
+		}
+	}
+	miss = time.Since(start)
+	start = time.Now()
+	for range 300 { // 1000 records in key order
+		if got := e.Scan(key(rng.IntN(records-1000)), 1000); len(got) != 1000 {
+			panic("short scan")
+		}
+	}
+	return hit, miss, time.Since(start)
+}
+
+func main() {
+	check(os.RemoveAll("data"))
+	check(os.MkdirAll("data", 0o755))
+	names := []string{"bbolt", "pebble", "pebble+bloom"}
+	engines := []Engine{openBolt("data/stock.bolt"), openPebble("data/pebble", 0), openPebble("data/bloom", 10)}
+	var base [3]time.Duration
+	shapes := ""
+	fmt.Println("time relative to bbolt   key exists  key missing  scan of 1000")
+	for i, e := range engines {
+		load(e, 1000, false, 1)
+		shape := e.Shape() // for Pebble this also waits for the background work
+		hit, miss, scan := timeReads(e)
+		if i == 0 {
+			base = [3]time.Duration{hit, miss, scan}
+		}
+		fmt.Printf("%-22s  %10.1fx  %10.1fx  %11.1fx\n", names[i], float64(hit)/float64(base[0]),
+			float64(miss)/float64(base[1]), float64(scan)/float64(base[2]))
+		shapes += fmt.Sprintf("%s: %s\n", names[i], shape)
+		if p, ok := e.(*pebbleEngine); ok {
+			shapes += fmt.Sprintf("    its filters skipped %d table reads\n", p.db.Metrics().Filter.Hits)
+		}
+		e.Close()
+	}
+	fmt.Print(shapes)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+time relative to bbolt   key exists  key missing  scan of 1000
+bbolt                          1.0x         1.0x          1.0x
+pebble                         1.3x         1.8x          1.8x
+pebble+bloom                   1.7x         1.6x          1.8x
+bbolt: one tree, 3 pages deep, 784 leaf pages, 69% full
+pebble: 34 tables, sorted runs a read may have to check: 2
+    its filters skipped 0 table reads
+pebble+bloom: 30 tables, sorted runs a read may have to check: 3
+    its filters skipped 230300 table reads
+</code></pre>
+<p>ابدأ بالأسطر الأخيرة، فهي تصف بنية كل محرك. شجرة bbolt عمقها 3 صفحات، وسطرها لا يتغير بين تشغيل وآخر: كل قراءة تنزل من الجذر إلى ورقة واحدة، سواء وُجد المفتاح أو غاب. وأسطر Pebble تتغير بحسب ما أنجزه الرصّ: على القراءة أن تفحص جدول الذاكرة ثم عدة مواضع مرتبة، موضعين أو ثلاثة في أغلب التشغيلات، وفي كل موضع تحدد الجدول من مداه ثم تقرأ فهرسه ثم كتلة البيانات. لهذا يظهر Pebble في الجدول أبطأ من bbolt في القراءة النقطية، وكذلك في المسح: bbolt يسير على أوراق متجاورة، وPebble يدمج مواضعه قيداً قيداً. مقدار الفرق يتذبذب كثيراً بين تشغيل وآخر، فخذ من هذه الأعمدة الاتجاه لا الرقم.</p>
+<p>سطر المرشحات هو أثر الدرس الثاني في محرك حقيقي: مع المرشح تخطى Pebble أكثر من مئة ألف قراءة جدول للمفاتيح الغائبة، ودون مرشح لم يتخطَّ شيئاً. لكن أثر ذلك في عمود المفتاح الغائب لا يثبت من تشغيل إلى آخر: يظهر صف المرشح أسرع بوضوح في تشغيل، ولا يظهر بين الصفين فرق في تشغيل آخر. السبب أن البيانات كلها في الذاكرة، فقراءة الجدول التي أعفى منها المرشح رخيصة أصلاً. حين تكبر البيانات عن الذاكرة تصير كل قراءة جدول قراءة من القرص، وهناك يظهر أثر المرشح في الزمن.</p>
+<h2 id="example-3">مثال: المساحة بعد عشرة تحديثات لكل مفتاح</h2>
+<p>نكتب قيمة جديدة لكل منتج عشر مرات، بدفعات من 1000 ومفاتيح عشوائية. <code>Size</code> تعيد ما تحتله البيانات: في bbolt الملف حتى آخر صفحة مستعملة، وفي Pebble الجداول الحية وWAL. ثم نطلب من كل محرك رصّاً كاملاً ونقيس ثانية.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+)
+
+func main() {
+	check(os.RemoveAll("data"))
+	check(os.MkdirAll("data", 0o755))
+	names := []string{"bbolt", "pebble"}
+	fmt.Println("engine  live bytes  after 10 overwrites  after compaction")
+	shapes := ""
+	for i, e := range []Engine{openBolt("data/stock.bolt"), openPebble("data/pebble", 0)} {
+		var live int64
+		for round := range 10 { // every SKU gets a new value, ten times
+			live, _ = load(e, 1000, false, uint64(round))
+		}
+		before := e.Size()
+		shapes += fmt.Sprintf("%s before: %s\n", names[i], e.Shape())
+		e.Compact()
+		after := e.Size()
+		shapes += fmt.Sprintf("%s after:  %s\n", names[i], e.Shape())
+		fmt.Printf("%-6s  %10d  %12d %5.1fx  %10d %5.1fx\n", names[i], live,
+			before, float64(before)/float64(live), after, float64(after)/float64(live))
+		e.Close()
+	}
+	fmt.Print(shapes)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+engine  live bytes  after 10 overwrites  after compaction
+bbolt      1740000       5672960   3.3x     2293760   1.3x
+pebble     1740000       2885411   1.7x     1890976   1.1x
+bbolt before: one tree, 3 pages deep, 777 leaf pages, 70% full
+bbolt after:  one tree, 3 pages deep, 546 leaf pages, 99% full
+pebble before: 28 tables, sorted runs a read may have to check: 2
+pebble after:  14 tables, sorted runs a read may have to check: 1
+</code></pre>
+<p>البيانات الحية 1.7 ميغابايت في الحالتين، فكل منتج له قيمة واحدة حية مهما حُدّث.</p>
+<p>ملف bbolt يحتل 3.3 أضعافها، ولذلك سببان. الأول تراه في سطر <code>bbolt before</code>: الأوراق ممتلئة بنسبة 70%، لأن الورقة التي تمتلئ تنقسم إلى ورقتين نصف فارغتين. والثاني أن المعاملة تكتب نسخ الصفحات الجديدة قبل أن تحرر القديمة، ومعاملة من ألف مفتاح عشوائي تغيّر أغلب الأوراق، فيتسع الملف لشجرتين تقريباً. بعد الرصّ نزل إلى 1.3: <code>Compact</code> نسخت القيود مرتبة إلى ملف جديد أوراقه ممتلئة، وما بقي فوق 1.0 أغلبه ترويسة من 16 بايتاً يضعها bbolt لكل قيد في صفحته. bbolt لا يصغّر ملفه من نفسه، وهذه الخطوة تُجرى والقاعدة متوقفة عن الكتابة.</p>
+<p>وPebble يحتل قبل الرصّ أكثر من مرة ونصف من البيانات الحية: قيم قديمة في المستويات العليا لم يبلغها الدمج بعد. بعد الرصّ الكامل 1.1، وكل البيانات في موضع مرتب واحد، وهي الحالة التي تكون فيها قراءته أرخص ما يمكن. وأوقفنا في <code>openPebble</code> ضغط الكتل لتبقى مقارنة البايتات عادلة. Pebble يضغط كتله افتراضياً، وملفات لا تُعدَّل تنضغط جيداً، فحجمه الفعلي يكون في العادة أصغر من هذا.</p>
+<h2 id="example-4">مثال: اختبار تفاضلي: العمليات نفسها والأجوبة نفسها</h2>
+<p>القياسات السابقة لا معنى لها إن لم يكن المحركان يجيبان الجواب نفسه. الاختبار الأول يرسل 2000 عملية عشوائية إلى المحركين وإلى خريطة: معاملات كتابة وقراءات نقطية ومسح ورصّ، ويطابق كل جواب. والثاني يجرّب حالة حدّية واحدة: مفتاح فارغ.</p>
+<pre data-file="engines_test.go"><code class="language-go">package main
+
+import (
+	"bytes"
+	"maps"
+	"math/rand/v2"
+	"path/filepath"
+	"slices"
+	"testing"
+)
+
+func open2(t *testing.T) (b, p Engine) {
+	b = openBolt(filepath.Join(t.TempDir(), "stock.bolt"))
+	p = openPebble(filepath.Join(t.TempDir(), "pebble"), 10)
+	t.Cleanup(func() { b.Close(); p.Close() })
+	return b, p
+}
+
+func same(a, b []kv) bool {
+	return slices.EqualFunc(a, b, func(x, y kv) bool { return bytes.Equal(x.k, y.k) &amp;&amp; bytes.Equal(x.v, y.v) })
+}
+
+// The same random operations go to both engines and to a map; every answer must be the same.
+func TestSameAnswers(t *testing.T) {
+	b, p := open2(t)
+	rng := rand.New(rand.NewPCG(7, 3))
+	model := map[string]string{}
+	for step := range 2000 {
+		k := key(rng.IntN(3000))
+		switch r := rng.IntN(100); {
+		case r &lt; 40: // a transaction of 1 to 20 writes
+			var batch []kv
+			for range 1 + rng.IntN(20) {
+				r := kv{key(rng.IntN(3000)), value(rng)}
+				batch, model[string(r.k)] = append(batch, r), string(r.v)
+			}
+			check(b.Write(batch))
+			check(p.Write(batch))
+		case r &lt; 80: // a point read: early on, most keys do not exist yet
+			bv, bok := b.Get(k)
+			pv, pok := p.Get(k)
+			want, ok := model[string(k)]
+			if bok != ok || pok != ok || string(bv) != want || string(pv) != want {
+				t.Fatalf("step %d: Get(%s): bbolt %q %v, pebble %q %v, model %q %v", step, k, bv, bok, pv, pok, want, ok)
+			}
+		case r &lt; 98: // a scan
+			bs, ps := b.Scan(k, 50), p.Scan(k, 50)
+			var want []kv
+			for _, mk := range slices.Sorted(maps.Keys(model)) {
+				if mk &gt;= string(k) &amp;&amp; len(want) &lt; 50 {
+					want = append(want, kv{[]byte(mk), []byte(model[mk])})
+				}
+			}
+			if !same(bs, want) || !same(ps, want) {
+				t.Fatalf("step %d: Scan(%s): bbolt %d records, pebble %d, model %d", step, k, len(bs), len(ps), len(want))
+			}
+		default: // compaction must not change any answer
+			b.Compact()
+			p.Compact()
+		}
+	}
+}
+
+// The edge that the workload above never reaches: an empty key.
+func TestEmptyKey(t *testing.T) {
+	b, p := open2(t)
+	batch := []kv{{[]byte(""), []byte("1")}}
+	errB, errP := b.Write(batch), p.Write(batch)
+	if (errB == nil) != (errP == nil) {
+		t.Fatalf("the engines disagree on an empty key: bbolt says %v, pebble says %v", errB, errP)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestSameAnswers -v .
+=== RUN   TestSameAnswers
+--- PASS: TestSameAnswers (1.09s)
+PASS
+ok  	demo	1.094s
+$ go test -run TestEmptyKey .
+--- FAIL: TestEmptyKey (0.01s)
+    engines_test.go:70: the engines disagree on an empty key: bbolt says key required, pebble says &lt;nil&gt;
+FAIL
+FAIL	demo	0.013s
+FAIL
+</code></pre>
+<p>الاختبار الأول يمر: بنيتان مختلفتان تماماً على القرص، وجواب واحد لكل قراءة ولكل مسح، قبل الرصّ وبعده. هذا ما يجعل المقارنة عادلة، وهو أيضاً ما يسمح لك بتبديل المحرك تحت واجهة واحدة والاحتفاظ باختباراتك.</p>
+<p>والاختبار الثاني يفشل، وفشله معلومة: bbolt يرفض المفتاح الفارغ بالخطأ <code>key required</code>، وPebble يقبله. الحمل العشوائي في الاختبار الأول لا يولّد مفتاحاً فارغاً، فلم يصل إلى هذا الفرق. الواجهة الواحدة لا تضمن سلوكاً واحداً عند الحدود، ومن يبدّل محرك تخزين يكتب لهذه الحدود اختبارات بعينها: المفتاح الفارغ، وأقصى حجم للمفتاح والقيمة، وترتيب المفاتيح.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>كل محرك يشكو بطريقته. محرك B-tree تحت كتابة عشوائية يشكو في زمن الإقرار. في etcd، وهو يخزّن في bbolt، تراقب المقياس <code>etcd_disk_backend_commit_duration_seconds</code>، وتقارن <code>etcd_mvcc_db_total_size_in_bytes</code> مع <code>etcd_mvcc_db_total_size_in_use_in_bytes</code>: الفرق بينهما صفحات حرة داخل الملف كالتي رأيتها في المثال الثالث، ويستردها الأمر <code>etcdctl defrag</code>. وفي PostgreSQL يعطيك <code>pg_stat_wal</code> العمودين <code>wal_bytes</code> و<code>wal_fpi</code>: بايتات WAL، وعدد الصفحات الكاملة التي كُتبت فيه، وقسمتهما على عدد المعاملات تريك كلفة المعاملة الواحدة.</p>
+<p>محرك LSM يشكو في الخلفية. الكتابة تعود بسرعة ثم يعمل القرص والتطبيق ساكن، وزمن القراءة يتبع حالة الرصّ لا حمل اللحظة. الأرقام هي ما عرفته في الدروس السابقة: <code>Compact.EstimatedDebt</code> و<code>ReadAmp()</code> وطبقات L0 في <code>db.Metrics()</code>، ثم توقف الكتابة حين يتأخر الرصّ.</p>
+<p>وقبل الاختيار صف حملك بأربعة أرقام: نسبة الكتابة إلى القراءة، وهل المفاتيح مرتبة أم عشوائية، وكم قيداً في المعاملة، وكم حجم القيد نسبة إلى الصفحة. ثم قس على المحركين كما فعلت هنا، ببياناتك وبحجم يتجاوز الذاكرة. ولا تنسَ قيداً لا يظهر في جداول هذا الدرس: bbolt يسمح بمعاملة كتابة واحدة في اللحظة، فالكتّاب المتزامنون ينتظرون دورهم، و<code>db.Batch</code> تجمع كتاباتهم في معاملة واحدة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>B-tree مثل bbolt وPostgreSQL</td><td>قراءات تغلب على الكتابات، واستعلامات مدى، وزمن قراءة يجب أن يكون ثابتاً</td><td>كتابة عشوائية صغيرة تكلّف صفحة كاملة على الأقل، وصفحات ممتلئة جزئياً</td></tr><tr><td>LSM مثل Pebble وRocksDB</td><td>كتابة غزيرة بمفاتيح عشوائية وقيود صغيرة، وبيانات تنضغط</td><td>رصّ في الخلفية ينافس الطلبات على القرص، وقراءة تمر على عدة مواضع، وزمن أقل ثباتاً</td></tr><tr><td>B-tree مع تجميع الكتابات في دفعات أو تحميلها مرتبة</td><td>حين تتحكم في شكل الكتابة: استيراد، مهام دورية، طابور أمام القاعدة</td><td>الإقرار يتأخر حتى تكتمل الدفعة، وما في الدفعة يضيع معاً إن فشلت</td></tr><tr><td>القياس على الحمل الحقيقي قبل الاختيار</td><td>حين يكون المحرك قراراً يصعب الرجوع عنه</td><td>وقت لبناء القياس، وهو أرخص من تبديل المحرك في الإنتاج</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حفظ قاعدة «LSM للكتابة وB-tree للقراءة» والاكتفاء بها</strong> هي ميل لا قانون. في المثال الأول نزل الفرق في الكتابة من نحو 13 ضعفاً إلى أقل من 2 حين تغيّر شكل الحمل. قس حملك.</li><li><strong>إيقاف القياس عند عودة آخر كتابة</strong> محرك LSM ما زال يرصّ، وكلفة ذلك من كلفة كتاباتك. انتظر حتى يهدأ الرصّ كما تفعل <code>settle</code>، أو قس مدة تكفي ليبلغ حالته المستقرة.</li><li><strong>مقارنة حجم الملفات كما هي على القرص</strong> ملف bbolt لا يصغر من نفسه، ومجلد Pebble فيه قيم قديمة لم تُرصّ. قارن البيانات الحية بما تحتله بعد الرصّ وقبله، وسجّل الحالتين.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>زد على <code>value</code> حقلاً نصياً من 1000 بايت وأعد المثال الأول. يجب أن يتقارب المحركان في الحمل الأول إلى نحو 11 ضعفاً لكل منهما. اشرح لماذا اختفى فرق كان 13 ضعفاً.</li><li>اطبع في المثال الأول عدد الصفحات التي يكتبها bbolt في المعاملة الواحدة لكل حمل: اقسم <code>Written</code> على حجم الصفحة ثم على عدد المعاملات. قارن الناتج بعمق الشجرة وعدد المفاتيح في الدفعة.</li><li>أضف <code>Delete(key []byte) error</code> إلى الواجهة وإلى المحركين، وأضف الحذف إلى <code>TestSameAnswers</code>. تحقق أن المسح لا يعيد مفتاحاً محذوفاً في أي من المحركين، قبل الرصّ وبعده.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تختار محرك تخزين LSM، ومتى تختار B-tree؟</summary><div><p>أختار LSM حين تغلب الكتابة، والمفاتيح عشوائية والقيود صغيرة: يكتب بالإلحاق فيكون تضخيم الكتابة فيه أقل، وملفاته تنضغط جيداً. وأختار B-tree حين تغلب القراءات واستعلامات المدى وأحتاج زمن قراءة ثابتاً: لكل مفتاح مكان واحد ولا رصّ في الخلفية. والثمن معكوس: LSM يدفع برصّ ينافس الطلبات وقراءة تمر على عدة مواضع، وB-tree يدفع صفحة كاملة لكل تعديل صغير متفرق. والحكم الأخير للقياس على الحمل الحقيقي.</p></div></details><details class="qa"><summary>لماذا يكتب B-tree بايتات أكثر عند الكتابات العشوائية الصغيرة، وما الذي يخفف ذلك؟</summary><div><p>لأن وحدة الكتابة عنده الصفحة لا القيد: تعديل قيد من عشرات البايتات يكتب صفحة من 4 أو 8 كيلوبايت، والمفاتيح العشوائية تقع في صفحات مختلفة، فلا تتقاسم الكتابات صفحة واحدة. يخففه تجميع الكتابات في معاملات أكبر، وكتابة المفاتيح مرتبة عند التحميل، وقيود أكبر نسبة إلى الصفحة. في قياسنا نزل bbolt من 121 ضعفاً إلى 25 بدفعات من ألف، وإلى 3 بمفاتيح مرتبة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/go.etcd.io/bbolt">bbolt: توثيق الحزمة</a></li><li><a href="https://pkg.go.dev/github.com/cockroachdb/pebble/v2">Pebble: توثيق الحزمة (Options وMetrics)</a></li><li><a href="https://etcd.io/docs/latest/metrics/">etcd: Metrics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/02/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول كتب bbolt 121 ضعف البيانات بدفعات من 10، و25 ضعفاً بدفعات من 1000، والمفاتيح عشوائية في الحالتين. لماذا؟","options":["لأن bbolt يضغط الصفحات حين تتجاوز المعاملة حجماً معيناً","لأن الدفعة الكبيرة تُكتب في WAL أولاً ثم تُنقل إلى الشجرة","لأن مفاتيح الدفعة الكبيرة تتقاسم الصفحات المعاد كتابتها","لأن الدفعة الكبيرة تتجاوز \u003ccode>fsync\u003c/code> فلا تُكتب صفحاتها كلها"],"answer":2,"why":"كل معاملة تكتب الصفحات التي تغيّرت مرة واحدة، فإذا وقعت عدة مفاتيح في الصفحة نفسها انقسمت كلفة الصفحة عليها."},{"q":"خدمة تخزّن أحداثاً صغيرة بمفاتيح عشوائية، تكتب آلافاً منها في الثانية وتقرؤها نادراً. أي محرك ترجّح قبل القياس، ولماذا؟","options":["LSM، لأن الإلحاق والرصّ بالجملة أرخص من صفحة لكل قيد","B-tree، لأن الكتابة العشوائية لا تحتاج فيه إلى رصّ لاحق","LSM، لأن القراءة فيه تجد المفتاح في موضع واحد دائماً","B-tree، لأن لكل مفتاح مكاناً واحداً فلا تتكرر كتابته"],"answer":0,"why":"الحمل كتابة عشوائية صغيرة، وهي الحالة التي يدفع فيها B-tree صفحة لكل قيد، ويدفع LSM إلحاقاً ثم رصّاً يتقاسمه آلاف القيود."},{"q":"في المثال الثالث احتل ملف bbolt 3.3 أضعاف البيانات الحية قبل الرصّ. من أين جاءت الزيادة؟","options":["من سجل WAL الذي يكبر مع كل معاملة ولا يُفرَّغ","من القيم القديمة التي يحتفظ بها لكل مفتاح حتى يُحذف المفتاح","من أوراق ممتلئة جزئياً وصفحات حرة تنتظر المعاملة التالية","من مرشحات بلوم التي يبنيها لكل صفحة من الأوراق"],"answer":2,"why":"الانقسام يترك الأوراق ممتلئة جزئياً، والنسخ عند الكتابة يحتاج صفحات للنسخ الجديدة قبل تحرير القديمة، فيبقى في الملف فراغ يعاد استعماله ولا يُعاد إلى النظام."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/02/lesson-04.html">السابق · الحذف في LSM: شاهد الحذف tombstone</a><a href="../../data-systems/03/lesson-01.html">التالي · صف أم عمود: ما الذي يقرؤه الاستعلام من القرص</a></nav></main>
+</div></div>
+</body></html>

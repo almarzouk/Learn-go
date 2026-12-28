@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MapReduce مصغّر: map ثم shuffle ثم reduce · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="ملفات الطلبيات صارت أربعة، وبعد سنة تصير أربعمئة موزعة على أجهزة. تقرير «الإيراد لكل بلد» اليوم برنامج قصير فيه خريطة واحدة، revenue[country] += amoun">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/05/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المعالجة بالدفعات</a></nav>
+<h1>MapReduce مصغّر: map ثم shuffle ثم reduce</h1><p class="term" lang="en" dir="ltr">MapReduce built small</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أربع عمليات وأربعة أجوبة جزئية</a></li><li><a href="#example-2">مثال: ثلاث مراحل تتبادل الملفات</a></li><li><a href="#example-3">مثال: اختبار: الخرج نفسه مهما كان عدد مهام reduce</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>ملفات الطلبيات صارت أربعة، وبعد سنة تصير أربعمئة موزعة على أجهزة. تقرير «الإيراد لكل بلد» اليوم برنامج قصير فيه خريطة واحدة، <code>revenue[country] += amount</code>، يمر عليها كل سطر من كل ملف. ولتسريعه شغّل عمر أربع نسخ من البرنامج، نسخة لكل ملف. انتهت الأربع، ومع كل نسخة جواب جزئي: إيراد مصر في ملفها هي. الجواب الكامل ليس عند أحد.</p>
+<p>المشكلة في الخريطة. هي حالة في ذاكرة عملية واحدة، والعمليات الأخرى لا تراها، والأجهزة الأخرى أبعد. MapReduce يحل ذلك بلا ذاكرة مشتركة: يقسم العمل إلى مهام لا تتبادل إلا الملفات، ويضمن أن قيود المفتاح الواحد كلها تصل إلى مهمة واحدة. نشر الفكرة Jeffrey Dean وSanjay Ghemawat من Google سنة 2004، وتبنيها هنا مصغّرة في ملف واحد.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشغّل برنامج التجميع في أربع عمليات، وترى كل بلد يخرج أربع مرات بمجموع جزئي.</li><li>تبني MapReduce مصغّراً: مهام map تكتب أقساماً بالدالة <code>hash(key) mod R</code>، ثم فرز لكل قسم، ثم مهام reduce تطوي قيم كل مفتاح.</li><li>تختبر أن الخرج يطابق العملية الواحدة مع 1 و2 و8 مهام reduce، وترى الاختبار يفشل مع تقسيم يتجاهل المفتاح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>نسمي التشغيل كله عملاً job، ونسمي كل جزء مستقل منه مهمة task. والعمل هنا ثلاث مراحل. في الأولى تقرأ كل مهمة map ملف دخل واحداً، وتحوّل كل سطر إلى أزواج من مفتاح وقيمة، وهنا الزوج هو البلد والمبلغ. لا تجمع شيئاً، ولا تتذكر شيئاً بين سطر وآخر. وتكتب كل زوج في واحد من R ملفاً تختاره بالدالة <code>hash(key) mod R</code>. هذا هو التقسيم: الدالة تعتمد على المفتاح وحده، فكل مهام map، أياً كان الجهاز الذي تعمل عليه، ترسل أزواج <code>EG</code> إلى القسم نفسه.</p>
+<p>المرحلة الثانية اسمها shuffle: تُجمع ملفات كل قسم من مهام map كلها وتُفرز بالمفتاح. الفرز يجعل قيم المفتاح الواحد متجاورة، كما فعل <code>sort</code> قبل <code>uniq -c</code> في <a href="lesson-01.html">الدرس الأول</a>. وفي الثالثة تقرأ كل مهمة reduce قسماً مرتباً واحداً من أوله إلى آخره، وتستدعي الدالة <code>Reduce</code> مرة لكل مفتاح وتمرر لها قيمه واحدة بعد أخرى. لا تحتاج المهمة خريطة بكل المفاتيح. تحتاج حالة مفتاح واحد في اللحظة الواحدة.</p>
+<p>كاتب العمل يكتب دالتين: <code>Map</code> و<code>Reduce</code>. لا تعرف أي منهما شيئاً عن الملفات أو العمال. والمهام لا تتشارك ذاكرة: كل ما تعرفه المهمة يأتيها من ملفات دخلها، وكل ما تنتجه ملفات. لهذا لا فرق بين أن تكون المهام <code>goroutine</code> في عملية واحدة كما في نموذجنا، أو عمليات على ألف جهاز. العنقود الحقيقي يضيف شيئين: نظام ملفات موزعاً يرى فيه كل جهاز الملفات نفسها، ومجدولاً scheduler يوزع المهام على الأجهزة ويعيد تشغيل ما يفشل منها.</p>
+<p>نموذجنا يفرز كل قسم في الذاكرة ليبقى قصيراً. في نظام حقيقي يكون القسم أكبر من الذاكرة، وهنا مكان <a href="lesson-02.html">الفرز الخارجي</a>: كل مهمة map ترتب ما تكتبه، ومهمة reduce تدمج ملفات قسمها المرتبة بكومة.</p>
+<h2 id="example-1">مثال: أربع عمليات وأربعة أجوبة جزئية</h2>
+<p>المولّد <code>gen</code> يكتب أربعة ملفات طلبيات: رقم الطلبية، والبلد، والمنتج، والمبلغ. والبرنامج <code>sum</code> يجمع الإيراد لكل بلد في خريطة واحدة. نشغّله مرة على الملفات الأربعة، ثم أربع مرات معاً، عملية لكل ملف.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+func main() {
+	revenue := map[string]int{} // every line of every file ends up here
+	for _, name := range os.Args[1:] {
+		f, err := os.Open(name)
+		if err != nil {
+			panic(err)
+		}
+		for sc := bufio.NewScanner(f); sc.Scan(); {
+			field := strings.Split(sc.Text(), "\t")
+			amount, _ := strconv.Atoi(field[3])
+			revenue[field[1]] += amount
+		}
+		f.Close()
+	}
+	countries := make([]string, 0, len(revenue))
+	for country := range revenue {
+		countries = append(countries, country)
+	}
+	slices.Sort(countries)
+	for _, country := range countries {
+		fmt.Printf("%s\t%d\n", country, revenue[country])
+	}
+}
+</code></pre>
+<pre data-file="gen/main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"math/rand/v2"
+	"os"
+)
+
+// Four order files of 100000 lines: order, country, product, amount in cents.
+func main() {
+	countries := []string{"SA", "SA", "SA", "EG", "EG", "EG", "AE", "AE", "JO", "MA", "KW", "TN", "QA"}
+	rng := rand.New(rand.NewPCG(7, 3))
+	os.MkdirAll("input", 0o755)
+	for file := range 4 {
+		f, err := os.Create(fmt.Sprintf("input/orders-%d.tsv", file))
+		if err != nil {
+			panic(err)
+		}
+		w := bufio.NewWriter(f)
+		for i := range 100_000 {
+			fmt.Fprintf(w, "o-%07d\t%s\tsku-%04d\t%d\n", file*100_000+i, countries[rng.IntN(len(countries))], rng.IntN(500), 500+rng.IntN(20000))
+		}
+		w.Flush()
+		f.Close()
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run ./gen
+$ head -2 input/orders-0.tsv
+o-0000000	KW	sku-0427	6079
+o-0000001	KW	sku-0195	12911
+$ go build -o sum .
+$ ./sum input/orders-*.tsv
+AE	648379372
+EG	965908877
+JO	316673059
+KW	324523648
+MA	324298761
+QA	322320875
+SA	971016824
+TN	320227788
+$ for i in 0 1 2 3; do ./sum input/orders-$i.tsv &gt; part-$i.txt &amp; done; wait
+$ grep -h EG part-*.txt
+EG	242355223
+EG	241488504
+EG	240370553
+EG	241694597
+$ cut -f1 part-*.txt | sort | uniq -c | head -3
+      4 AE
+      4 EG
+      4 JO
+</code></pre>
+<p>العملية الواحدة طبعت ثمانية أسطر، سطراً لكل بلد. والعمليات الأربع كتبت 32 سطراً: كل بلد يظهر في الملفات الأربعة، وفي كل ملف مجموعه من ذلك الملف وحده. إيراد مصر الصحيح 965908877، وهذا الرقم ليس في أي ملف.</p>
+<p>تستطيع أن تكتب برنامجاً خامساً يجمع الملفات الأربعة، ومع ثمانية بلدان هذا سهل. لكن اجعل المفتاح رقم العميل، والعملاء خمسة ملايين. خرج كل عملية يحمل معظم الملايين الخمسة، والبرنامج الخامس يحتاج خريطة فيها خمسة ملايين مفتاح. عدت إلى عملية واحدة تحمل كل شيء، والمشكلة انتقلت إلى الخطوة الأخيرة ولم تُحل.</p>
+<h2 id="example-2">مثال: ثلاث مراحل تتبادل الملفات</h2>
+<p>الملف <code>mapreduce.go</code> هو الإطار كله وهو نموذجنا: <code>mapTask</code> و<code>shuffle</code> و<code>reduceTask</code>، و<code>Run</code> تشغّلها بالترتيب. و<code>main.go</code> يكتب دالتي العمل فقط. نشغّل بمهمتي reduce ونعدّ سطور كل ملف كُتب.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"iter"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+)
+
+func main() {
+	r, _ := strconv.Atoi(os.Args[1])
+	inputs, _ := filepath.Glob("input/orders-*.tsv")
+	job := Job{
+		Inputs: inputs, R: r, Dir: "work", Partition: hashPartition,
+		Map: func(line string, emit func(key, value string)) {
+			field := strings.Split(line, "\t")
+			emit(field[1], field[3]) // country, amount
+		},
+		Reduce: func(country string, amounts iter.Seq[string]) string {
+			sum := 0
+			for amount := range amounts {
+				n, _ := strconv.Atoi(amount)
+				sum += n
+			}
+			return strconv.Itoa(sum)
+		},
+	}
+	job.Run()
+}
+</code></pre>
+<pre data-file="mapreduce.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"hash/fnv"
+	"iter"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+)
+
+type Job struct {
+	Inputs    []string // one map task per input file
+	R         int      // number of reduce tasks, and of partitions
+	Dir       string   // intermediate files, and the output in Dir/out
+	Map       func(line string, emit func(key, value string))
+	Reduce    func(key string, values iter.Seq[string]) string
+	Partition func(key string, r int) int
+}
+
+func hashPartition(key string, r int) int {
+	h := fnv.New32a()
+	h.Write([]byte(key))
+	return int(h.Sum32() % uint32(r))
+}
+
+func (j Job) path(format string, n ...any) string {
+	return filepath.Join(j.Dir, fmt.Sprintf(format, n...))
+}
+
+// mapTask reads one input file and spreads its pairs over R files, one per partition.
+func (j Job) mapTask(m int) {
+	parts := make([]fileWriter, j.R)
+	for r := range parts {
+		parts[r] = create(j.path("map-%d-part-%d.tsv", m, r))
+		defer parts[r].Close()
+	}
+	in := open(j.Inputs[m])
+	defer in.Close()
+	for sc := bufio.NewScanner(in); sc.Scan(); {
+		j.Map(sc.Text(), func(key, value string) {
+			fmt.Fprintf(parts[j.Partition(key, j.R)], "%s\t%s\n", key, value)
+		})
+	}
+}
+
+// shuffle gathers partition r from every map task and sorts it, so equal keys become neighbours.
+func (j Job) shuffle(r int) {
+	var pairs []string
+	for m := range j.Inputs {
+		in := open(j.path("map-%d-part-%d.tsv", m, r))
+		for sc := bufio.NewScanner(in); sc.Scan(); {
+			pairs = append(pairs, sc.Text())
+		}
+		in.Close()
+	}
+	slices.Sort(pairs)
+	out := create(j.path("shuffled-%d.tsv", r))
+	defer out.Close()
+	for _, pair := range pairs {
+		fmt.Fprintln(out, pair)
+	}
+}
+
+// reduceTask reads one sorted partition and calls Reduce once per key, streaming its values.
+func (j Job) reduceTask(r int) {
+	in := open(j.path("shuffled-%d.tsv", r))
+	defer in.Close()
+	out := create(j.path("out/part-%d.tsv", r))
+	defer out.Close()
+	sc := bufio.NewScanner(in)
+	more := sc.Scan()
+	for more {
+		key, _, _ := strings.Cut(sc.Text(), "\t")
+		values := func(yield func(string) bool) {
+			for more {
+				k, value, _ := strings.Cut(sc.Text(), "\t")
+				if k != key {
+					return
+				}
+				more = sc.Scan()
+				if !yield(value) {
+					return
+				}
+			}
+		}
+		fmt.Fprintf(out, "%s\t%s\n", key, j.Reduce(key, values))
+		for range values { // skip what Reduce did not read
+		}
+	}
+}
+
+// Run executes the three phases. Tasks share no memory: everything passes through files.
+func (j Job) Run() {
+	os.RemoveAll(j.Dir)
+	os.MkdirAll(filepath.Join(j.Dir, "out"), 0o755)
+	var wg sync.WaitGroup
+	for m := range j.Inputs {
+		wg.Go(func() { j.mapTask(m) })
+	}
+	wg.Wait() // a reduce task needs its partition from every map task
+	for r := range j.R {
+		wg.Go(func() { j.shuffle(r); j.reduceTask(r) })
+	}
+	wg.Wait()
+}
+
+type fileWriter struct {
+	*bufio.Writer
+	f *os.File
+}
+
+func create(name string) fileWriter {
+	f, err := os.Create(name)
+	if err != nil {
+		panic(err)
+	}
+	return fileWriter{bufio.NewWriter(f), f}
+}
+
+func (w fileWriter) Close() {
+	if err := w.Flush(); err != nil {
+		panic(err)
+	}
+	w.f.Close()
+}
+
+func open(name string) *os.File {
+	f, err := os.Open(name)
+	if err != nil {
+		panic(err)
+	}
+	return f
+}
+</code></pre>
+<pre class="terminal"><code>$ go run . 2
+$ wc -l work/*.tsv
+   7651 work/map-0-part-0.tsv
+  92349 work/map-0-part-1.tsv
+   7458 work/map-1-part-0.tsv
+  92542 work/map-1-part-1.tsv
+   7630 work/map-2-part-0.tsv
+  92370 work/map-2-part-1.tsv
+   7619 work/map-3-part-0.tsv
+  92381 work/map-3-part-1.tsv
+  30358 work/shuffled-0.tsv
+ 369642 work/shuffled-1.tsv
+ 800000 total
+$ wc -l work/out/*.tsv
+  1 work/out/part-0.tsv
+  7 work/out/part-1.tsv
+  8 total
+$ cat work/out/part-*.tsv
+JO	316673059
+AE	648379372
+EG	965908877
+KW	324523648
+MA	324298761
+QA	322320875
+SA	971016824
+TN	320227788
+</code></pre>
+<p>كل مهمة map كتبت ملفين، ملفاً لكل قسم، فالملفات الوسيطة ثمانية. مجموع سطورها 400000، وهو عدد سطور الدخل، وفي الملفين <code>shuffled</code> العدد نفسه. لهذا يقول <code>wc</code> إن المجموع 800000: لا يضيع زوج بين مرحلتين ولا يُضاف زوج.</p>
+<p>وفي الخرج ثمانية أسطر في ملفين: بلد واحد في <code>part-0</code> وسبعة في <code>part-1</code>. كل بلد في ملف واحد ومعه مجموعه الكامل، وإيراد مصر هو الرقم الذي أعطته العملية الواحدة. الخرج النهائي هو الملفان معاً، ولا يحتاج أحد إلى دمجهما أو جمعهما.</p>
+<p>اقرأ <code>Run</code>: مهام map تعمل معاً، و<code>wg.Wait()</code> الأولى حاجز بين المرحلتين، لأن مهمة reduce تحتاج ملف قسمها من كل مهام map. وداخل <code>reduceTask</code> المتغير <code>values</code> مكرِّر iterator يقرأ من الملف المرتب حتى يتغير المفتاح. الدالة <code>Reduce</code> تدور عليه بـ <code>for range</code> ولا ترى إلا قيمة واحدة في اللحظة.</p>
+<p>والقسمان غير متساويين: 30358 زوجاً في الأول و369642 في الثاني. الدالة توزع المفاتيح لا القيود، ومع ثمانية مفاتيح لا تتوقع عدلاً. هذه بداية مشكلة لها <a href="lesson-05.html">درس كامل</a>.</p>
+<h2 id="example-3">مثال: اختبار: الخرج نفسه مهما كان عدد مهام reduce</h2>
+<p>الاختبار يولّد ملفات صغيرة ويحسب المجموع الصحيح لكل مفتاح مباشرة، ثم يشغّل العمل ويفحص أن كل مفتاح في ملف خرج واحد وبالمجموع الصحيح. نطبقه أولاً على تقسيم بالدور يتجاهل المفتاح، ثم على <code>hashPartition</code>. وفي النهاية نقارن خرج العمل على الطلبيات بخرج <code>sum</code>.</p>
+<pre data-file="mapreduce_test.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"iter"
+	"math/rand/v2"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+// writeInputs makes 4 input files of "key&lt;TAB&gt;amount" lines and returns the true sum of every key.
+func writeInputs(t *testing.T, keys int) (inputs []string, want map[string]int) {
+	rng := rand.New(rand.NewPCG(7, 4))
+	want = map[string]int{}
+	dir := t.TempDir()
+	for m := range 4 {
+		name := filepath.Join(dir, fmt.Sprintf("in-%d.tsv", m))
+		w := create(name)
+		for range 5000 {
+			key, amount := fmt.Sprintf("k%03d", rng.IntN(keys)), rng.IntN(1000)
+			fmt.Fprintf(w, "%s\t%d\n", key, amount)
+			want[key] += amount
+		}
+		w.Close()
+		inputs = append(inputs, name)
+	}
+	return inputs, want
+}
+
+// check runs a sum job and compares its output files with the sums computed directly.
+func check(t *testing.T, r, keys int, partition func(string, int) int) {
+	inputs, want := writeInputs(t, keys)
+	job := Job{
+		Inputs: inputs, R: r, Dir: t.TempDir(), Partition: partition,
+		Map: func(line string, emit func(key, value string)) {
+			key, amount, _ := strings.Cut(line, "\t")
+			emit(key, amount)
+		},
+		Reduce: func(key string, amounts iter.Seq[string]) string {
+			sum := 0
+			for amount := range amounts {
+				n, _ := strconv.Atoi(amount)
+				sum += n
+			}
+			return strconv.Itoa(sum)
+		},
+	}
+	job.Run()
+	lines, wrong := map[string]int{}, 0
+	for part := range r {
+		f := open(job.path("out/part-%d.tsv", part))
+		for sc := bufio.NewScanner(f); sc.Scan(); {
+			key, sum, _ := strings.Cut(sc.Text(), "\t")
+			lines[key]++
+			if got, _ := strconv.Atoi(sum); got != want[key] {
+				wrong++
+			}
+		}
+		f.Close()
+	}
+	split := 0
+	for _, n := range lines {
+		if n &gt; 1 {
+			split++
+		}
+	}
+	if len(lines) != len(want) || split &gt; 0 || wrong &gt; 0 {
+		t.Errorf("R=%d: %d of %d keys in the output, %d keys in more than one file, %d wrong sums", r, len(lines), len(want), split, wrong)
+	}
+}
+
+func TestSameAsSingleProcess(t *testing.T) {
+	for _, r := range []int{1, 2, 8} {
+		for _, keys := range []int{1, 8, 500} {
+			check(t, r, keys, hashPartition)
+		}
+	}
+}
+
+// Round robin gives every partition the same number of records, and ignores the key.
+func TestRoundRobinPartition(t *testing.T) {
+	var n atomic.Int64
+	roundRobin := func(key string, r int) int { return int(n.Add(1) % int64(r)) }
+	for _, r := range []int{1, 2, 8} {
+		check(t, r, 8, roundRobin)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestRoundRobinPartition .
+--- FAIL: TestRoundRobinPartition (0.05s)
+    mapreduce_test.go:72: R=2: 8 of 8 keys in the output, 8 keys in more than one file, 16 wrong sums
+    mapreduce_test.go:72: R=8: 8 of 8 keys in the output, 8 keys in more than one file, 64 wrong sums
+FAIL
+FAIL	demo	0.051s
+FAIL
+$ go test -run TestSameAsSingleProcess .
+ok  	demo	0.144s
+$ ./sum input/orders-*.tsv &gt; expected.txt
+$ for r in 1 2 8; do go run . $r; cat work/out/part-*.tsv | sort | diff - expected.txt &amp;&amp; echo "R=$r: same as the single process"; done
+R=1: same as the single process
+R=2: same as the single process
+R=8: same as the single process
+$ wc -l work/out/*.tsv
+  0 work/out/part-0.tsv
+  1 work/out/part-1.tsv
+  0 work/out/part-2.tsv
+  2 work/out/part-3.tsv
+  0 work/out/part-4.tsv
+  1 work/out/part-5.tsv
+  1 work/out/part-6.tsv
+  3 work/out/part-7.tsv
+  8 total
+</code></pre>
+<p>التقسيم بالدور يغري: يعطي كل قسم العدد نفسه من القيود، ويعالج عدم التساوي الذي رأيته قبل قليل. والاختبار يبيّن ثمنه: مع قسمين ظهر كل مفتاح من الثمانية في الملفين، وكل سطر في الخرج مجموع جزئي. عدنا إلى خرج المثال الأول. مع R=1 لم يفشل لأن القسم الواحد يجمع كل شيء أياً كانت الدالة، فاختبار بمهمة reduce واحدة لا يختبر التقسيم.</p>
+<p>و<code>TestSameAsSingleProcess</code> يمر على تسع حالات: 1 و2 و8 مهام reduce، مع مفتاح واحد ثم 8 ثم 500. ثم المقارنة على البيانات الكبيرة: خرج <code>sum</code> من المثال الأول هو المرجع، وخرج العمل يطابقه بعد ترتيب السطور، بأي عدد من مهام reduce.</p>
+<p>والسطور الأخيرة تعرض ملفات الخرج مع R=8: بعضها فارغ. ثمانية مفاتيح على ثمانية أقسام لا تعني مفتاحاً لكل قسم. مهمة reduce التي لم يصلها شيء تعمل وتكتب ملفاً فارغاً، وهذا صحيح.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>السؤال الأول في الإنتاج: متى تحتاج هذا كله؟ العلامة أن مدة العمل تكبر مع البيانات حتى تقترب من الموعد الذي يُنتظر فيه التقرير، و<code>top</code> يعرض نواة واحدة عند 100% والبقية خالية، أو أن ذاكرة العملية تكبر مع عدد المفاتيح. قبل ذلك العملية الواحدة أسرع وأبسط: في مثالنا كُتب 800000 سطر وسيط لحساب ثمانية أرقام.</p>
+<p>وفي نظام من هذا النوع أول ما تراقبه عدّ القيود بين المراحل، كما فعلنا بـ <code>wc -l</code>: ما كتبته مهام map يجب أن يساوي ما قرأته مهام reduce. Hadoop MapReduce يطبع بعد كل عمل عدّادات منها <code>Map output records</code> و<code>Reduce input records</code>، ومقارنتها هي الفحص نفسه: فرق بين الرقمين يعني ملفاً وسيطاً ضاع أو قُرئ مرتين. يصح هذا في عمل بلا تجميع أولي combiner. وإذا جمعت مهام map قيودها قبل كتابتها قلّ الرقم الثاني عن الأول عن قصد، ولم تعد المقارنة تدل على شيء.</p>
+<p>والمرحلة الأغلى هي shuffle: فيها يُكتب كل زوج على القرص، ويُنقل عبر الشبكة في العنقود، ويُفرز، ثم يُقرأ. حين يبطؤ عمل فابدأ بحجم ما يخرج من map لا بدالة <code>Reduce</code>. تقليل ما تكتبه <code>Map</code>، بإسقاط الأعمدة التي لا تلزم أو بتجميع أولي داخل مهمة map، يخفف المراحل التي بعدها كلها.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>عملية واحدة بخريطة في الذاكرة</td><td>البيانات على جهاز واحد وتُقرأ في وقت مقبول، والمفاتيح تسعها الذاكرة</td><td>سقفها جهاز واحد، وإذا فشلت أُعيدت من أولها</td></tr><tr><td>map ثم shuffle ثم reduce عبر ملفات</td><td>بيانات موزعة على أجهزة، أو عمل طويل تريد عند الفشل إعادة الجزء الفاشل وحده</td><td>كل زوج يُكتب ويُفرز ويُقرأ من جديد، فهي أبطأ كثيراً ما دامت الذاكرة تسع البيانات</td></tr><tr><td>زيادة عدد مهام reduce</td><td>حين يكبر القسم عن ذاكرة المهمة</td><td>الملفات الوسيطة عددها M×R، ولا تنفع الزيادة مع مفتاح واحد ثقيل</td></tr><tr><td><a href="../../databases/08/lesson-04.html">قاعدة تحليلية</a> على جهاز واحد</td><td>بيانات يسعها قرص واحد وأسئلة تُكتب بـ SQL</td><td>لا توزيع، وحدّها قرص الجهاز وذاكرته</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>توزيع القيود على الأقسام بالدور حتى تتساوى</strong> تتساوى الأقسام ويفسد الجواب، لأن قيم المفتاح الواحد تتوزع على كل الأقسام. التقسيم دالة في المفتاح وحده.</li><li><strong>دالة hash تتغير بين عملية وأخرى، مثل <code>maphash</code> ببذرة عشوائية أو <code>hash()</code> للنصوص في Python</strong> مهمتا map على جهازين ترسلان المفتاح نفسه إلى قسمين مختلفين. استعمل دالة ثابتة مثل FNV أو CRC32.</li><li><strong>دالة <code>Reduce</code> تجمع قيم المفتاح كلها في شريحة ثم تحسب</strong> مفتاح واحد كثير القيم يملأ ذاكرة المهمة. اقرأ القيم واحدة واحدة، واحتفظ بما يلزم الحساب: مجموع أو عدّاد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر الدالتين ليحسب العمل عدد الطلبيات لكل منتج (العمود الثالث). تحقق من منتج واحد: <code>cat input/*.tsv | grep -c sku-0007</code> يجب أن يساوي ما في سطر <code>sku-0007</code> من الخرج.</li><li>أضف تجميعاً أولياً داخل <code>mapTask</code>: اجمع مبالغ كل بلد في خريطة صغيرة، واكتب زوجاً واحداً لكل بلد حين ينتهي الملف. يجب أن ينزل مجموع سطور <code>work/map-*</code> من 400000 إلى 32، وأن يبقى الخرج مطابقاً لـ <code>expected.txt</code>.</li><li>شغّل <code>go run . 8</code> ثم احذف <code>work/out/part-3.tsv</code>. أضف إلى <code>main</code> وسيطاً يشغّل <code>reduceTask(3)</code> وحدها. يجب أن يعود الملف كما كان دون أن تعمل أي مهمة map.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ماذا يحدث بين map وreduce، ولماذا يُفرز كل قسم؟</summary><div><p>هذه مرحلة shuffle. التقسيم بـ <code>hash(key) mod R</code> يضمن أن قيم المفتاح كلها تصل إلى مهمة reduce واحدة، مهما كانت مهمة map التي أنتجتها. والفرز يجعل قيم المفتاح متجاورة، فتقرؤها المهمة متتابعة وتحتفظ بحالة مفتاح واحد بدل خريطة بكل المفاتيح. والثمن أن كل زوج يُكتب ويُنقل ويُفرز، فهي أغلى مراحل العمل.</p></div></details><details class="qa"><summary>لماذا لا تتشارك مهام MapReduce أي ذاكرة، وماذا يكسب النظام من ذلك؟</summary><div><p>لأن المهام تعمل على أجهزة مختلفة، وكل مهمة دالة من ملفات دخل إلى ملفات خرج. فيمكن تشغيل أي مهمة على أي جهاز، وإذا فشلت أُعيدت وحدها من دخلها الذي لم يتغير، دون أن تتأثر المهام الأخرى. والثمن قراءة وكتابة على القرص في كل مرحلة، مثل 800000 سطر وسيط في مثالنا لحساب ثمانية مجاميع.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/">Dean وGhemawat: MapReduce: Simplified Data Processing on Large Clusters (OSDI 2004)</a></li><li><a href="https://pkg.go.dev/iter">Go: الحزمة iter</a></li><li><a href="https://hadoop.apache.org/docs/stable/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html">Apache Hadoop: MapReduce Tutorial</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/05/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا يجب أن يكون رقم القسم دالة في المفتاح وحده؟","options":["حتى تتساوى الأقسام في عدد القيود التي تصلها","حتى تصل قيم المفتاح كلها إلى مهمة reduce واحدة","حتى يقل عدد الملفات الوسيطة التي تكتبها مهام map","حتى يبقى ترتيب السطور في الخرج كما كان في الدخل"],"answer":1,"why":"مهام map لا تتواصل، فالذي يجمع قيم المفتاح في مكان واحد هو أنها كلها تحسب الدالة نفسها على المفتاح نفسه."},{"q":"عمل فيه 4 مهام map و8 مهام reduce. كم ملفاً وسيطاً تكتبه مهام map في نموذجنا؟","options":["8 ملفات: ملف واحد لكل قسم مرتب","12 ملفاً: ملف واحد لكل مهمة تعمل","32 ملفاً: ملف لكل مهمة map وقسم","4 ملفات: ملف واحد لكل مهمة map"],"answer":2,"why":"كل مهمة map تكتب ملفاً لكل قسم من الأقسام الثمانية، فالعدد M×R."},{"q":"مهمة reduce تقرأ قسماً مرتباً فيه خمسة ملايين مفتاح لتجمع مبالغ كل مفتاح. كم مفتاحاً تحتفظ بحالته في الذاكرة في اللحظة الواحدة؟","options":["عدداً يساوي عدد مهام map التي كتبت القسم","نصف المفاتيح، لأن الفرز يقسم القسم نصفين","خمسة ملايين، لأنها تبني خريطة للقسم كله","مفتاحاً واحداً، لأن قيمه تأتي متجاورة"],"answer":3,"why":"بعد الفرز تأتي قيم المفتاح متتابعة، فتنهي المهمة مفتاحاً وتكتب سطره قبل أن تبدأ الذي يليه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/05/lesson-02.html">السابق · الفرز الخارجي: بيانات أكبر من الذاكرة</a><a href="../../data-systems/05/lesson-04.html">التالي · الربط join على بيانات كبيرة: ثلاث طرق</a></nav></main>
+</div></div>
+</body></html>

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جدول الذاكرة memtable والتفريغ flush: من يرتّب الكتابات · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="انتهى درس SSTable بملف مرتب المفاتيح: يكفيه فهرس متفرق صغير للقراءة، ودمج ملفين منه يمر عليهما مرة واحدة. وبقي سؤال: الملف يجب أن يكون مرتباً، وكتابات">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/02/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أشجار LSM</a></nav>
+<h1>جدول الذاكرة memtable والتفريغ flush: من يرتّب الكتابات</h1><p class="term" lang="en" dir="ltr">Memtable, WAL and flush</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ملف مرتب تُعاد كتابته عند كل إضافة</a></li><li><a href="#example-2">مثال: جدول الذاكرة والتفريغ: كل قيد يُكتب مرتين</a></li><li><a href="#example-3">مثال: قتل العملية قبل التفريغ، مع WAL ودونه</a></li><li><a href="#example-4">مثال: انهيار عند نقاط عشوائية ومقارنة بخريطة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>انتهى <a href="../01/lesson-05.html">درس SSTable</a> بملف مرتب المفاتيح: يكفيه فهرس متفرق صغير للقراءة، ودمج ملفين منه يمر عليهما مرة واحدة. وبقي سؤال: الملف يجب أن يكون مرتباً، وكتابات المتجر لا تصل مرتبة. المستودع يحدّث مخزون <code>sku-0731</code> ثم <code>sku-0012</code> ثم <code>sku-0498</code>، بترتيب وصول البضاعة لا بترتيب المفاتيح.</p>
+<p>لو أبقيت الملف مرتباً عند كل كتابة لأعدت كتابته كل مرة. شجرة LSM، واسمها الكامل log-structured merge tree، تنقل الترتيب إلى الذاكرة: تتجمع الكتابات مرتبةً في جدول الذاكرة memtable، وحين يمتلئ يُكتب محتواه دفعة واحدة في ملف SSTable جديد، وهذا هو التفريغ flush. ولأن الذاكرة تضيع عند الانهيار، تُلحق كل كتابة أولاً بسجل WAL.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس كلفة إبقاء ملف مرتباً عند كل كتابة، وترى أنها تتضاعف أربع مرات كلما تضاعف عدد الكتابات.</li><li>تبني مسار الكتابة في LSM: إلحاق بسجل WAL، ثم إدخال في جدول الذاكرة، ثم تفريغ إلى SSTable.</li><li>تثبت باختبار ينهار عند نقاط عشوائية أن ما أُقرّ به لا يضيع، وترى الاختبار نفسه يفشل دون WAL.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القرص لا يعرف عملية «أدخل هذا السطر في منتصف الملف». ليضع المحرك قيداً record في موضعه المرتب عليه أن يعيد كتابة ما بعده، وفي أبسط صورة يعيد كتابة الملف كله. الملف يكبر قيداً مع كل إدخال، فمجموع ما يُكتب لعدد n من القيود يقارب n²/2 قيداً. هذه هي الكلفة التربيعية: ضعف البيانات يعني أربعة أضعاف الكتابة.</p>
+<p>الذاكرة هي المكان الذي يرخص فيه الإدخال بترتيب عشوائي. جدول الذاكرة بنية مرتبة تستقبل الكتابات، ولا يمس القرص منها شيء حتى يبلغ الجدول حداً معيناً. عندها يُكتب محتواه من أوله إلى آخره في ملف SSTable واحد، مرتباً من لحظة ولادته، ولا يُعدَّل الملف بعدها أبداً. القرص يرى إلحاقاً متتابعاً، والترتيب تم كله في الذاكرة. في نموذجنا جدول الذاكرة شريحة مرتبة ندخل فيها ببحث ثنائي، والإدخال يزيح ما بعد الموضع، وهذا مقبول لمئات القيود. جدول الذاكرة في Pebble وفي RocksDB قائمة تخطٍّ skip list: الإدخال فيها لا يزيح شيئاً وكلفته لوغاريتمية، وتسمح لعدة كتّاب وقرّاء بالعمل عليها معاً دون قفل واحد يوقف الجميع.</p>
+<p>يبقى أن ما في جدول الذاكرة لم يصل القرص بعد، والانهيار يمحوه. لذلك تُلحق كل كتابة بسجل الكتابة المسبقة WAL قبل إدخالها في الجدول، وعند إعادة التشغيل يُقرأ WAL ويُعاد بناء الجدول منه. وبعد التفريغ صار ما في WAL محفوظاً في SSTable، فيُحذف محتواه ويبدأ من جديد. يشرح <a href="../../concepts/04/lesson-01.html">درس WAL</a> هذا السجل و<code>fsync</code>، وهنا ترى مكانه في محرك LSM.</p>
+<p>والنتيجة أن كل قيد يُكتب على القرص مرتين على الأقل: مرة في WAL بترتيب الوصول، ومرة في SSTable بترتيب المفاتيح. هذا أول ثمن تدفعه LSM، وتحسبه في المثال الثاني.</p>
+<h2 id="example-1">مثال: ملف مرتب تُعاد كتابته عند كل إضافة</h2>
+<p>الدالة <code>insertSorted</code> تبقي <code>stock.txt</code> مرتباً: تقرؤه، وتضع السطر في موضعه، وتكتب الملف كله. تصل تحديثات المخزون بترتيب عشوائي، والبرنامج يعدّ البايتات المكتوبة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"slices"
+	"strings"
+)
+
+// insertSorted keeps the file sorted: read it, put the line in its place, write it all back.
+func insertSorted(path, line string) (written int) {
+	data, _ := os.ReadFile(path)
+	lines := strings.SplitAfter(string(data), "\n")
+	lines = lines[:len(lines)-1]
+	i, _ := slices.BinarySearch(lines, line)
+	out := strings.Join(slices.Insert(lines, i, line), "")
+	if err := os.WriteFile(path, []byte(out), 0o644); err != nil {
+		panic(err)
+	}
+	return len(out)
+}
+
+func main() {
+	fmt.Println("inserts  user bytes  bytes written  written/user")
+	for _, n := range []int{1000, 2000, 4000} {
+		os.Remove("stock.txt")
+		rng := rand.New(rand.NewPCG(7, 1))
+		user, written := 0, 0
+		for _, sku := range rng.Perm(n) {
+			line := fmt.Sprintf("sku-%04d\t%03d\n", sku, rng.IntN(500))
+			user += len(line)
+			written += insertSorted("stock.txt", line)
+		}
+		fmt.Printf("%7d  %10d  %13d  %11dx\n", n, user, written, written/user)
+	}
+	data, _ := os.ReadFile("stock.txt")
+	fmt.Print("first lines of the file:\n", string(data[:39]))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+inserts  user bytes  bytes written  written/user
+   1000       13000        6506500          500x
+   2000       26000       26013000         1000x
+   4000       52000      104026000         2000x
+first lines of the file:
+sku-0000	021
+sku-0001	021
+sku-0002	401
+</code></pre>
+<p>الملف مرتب كما نريد، وانظر إلى ثمنه. ألف قيد حجمها 13000 بايت كلّفت كتابة 6506500 بايت، أي 500 ضعف. وحين تضاعف العدد إلى 2000 صار ما كُتب أربعة أضعاف لا ضعفين، وصارت النسبة 1000، ثم 2000 عند 4000 قيد. النسبة تساوي نصف عدد القيود تقريباً، فهي تكبر مع الملف بلا حد.</p>
+<p>جدول المخزون الحقيقي فيه ملايين القيود. بهذه الطريقة يكتب المحرك عشرات الميغابايتات ليضيف سطراً من 13 بايتاً.</p>
+<h2 id="example-2">مثال: جدول الذاكرة والتفريغ: كل قيد يُكتب مرتين</h2>
+<p>هذا نموذجنا المصغّر. <code>Put</code> تلحق القيد بـ WAL ثم تدخله في جدول الذاكرة <code>mem</code>، و<code>flush</code> تكتب الجدول ملفاً مرتباً حين يبلغ 100 قيد ثم تحذف محتوى WAL. الكتابات هي نفسها كتابات المثال الأول.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+)
+
+func main() {
+	fmt.Println("inserts  user bytes  WAL bytes  table bytes  tables  written/user")
+	for _, n := range []int{1000, 2000, 4000} {
+		os.RemoveAll("data")
+		db := Open("data", 100, true)
+		rng := rand.New(rand.NewPCG(7, 1))
+		user := 0
+		for _, sku := range rng.Perm(n) {
+			key, val := fmt.Sprintf("sku-%04d", sku), fmt.Sprintf("%03d", rng.IntN(500))
+			user += len(key) + len(val) + 2
+			db.Put(key, val)
+		}
+		fmt.Printf("%7d  %10d  %9d  %11d  %6d  %11.1fx\n", n, user, db.walBytes, db.sstBytes,
+			len(db.tables), float64(db.walBytes+db.sstBytes)/float64(user))
+	}
+}
+</code></pre>
+<pre data-file="lsm.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+type entry struct{ key, val string }
+
+func byKey(e entry, key string) int { return strings.Compare(e.key, key) }
+
+type DB struct {
+	dir      string
+	limit    int      // entries in the memtable that trigger a flush
+	mem      []entry  // the memtable: sorted by key
+	tables   []string // SSTable files, oldest first
+	wal      *os.File // nil: run without a WAL
+	walBytes int
+	sstBytes int
+}
+
+// Open finds the tables on disk and replays the WAL into the memtable.
+func Open(dir string, limit int, useWAL bool) *DB {
+	check(os.MkdirAll(dir, 0o755))
+	db := &amp;DB{dir: dir, limit: limit}
+	db.tables, _ = filepath.Glob(filepath.Join(dir, "*.sst"))
+	slices.Sort(db.tables)
+	if !useWAL {
+		return db
+	}
+	path := filepath.Join(dir, "wal.log")
+	data, _ := os.ReadFile(path)
+	good := strings.LastIndexByte(string(data), '\n') + 1 // a line without "\n" is a torn write
+	for _, e := range parse(data[:good]) {
+		db.insert(e)
+	}
+	var err error
+	db.wal, err = os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	check(err)
+	check(db.wal.Truncate(int64(good)))
+	return db
+}
+
+func (db *DB) Put(key, val string) {
+	if db.wal != nil {
+		n, err := fmt.Fprintf(db.wal, "%s\t%s\n", key, val)
+		check(err)
+		db.walBytes += n
+	}
+	db.insert(entry{key, val})
+	if len(db.mem) &gt;= db.limit {
+		db.flush()
+	}
+}
+
+func (db *DB) insert(e entry) {
+	i, found := slices.BinarySearchFunc(db.mem, e.key, byKey)
+	if found {
+		db.mem[i] = e
+	} else {
+		db.mem = slices.Insert(db.mem, i, e)
+	}
+}
+
+// flush writes the memtable as one sorted file, and only then empties the WAL.
+func (db *DB) flush() {
+	var b strings.Builder
+	for _, e := range db.mem {
+		fmt.Fprintf(&amp;b, "%s\t%s\n", e.key, e.val)
+	}
+	name := filepath.Join(db.dir, fmt.Sprintf("%06d.sst", len(db.tables)+1))
+	check(os.WriteFile(name+".tmp", []byte(b.String()), 0o644))
+	check(os.Rename(name+".tmp", name))
+	db.sstBytes += b.Len()
+	db.tables = append(db.tables, name)
+	db.mem = nil
+	if db.wal != nil {
+		check(db.wal.Truncate(0))
+	}
+}
+
+func (db *DB) Get(key string) (string, bool) {
+	if i, ok := slices.BinarySearchFunc(db.mem, key, byKey); ok {
+		return db.mem[i].val, true
+	}
+	for i := len(db.tables) - 1; i &gt;= 0; i-- { // newest table first
+		data, err := os.ReadFile(db.tables[i])
+		check(err)
+		t := parse(data)
+		if j, ok := slices.BinarySearchFunc(t, key, byKey); ok {
+			return t[j].val, true
+		}
+	}
+	return "", false
+}
+
+func parse(data []byte) (out []entry) {
+	for line := range strings.Lines(string(data)) {
+		key, val, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t")
+		out = append(out, entry{key, val})
+	}
+	return out
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+inserts  user bytes  WAL bytes  table bytes  tables  written/user
+   1000       13000      13000        13000      10          2.0x
+   2000       26000      26000        26000      20          2.0x
+   4000       52000      52000        52000      40          2.0x
+$ ls data | tail -2
+000040.sst
+wal.log
+$ head -3 data/000001.sst
+sku-0012	033
+sku-0023	461
+sku-0042	230
+$ wc -c data/wal.log
+0 data/wal.log
+</code></pre>
+<p>الكتابات نفسها، والنسبة 2.0 في الصفوف الثلاثة: كل بايت كُتب مرة في WAL ومرة في جدول، ولا شيء غير ذلك. ولا تكبر النسبة مع العدد، لأن كل ملف يُكتب مرة واحدة ولا يُعاد فتحه للكتابة. نسبة ما يُكتب على القرص إلى ما أرسله المستخدم اسمها تضخيم الكتابة write amplification، وستقيسها في كل درس من هذه المرحلة.</p>
+<p>الملف <code>000001.sst</code> مرتب المفاتيح مع أن الكتابات وصلت عشوائية، وملف WAL <code>wal.log</code> فارغ لأن آخر تفريغ حذف محتواه. والثمن ظاهر في عمود <code>tables</code>: صار عندك 40 ملفاً بدل ملف واحد، وكل ملف مرتب وحده. من يبحث عن مفتاح قد يحتاج أن يفتحها كلها، و<code>Get</code> تفعل ذلك من الأحدث إلى الأقدم. هذا موضوع <a href="lesson-02.html">الدرس التالي</a>.</p>
+<p>في <code>Get</code> تبسيط: تقرأ الملف كله لتجد مفتاحاً واحداً. الفهرس المتفرق من الدرس السابق يقرأ كتلة واحدة، وتركناه هنا ليبقى الملف قصيراً.</p>
+<h2 id="example-3">مثال: قتل العملية قبل التفريغ، مع WAL ودونه</h2>
+<p>البرنامج يشغّل نفسه عملية ثانية تكتب 250 تحديثاً ثم تقتل نفسها بإشارة <code>SIGKILL</code>، والحد 100، فيبقى 50 قيداً في جدول الذاكرة. ثم تفتح العملية الأولى المجلد وتعدّ ما بقي. نشغّله دون WAL ثم معه.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"syscall"
+)
+
+const writes = 250
+
+func stock(i int) (string, string) { return fmt.Sprintf("sku-%04d", i*37%1000), fmt.Sprint(i) }
+
+func main() {
+	useWAL := flag.Bool("wal", true, "append every write to the WAL")
+	child := flag.Bool("child", false, "run as the writer process")
+	flag.Parse()
+	if *child {
+		db := Open("data", 100, *useWAL)
+		for i := range writes {
+			db.Put(stock(i))
+		}
+		fmt.Printf("writer: %d writes acknowledged, %d of them still in the memtable\n", writes, len(db.mem))
+		syscall.Kill(os.Getpid(), syscall.SIGKILL) // the crash: no flush, no Close
+		return
+	}
+	os.RemoveAll("data")
+	cmd := exec.Command(os.Args[0], "-child", fmt.Sprintf("-wal=%v", *useWAL))
+	cmd.Stdout = os.Stdout
+	fmt.Println("writer ended with:", cmd.Run())
+
+	db := Open("data", 100, *useWAL)
+	fmt.Printf("restart: %d tables on disk, %d records replayed from the WAL\n", len(db.tables), len(db.mem))
+	found := 0
+	for i := range writes {
+		key, want := stock(i)
+		if got, ok := db.Get(key); ok &amp;&amp; got == want {
+			found++
+		}
+	}
+	fmt.Printf("restart: %d of %d acknowledged writes found, %d lost\n", found, writes, writes-found)
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o shop .
+$ ./shop -wal=false
+writer: 250 writes acknowledged, 50 of them still in the memtable
+writer ended with: signal: killed
+restart: 2 tables on disk, 0 records replayed from the WAL
+restart: 200 of 250 acknowledged writes found, 50 lost
+$ ./shop
+writer: 250 writes acknowledged, 50 of them still in the memtable
+writer ended with: signal: killed
+restart: 2 tables on disk, 50 records replayed from the WAL
+restart: 250 of 250 acknowledged writes found, 0 lost
+</code></pre>
+<p>في التشغيل الأول عادت <code>Put</code> بنجاح 250 مرة، ثم ماتت العملية. على القرص جدولان فيهما 200 قيد، والخمسون الأخيرة كانت في الذاكرة وحدها فضاعت. لم يظهر خطأ في أي مكان: المتجر أكد 50 تحديثاً للمخزون ثم نسيها.</p>
+<p>في التشغيل الثاني القتل نفسه في اللحظة نفسها، و<code>Open</code> وجدت 50 قيداً في <code>wal.log</code> فأعادتها إلى جدول الذاكرة، فلم يضع شيء. القيود المئتان الأولى ليست في WAL لأن كل تفريغ حذف محتواه.</p>
+<p>في النموذج حدّ يجب أن تعرفه: <code>Put</code> تسلّم القيد إلى نظام التشغيل ولا تستدعي <code>fsync</code>. هذا يكفي لينجو القيد من موت العملية كما رأيت، ولا يكفي عند انقطاع الكهرباء. المحرك الحقيقي يستدعي <code>fsync</code> على WAL قبل الإقرار، أو يجمع عدة كتابات في استدعاء واحد.</p>
+<h2 id="example-4">مثال: انهيار عند نقاط عشوائية ومقارنة بخريطة</h2>
+<p>الاختبار يكتب 3000 تحديث عشوائي ويسجل كل ما أُقرّ به في خريطة <code>model</code>. عند نقاط عشوائية «ينهار»: يترك كائن <code>DB</code> ويفتح المجلد من جديد، وفي نصف المرات يكتب قبلها نصف قيد في WAL كعملية ماتت وهي تكتب. بعد كل فتح يقارن 300 مفتاح بالخريطة.</p>
+<pre data-file="lsm_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"testing"
+)
+
+// crashTest writes random stock updates, crashes at random points and
+// compares what the store returns after each restart with a plain map.
+func crashTest(t *testing.T, useWAL bool) {
+	dir := t.TempDir()
+	rng := rand.New(rand.NewPCG(7, 2))
+	model := map[string]string{}
+	db := Open(dir, 50, useWAL)
+	for i, crashes := 0, 0; i &lt; 3000; i++ {
+		key, val := fmt.Sprintf("sku-%04d", rng.IntN(300)), fmt.Sprint(i)
+		db.Put(key, val)
+		model[key] = val // Put returned: the write is acknowledged
+		if rng.IntN(60) &gt; 0 {
+			continue
+		}
+		crashes++
+		if useWAL {
+			if rng.IntN(2) == 0 { // die in the middle of the next append
+				db.wal.WriteString("sku-0001\t99")
+			}
+			db.wal.Close()
+		}
+		db = Open(dir, 50, useWAL) // memory is gone, the files remain
+		for k := range 300 {
+			key := fmt.Sprintf("sku-%04d", k)
+			got, _ := db.Get(key)
+			if got != model[key] {
+				t.Fatalf("crash %d after write %d: %s is %q, the acknowledged value is %q", crashes, i, key, got, model[key])
+			}
+		}
+	}
+}
+
+func TestCrashWithoutWAL(t *testing.T) { crashTest(t, false) }
+func TestCrashWithWAL(t *testing.T)    { crashTest(t, true) }
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestCrashWithoutWAL .
+--- FAIL: TestCrashWithoutWAL (0.00s)
+    lsm_test.go:35: crash 1 after write 70: sku-0003 is "", the acknowledged value is "59"
+FAIL
+FAIL	demo	0.003s
+FAIL
+$ go test -run TestCrashWithWAL .
+ok  	demo	0.469s
+</code></pre>
+<p>دون WAL يفشل الاختبار عند أول انهيار: المفتاح <code>sku-0003</code> كُتبت له القيمة 59 وأُقرّ بها، وبعد إعادة الفتح لا يوجد. ومع WAL يمر الاختبار على كل الانهيارات.</p>
+<p>الاختبار لا يعرف شيئاً عن الملفات. يعرف قاعدة واحدة: ما عادت به <code>Put</code> يجب أن تعيده <code>Get</code> بعد أي انهيار، وما لم يكتمل يجب ألا يظهر. نصف القيد <code>sku-0001\t99</code> لم يُقرّ به أحد، و<code>Open</code> تقطعه لأنه لا ينتهي بسطر جديد. احذف سطر <code>Truncate</code> من <code>Open</code> وسيفشل الاختبار: الكتابة التالية تلتصق بالنصف المقطوع فيفسد قيدان.</p>
+<p>علامة السطر الجديد تكشف القيد المقطوع ولا تكشف بايتات تالفة في وسطه. لهذا تضع المحركات الحقيقية طولاً ومجموع تحقق CRC في كل قيد، كما فعلت في <a href="../01/lesson-04.html">درس الاستعادة</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في محرك حقيقي يعمل التفريغ في الخلفية: حين يمتلئ جدول الذاكرة يصير للقراءة وحدها ويُفتح جدول جديد يستقبل الكتابات، فلا تنتظر الكتابة القرص. المشكلة تظهر حين تسبق الكتابات التفريغ وتتراكم الجداول الممتلئة في الذاكرة. Pebble يوقف الكتابات عندما يتجاوز مجموعها <code>MemTableStopWritesThreshold</code> مضروباً في <code>MemTableSize</code>، والقيمتان الافتراضيتان 2 و4 ميغابايت، ويكتب في سجله <code>write stall beginning: memtable count limit reached</code>. التطبيق يرى ذلك قفزة في زمن الكتابة دون أي خطأ.</p>
+<p>الأرقام التي تراقبها في <code>db.Metrics()</code>: الحقلان <code>MemTable.Count</code> و<code>MemTable.Size</code> لما ينتظر في الذاكرة، و<code>Flush.Count</code> لعدد التفريغات، و<code>WAL.Size</code> لحجم WAL الحي. إذا كان هذا الحجم يكبر ولا يصغر فالتفريغ متأخر، وإعادة التشغيل ستطول: المحرك يقرأ WAL كله قبل أن يقبل أول طلب.</p>
+<p>وراجع قرار المتانة عند كل كتابة. في Pebble يأخذ كل استدعاء خياراً: <code>pebble.Sync</code> ينتظر <code>fsync</code> قبل أن يعود، و<code>pebble.NoSync</code> يعود قبله. الثاني أسرع كثيراً، ويضيّع آخر الكتابات عند انقطاع الكهرباء، كنموذجنا تماماً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>جدول ذاكرة مع WAL و<code>fsync</code> عند الإقرار</td><td>بيانات هي مصدر الحقيقة: مخزون، طلبيات، أرصدة</td><td>كل قيد يُكتب مرتين على الأقل، و<code>fsync</code> يحدّ معدل الكتابة</td></tr><tr><td>WAL بلا <code>fsync</code> عند كل كتابة</td><td>حين تقبل خسارة آخر ثوانٍ عند انقطاع الكهرباء</td><td>ما أُقرّ به قد يضيع، ولا يضيع عند موت العملية وحدها</td></tr><tr><td>جدول ذاكرة بلا WAL</td><td>بيانات يعاد توليدها: تحميل أولي، كاش، فهرس مشتق</td><td>الانهيار يمحو كل ما لم يُفرَّغ</td></tr><tr><td>جدول ذاكرة أكبر</td><td>كتابات غزيرة: تفريغات أقل وملفات أكبر وأقل عدداً</td><td>ذاكرة أكثر، وWAL أطول يُقرأ عند إعادة التشغيل</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حذف محتوى WAL قبل أن يكتمل ملف SSTable</strong> اكتب الملف باسم مؤقت، ثم أعد تسميته، ثم احذف محتوى WAL. الانهيار بين الخطوتين يترك القيود في المكانين، وإعادتها من WAL تكتب القيم نفسها فلا تضر. الترتيب المعكوس يضيّعها.</li><li><strong>إدخال القيد في جدول الذاكرة ثم إلحاقه بـ WAL</strong> قارئ آخر قد يرى قيمة ثم تختفي بعد انهيار. WAL أولاً، ثم الذاكرة، ثم الإقرار.</li><li><strong>اعتبار نجاح <code>Write</code> ضماناً ضد انقطاع الكهرباء</strong> البايتات وصلت ذاكرة نظام التشغيل لا القرص. الضمان هو <code>fsync</code>، وثمنه يشرحه درس WAL.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر الحد في المثال الثاني من 100 إلى 1000. توقّع قبل التشغيل قيمة عمود <code>tables</code> وعمود <code>written/user</code> لكل صف، ثم تحقق.</li><li>احذف السطر <code>check(db.wal.Truncate(int64(good)))</code> من <code>Open</code> وشغّل <code>TestCrashWithWAL</code>. اقرأ القيمة التي يطبعها الفشل واشرح من أين جاءت.</li><li>اجعل جدول الذاكرة خريطة <code>map[string]string</code> تُرتَّب مفاتيحها عند التفريغ. يجب أن يمر <code>TestCrashWithWAL</code> كما هو. ثم اكتب ما الذي لا تستطيعه هذه البنية وتستطيعه الشريحة المرتبة.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لماذا يكتب محرك LSM كل قيد في WAL ثم في SSTable، ولا يكتب SSTable مباشرة؟</summary><div><p>SSTable يجب أن يكون مرتباً، والكتابات تصل بترتيب عشوائي، فالإدخال المباشر يعني إعادة كتابة الملف عند كل قيد. لذلك تُرتَّب الكتابات في جدول الذاكرة وتُكتب دفعة واحدة عند التفريغ. والسجل WAL موجود لأن الجدول في الذاكرة يضيع عند الانهيار: الإلحاق به رخيص ويحفظ ما أُقرّ به حتى يصل إلى ملف مرتب. الثمن أن تضخيم الكتابة يبدأ من 2 قبل أي رصّ.</p></div></details><details class="qa"><summary>ماذا يفعل المحرك عند إعادة التشغيل بعد انهيار، وما الذي يحدد مدة ذلك؟</summary><div><p>يجد ملفات SSTable على القرص كما هي لأنها لا تُعدَّل بعد كتابتها، ثم يقرأ WAL من أوله ويعيد كل قيد مكتمل إلى جدول الذاكرة، ويقطع القيد الأخير إذا كان ناقصاً. المدة يحددها حجم WAL، وحجمه يحدده حد جدول الذاكرة وسرعة التفريغ. لذلك جدول ذاكرة كبير أو تفريغ متأخر يعني استعادة أطول.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/github.com/cockroachdb/pebble/v2">Pebble: توثيق الحزمة (Options وMetrics)</a></li><li><a href="https://www.cs.umb.edu/~poneil/lsmtree.pdf">O'Neil وآخرون: The Log-Structured Merge-Tree (1996)</a></li><li><a href="https://dataintensive.net/">Martin Kleppmann وChris Riccomini: Designing Data-Intensive Applications، الطبعة الثانية</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/02/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول تضاعف عدد الإدخالات فصار ما كُتب أربعة أضعاف. ما السبب؟","options":["كل إدخال يعيد كتابة ملف كبّره كل إدخال سبقه","نظام الملفات يضاعف حجم الكتلة كلما كبر الملف","البحث الثنائي عن موضع السطر يطول كلما كبر الملف","المولّد العشوائي يكرر المفاتيح كلما زاد عددها"],"answer":0,"why":"الكتابة رقم i تكتب i قيداً، فمجموع n كتابة يقارب n²/2، وضعف n يعطي أربعة أضعاف المجموع."},{"q":"انهار المحرك بعد أن كتب ملف SSTable وقبل أن يحذف محتوى WAL. ماذا يحدث عند إعادة التشغيل؟","options":["تعود القيم القديمة لأن WAL أقدم من الملف المرتب الجديد","تعود القيود إلى الذاكرة وتُفرَّغ ثانية بالقيم نفسها","تعيد \u003ccode>Get\u003c/code> قيمتين للمفتاح الواحد لأنه كُتب مرتين","يرفض المحرك الفتح حتى يُحذف WAL أو الملف المرتب يدوياً"],"answer":1,"why":"القيود موجودة في المكانين بالقيم نفسها، وجدول الذاكرة يُقرأ أولاً، فالنتيجة واحدة وإن تكررت الكتابة."},{"q":"في المثال الثالث نجت القيود الخمسون في WAL من \u003ccode>SIGKILL\u003c/code> مع أن \u003ccode>Put\u003c/code> لا تستدعي \u003ccode>fsync\u003c/code>. لماذا؟","options":["لأن البايتات صارت عند نظام التشغيل، وهو لم يمت","لأن \u003ccode>os.Rename\u003c/code> تثبّت كل ملفات المجلد على القرص","لأن \u003ccode>SIGKILL\u003c/code> يمهل العملية حتى تكتب ما في ذاكرتها","لأن Go يستدعي \u003ccode>fsync\u003c/code> تلقائياً عند إغلاق كل ملف"],"answer":0,"why":"\u003ccode>Write\u003c/code> تنسخ البايتات إلى ذاكرة النواة، وموت العملية لا يمسها، أما انقطاع الكهرباء فيمحوها ما لم يسبقه \u003ccode>fsync\u003c/code>."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/01/lesson-05.html">السابق · SSTable: مقاطع مرتبة وفهرس متفرق</a><a href="../../data-systems/02/lesson-02.html">التالي · مسار القراءة ومرشح بلوم Bloom filter</a></nav></main>
+</div></div>
+</body></html>

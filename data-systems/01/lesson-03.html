@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المقاطع والرصّ compaction: ملف لا يكبر إلى الأبد · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="مخزون المتجر مئة قطعة، وكل طلبية تغيّر كمية واحدة منها. بعد مليون تعديل ما زال في المتجر مئة قطعة ومئة كمية، وفي الملف مليون قيد. الفهرس يجعل القراءة ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/01/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">محرك تخزين من ملف واحد</a></nav>
+<h1>المقاطع والرصّ compaction: ملف لا يكبر إلى الأبد</h1><p class="term" lang="en" dir="ltr">Segments and compaction</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مليون قيد لمئة قيمة</a></li><li><a href="#example-2">مثال: مقاطع ثم رصّ</a></li><li><a href="#example-3">مثال: القيم نفسها قبل الرصّ وبعده</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>مخزون المتجر مئة قطعة، وكل طلبية تغيّر كمية واحدة منها. بعد مليون تعديل ما زال في المتجر مئة قطعة ومئة كمية، وفي الملف مليون قيد. الفهرس يجعل القراءة لا ترى القيود القديمة، والقرص يراها: يحملها، وتُنسخ في كل نسخة احتياطية، ويقرؤها كلها من يعيد بناء الفهرس عند التشغيل.</p>
+<p>والسجل الإلحاقي لا يُعدَّل ما كُتب فيه، فلا تُمحى القيود القديمة من وسطه. الحل ألا يبقى السجل ملفاً واحداً: يُقسم إلى مقاطع segments، وتُنسخ القيم الحية من المقاطع القديمة إلى مقطع جديد صغير، ثم تُحذف القديمة كاملة. اسم هذا النسخ الرصّ compaction.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس حجم الملف مقابل حجم البيانات الحية بعد مليون تعديل على مئة مفتاح.</li><li>تقسم السجل إلى مقاطع، وتكتب رصّاً يُبقي آخر قيمة لكل مفتاح ويبدّل المقاطع بإعادة تسمية ذرية.</li><li>تختبر أن كل مفتاح يعيد القيمة نفسها قبل الرصّ وبعده، وأن الكتابة التي تصل أثناءه لا تضيع.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القيد الميت قيد كُتب بعده قيد أحدث للمفتاح نفسه. لا يشير إليه الفهرس ولن يقرأه أحد، ويبقى في الملف لأن الملف لا يُكتب إلا في آخره. نسبة ما على القرص إلى حجم البيانات الحية اسمها تضخيم المساحة space amplification. وهي في سجل بلا رصّ تكبر بلا حد، لأنها تتبع عدد الكتابات لا عدد المفاتيح.</p>
+<p>أول الحل تقسيم السجل. حين يبلغ المقطع النشط حداً من الحجم يُغلق ويبدأ مقطع جديد برقم أعلى. المقطع المغلق لا يتغير بعدها أبداً، والفهرس يحفظ مع كل موضع رقم مقطعه. ثم يأتي الرصّ: يكتب آخر قيمة لكل مفتاح في ملف مؤقت، وحين يكتمل الملف يعطيه اسم مقطع بإعادة التسمية <code>rename</code>، ثم يحوّل مداخل الفهرس إليه ويحذف المقاطع القديمة. إعادة التسمية ذرية atomic: يظهر المقطع الجديد باسمه كاملاً أو لا يظهر، ولا يجد أحد تحت اسم مقطع ملفاً نصف مكتوب.</p>
+<p>ثبات المقاطع المغلقة هو ما يسمح بالرصّ والمخزن يعمل. القارئ يقرأ من مقطع قديم لن يتغير تحته، والرصّ يقرأ المقاطع نفسها بلا قفل، والكتابات الجديدة تذهب إلى المقطع النشط الذي لا يمسه الرصّ. اللحظة الوحيدة التي تحتاج حذراً هي تحويل الفهرس، وفيها قاعدة واحدة: المفتاح الذي كُتب أثناء الرصّ صار مدخله يشير إلى المقطع النشط، فلا يجوز أن يعيده الرصّ إلى قيمته القديمة.</p>
+<p>ويبقى الحذف. محو المفتاح من الفهرس لا يكفي، لأن قيوده ما زالت في المقاطع وستعود مع أول إعادة بناء للفهرس. الحذف في سجل إلحاقي كتابة: قيد خاص يقول إن المفتاح حُذف، اسمه شاهد الحذف tombstone، والرصّ هو الذي يتخلص بعد ذلك من المفتاح وقيوده. مخزننا لا يحذف، ومرحلة LSM القادمة تعود إلى الشاهد بدرس كامل.</p>
+<h2 id="example-1">مثال: مليون قيد لمئة قيمة</h2>
+<p>مخزن الدرس السابق، وهو نموذجنا: ملف واحد وفهرس. مئة قطعة تُعدَّل كمية كل واحدة منها عشرة آلاف مرة، ثم نقارن حجم الملف بحجم آخر قيد لكل مفتاح.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+)
+
+type loc struct {
+	off int64
+	n   int
+}
+
+// Store is the log with a hash index of the previous lesson.
+type Store struct {
+	f       *os.File
+	size    int64
+	index   map[string]loc
+	Records int // records ever written
+}
+
+func (s *Store) Set(key, value string) error {
+	rec := key + "," + value + "\n"
+	if _, err := s.f.WriteString(rec); err != nil {
+		return err
+	}
+	s.index[key] = loc{s.size + int64(len(key)) + 1, len(value)}
+	s.size += int64(len(rec))
+	s.Records++
+	return nil
+}
+
+func main() {
+	f, err := os.Create("stock.log")
+	if err != nil {
+		panic(err)
+	}
+	s := &amp;Store{f: f, index: map[string]loc{}}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for range 10_000 { // 10,000 stock updates for each of 100 items
+		for i := range 100 {
+			s.Set(fmt.Sprintf("A%03d", i), fmt.Sprint(rng.IntN(500)))
+		}
+	}
+	var live int64 // bytes of the latest record of every key: all a reader can ever ask for
+	for key, l := range s.index {
+		live += int64(len(key) + 1 + l.n + 1)
+	}
+	st, _ := f.Stat()
+	fmt.Println("records in the file:", s.Records, "| keys:", len(s.index))
+	fmt.Println("file size:", st.Size(), "bytes | live data:", live, "bytes")
+	fmt.Printf("the file is %d times the live data; %.2f%% of it is dead\n", st.Size()/live, 100*float64(st.Size()-live)/float64(st.Size()))
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+records in the file: 1000000 | keys: 100
+file size: 8779738 bytes | live data: 877 bytes
+the file is 10011 times the live data; 99.99% of it is dead
+</code></pre>
+<p>في الملف مليون قيد وحجمه 8.8 ميغابايت، وما يمكن أن يسأل عنه أحد 877 بايتاً. تضخيم المساحة هنا عشرة آلاف، وهو عدد مرات تعديل كل قطعة، وسيصير عشرين ألفاً بعد مليون تعديل آخر.</p>
+<p>القراءة لم تتأثر: الفهرس يقفز إلى القيد الحي. الذي تأثر هو القرص، فهو يمتلئ بمعدل الكتابة لا بمعدل نمو البيانات. وكل ما يقرأ الملف كله يدفع ثمن المليون: النسخ الاحتياطي، وإعادة بناء الفهرس بعد إعادة التشغيل.</p>
+<h2 id="example-2">مثال: مقاطع ثم رصّ</h2>
+<p>هذا نموذجنا: المخزن مجلد من المقاطع، وحد المقطع 4 ميغابايت. نكتب البيانات نفسها ثم ننفّذ <code>Compact</code>. الدالة <code>pause</code> تعمل حين يكتمل الملف الجديد وقبل التبديل، وفيها نقرأ ونكتب تعديلاً لنرى حال من يصل أثناء الرصّ. راقب قائمة الملفات في المراحل الثلاث.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"slices"
+)
+
+type loc struct {
+	seg int // number of the segment file
+	off int64
+	n   int
+}
+
+// Store is our model: a directory of segments. Only the active one is written to.
+type Store struct {
+	dir    string
+	limit  int64            // start a new segment when the active one reaches this size
+	files  map[int]*os.File // every segment stays open for reads
+	active int
+	size   int64 // bytes in the active segment
+	index  map[string]loc
+}
+
+func (s *Store) path(seg int) string { return filepath.Join(s.dir, fmt.Sprintf("seg-%04d.log", seg)) }
+
+func Open(dir string, limit int64) (*Store, error) {
+	os.RemoveAll(dir) // no recovery yet: every run starts empty
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	s := &amp;Store{dir: dir, limit: limit, files: map[int]*os.File{}, index: map[string]loc{}}
+	return s, s.roll()
+}
+
+// roll closes the active segment for writing and starts the next one.
+func (s *Store) roll() error {
+	f, err := os.Create(s.path(s.active + 1))
+	if err != nil {
+		return err
+	}
+	s.active++
+	s.files[s.active], s.size = f, 0
+	return nil
+}
+
+func (s *Store) Set(key, value string) error {
+	if s.size &gt;= s.limit {
+		if err := s.roll(); err != nil {
+			return err
+		}
+	}
+	rec := key + "," + value + "\n"
+	if _, err := s.files[s.active].WriteString(rec); err != nil {
+		return err
+	}
+	s.index[key] = loc{s.active, s.size + int64(len(key)) + 1, len(value)}
+	s.size += int64(len(rec))
+	return nil
+}
+
+func (s *Store) Get(key string) (string, bool) {
+	l, ok := s.index[key]
+	if !ok {
+		return "", false
+	}
+	buf := make([]byte, l.n)
+	if _, err := s.files[l.seg].ReadAt(buf, l.off); err != nil {
+		return "", false
+	}
+	return string(buf), true
+}
+
+// Compact writes the latest value of every key into one new segment, then swaps it in and
+// deletes the segments it replaces. pause runs when the new file is complete and nothing is swapped.
+func (s *Store) Compact(pause func()) error {
+	out := s.active + 1 // number of the compacted segment; all older segments are closed now
+	s.active = out
+	if err := s.roll(); err != nil { // writes that arrive from now on go to segment out+1
+		return err
+	}
+	tmp := filepath.Join(s.dir, "compact.tmp")
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	moved, size := map[string]loc{}, int64(0)
+	for _, key := range slices.Sorted(maps.Keys(s.index)) {
+		value, _ := s.Get(key)
+		if _, err := f.WriteString(key + "," + value + "\n"); err != nil {
+			return err
+		}
+		moved[key] = loc{out, size + int64(len(key)) + 1, len(value)}
+		size += int64(len(key) + 1 + len(value) + 1)
+	}
+	pause()
+	if err := os.Rename(tmp, s.path(out)); err != nil { // atomic: the segment appears complete or not at all
+		return err
+	}
+	s.files[out] = f
+	for key, l := range moved {
+		if s.index[key].seg &lt; out { // still where compaction read it
+			s.index[key] = l
+		}
+	}
+	for seg, old := range s.files {
+		if seg &lt; out {
+			old.Close()
+			os.Remove(s.path(seg))
+			delete(s.files, seg)
+		}
+	}
+	return nil
+}
+
+// disk lists the files of the store with their sizes.
+func (s *Store) disk() (list string, total int64) {
+	entries, _ := os.ReadDir(s.dir)
+	for _, e := range entries {
+		info, _ := e.Info()
+		list += fmt.Sprintf("  %s %d\n", e.Name(), info.Size())
+		total += info.Size()
+	}
+	return list, total
+}
+
+func main() {
+	s, err := Open("data", 4&lt;&lt;20)
+	if err != nil {
+		panic(err)
+	}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for range 10_000 {
+		for i := range 100 {
+			s.Set(fmt.Sprintf("A%03d", i), fmt.Sprint(rng.IntN(500)))
+		}
+	}
+	show := func(when string) {
+		list, total := s.disk()
+		v, _ := s.Get("A007")
+		fmt.Printf("%s: %d bytes on disk\n%s  Get(A007) = %s, read from segment %d\n", when, total, list, v, s.index["A007"].seg)
+	}
+	show("before")
+	err = s.Compact(func() {
+		show("during")
+		s.Set("A042", "1") // a stock update that arrives while compaction runs
+	})
+	if err != nil {
+		panic(err)
+	}
+	show("after")
+	v, _ := s.Get("A042")
+	fmt.Printf("  Get(A042) = %s, read from segment %d\n", v, s.index["A042"].seg)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+before: 8779738 bytes on disk
+  seg-0001.log 4194307
+  seg-0002.log 4194304
+  seg-0003.log 391127
+  Get(A007) = 166, read from segment 3
+during: 8780615 bytes on disk
+  compact.tmp 877
+  seg-0001.log 4194307
+  seg-0002.log 4194304
+  seg-0003.log 391127
+  seg-0005.log 0
+  Get(A007) = 166, read from segment 3
+after: 884 bytes on disk
+  seg-0004.log 877
+  seg-0005.log 7
+  Get(A007) = 166, read from segment 4
+  Get(A042) = 1, read from segment 5
+</code></pre>
+<p>قبل الرصّ ثلاثة مقاطع مجموعها 8779738 بايتاً، وآخر قيمة للقطعة <code>A007</code> في المقطع 3.</p>
+<p>أثناء الرصّ بقيت المقاطع الثلاثة كما هي، ومعها <code>compact.tmp</code> وحجمه 877 بايتاً، أي كل البيانات الحية، ومقطع نشط جديد رقمه 5 ما زال فارغاً. والقراءة نجحت، ومن المقطع 3 نفسه: لم يتغير شيء تحت القارئ.</p>
+<p>بعد الرصّ حُذفت المقاطع الثلاثة، وصار الملف المؤقت المقطع 4، والقطعة <code>A007</code> تُقرأ منه بالقيمة نفسها. نزل الحجم من 8.8 ميغابايت إلى 884 بايتاً.</p>
+<p>والسطر الأخير هو التعديل الذي وصل أثناء الرصّ: ذهب إلى المقطع 5 وبقي فيه. المقطع 4 يحمل قيمة <code>A042</code> القديمة لأن الرصّ نسخها قبل وصول التعديل: قيد ميت واحد يزيله الرصّ القادم. والشرط <code>s.index[key].seg &lt; out</code> هو الذي منع الرصّ من إعادة الفهرس إليه.</p>
+<p>في النموذج تبسيطان. الدالة <code>Compact</code> تغلق المقطع النشط أولاً وترصّ كل ما سبقه، والمحرك الحقيقي يرصّ في الخلفية مقاطع مغلقة يختارها. والنموذج يعمل بمهمة واحدة، وفي محرك حقيقي يعمل الرصّ في خيط آخر ويحمي تحويل الفهرس بقفل قصير. ولكي تصمد إعادة التسمية أمام انقطاع الكهرباء يلزم <code>fsync</code> على الملف ثم على المجلد قبل حذف القديم، وشرح <code>fsync</code> في <a href="../../concepts/04/lesson-01.html">درس WAL</a>.</p>
+<h2 id="example-3">مثال: القيم نفسها قبل الرصّ وبعده</h2>
+<p>ملف الاختبار يُضاف إلى مجلد المثال السابق، والمقطع فيه 4096 بايتاً لتكثر المقاطع. الاختبار الأول يقارن كل مفتاح بخريطة <code>map</code> قبل الرصّ وبعده، ويطلب أن يساوي حجم المجلد حجم القيود الحية بالبايت. الثاني يكتب أثناء الرصّ. ثم نحذف بأمر <code>sed</code> الشرط الذي يحمي تلك الكتابة ونعيد الاختبارات.</p>
+<pre data-file="store_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"path/filepath"
+	"testing"
+)
+
+// fill writes random stock updates to a store with small segments and to a plain map.
+func fill(t *testing.T) (*Store, map[string]string) {
+	s, err := Open(filepath.Join(t.TempDir(), "data"), 4096)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rng, model := rand.New(rand.NewPCG(3, 4)), map[string]string{}
+	for range 50_000 {
+		key, value := fmt.Sprintf("A%03d", rng.IntN(100)), fmt.Sprint(rng.IntN(500))
+		s.Set(key, value)
+		model[key] = value
+	}
+	return s, model
+}
+
+func same(t *testing.T, s *Store, model map[string]string) {
+	t.Helper()
+	for key, want := range model {
+		if got, ok := s.Get(key); !ok || got != want {
+			t.Fatalf("Get(%s) = %q, %v; want %q", key, got, ok, want)
+		}
+	}
+}
+
+func TestCompactKeepsEveryValue(t *testing.T) {
+	s, model := fill(t)
+	same(t, s, model)
+	_, before := s.disk()
+	segments := len(s.files)
+	if err := s.Compact(func() {}); err != nil {
+		t.Fatal(err)
+	}
+	same(t, s, model)
+	var want int64 // one record per live key and nothing else
+	for key, value := range model {
+		want += int64(len(key) + 1 + len(value) + 1)
+	}
+	if _, after := s.disk(); after != want {
+		t.Fatalf("the store takes %d bytes after compaction, the live records need %d", after, want)
+	}
+	t.Logf("%d segments and %d bytes before, %d segments and %d bytes after", segments, before, len(s.files), want)
+}
+
+func TestWriteDuringCompaction(t *testing.T) {
+	s, model := fill(t)
+	err := s.Compact(func() {
+		s.Set("A042", "1")
+		model["A042"] = "1"
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, s, model)
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v .
+=== RUN   TestCompactKeepsEveryValue
+    store_test.go:50: 108 segments and 439059 bytes before, 2 segments and 870 bytes after
+--- PASS: TestCompactKeepsEveryValue (0.05s)
+=== RUN   TestWriteDuringCompaction
+--- PASS: TestWriteDuringCompaction (0.04s)
+PASS
+ok  	demo	0.088s
+$ sed -i 's/if s.index\[key\].seg &lt; out {/if true {/' main.go
+$ go test .
+--- FAIL: TestWriteDuringCompaction (0.04s)
+    store_test.go:62: Get(A042) = "74", true; want "1"
+FAIL
+FAIL	demo	0.087s
+FAIL
+</code></pre>
+<p>الاختبار الأول: 108 مقاطع و439059 بايتاً قبل الرصّ، ومقطعان و870 بايتاً بعده. الرقم 870 لا يأتي من المخزن: يحسبه الاختبار من الخريطة، قيداً واحداً لكل مفتاح حي. لو نسي الرصّ مفتاحاً لفشلت مقارنة القيم، ولو ترك مقطعاً قديماً أو ملفاً مؤقتاً أو قيداً ميتاً لفشلت مقارنة الحجم.</p>
+<p>بعد أمر <code>sed</code> صار الرصّ يحوّل كل مداخل الفهرس دون فحص، ففشل <code>TestWriteDuringCompaction</code>: عادت <code>A042</code> بالقيمة 74 والمكتوب 1. الكتابة نفسها لم تفشل ولم يُسجَّل خطأ. القيمة 1 موجودة في المقطع النشط على القرص، والفهرس يشير إلى قيمة أقدم منها. هذا تحديث ضائع يصنعه الرصّ، ولا يكشفه اختبار يرصّ والمخزن ساكن. والاختبار الأول نجح مع النسخة الخاطئة أيضاً، للسبب نفسه.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العرَض الأول قرص يمتلئ والبيانات لا تكبر. قارن حجم مجلد المخزن (<code>du -sh</code>) بحجم البيانات الحية. إذا كان أضعافها فالرصّ متأخر أو متوقف. إعادة كتابة ملف AOF في Redis هي هذا الرصّ نفسه، وأرقامه في <code>redis-cli INFO persistence</code>: الحقل <code>aof_current_size</code> حجم الملف الآن، و<code>aof_base_size</code> حجمه بعد آخر إعادة كتابة، و<code>aof_rewrite_in_progress</code> يقول هل تعمل واحدة الآن. والإعداد <code>auto-aof-rewrite-percentage</code>، وقيمته الافتراضية 100، يبدأ إعادة الكتابة حين يتضاعف الحجم، بشرط أن يتجاوز الملف <code>auto-aof-rewrite-min-size</code>، وقيمته الافتراضية 64 ميغابايتاً.</p>
+<p>العرَض الثاني أن يسبق معدل الكتابة الرصّ. يزيد عدد المقاطع، وكل مقطع مفتوح واصف ملف file descriptor: عدّها بـ <code>ls /proc/&lt;pid&gt;/fd | wc -l</code> وقارنها بـ <code>ulimit -n</code> قبل أن ترى الخطأ <code>too many open files</code>.</p>
+<p>والثالث مساحة لا تعود بعد الحذف: <code>du</code> ينقص و<code>df</code> لا يتحرك. السبب عملية ما زالت تفتح مقاطع محذوفة، والأمر <code>lsof +L1</code> يعرض الملفات المحذوفة المفتوحة. ثم تذكّر لقطة «during» في المثال: الرصّ يحتاج مكاناً للملف الجديد قبل أن يحذف القديم. قرص لم يبق فيه ما يسع البيانات الحية للمقاطع المرصوصة لا يستطيع أن يرصّ ليفرغ نفسه، فنبّه على المساحة الحرة قبل ذلك بهامش يسع أكبر عملية رصّ.</p>
+<p>الفكرة نفسها بأسماء أخرى: في Kafka الإعداد <code>cleanup.policy=compact</code> يُبقي في الموضوع آخر رسالة لكل مفتاح ولا يمس المقطع النشط. وفي PostgreSQL يترك كل <code>UPDATE</code> نسخة ميتة من الصف يعدّها <code>n_dead_tup</code> في <code>pg_stat_user_tables</code> إلى أن يزيلها <code>VACUUM</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>لا رصّ، وحذف المقاطع القديمة بالعمر</td><td>سجل أحداث تنتهي قيمته بعد مدة</td><td>لا يصلح لمخزن يجب أن يحتفظ بآخر قيمة لكل مفتاح مهما قدمت</td></tr><tr><td>رصّ كامل دوري لكل المقاطع المغلقة</td><td>بيانات حية صغيرة وكتابات كثيرة، كمخزننا</td><td>ينسخ كل البيانات الحية في كل مرة، ويحتاج مساحة مؤقتة بحجمها</td></tr><tr><td>رصّ جزئي يختار المقاطع الأكثر موتاً</td><td>بيانات حية كبيرة لا يصح نسخها كلها كل مرة</td><td>منطق اختيار، ومساحة ميتة تبقى في المقاطع التي لم تُختر</td></tr><tr><td>حد أصغر للمقطع</td><td>حين يجب أن يبدأ الرصّ مبكراً ويبقى المقطع النشط صغيراً</td><td>ملفات أكثر وواصفات ملفات مفتوحة أكثر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إعادة كتابة المقطع القديم في مكانه بدل ملف مؤقت ثم <code>rename</code></strong> انهيار في منتصف الرصّ يترك مقطعاً نصفه قديم ونصفه جديد. اكتب ملفاً جديداً كاملاً، ثم سمِّه، ثم احذف القديم.</li><li><strong>تحويل كل مداخل الفهرس إلى المقطع المرصوص دون فحص</strong> المفتاح الذي كُتب أثناء الرصّ يعود إلى قيمته القديمة. حوّل المدخل الذي ما زال يشير إلى مقطع قديم، واترك غيره.</li><li><strong>تأجيل الرصّ إلى أن يقترب القرص من الامتلاء</strong> الرصّ يحتاج مساحة للمقطع الجديد قبل أن يحذف القديم. شغّله عند نسبة محددة من البايتات الميتة، واترك هامشاً يسع أكبر عملية رصّ.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر حد المقطع في المثال الثاني إلى <code>1&lt;&lt;20</code> وشغّله. كم مقطعاً قبل الرصّ، وما رقم المقطع المرصوص؟ يجب أن يبقى الحجم بعد الرصّ 884 بايتاً.</li><li>أضف دالة <code>Delete(key)</code> تكتب قيد شاهد حذف في المقطع النشط وتمحو المفتاح من الفهرس. اكتب اختباراً: بعد <code>Delete</code> ثم <code>Compact</code> يعيد <code>Get</code> أن المفتاح غير موجود، وحجم المجلد يساوي حجم القيود الحية الباقية.</li><li>اكتب دالة تحسب نسبة البايتات الميتة في المقاطع المغلقة، واجعل <code>Set</code> تستدعي <code>Compact</code> حين تتجاوز النسبة 0.5 عند إغلاق مقطع. بعد مليون كتابة اطبع عدد مرات الرصّ ومجموع البايتات التي كتبها، وقارنه بما كتبته <code>Set</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>لماذا يُقسم السجل إلى مقاطع ثابتة بدل رصّ ملف واحد في مكانه؟</summary><div><p>لأن الملف الذي يُكتب فيه لا يُحذف جزء من وسطه ولا يُعاد ترتيبه بأمان والقراء عليه. المقطع المغلق ثابت immutable: يقرؤه الرصّ والقراء معاً بلا قفل، ويُنسخ الحي منه إلى ملف جديد ثم يُحذف كاملاً. والتبديل إعادة تسمية ذرية، فالانهيار في أي لحظة يترك القديم كاملاً أو الجديد كاملاً. الثمن مساحة مؤقتة للاثنين معاً، وكتابة البيانات الحية مرة أخرى.</p></div></details><details class="qa"><summary>مخزن سجلّي يكتب 50 ميغابايتاً في الدقيقة وبياناته الحية ثابتة عند 2 غيغابايت، والقرص يمتلئ. من أين تبدأ؟</summary><div><p>أقارن حجم المجلد بحجم البيانات الحية: إذا كان أضعافها فالرصّ متأخر أو متوقف. أنظر إلى عدد المقاطع وعمر أقدمها وإلى سجل الرصّ: هل يفشل لنقص المساحة المؤقتة، أم أن معدل الكتابة أعلى من معدله؟ ثم أبحث عن ملفات محذوفة ما زالت مفتوحة بـ <code>lsof +L1</code>. والعلاج بحسب السبب: هامش مساحة، أو رصّ أبكر عند نسبة ميت أقل، أو تحديد لمعدل الكتابة حتى يلحق الرصّ.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/os#Rename">Go: الدالة os.Rename</a></li><li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">Redis: الاستمرارية وإعادة كتابة AOF</a></li><li><a href="https://riak.com/assets/bitcask-intro.pdf">Bitcask: A Log-Structured Hash Table for Fast Key/Value Data، قسم الدمج merge</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/01/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"أثناء الرصّ في المثال الثاني قُرئت \u003ccode>A007\u003c/code> من المقطع 3 بنجاح. ما الذي ضمن ذلك؟","options":["الرصّ يقفل المخزن كله حتى ينتهي ثم يخدم القراءات","القيمة محفوظة في الذاكرة مع موضعها في الفهرس","الفهرس حُوّل إلى الملف المؤقت قبل أن تبدأ القراءة","المقاطع المغلقة لا تتغير، والرصّ يكتب في ملف آخر"],"answer":3,"why":"الرصّ يقرأ المقاطع القديمة ولا يكتب فيها، فتبقى صالحة للقراءة إلى أن يُحوَّل الفهرس وتُحذف."},{"q":"بعد حذف الشرط \u003ccode>s.index[key].seg &lt; out\u003c/code> عادت \u003ccode>A042\u003c/code> بالقيمة 74 والمكتوب 1. أين القيمة 1؟","options":["في الملف المؤقت الذي لم تُعد تسميته حتى الآن","لم تُكتب أصلاً، فالمخزن يرفض الكتابة أثناء الرصّ","حُذفت مع المقاطع القديمة حين انتهى الرصّ من عمله","في المقطع النشط على القرص، والفهرس لا يشير إليها"],"answer":3,"why":"وصلت الكتابة إلى المقطع النشط، ثم أعاد الرصّ مدخل الفهرس إلى النسخة الأقدم التي نسخها قبل وصولها."},{"q":"لماذا يكتب الرصّ في \u003ccode>compact.tmp\u003c/code> ثم يعيد التسمية، ولا يكتب مباشرة باسم المقطع؟","options":["لأن نظام التشغيل يمنع فتح ملفين بامتداد واحد معاً","لأن إعادة التسمية أسرع من إنشاء ملف باسمه النهائي","ليظهر المقطع باسمه كاملاً، أو لا يظهر إن وقع انهيار","ليبقى الملف المؤقت نسخة احتياطية بعد انتهاء الرصّ"],"answer":2,"why":"إعادة التسمية ذرية، فلا تجد الاستعادة تحت اسم مقطع ملفاً نصف مكتوب."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/01/lesson-02.html">السابق · فهرس hash في الذاكرة: من المفتاح إلى موضعه في الملف</a><a href="../../data-systems/01/lesson-04.html">التالي · الاستعادة بعد الانهيار: سجل نصفه مكتوب</a></nav></main>
+</div></div>
+</body></html>
