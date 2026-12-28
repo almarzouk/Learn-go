@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الربط join على بيانات كبيرة: ثلاث طرق · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="تقرير الشهر يحتاج مع كل طلبية بلد عميلها، ومع كل دفعة مبلغ طلبيتها. في قاعدة البيانات تكتب JOIN وتمضي، ومعناه في درس INNER JOIN . هنا البيانات ملفات: ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المعالجة بالدفعات</a></nav>
+<h1>الربط join على بيانات كبيرة: ثلاث طرق</h1><p class="term" lang="en" dir="ltr">Joins at scale</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حلقتان: كل طلبية مع كل دفعة</a></li><li><a href="#example-2">مثال: خريطة للجانب الصغير</a></li><li><a href="#example-3">مثال: فرز الجانبين ثم مؤشران</a></li><li><a href="#example-4">مثال: تقسيم الجانبين بالدالة نفسها</a></li><li><a href="#example-5">مثال: اختبار: الطرق الثلاث والصفوف نفسها</a></li><li><a href="#example-6">مثال: الأداة الحقيقية: الطرق الثلاث في خطط PostgreSQL</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تقرير الشهر يحتاج مع كل طلبية بلد عميلها، ومع كل دفعة مبلغ طلبيتها. في قاعدة البيانات تكتب <code>JOIN</code> وتمضي، ومعناه في <a href="../../databases/02/lesson-01.html">درس INNER JOIN</a>. هنا البيانات ملفات: 200 ألف طلبية، و5 آلاف عميل، ونحو 200 ألف دفعة، ونصيب العمل من الذاكرة 20 ألف قيد. أول ما يخطر حلقتان: قارن كل طلبية بكل دفعة. هذه أربعون مليار مقارنة.</p>
+<p>الربط join على بيانات كبيرة سؤال واحد: كيف يلتقي القيدان المتطابقان دون مقارنة الكل بالكل؟ وله ثلاثة أجوبة معروفة: خريطة في الذاكرة للجانب الصغير، أو فرز الجانبين ثم دمجهما، أو تقسيم الجانبين بدالة hash واحدة. وهي الطرق نفسها التي يختار بينها مخطِّط قاعدة البيانات، وتراها في آخر الدرس في خطة حقيقية.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعدّ مقارنات الربط بحلقتين، وترى أنها تتضاعف أربع مرات كلما تضاعف الجدولان.</li><li>تبني ثلاث طرق للربط، وتعدّ لكل منها المقارنات وما يُكتب في ملفات مؤقتة وأعلى ما يُمسك في الذاكرة.</li><li>تختار الطريقة من حجم الجانبين وميزانية الذاكرة، وتتحقق أن الطرق الثلاث تعطي الصفوف نفسها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الربط يطلب أزواج القيود التي يتساوى مفتاحها. الحلقتان تفحصان كل زوج ممكن، وعددها n×m، وأغلب الأزواج لا يتطابق. كل طريقة من الثلاث ترتب البيانات بحيث لا يُفحص إلا ما يمكن أن يتطابق.</p>
+<p>الأولى الربط بخريطة مبثوثة broadcast hash join. حمّل الجانب الصغير كله في خريطة مفتاحها مفتاح الربط، ثم اقرأ الجانب الكبير قيداً قيداً واسأل الخريطة عن كل قيد: بحث واحد بدل m مقارنة. الجانب الكبير لا يدخل الذاكرة أبداً. والشرط أن يسع نصيبك من الذاكرة الجانب الصغير كله. وسُميت «مبثوثة» لأن المحرك الموزع يرسل نسخة من الجدول الصغير إلى كل عامل.</p>
+<p>الثانية الفرز والدمج sort-merge join. رتّب كل جانب بمفتاح الربط <a href="lesson-02.html">فرزاً خارجياً</a>، ثم امشِ على الملفين المرتبين بمؤشرين: صاحب المفتاح الأصغر يتقدم، وعند التساوي يخرج الصف. مرور واحد متتابع على كل ملف، والذاكرة لا تمسك إلا قيود المفتاح الحالي من أحد الجانبين. الثمن هو الفرز: كل قيد يُكتب مرتين. وإذا كان الجانبان مرتبين أصلاً سقط هذا الثمن.</p>
+<p>الثالثة الربط بالتقسيم partitioned hash join، وتسميها كتب قواعد البيانات Grace hash join. وزّع كل جانب على P ملفاً بالدالة <code>hash(key) mod P</code> نفسها. القيدان المتطابقان لهما المفتاح نفسه، فيقعان في القسم ذي الرقم نفسه من الجانبين. صار الربط الكبير P ربطاً صغيراً مستقلاً، كل منها تسعه الذاكرة ويُحل بخريطة. هذا هو التقسيم الذي رأيته في <a href="lesson-03.html">shuffle</a>، والثمن كتابة كل قيد مرة إضافية.</p>
+<h2 id="example-1">مثال: حلقتان: كل طلبية مع كل دفعة</h2>
+<p>الملف <code>tables.go</code> فيه مولّد الجداول الثلاثة، والعدّاد <code>Cost</code> الذي تستعمله أمثلة الدرس كلها. و<code>nestedLoop</code> تقارن كل قيد بكل قيد وتعدّ المقارنات. نجرّبها على أول ألف من كل جدول، ثم ألفين، ثم أربعة آلاف.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// nestedLoop compares every record of one table with every record of the other.
+func nestedLoop(small, large [][2]string) (rows, comparisons int) {
+	for _, l := range large {
+		for _, s := range small {
+			comparisons++
+			if l[0] == s[0] {
+				rows++
+			}
+		}
+	}
+	return rows, comparisons
+}
+
+// first loads the first n records of a table as (key, line) pairs.
+func first(t Table, n int) (records [][2]string) {
+	t.scan(func(key, line string) {
+		if len(records) &lt; n {
+			records = append(records, [2]string{key, line})
+		}
+	})
+	return records
+}
+
+func main() {
+	generateTables()
+	orders, payments := Table{"orders.tsv", 0}, Table{"payments.tsv", 1}
+	fmt.Println("orders  payments  comparisons  joined rows")
+	for _, n := range []int{1000, 2000, 4000} {
+		rows, comparisons := nestedLoop(first(orders, n), first(payments, n))
+		fmt.Printf("%6d  %8d  %11d  %11d\n", n, n, comparisons, rows)
+	}
+	all, paid := 0, 0
+	orders.scan(func(_, _ string) { all++ })
+	payments.scan(func(_, _ string) { paid++ })
+	fmt.Printf("%6d  %8d  %11d  (not run)\n", all, paid, all*paid)
+}
+</code></pre>
+<pre data-file="tables.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"strings"
+)
+
+const budget = 20_000 // records a join may hold in memory at once
+
+// Table is a file of tab-separated lines and the column to join on.
+type Table struct {
+	Path string
+	Key  int
+}
+
+// Cost is what a join method spent.
+type Cost struct {
+	Comparisons int // key comparisons and hash lookups
+	Temp        int // records written to temporary files
+	held, Peak  int // records held in memory: now, and at most
+}
+
+func (c *Cost) Hold(n int) { c.held += n; c.Peak = max(c.Peak, c.held) }
+func (c *Cost) Free(n int) { c.held -= n }
+
+// scan calls fn with the key and the whole line of every record.
+func (t Table) scan(fn func(key, line string)) {
+	f, err := os.Open(t.Path)
+	if err != nil {
+		panic(err)
+	}
+	defer f.Close()
+	for sc := bufio.NewScanner(f); sc.Scan(); {
+		fn(strings.Split(sc.Text(), "\t")[t.Key], sc.Text())
+	}
+}
+
+type writer struct {
+	*bufio.Writer
+	f *os.File
+}
+
+func create(name string) writer {
+	f, err := os.Create(name)
+	if err != nil {
+		panic(err)
+	}
+	return writer{bufio.NewWriter(f), f}
+}
+
+func (w writer) Close() { w.Flush(); w.f.Close() }
+
+// generateTables writes 5000 customers, 200000 orders and about 200000 payments.
+func generateTables() {
+	rng := rand.New(rand.NewPCG(7, 4))
+	countries := []string{"SA", "EG", "AE", "JO", "MA", "KW", "TN", "QA"}
+	c, o, p := create("customers.tsv"), create("orders.tsv"), create("payments.tsv")
+	defer c.Close()
+	defer o.Close()
+	defer p.Close()
+	for i := range 5000 {
+		fmt.Fprintf(c, "c-%04d\t%s\n", i, countries[rng.IntN(len(countries))])
+	}
+	paid := 0
+	for i := range 200_000 {
+		fmt.Fprintf(o, "o-%06d\tc-%04d\t%d\n", i, rng.IntN(5000), 500+rng.IntN(20000))
+		for range []int{0, 1, 1, 1, 1, 1, 1, 1, 1, 2}[rng.IntN(10)] { // unpaid, paid, or paid in two parts
+			fmt.Fprintf(p, "p-%06d\to-%06d\t%s\n", paid, i, []string{"card", "cash", "wallet"}[rng.IntN(3)])
+			paid++
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+orders  payments  comparisons  joined rows
+  1000      1000      1000000          991
+  2000      2000      4000000         1962
+  4000      4000     16000000         3968
+200000    199688  39937600000  (not run)
+</code></pre>
+<p>كلما تضاعف الجدولان تضاعفت المقارنات أربع مرات: مليون، ثم أربعة ملايين، ثم ستة عشر مليوناً. وعدد الصفوف الناتجة يتضاعف مرتين فقط. الفرق كله مقارنات لا تجد شيئاً.</p>
+<p>والسطر الأخير حساب لا تشغيل: الجدولان الكاملان يحتاجان نحو أربعين مليار مقارنة ليخرج أقل من مئتي ألف صف. الطرق الثلاث الآتية تخرج الصفوف نفسها بمئات الآلاف أو بضعة ملايين من المقارنات.</p>
+<h2 id="example-2">مثال: خريطة للجانب الصغير</h2>
+<p><code>broadcastHash</code> تحمّل الجدول الأول في خريطة وتمرر الثاني عليها. و<code>main.go</code> الجديد يشغّل الطرق المسماة في سطر الأوامر على ربطين: الطلبيات مع العملاء، والدفعات مع الطلبيات، ويطبع ما كلّفته كل طريقة.</p>
+<pre data-file="broadcast.go"><code class="language-go">package main
+
+import "fmt"
+
+func init() { methods["broadcast"] = broadcastHash }
+
+// broadcastHash loads the small table into a map, then streams the large one past it.
+func broadcastHash(small, large Table, out string, c *Cost) (rows int) {
+	byKey := map[string][]string{}
+	small.scan(func(key, line string) {
+		byKey[key] = append(byKey[key], line)
+		c.Hold(1)
+	})
+	w := create(out)
+	defer w.Close()
+	large.scan(func(key, line string) {
+		c.Comparisons++ // one lookup
+		for _, match := range byKey[key] {
+			fmt.Fprintf(w, "%s\t%s\n", line, match)
+			rows++
+		}
+	})
+	return rows
+}
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+)
+
+type joinFunc func(small, large Table, out string, c *Cost) (rows int)
+
+var methods = map[string]joinFunc{}
+
+func main() {
+	generateTables()
+	os.MkdirAll("out", 0o755)
+	os.MkdirAll("tmp", 0o755)
+	joins := []struct {
+		name         string
+		small, large Table
+	}{
+		{"customers", Table{"customers.tsv", 0}, Table{"orders.tsv", 1}},
+		{"payments", Table{"orders.tsv", 0}, Table{"payments.tsv", 1}},
+	}
+	fmt.Println("orders with  method       comparisons  temp records  peak memory  budget 20000    rows")
+	for _, j := range joins {
+		for _, method := range os.Args[1:] {
+			c := &amp;Cost{}
+			rows := methods[method](j.small, j.large, "out/"+j.name+"-"+method+".tsv", c)
+			verdict := "fits"
+			if c.Peak &gt; budget {
+				verdict = "OVER"
+			}
+			fmt.Printf("%-11s  %-11s  %11d  %12d  %11d  %-12s  %6d\n", j.name, method, c.Comparisons, c.Temp, c.Peak, verdict, rows)
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run . broadcast
+orders with  method       comparisons  temp records  peak memory  budget 20000    rows
+customers    broadcast         200000             0         5000  fits          200000
+payments     broadcast         199688             0       200000  OVER          199688
+</code></pre>
+<p>السطر الأول هو الحالة المثالية. خمسة آلاف عميل في الخريطة، ومئتا ألف طلبية تمر عليها، لكل طلبية بحث واحد. لا ملفات مؤقتة، وأعلى ما في الذاكرة 5000 قيد من ميزانية 20000.</p>
+<p>والسطر الثاني الطريقة نفسها على ربط الدفعات بالطلبيات. الجانب «الصغير» هنا جدول الطلبيات، وفيه 200000 قيد، فالخريطة عشرة أضعاف الميزانية. عدد المقارنات ما زال ممتازاً، والعمل لن يعيش ليستفيد منه. هذه الطريقة يحدّها حجم الجانب الصغير وحده.</p>
+<h2 id="example-3">مثال: فرز الجانبين ثم مؤشران</h2>
+<p><code>sortByKey</code> فرز خارجي بميزانية الدرس، مرتب بمفتاح الربط، ويعدّ مقارناته. و<code>sortMerge</code> تفرز الجدولين ثم تمشي عليهما بمؤشرين. عند تساوي المفتاحين تجمع قيود هذا المفتاح من الجانب الأول وتمرر عليها قيود الجانب الثاني.</p>
+<pre data-file="sortmerge.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+)
+
+func init() { methods["sort-merge"] = sortMerge }
+
+type row struct{ key, line string }
+
+// sortByKey is the external sort of lesson 2, ordered by the join key: sorted runs, then one merge.
+func sortByKey(t Table, out string, c *Cost) Table {
+	byKey := func(a, b row) int { c.Comparisons++; return strings.Compare(a.key, b.key) }
+	var runs []Table
+	var chunk []row
+	flush := func() {
+		if len(chunk) == 0 {
+			return
+		}
+		slices.SortFunc(chunk, byKey)
+		run := Table{fmt.Sprintf("%s.run-%d", out, len(runs)), t.Key}
+		w := create(run.Path)
+		for _, r := range chunk {
+			fmt.Fprintln(w, r.line)
+		}
+		w.Close()
+		runs = append(runs, run)
+		c.Temp += len(chunk)
+		c.Free(len(chunk))
+		chunk = chunk[:0]
+	}
+	t.scan(func(key, line string) {
+		chunk = append(chunk, row{key, line})
+		c.Hold(1)
+		if len(chunk) == budget {
+			flush()
+		}
+	})
+	flush()
+	heads := make([]*cursor, len(runs)) // few runs: scan the heads instead of keeping a heap
+	for i, run := range runs {
+		heads[i] = open(run)
+		defer os.Remove(run.Path)
+	}
+	w := create(out)
+	defer w.Close()
+	for {
+		var least *cursor
+		for _, h := range heads {
+			if h.ok &amp;&amp; (least == nil || byKey(h.row, least.row) &lt; 0) {
+				least = h
+			}
+		}
+		if least == nil {
+			return Table{out, t.Key}
+		}
+		fmt.Fprintln(w, least.line)
+		c.Temp++
+		least.next()
+	}
+}
+
+// cursor reads a table one record at a time.
+type cursor struct {
+	row
+	ok  bool
+	f   *os.File
+	sc  *bufio.Scanner
+	col int
+}
+
+func open(t Table) *cursor {
+	f, err := os.Open(t.Path)
+	if err != nil {
+		panic(err)
+	}
+	cur := &amp;cursor{f: f, sc: bufio.NewScanner(f), col: t.Key}
+	cur.next()
+	return cur
+}
+
+func (cur *cursor) next() {
+	if cur.ok = cur.sc.Scan(); !cur.ok {
+		cur.f.Close()
+		return
+	}
+	cur.row = row{strings.Split(cur.sc.Text(), "\t")[cur.col], cur.sc.Text()}
+}
+
+// sortMerge sorts both tables by the key, then walks them together with two cursors.
+func sortMerge(small, large Table, out string, c *Cost) (rows int) {
+	s := open(sortByKey(small, "tmp/small.sorted", c))
+	l := open(sortByKey(large, "tmp/large.sorted", c))
+	w := create(out)
+	defer w.Close()
+	for s.ok &amp;&amp; l.ok {
+		c.Comparisons++
+		switch strings.Compare(s.key, l.key) {
+		case -1:
+			s.next()
+		case 1:
+			l.next()
+		default:
+			key, group := s.key, []string{}
+			for ; s.ok &amp;&amp; s.key == key; s.next() { // the records of this key on one side
+				group = append(group, s.line)
+				c.Hold(1)
+			}
+			for ; l.ok &amp;&amp; l.key == key; l.next() { // stream the other side past them
+				for _, match := range group {
+					fmt.Fprintf(w, "%s\t%s\n", l.line, match)
+					rows++
+				}
+			}
+			c.Free(len(group))
+		}
+	}
+	return rows
+}
+</code></pre>
+<pre class="terminal"><code>$ go run . broadcast sort-merge
+orders with  method       comparisons  temp records  peak memory  budget 20000    rows
+customers    broadcast         200000             0         5000  fits          200000
+customers    sort-merge       4695200        410000        20000  fits          200000
+payments     broadcast         199688             0       200000  OVER          199688
+payments     sort-merge       2399908        799376        20000  fits          199688
+</code></pre>
+<p>الفرز والدمج يسع الربطين. أعلى ما أمسكه 20000 قيد، وهي الميزانية بالضبط: الفرز الخارجي يستعمل كل ما يُعطى ولا يتجاوزه. وعمود <code>temp records</code> يعرض الثمن: كل قيد من الجدولين كُتب مرتين، مرة في جزء مرتب ومرة في الملف المرتب. والمقارنات بالملايين، وأغلبها في الفرز لا في المشي بالمؤشرين.</p>
+<p>وقارن السطرين: ربط الدفعات جدولاه أكبر، ومقارناته نحو نصف مقارنات ربط العملاء. السبب أن <code>orders.tsv</code> و<code>payments.tsv</code> مكتوبان أصلاً بترتيب رقم الطلبية، وفرز ملف شبه مرتب رخيص. أما ربط العملاء فيفرز الطلبيات برقم العميل، وهو عشوائي في الملف. قواعد البيانات تستغل هذا: إذا وصل الجانبان مرتبين من فهرس اختار المخطِّط الدمج بلا فرز.</p>
+<p>دالة <code>sortByKey</code> تبحث عن أصغر رأس بالمرور على رؤوس الأجزاء بدل الكومة، لأن الأجزاء هنا عشرة على الأكثر لكل جدول. مع مئات الأجزاء تعود الكومة كما في الدرس الثاني.</p>
+<h2 id="example-4">مثال: تقسيم الجانبين بالدالة نفسها</h2>
+<p><code>split</code> توزع قيود الجدول على 16 ملفاً حسب hash المفتاح. و<code>joinPairs</code> تربط القسم i من الجانب الأول بالقسم i من الثاني بخريطة، ثم تترك الخريطة قبل أن تبدأ الزوج التالي.</p>
+<pre data-file="partitioned.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"hash/fnv"
+)
+
+func init() { methods["partitioned"] = partitionedHash }
+
+// split writes every record of t into one of p files chosen by the hash of its key.
+func split(t Table, name string, p int, c *Cost) []Table {
+	parts, files := make([]Table, p), make([]writer, p)
+	for i := range parts {
+		parts[i] = Table{fmt.Sprintf("tmp/%s-%02d", name, i), t.Key}
+		files[i] = create(parts[i].Path)
+		defer files[i].Close()
+	}
+	t.scan(func(key, line string) {
+		h := fnv.New32a()
+		h.Write([]byte(key))
+		fmt.Fprintln(files[h.Sum32()%uint32(p)], line)
+		c.Temp++
+	})
+	return parts
+}
+
+// joinPairs joins partition i of one table with partition i of the other, one pair at a time.
+func joinPairs(small, large []Table, out string, c *Cost) (rows int) {
+	w := create(out)
+	defer w.Close()
+	for i := range small {
+		byKey, held := map[string][]string{}, 0
+		small[i].scan(func(key, line string) {
+			byKey[key] = append(byKey[key], line)
+			held++
+			c.Hold(1)
+		})
+		large[i].scan(func(key, line string) {
+			c.Comparisons++
+			for _, match := range byKey[key] {
+				fmt.Fprintf(w, "%s\t%s\n", line, match)
+				rows++
+			}
+		})
+		c.Free(held) // this pair is done: its map is dropped before the next one
+	}
+	return rows
+}
+
+// partitionedHash splits both tables the same way, so matching keys meet in the same pair.
+func partitionedHash(small, large Table, out string, c *Cost) (rows int) {
+	const p = 16
+	return joinPairs(split(small, "small", p, c), split(large, "large", p, c), out, c)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run . broadcast sort-merge partitioned
+orders with  method       comparisons  temp records  peak memory  budget 20000    rows
+customers    broadcast         200000             0         5000  fits          200000
+customers    sort-merge       4695200        410000        20000  fits          200000
+customers    partitioned       200000        205000          318  fits          200000
+payments     broadcast         199688             0       200000  OVER          199688
+payments     sort-merge       2399908        799376        20000  fits          199688
+payments     partitioned       199688        399688        12523  fits          199688
+</code></pre>
+<p>انظر إلى أسطر ربط الدفعات الثلاثة. الربط بالتقسيم له مقارنات الخريطة، بحث واحد لكل دفعة، وأعلى ما أمسكه 12523 قيداً: أكبر قسم من جدول الطلبيات بعد توزيع 200000 على 16. وكتب كل قيد مرة واحدة، أي نصف ما كتبه الفرز والدمج. لجدولين كبيرين غير مرتبين هو أرخص الثلاثة.</p>
+<p>وأسطر ربط العملاء تقول العكس: التقسيم كتب 205000 قيد مؤقت ليتجنب إمساك 5000 قيد كانت تسعها الذاكرة أصلاً. الخريطة المبثوثة هناك أفضل بلا منازع.</p>
+<p>فالاختيار من الأحجام: إذا وسعت الذاكرة أحد الجانبين فخريطة له. وإذا كان الجانبان كبيرين فالتقسيم، إلا إذا كانا مرتبين أصلاً أو أردت الخرج مرتباً فالفرز والدمج. ويبقى للتقسيم نقطة ضعف: مفتاح واحد له قيود كثيرة جداً يملأ قسمه مهما زدت P. هذا موضوع <a href="lesson-05.html">الدرس التالي</a>.</p>
+<h2 id="example-5">مثال: اختبار: الطرق الثلاث والصفوف نفسها</h2>
+<p>الاختبار يولّد جدولين صغيرين فيهما مفاتيح مكررة ومفاتيح بلا مقابل، ويحسب الصفوف الصحيحة بحلقتين، ثم يقارن بها خرج كل طريقة. نطبقه أولاً على تقسيم معطوب يقسم الجانبين بعددين مختلفين. والأمر الأخير يطبع بصمة كل خرج من أمثلة الدرس بعد ترتيب سطوره.</p>
+<pre data-file="joins_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// writeTable makes n records with keys drawn from a range, so keys repeat and some are missing.
+func writeTable(path string, n, keys int, rng *rand.Rand) Table {
+	w := create(path)
+	defer w.Close()
+	for i := range n {
+		fmt.Fprintf(w, "k%04d\t%s-%d\n", rng.IntN(keys), path, i)
+	}
+	return Table{path, 0}
+}
+
+func load(t Table) (records [][2]string) {
+	t.scan(func(key, line string) { records = append(records, [2]string{key, line}) })
+	return records
+}
+
+// check joins two random tables and compares the rows with two plain loops over all pairs.
+func check(t *testing.T, join joinFunc) {
+	t.Chdir(t.TempDir())
+	os.Mkdir("tmp", 0o755)
+	rng := rand.New(rand.NewPCG(7, 5))
+	small, large := writeTable("small.tsv", 2000, 1500, rng), writeTable("large.tsv", 45000, 2000, rng)
+	var want []string
+	smallRecords := load(small)
+	for _, l := range load(large) {
+		for _, s := range smallRecords {
+			if l[0] == s[0] {
+				want = append(want, l[1]+"\t"+s[1])
+			}
+		}
+	}
+	slices.Sort(want)
+	c := &amp;Cost{}
+	rows := join(small, large, "joined.tsv", c)
+	data, _ := os.ReadFile("joined.tsv")
+	got := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	slices.Sort(got)
+	if rows != len(want) || !slices.Equal(got, want) {
+		t.Errorf("joined %d rows, the two loops found %d", rows, len(want))
+	}
+	if c.Peak &gt; budget {
+		t.Errorf("held %d records, budget is %d", c.Peak, budget)
+	}
+}
+
+func TestThreeMethodsAgree(t *testing.T) {
+	for name, join := range methods {
+		t.Run(name, func(t *testing.T) { check(t, join) })
+	}
+}
+
+// A classic bug: the two tables are split into different numbers of partitions.
+func TestMismatchedPartitions(t *testing.T) {
+	check(t, func(small, large Table, out string, c *Cost) int {
+		return joinPairs(split(small, "small", 16, c), split(large, "large", 17, c)[:16], out, c)
+	})
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestMismatchedPartitions .
+--- FAIL: TestMismatchedPartitions (0.33s)
+    joins_test.go:49: joined 2578 rows, the two loops found 44724
+FAIL
+FAIL	demo	0.333s
+FAIL
+$ go test -run TestThreeMethodsAgree .
+ok  	demo	1.096s
+$ for f in out/*.tsv; do echo "$(sort $f | sha256sum | cut -c1-12) $(wc -l &lt; $f) $f"; done
+5b66d172e445 200000 out/customers-broadcast.tsv
+5b66d172e445 200000 out/customers-partitioned.tsv
+5b66d172e445 200000 out/customers-sort-merge.tsv
+b75a4f941fb0 199688 out/payments-broadcast.tsv
+b75a4f941fb0 199688 out/payments-partitioned.tsv
+b75a4f941fb0 199688 out/payments-sort-merge.tsv
+</code></pre>
+<p>التقسيم المعطوب وزّع الجانب الأول على 16 قسماً والثاني على 17. لم يتوقف البرنامج ولم يطبع خطأ، وأخرج 2578 صفاً من 44724. أغلب القيود المتطابقة وقعت في أزواج مختلفة فلم تلتقِ. شرط هذه الطريقة أن يُقسم الجانبان بالدالة نفسها والعدد نفسه، ولا يكشف كسره إلا مقارنة الخرج بمرجع.</p>
+<p>والحلقتان اللتان بدأ بهما الدرس صارتا هنا المرجع. هما أبطأ طريقة وأوضحها، وعلى جدولين صغيرين تكفيان لفحص الطرق السريعة. و<code>TestThreeMethodsAgree</code> يفحص معهما أن أعلى ما أُمسك لا يتجاوز الميزانية.</p>
+<p>وسطور البصمات تقارن على البيانات الكبيرة: لكل ربط ثلاثة ملفات من ثلاث طرق، ببصمة واحدة وعدد سطور واحد. ترتيب الصفوف يختلف بين الطرق، ولهذا نرتب قبل حساب البصمة.</p>
+<h2 id="example-6">مثال: الأداة الحقيقية: الطرق الثلاث في خطط PostgreSQL</h2>
+<p>الجداول نفسها في PostgreSQL 18، وهذه المرة الأداة الحقيقية لا نموذجنا. نطلب الخطة المنفَّذة لثلاثة استعلامات: ربط العملاء، ثم ربط الدفعات بعد تضييق <code>work_mem</code>، ثم الربط نفسه بعد منع hash join.</p>
+<pre data-file="plans.sql"><code class="language-sql">CREATE TABLE customers AS SELECT g AS id, (ARRAY['SA','EG','AE','JO'])[g % 4 + 1] AS country FROM generate_series(0, 4999) g;
+CREATE TABLE orders AS SELECT g AS id, (g * 7919) % 5000 AS customer_id, 500 + (g * 31) % 20000 AS amount FROM generate_series(0, 199999) g;
+CREATE TABLE payments AS SELECT g AS id, (g::bigint * 104729 % 200000)::int AS order_id FROM generate_series(0, 199999) g;
+ANALYZE;
+SET max_parallel_workers_per_gather = 0;
+\echo == 1: orders with customers
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+SELECT count(*) FROM orders o JOIN customers c ON c.id = o.customer_id;
+\echo == 2: payments with orders, work_mem = 256kB
+SET work_mem = '256kB';
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+SELECT count(*) FROM payments p JOIN orders o ON o.id = p.order_id;
+\echo == 3: the same join without hash join
+SET enable_hashjoin = off;
+EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF, SUMMARY OFF, BUFFERS OFF)
+SELECT count(*) FROM payments p JOIN orders o ON o.id = p.order_id;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f plans.sql
+== 1: orders with customers
+                               QUERY PLAN
+-------------------------------------------------------------------------
+ Aggregate (actual rows=1.00 loops=1)
+   -&gt;  Hash Join (actual rows=200000.00 loops=1)
+         Hash Cond: (o.customer_id = c.id)
+         -&gt;  Seq Scan on orders o (actual rows=200000.00 loops=1)
+         -&gt;  Hash (actual rows=5000.00 loops=1)
+               Buckets: 8192  Batches: 1  Memory Usage: 240kB
+               -&gt;  Seq Scan on customers c (actual rows=5000.00 loops=1)
+(7 rows)
+
+== 2: payments with orders, work_mem = 256kB
+                                QUERY PLAN
+--------------------------------------------------------------------------
+ Aggregate (actual rows=1.00 loops=1)
+   -&gt;  Hash Join (actual rows=200000.00 loops=1)
+         Hash Cond: (o.id = p.order_id)
+         -&gt;  Seq Scan on orders o (actual rows=200000.00 loops=1)
+         -&gt;  Hash (actual rows=200000.00 loops=1)
+               Buckets: 16384  Batches: 32  Memory Usage: 350kB
+               -&gt;  Seq Scan on payments p (actual rows=200000.00 loops=1)
+(7 rows)
+
+== 3: the same join without hash join
+                                  QUERY PLAN
+------------------------------------------------------------------------------
+ Aggregate (actual rows=1.00 loops=1)
+   -&gt;  Merge Join (actual rows=200000.00 loops=1)
+         Merge Cond: (p.order_id = o.id)
+         -&gt;  Sort (actual rows=200000.00 loops=1)
+               Sort Key: p.order_id
+               Sort Method: external merge  Disk: 2408kB
+               -&gt;  Seq Scan on payments p (actual rows=200000.00 loops=1)
+         -&gt;  Materialize (actual rows=200000.00 loops=1)
+               Storage: Memory  Maximum Storage: 17kB
+               -&gt;  Sort (actual rows=200000.00 loops=1)
+                     Sort Key: o.id
+                     Sort Method: external merge  Disk: 2392kB
+                     -&gt;  Seq Scan on orders o (actual rows=200000.00 loops=1)
+(13 rows)
+</code></pre>
+<p>الخطة الأولى <code>Hash Join</code>، وتحت عقدة <code>Hash</code> السطر <code>Batches: 1</code>: جدول العملاء كله في خريطة واحدة في الذاكرة، والطلبيات تمر عليها. هذه طريقتنا الأولى.</p>
+<p>في الثانية ضيّقنا <code>work_mem</code>، وهي الذاكرة المسموحة لكل عملية فرز أو خريطة، وللخريطة ضعفها ما دام <code>hash_mem_multiplier</code> على قيمته الافتراضية 2، ولهذا ترى <code>Memory Usage</code> أكبر من 256kB. بقيت الخطة <code>Hash Join</code>، وصار السطر <code>Batches: 32</code>: الخريطة لا تسعها الذاكرة، فقسم PostgreSQL الجانبين إلى 32 دفعة في ملفات مؤقتة وربط كل دفعة وحدها. هذه طريقتنا الثالثة، والدفعة batch هي ما سميناه قسماً.</p>
+<p>وفي الثالثة منعنا hash join فاختار المخطِّط <code>Merge Join</code>، وتحته عقدتا <code>Sort</code> بالطريقة <code>external merge</code> على القرص: فرز خارجي للجانبين ثم دمج. الإعداد <code>enable_hashjoin</code> للتجربة فقط. في العمل يختار المخطِّط الطريقة من تقديره لعدد الصفوف ومن <code>work_mem</code>، وقراءة هذه الخطط في <a href="../../databases/04/lesson-02.html">درس EXPLAIN ANALYZE</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في قاعدة البيانات يظهر الاختيار السيئ في الخطة. شغّل <code>EXPLAIN (ANALYZE)</code> على الاستعلام البطيء وابحث عن ثلاث علامات. الأولى <code>Nested Loop</code> فوق جانبين كبيرين، وتعرفها من رقم <code>loops=</code> الكبير على العقدة الداخلية. سببها في الغالب تقدير خاطئ، كأن يتوقع المخطِّط صفاً واحداً فتأتيه مئة ألف، وعلاجها الأول <code>ANALYZE</code> للجدول. الثانية <code>Batches</code> بالمئات تحت <code>Hash</code>. والثالثة <code>Sort Method: external merge</code> تحت <code>Merge Join</code>. الأخيرتان تعنيان أن الربط نزل إلى القرص. والعمود <code>temp_blks_written</code> في <code>pg_stat_statements</code> يرتب لك الاستعلامات بما كتبته في الملفات المؤقتة.</p>
+<p>وفي عمل دفعات تكتبه أنت الخطر في الخريطة المبثوثة. جدول العملاء «الصغير» يكبر كل شهر، والعمل ينجح كل ليلة حتى الليلة التي تتجاوز فيها الخريطة الذاكرة، فيُقتل كما رأيت في <a href="lesson-01.html">الدرس الأول</a>. اكتب في سجل العمل عدد قيود الجانب الذي تبني له الخريطة عند كل تشغيل، وضع حداً يتحول بعده العمل إلى التقسيم أو يفشل برسالة واضحة.</p>
+<p>والمحركات الموزعة تسمي الطرق بأسمائها: في الخطة التنفيذية لـ Spark SQL تقرأ <code>BroadcastHashJoin</code> و<code>SortMergeJoin</code> و<code>ShuffledHashJoin</code>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حلقتان nested loop</td><td>أحد الجانبين بضع عشرات من القيود، أو له فهرس يُبحث فيه بدل المرور عليه</td><td>n×m مقارنة حين لا يوجد فهرس</td></tr><tr><td>خريطة للجانب الصغير broadcast hash</td><td>جانب يسعه نصيب العمل من الذاكرة بهامش</td><td>لا شيء على القرص، والذاكرة تكبر مع الجانب الصغير حتى تسقط المهمة</td></tr><tr><td>تقسيم ثم خريطة لكل قسم partitioned hash</td><td>جانبان كبيران غير مرتبين</td><td>كل قيد يُكتب مرة إضافية، ومفتاح واحد ثقيل يملأ قسمه</td></tr><tr><td>فرز ثم دمج sort-merge</td><td>جانبان كبيران مرتبان أصلاً، أو خرج مطلوب مرتباً</td><td>كل قيد يُكتب مرتين، وفرز بكلفة N log N حين لا يوجد ترتيب سابق</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>بناء الخريطة للجانب الكبير وتمرير الصغير عليها</strong> الصفوف نفسها وذاكرة أكبر أربعين مرة في مثالنا. الخريطة دائماً للجانب الأقل قيود، فاحسب الحجمين قبل أن تختار.</li><li><strong>تقسيم الجانبين بدالتين مختلفتين أو بعددين مختلفين من الأقسام</strong> القيدان المتطابقان يقعان في زوجين مختلفين، والخرج ينقص بلا أي خطأ. دالة واحدة وعدد واحد للجانبين، واختبار يقارن بمرجع.</li><li><strong>حساب عدد الأقسام بقسمة الحجم على الميزانية بالضبط</strong> الأقسام لا تتساوى تماماً، وأكبرها يتجاوز المتوسط. اترك هامشاً، وافحص حجم أكبر قسم قبل أن تبني خريطته.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اعكس ترتيب الجدولين في ربط العملاء داخل <code>main.go</code> وشغّل <code>go run . broadcast</code>. يجب أن يصير عمود <code>peak memory</code> 200000 وأن تبقى الصفوف 200000.</li><li>اجعل <code>p</code> في <code>partitionedHash</code> 10 ثم شغّل. القسمة تقول 20000 قيد لكل قسم، ويجب أن ترى <code>OVER</code> لأن أكبر قسم 20135. ثم جرّب 11، ويجب أن ترى <code>fits</code>.</li><li>اجعل <code>sortMerge</code> تتخطى الفرز إذا وجدت الملف مرتباً بالمفتاح، بفحص يمر عليه مرة واحدة. يجب أن ينزل عمود <code>temp records</code> في ربط الدفعات إلى 0 وأن تبقى البصمات كما هي.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عندك جدولان كبيران لا تسع الذاكرة أياً منهما. كيف تربطهما؟</summary><div><p>أقسم الجانبين إلى P ملفاً بالدالة <code>hash(key) mod P</code> نفسها، فتقع القيود المتطابقة في القسم ذي الرقم نفسه، ثم أربط كل زوج من الأقسام بخريطة تسعها الذاكرة. الثمن كتابة كل قيد مرة إضافية. والبديل فرز الجانبين خارجياً ثم دمجهما بمؤشرين، وأختاره إذا كان الجانبان مرتبين أصلاً أو أردت الخرج مرتباً. وفي الحالتين أنتبه للمفتاح الذي له قيود كثيرة جداً، لأنه يملأ قسمه.</p></div></details><details class="qa"><summary>متى يختار مخطِّط قاعدة البيانات Nested Loop، ومتى Hash Join، ومتى Merge Join؟</summary><div><p>يختار Nested Loop حين يكون الجانب الخارجي صغيراً وللداخلي فهرس على مفتاح الربط. ويختار Hash Join لربط المساواة بين جانبين بلا ترتيب مفيد، ويبني الخريطة للجانب الأصغر، وإذا تجاوزت <code>work_mem</code> قسمها إلى دفعات على القرص. ويختار Merge Join حين يصله الجانبان مرتبين من فهرس أو حين يحتاج الترتيب على أي حال. والاختيار مبني على تقدير عدد الصفوف، فالتقدير الخاطئ يعطي Nested Loop على مئات الآلاف.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/planner-optimizer.html">PostgreSQL 18: Planner/Optimizer (طرق الربط الثلاث)</a></li><li><a href="https://www.postgresql.org/docs/18/using-explain.html">PostgreSQL 18: Using EXPLAIN</a></li><li><a href="https://spark.apache.org/docs/latest/sql-performance-tuning.html">Spark SQL: Performance Tuning (Join Strategy Hints)</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/05/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"جدول فيه 5000 عميل وجدول فيه 200 مليون طلبية، وميزانية الذاكرة 20000 قيد. أي طريقة تبقى ضمن الميزانية وتقرأ كل جدول مرة واحدة ولا تكتب ملفات مؤقتة؟","options":["تقسيم الجدولين ثم ربط كل زوج بخريطة","خريطة للعملاء ثم تمرير الطلبيات عليها","خريطة للطلبيات ثم تمرير العملاء عليها","فرز الجدولين ثم دمجهما بمؤشرين اثنين"],"answer":1,"why":"العملاء يسعهم نصيب الذاكرة، فتكفي خريطة لهم، والطلبيات تمر قيداً قيداً دون أن تُحمَّل."},{"q":"في الربط بالتقسيم، ما الذي يضمن أن يلتقي القيدان المتطابقان؟","options":["أن تُبنى الخريطة دائماً للجانب الأكبر حجماً","أن يكون عدد الأقسام أكبر من عدد المفاتيح","أن يُقسم الجانبان بالدالة نفسها والعدد نفسه","أن يُفرز كل قسم بالمفتاح قبل بناء خريطته"],"answer":2,"why":"المفتاح الواحد يعطي رقم القسم نفسه في الجانبين ما دامت الدالة والعدد واحداً، فيقع القيدان في الزوج نفسه."},{"q":"في المثال الثالث كانت مقارنات ربط الدفعات نحو نصف مقارنات ربط العملاء، مع أن جدوليه أكبر. لماذا؟","options":["لأن المؤشرين يتخطيان الدفعات التي لا طلبية لها","لأن ملفيه مرتبان أصلاً بالمفتاح، ففرزهما رخيص","لأن جدول الدفعات فيه أعمدة أقل من جدول العملاء","لأن الميزانية أكبر في ربط الدفعات فقلّت الأجزاء"],"answer":1,"why":"أغلب مقارنات هذه الطريقة في الفرز، وفرز ملف شبه مرتب يحتاج مقارنات أقل كثيراً من فرز ملف عشوائي."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/05/lesson-03.html">السابق · MapReduce مصغّر: map ثم shuffle ثم reduce</a><a href="../../data-systems/05/lesson-05.html">التالي · الانحراف skew: مفتاح واحد يأخذ العمل كله</a></nav></main>
+</div></div>
+</body></html>

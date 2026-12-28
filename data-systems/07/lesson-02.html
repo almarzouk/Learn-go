@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مستهلك CDC بلغة Go: من الموضع المؤكد · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="في الدرس السابق قرأت التغييرات بالعين. الآن يقرؤها برنامج لا يتوقف، ويطبقها على نسخة من جدول الطلبيات في قاعدة أخرى. والبرامج تموت: نشر إصدار جديد، أو">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/07/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التقاط تغيّر البيانات CDC والبيانات المشتقة</a></nav>
+<h1>مستهلك CDC بلغة Go: من الموضع المؤكد</h1><p class="term" lang="en" dir="ltr">A CDC consumer with pgoutput</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: النشر والخانة وما يرسله <code>pgoutput</code></a></li><li><a href="#example-2">مثال: أكد ثم مات قبل أن يطبق</a></li><li><a href="#example-3">مثال: طبّق ثم أكد، والتكرار لا يضر</a></li><li><a href="#example-4">مثال: القتل عند كل معاملة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-2">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في الدرس السابق قرأت التغييرات بالعين. الآن يقرؤها برنامج لا يتوقف، ويطبقها على نسخة من جدول الطلبيات في قاعدة أخرى. والبرامج تموت: نشر إصدار جديد، أو نفاد ذاكرة، أو عطل في الجهاز. حين يعود المستهلك، من أين يكمل؟</p>
+<p>الخادم يحفظ له الجواب في الخانة: الموضع الذي أكده. فالسؤال الذي يقرر كل شيء هو متى يرسل المستهلك التأكيد. إن أكد معاملة قبل أن يطبقها ثم مات، فلن يرسلها الخادم مرة ثانية. تبقى النسخة ناقصة طلبية، ولا يظهر خطأ في أي سجل.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب مستهلكاً بلغة Go يقرأ رسائل <code>pgoutput</code> ويحولها إلى أحداث تغيير.</li><li>تعيد إنتاج ضياع معاملة حين يسبق التأكيدُ التطبيق، وتمنعه بعكس الترتيب.</li><li>تجعل التطبيق متكرر النتيجة idempotent، وتختبر المستهلك بقتله عند كل معاملة.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>يفتح المستهلك اتصالاً عادياً بالخادم مع الخيار <code>replication=database</code>، ويرسل الأمر <code>START_REPLICATION SLOT ... LOGICAL</code>. بعدها يرسل الخادم رسائل <code>pgoutput</code>، ولكل رسالة حرف يدل على نوعها: <code>B</code> بداية معاملة، و<code>R</code> وصف جدول بأسماء أعمدته وأنواعها، و<code>I</code> و<code>U</code> و<code>D</code> للإدراج والتحديث والحذف بقيم الصف نصاً، و<code>C</code> نهاية المعاملة ومعها موضعها في السجل. والنشر publication كائن في القاعدة يحدد الجداول التي تدخل التدفق.</p>
+<p>الاتصال ذو اتجاهين. يرسل المستهلك من وقت لآخر رسالة حالة standby status update فيها LSN، ومعناها: كل ما قبل هذا الموضع صار آمناً عندي. يكتبه الخادم في <code>confirmed_flush_lsn</code> للخانة، ويبدأ منه في الاتصال التالي، ويحق له أن يحذف من WAL ما قبله. فالتأكيد وعد لا يُسترد.</p>
+<p>بين استلام المعاملة وتطبيقها لحظة، وبين تطبيقها وتأكيدها لحظة. من يؤكد أولاً ثم يموت في اللحظة الأولى يخسر المعاملة: هذا تسليم مرة على الأكثر. ومن يطبق أولاً ثم يموت قبل التأكيد تصله المعاملة نفسها بعد عودته: هذا تسليم مرة على الأقل. ولا يوجد ترتيب ثالث يجعل الخطوتين خطوة واحدة، لأن التطبيق في نظام والتأكيد في نظام آخر. فالقاعدة: طبّق، ثم أكد، واجعل التطبيق لا يضره أن يتكرر. هي القاعدة التي عرفتها مع وسيط الرسائل في <a href="../../distributed-systems/06/lesson-02.html">مستهلك لا يضره التكرار</a>: الإقرار ack هناك هو رسالة التأكيد هنا، والإزاحة offset اسمها LSN.</p>
+<p>ولجعل التطبيق متكرر النتيجة طريقتان. الأولى أن تكون كل كتابة upsert بالمفتاح الأساسي أو حذفاً، فتكرارها يترك الصف كما هو. والثانية أن يحفظ المستهلك في الهدف موضع آخر معاملة طبقها، داخل معاملة التطبيق نفسها، ويتخطى كل ما لا يزيد عليه. تلزمك الثانية حين يكون التطبيق جمعاً أو عدّاً، فتكرار الجمع يغيّر النتيجة.</p>
+<h2 id="example-1">مثال: النشر والخانة وما يرسله <code>pgoutput</code></h2>
+<p>الأداة الحقيقية: عنقود خاص على المنفذ 5601 فيه قاعدتان، <code>shop</code> وهي المصدر، و<code>mirror</code> وفيها نسخة فارغة من الجدول. ننشئ نشراً لجدول <code>orders</code> وخانة بصيغة <code>pgoutput</code>، وننفذ ست معاملات، ثم ننظر إلى الرسائل دون أن نستهلكها. الحرف الأول من كل رسالة نوعها. الخادم يبقى يعمل حتى آخر مثال في الدرس، ويحتاج مستخدم نظام غير <code>root</code>.</p>
+<pre data-file="peek.sql"><code class="language-sql">SELECT xid::text AS transaction,
+       string_agg(chr(get_byte(data, 0)), ' ' ORDER BY n) AS messages,
+       sum(length(data)) AS bytes
+FROM pg_logical_slot_peek_binary_changes('orders_slot', NULL, NULL,
+       'proto_version', '1', 'publication_names', 'orders_pub') WITH ORDINALITY AS m(lsn, xid, data, n)
+GROUP BY xid::text
+ORDER BY min(n);
+</code></pre>
+<pre data-file="server.conf"><code class="language-ini">port = 5601
+wal_level = logical
+fsync = off
+</code></pre>
+<pre data-file="orders.sql"><code class="language-sql">CREATE TABLE orders (
+  id int PRIMARY KEY,
+  customer text NOT NULL,
+  status text NOT NULL,
+  amount int NOT NULL
+);
+</code></pre>
+<pre data-file="workload.sql"><code class="language-sql">INSERT INTO orders VALUES (1, 'Lina', 'new', 120);
+INSERT INTO orders VALUES (2, 'Omar', 'new', 80);
+INSERT INTO orders VALUES (3, 'Sara', 'new', 45);
+UPDATE orders SET status = 'paid' WHERE id = 1;
+DELETE FROM orders WHERE id = 2;
+INSERT INTO orders VALUES (4, 'Noor', 'new', 60);
+</code></pre>
+<pre class="terminal"><code>$ initdb -D main --username=shop --auth=trust &gt; /dev/null
+$ cat server.conf &gt;&gt; main/postgresql.conf
+$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop
+$ createdb shop; createdb mirror
+$ psql -q -d mirror -f orders.sql
+$ psql -q -d shop -f orders.sql -c "CREATE PUBLICATION orders_pub FOR TABLE orders"
+$ psql -d shop -Atc "SELECT pg_create_logical_replication_slot('orders_slot', 'pgoutput')"
+(orders_slot,0/202EA60)
+$ psql -q -d shop -f workload.sql
+$ psql -d shop -f peek.sql
+ transaction | messages | bytes
+-------------+----------+-------
+ 757         | B R I C  |   170
+ 758         | B I C    |    85
+ 759         | B I C    |    85
+ 760         | B U C    |    87
+ 761         | B D C    |    64
+ 762         | B I C    |    85
+(6 rows)
+</code></pre>
+<p>كل معاملة تبدأ بالرسالة <code>B</code> وتنتهي بالرسالة <code>C</code>، وبينهما تغييراتها. والرسالة <code>R</code> ظهرت مرة واحدة، قبل أول تغيير في الجدول. فيها اسم الجدول وأسماء أعمدته وأنواعها، وهي نصف حجم المعاملة الأولى، ولهذا لا يكررها الخادم مع كل صف. رسائل <code>I</code> و<code>U</code> و<code>D</code> تحمل القيم بترتيب الأعمدة وبلا أسماء، ومن يقرؤها يحتاج آخر <code>R</code> وصلته. تذكّر هذا حتى <a href="lesson-06.html">الدرس السادس</a>.</p>
+<p>أرقام المعاملات في العمود الأول تختلف عندك. والدالة <code>pg_logical_slot_peek_binary_changes</code> للنظر: المستهلك الحقيقي يأخذ الرسائل نفسها عبر اتصال نسخ، كما في المثال التالي.</p>
+<h2 id="example-2">مثال: أكد ثم مات قبل أن يطبق</h2>
+<p>مستهلك من كودنا على الخادم الحقيقي. الحزمة <code>cdc</code> تقرأ التدفق وتعيده معاملة بعد معاملة، والحزمة <code>mirror</code> تطبق المعاملة على القاعدة <code>mirror</code>. البرنامج <code>ackfirst</code> يؤكد موضع كل معاملة فور استلامها، ثم يطبقها ويطبع أحداثها سطور JSON. الخيار <code>-crash 3</code> يقتله عند المعاملة الثالثة، بين الخطوتين. بعدها نشغله من جديد، ونقارن عدد الصفوف والمجموع الاختباري في القاعدتين.</p>
+<pre data-file="ackfirst/main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+
+	"demo/cdc"
+	"demo/mirror"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func main() {
+	crash := flag.Int("crash", 0, "die at this transaction, between the two steps")
+	flag.Parse()
+	ctx := context.Background()
+	stream, err := cdc.Open(ctx, "postgres://shop@127.0.0.1:5601/shop", "orders_slot", "orders_pub")
+	check(err)
+	db, err := pgx.Connect(ctx, "postgres://shop@127.0.0.1:5601/mirror")
+	check(err)
+	events := json.NewEncoder(os.Stdout)
+	for n := 1; ; n++ {
+		t, err := stream.Next(ctx)
+		check(err)
+		if t == nil {
+			check(stream.Close(ctx))
+			return
+		}
+		check(stream.Confirm(ctx, t.End)) // first: "I have it"
+		if n == *crash {
+			fmt.Printf("CRASH at transaction %d: confirmed %s, not applied\n", n, t.End)
+			os.Exit(1)
+		}
+		check(mirror.Apply(ctx, db, t)) // then: the work
+		for _, c := range t.Changes {
+			events.Encode(c)
+		}
+	}
+}
+
+func check(err error) {
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(2)
+	}
+}
+</code></pre>
+<pre data-file="cdc/cdc.go"><code class="language-go">// Package cdc turns the pgoutput stream of one slot into committed transactions.
+package cdc
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pglogrepl"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgproto3"
+)
+
+type Change struct {
+	Op    string            `json:"op"`
+	Table string            `json:"table"`
+	Row   map[string]string `json:"row"`
+}
+
+// Tx is one committed transaction. End is the WAL position right after its COMMIT.
+type Tx struct {
+	Changes []Change
+	End     pglogrepl.LSN
+}
+
+type Stream struct {
+	conn *pgconn.PgConn
+	rels map[uint32]*pglogrepl.RelationMessage
+	stop pglogrepl.LSN
+}
+
+// Open starts streaming from the position the slot has confirmed.
+func Open(ctx context.Context, url, slot, publication string) (*Stream, error) {
+	conn, err := pgconn.Connect(ctx, url+"?replication=database")
+	if err != nil {
+		return nil, err
+	}
+	sys, err := pglogrepl.IdentifySystem(ctx, conn)
+	if err != nil {
+		return nil, err
+	}
+	args := []string{"proto_version '1'", "publication_names '" + publication + "'"}
+	for try := 0; try &lt; 100; try++ { // a session that just died may still hold the slot
+		err = pglogrepl.StartReplication(ctx, conn, slot, 0, pglogrepl.StartReplicationOptions{PluginArgs: args})
+		if err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return &amp;Stream{conn, map[uint32]*pglogrepl.RelationMessage{}, sys.XLogPos}, err
+}
+
+// Next returns the next transaction. It returns nil once the server reports
+// that it has sent everything up to the end of the WAL as it was at Open.
+func (s *Stream) Next(ctx context.Context) (*Tx, error) {
+	tx := &amp;Tx{}
+	for {
+		msg, err := s.conn.ReceiveMessage(ctx)
+		if err != nil {
+			return nil, err
+		}
+		data, ok := msg.(*pgproto3.CopyData)
+		if !ok {
+			return nil, fmt.Errorf("unexpected message %T", msg)
+		}
+		if data.Data[0] == pglogrepl.PrimaryKeepaliveMessageByteID {
+			alive, _ := pglogrepl.ParsePrimaryKeepaliveMessage(data.Data[1:])
+			if alive.ServerWALEnd &gt;= s.stop {
+				return nil, nil
+			}
+			continue
+		}
+		wal, err := pglogrepl.ParseXLogData(data.Data[1:])
+		if err != nil {
+			return nil, err
+		}
+		m, err := pglogrepl.Parse(wal.WALData)
+		if err != nil {
+			return nil, err
+		}
+		switch m := m.(type) {
+		case *pglogrepl.RelationMessage:
+			s.rels[m.RelationID] = m
+		case *pglogrepl.InsertMessage:
+			tx.Changes = append(tx.Changes, s.change("insert", m.RelationID, m.Tuple))
+		case *pglogrepl.UpdateMessage:
+			tx.Changes = append(tx.Changes, s.change("update", m.RelationID, m.NewTuple))
+		case *pglogrepl.DeleteMessage:
+			tx.Changes = append(tx.Changes, s.change("delete", m.RelationID, m.OldTuple))
+		case *pglogrepl.CommitMessage:
+			tx.End = m.TransactionEndLSN
+			return tx, nil
+		}
+	}
+}
+
+func (s *Stream) change(op string, relation uint32, tuple *pglogrepl.TupleData) Change {
+	rel := s.rels[relation]
+	row := map[string]string{}
+	for i, col := range tuple.Columns {
+		if col.DataType == pglogrepl.TupleDataTypeText {
+			row[rel.Columns[i].Name] = string(col.Data)
+		}
+	}
+	return Change{op, rel.RelationName, row}
+}
+
+// Confirm tells the server: everything before lsn is safe on my side, do not send it again.
+func (s *Stream) Confirm(ctx context.Context, lsn pglogrepl.LSN) error {
+	return pglogrepl.SendStandbyStatusUpdate(ctx, s.conn, pglogrepl.StandbyStatusUpdate{WALWritePosition: lsn})
+}
+
+// Close ends the stream. When it returns, the server has released the slot.
+func (s *Stream) Close(ctx context.Context) error {
+	_, err := pglogrepl.SendStandbyCopyDone(ctx, s.conn)
+	return err
+}
+</code></pre>
+<pre data-file="mirror/mirror.go"><code class="language-go">// Package mirror keeps a copy of the orders table in another database.
+package mirror
+
+import (
+	"context"
+
+	"demo/cdc"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Apply writes one source transaction as one transaction of the copy.
+// Every statement is safe to repeat: an upsert by primary key, or a delete.
+func Apply(ctx context.Context, db *pgx.Conn, t *cdc.Tx) error {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	for _, c := range t.Changes {
+		if c.Op == "delete" {
+			_, err = tx.Exec(ctx, "DELETE FROM orders WHERE id = $1", c.Row["id"])
+		} else {
+			_, err = tx.Exec(ctx, `INSERT INTO orders VALUES ($1, $2, $3, $4)
+				ON CONFLICT (id) DO UPDATE SET customer = $2, status = $3, amount = $4`,
+				c.Row["id"], c.Row["customer"], c.Row["status"], c.Row["amount"])
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit(ctx)
+}
+</code></pre>
+<pre data-file="sum.sql"><code class="language-sql">SELECT count(*) AS rows, md5(coalesce(string_agg(o::text, ',' ORDER BY id), '')) AS checksum
+FROM orders o;
+</code></pre>
+<pre class="terminal"><code>$ go build -o bin/ ./...
+$ bin/ackfirst -crash 3
+{"op":"insert","table":"orders","row":{"amount":"120","customer":"Lina","id":"1","status":"new"}}
+{"op":"insert","table":"orders","row":{"amount":"80","customer":"Omar","id":"2","status":"new"}}
+CRASH at transaction 3: confirmed 0/202ED00, not applied
+$ bin/ackfirst
+{"op":"update","table":"orders","row":{"amount":"120","customer":"Lina","id":"1","status":"paid"}}
+{"op":"delete","table":"orders","row":{"id":"2"}}
+{"op":"insert","table":"orders","row":{"amount":"60","customer":"Noor","id":"4","status":"new"}}
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop
+$ psql -d shop -Atf sum.sql
+3|ba9ed10c976f516740080cef54ab26dc
+$ psql -d mirror -Atf sum.sql
+2|b1b1c240bedafaf32911d1efd43e9617
+$ psql -d mirror -Atc "SELECT id, customer FROM orders ORDER BY id"
+1|Lina
+4|Noor
+</code></pre>
+<p>ابدأ بالملف <code>cdc.go</code>. الدالة <code>Open</code> تفتح اتصال النسخ وتطلب البدء من الموضع <code>0</code>، ومعناه عند الخادم: من حيث أكدت هذه الخانة. والدالة <code>Next</code> تقرأ نوعين من الرسائل: بيانات من السجل تفككها <code>pglogrepl.Parse</code> إلى الأنواع التي رأيت حروفها، ونبضة keepalive يخبر بها الخادم أين وصل. رسالة <code>R</code> تُحفظ في خريطة، ومنها تؤخذ أسماء الأعمدة لكل صف يأتي بعدها. وعند رسالة <code>C</code> تعيد <code>Next</code> المعاملة كاملة، ومعها <code>End</code>: الموضع الذي يلي تثبيتها. والدالة <code>Confirm</code> هي رسالة الحالة.</p>
+<p>في التشغيل الأول طُبقت معاملتان، ثم أُكدت الثالثة ومات البرنامج. التشغيل الثاني بدأ من تحديث طلبية لينا، وهي المعاملة الرابعة. إدراج طلبية سارة لم يصل، ولن يصل: الخادم لا يعيد ما أُكد. في المصدر ثلاث طلبيات وفي النسخة اثنتان، والمجموعان الاختباريان مختلفان.</p>
+<p>في البرنامج أمران يخصان العرض. هو يتوقف حين تخبره نبضة من الخادم بأنه أرسل كل ما كان في السجل عند الاتصال، والمستهلك الحقيقي لا يتوقف، ويرد على النبضات برسالة حالة حتى لا يقطع الخادم الاتصال. والحلقة في <code>Open</code> تعيد المحاولة لحظات، لأن جلسة البرنامج الذي مات قد تبقى ممسكة بالخانة جزءاً من الثانية.</p>
+<h2 id="example-3">مثال: طبّق ثم أكد، والتكرار لا يضر</h2>
+<p>على الخادم الحقيقي نفسه. الملف <code>reset.sh</code> يعيد كل شيء إلى البداية: جدولان فارغان، وخانة جديدة، والمعاملات الست. البرنامج <code>applyfirst</code> يعكس الترتيب: يطبق المعاملة ويثبتها في <code>mirror</code>، ثم يؤكد موضعها. نقتله في المكان نفسه، بين الخطوتين.</p>
+<pre data-file="applyfirst/main.go"><code class="language-go">package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+
+	"demo/cdc"
+	"demo/mirror"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func main() {
+	crash := flag.Int("crash", 0, "die at this transaction, between the two steps")
+	flag.Parse()
+	ctx := context.Background()
+	stream, err := cdc.Open(ctx, "postgres://shop@127.0.0.1:5601/shop", "orders_slot", "orders_pub")
+	check(err)
+	db, err := pgx.Connect(ctx, "postgres://shop@127.0.0.1:5601/mirror")
+	check(err)
+	events := json.NewEncoder(os.Stdout)
+	for n := 1; ; n++ {
+		t, err := stream.Next(ctx)
+		check(err)
+		if t == nil {
+			check(stream.Close(ctx))
+			return
+		}
+		check(mirror.Apply(ctx, db, t)) // first: the work, committed in the copy
+		for _, c := range t.Changes {
+			events.Encode(c)
+		}
+		if n == *crash {
+			fmt.Printf("CRASH at transaction %d: applied, not confirmed\n", n)
+			os.Exit(1)
+		}
+		check(stream.Confirm(ctx, t.End)) // then: "do not send it again"
+	}
+}
+
+func check(err error) {
+	if err != nil {
+		fmt.Println("error:", err)
+		os.Exit(2)
+	}
+}
+</code></pre>
+<pre data-file="reset.sh"><code class="language-bash">psql -q -d shop -c "SELECT pg_drop_replication_slot('orders_slot')" -c "TRUNCATE orders" &gt; /dev/null
+psql -q -d mirror -c "TRUNCATE orders"
+psql -q -d shop -c "SELECT pg_create_logical_replication_slot('orders_slot', 'pgoutput')" &gt; /dev/null
+psql -q -d shop -f workload.sql
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop
+$ bash reset.sh
+$ go build -o bin/ ./...
+$ bin/applyfirst -crash 3
+{"op":"insert","table":"orders","row":{"amount":"120","customer":"Lina","id":"1","status":"new"}}
+{"op":"insert","table":"orders","row":{"amount":"80","customer":"Omar","id":"2","status":"new"}}
+{"op":"insert","table":"orders","row":{"amount":"45","customer":"Sara","id":"3","status":"new"}}
+CRASH at transaction 3: applied, not confirmed
+$ bin/applyfirst
+{"op":"insert","table":"orders","row":{"amount":"45","customer":"Sara","id":"3","status":"new"}}
+{"op":"update","table":"orders","row":{"amount":"120","customer":"Lina","id":"1","status":"paid"}}
+{"op":"delete","table":"orders","row":{"id":"2"}}
+{"op":"insert","table":"orders","row":{"amount":"60","customer":"Noor","id":"4","status":"new"}}
+$ psql -d shop -Atf sum.sql
+3|ba9ed10c976f516740080cef54ab26dc
+$ psql -d mirror -Atf sum.sql
+3|ba9ed10c976f516740080cef54ab26dc
+</code></pre>
+<p>حدث إدراج سارة مطبوع مرتين: مرة قبل الموت، ومرة في أول التشغيل الثاني. الخادم لم يتلقَّ تأكيداً للمعاملة الثالثة، فأعاد إرسالها. والتطبيق الثاني لم يغيّر شيئاً، لأن <code>mirror.Apply</code> تكتب الصف بـ<code>ON CONFLICT (id) DO UPDATE</code>: الصف موجود، فكُتبت فوقه القيم نفسها. المجموعان الاختباريان متطابقان.</p>
+<p>لو كانت <code>Apply</code> تكتب <code>INSERT</code> عادياً لاصطدم التشغيل الثاني بالمفتاح المكرر وتوقف. ولو أعدت تشغيله لوصلته المعاملة نفسها وتوقف عندها مرة أخرى، وهكذا بلا نهاية. فالتسليم مرة على الأقل يفرض تطبيقاً متكرر النتيجة.</p>
+<p>والتكرار يأتي من جهة الخادم أيضاً. موضع الخانة يُحفظ على القرص عند نقطة التفتيش checkpoint، فإذا انهار الخادم قد يعود الموضع إلى ما قبل آخر تأكيد، ويعيد الخادم إرسال معاملات أكدتها. فحتى مستهلك لم يمت قط يحتاج تطبيقاً متكرر النتيجة.</p>
+<p>والسطر الأخير في الحلقة يؤكد بعد كل معاملة. يجوز أن تؤكد كل مئة معاملة أو كل ثانية لتخفف الرسائل. الثمن أن ما يعاد إرساله بعد الموت يكبر، والصحة لا تتأثر ما دام التأكيد لا يسبق التطبيق.</p>
+<h2 id="example-4">مثال: القتل عند كل معاملة</h2>
+<p>على الخادم الحقيقي نفسه. الملف <code>check.sh</code> يعيد التجربة ست مرات لكل برنامج: يقتله عند المعاملة الأولى، ثم الثانية، حتى السادسة. بعد كل قتل يشغله من جديد ويقارن ناتج <code>sum.sql</code> في القاعدتين. وفي آخر المثال نوقف الخادم.</p>
+<pre data-file="check.sh"><code class="language-bash">#!/bin/bash
+# usage: bash check.sh PROGRAM
+# Crash PROGRAM at every transaction of the workload, restart it, compare copy and source.
+bad=0
+for n in 1 2 3 4 5 6; do
+  psql -q -d shop -c "SELECT pg_drop_replication_slot('orders_slot')" -c "TRUNCATE orders" &gt; /dev/null
+  psql -q -d mirror -c "TRUNCATE orders"
+  psql -q -d shop -c "SELECT pg_create_logical_replication_slot('orders_slot', 'pgoutput')" &gt; /dev/null
+  psql -q -d shop -f workload.sql
+  $1 -crash $n &gt; /dev/null
+  $1 &gt; /dev/null
+  if [ "$(psql -d shop -Atf sum.sql)" != "$(psql -d mirror -Atf sum.sql)" ]; then
+    echo "$1: crash at transaction $n: the copy differs from the source"
+    bad=$((bad + 1))
+  fi
+done
+echo "$1: 6 crash points, $bad mismatch(es)"
+[ $bad -eq 0 ]
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop
+$ bash check.sh bin/ackfirst
+bin/ackfirst: crash at transaction 3: the copy differs from the source
+bin/ackfirst: crash at transaction 4: the copy differs from the source
+bin/ackfirst: crash at transaction 5: the copy differs from the source
+bin/ackfirst: crash at transaction 6: the copy differs from the source
+bin/ackfirst: 6 crash points, 4 mismatch(es)
+$ bash check.sh bin/applyfirst
+bin/applyfirst: 6 crash points, 0 mismatch(es)
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>النسخة التي تؤكد أولاً فشلت في أربع نقاط من ست، والنسخة التي تطبق أولاً نجحت فيها كلها.</p>
+<p>والنقطتان اللتان مرت فيهما <code>ackfirst</code> أهم ما في المثال. حين قُتلت عند المعاملة الأولى ضاع إدراج طلبية لينا، ثم جاء تحديثها في المعاملة الرابعة يحمل الصف كاملاً، فأنشأه upsert من جديد. وحين قُتلت عند الثانية ضاع إدراج طلبية عمر، وهي طلبية حُذفت بعد ذلك في المصدر. الخسارة وقعت في الحالتين، وغطاها تغيير لاحق. فاختبار يقتل المستهلك مرة واحدة في أول الحمل كان سيمر مع برنامج خاطئ. جرّب كل نقطة، وقارن بالمجموع الاختباري لا بعدد الصفوف وحده.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>ضياع معاملة بهذا الشكل لا يترك رسالة خطأ، فالكاشف مطابقة دورية: عدد الصفوف والمجموع الاختباري من الطرفين لكل يوم أو لكل مجال من المفاتيح، كما يفعل <code>sum.sql</code>. ومقياس التأخر تحسبه من الخادم: <code>SELECT slot_name, pg_wal_lsn_diff(pg_current_wal_lsn(), confirmed_flush_lsn) AS lag_bytes FROM pg_replication_slots</code>. رقم يكبر والمستهلك متصل يعني أن التطبيق أبطأ من الكتابة. ولكل مستهلك متصل صف في <code>pg_stat_replication</code>، وفيه <code>state</code> و<code>sent_lsn</code> و<code>flush_lsn</code>: ما أرسله الخادم وما أكده المستهلك.</p>
+<p>رسالتان ستقابلهما. الأولى عند المستهلك: <code>replication slot "orders_slot" is active for PID 4321</code> برمز الحالة <code>55006</code>. معناها أن جلسة أخرى تقرأ من الخانة: نسخة ثانية من المستهلك شُغلت خطأ، أو جلسة النسخة السابقة لم تنتهِ بعد. الخانة لمستهلك واحد. والثانية في سجل الخادم: <code>terminating walsender process due to replication timeout</code>. معناها أن المستهلك لم يرسل رسالة حالة خلال <code>wal_sender_timeout</code>، وقيمته الافتراضية دقيقة. مستهلك مشغول بتطبيق طويل يجب أن يرد على النبضات وهو يعمل، بالموضع القديم نفسه.</p>
+<p>في نشر حقيقي يقوم Debezium بدور هذا البرنامج: يقرأ <code>pgoutput</code> وينشر كل تغيير رسالة في Kafka، ويؤكد الموضع للخادم بعد أن تُحفظ الرسائل التي قبله.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>تأكيد عند الاستلام</td><td>عينات ومقاييس يُقبل أن تنقص</td><td>معاملة تضيع بصمت عند كل موت في اللحظة الخطأ</td></tr><tr><td>تطبيق ثم تأكيد، مع upsert بالمفتاح</td><td>نسخة من جدول له مفتاح أساسي، وهي أغلب الحالات</td><td>المعاملة قد تُطبق مرتين بعد العودة، ولا يصلح لهدف يجمع أو يعدّ</td></tr><tr><td>تطبيق مع حفظ الموضع في الهدف داخل المعاملة نفسها</td><td>الهدف قاعدة فيها معاملات، والتطبيق مجاميع أو عدادات</td><td>جدول للموضع في الهدف، ولا يعمل مع هدف بلا معاملات مثل فهرس بحث</td></tr><tr><td>تأكيد كل N معاملة أو كل ثانية</td><td>حمل كتابة عالٍ</td><td>ما يعاد إرساله بعد الموت أكثر، والسجل المحجوز خلف الخانة أكبر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>استلام الرسائل وتأكيدها في goroutine، وتطبيقها في أخرى عبر قناة</strong> كل ما في القناة مؤكد وغير مطبق، ويضيع كله عند الموت. الموضع الذي يؤكَّد هو موضع آخر معاملة ثُبتت في الهدف.</li><li><strong>تطبيق التغيير بجملة <code>INSERT</code> عادية لأن كل تغيير يصل مرة</strong> يصل مرة على الأقل. بعد أول عودة يصطدم المستهلك بمفتاح مكرر ويقف عند المعاملة نفسها. استعمل upsert، أو تخطَّ بالموضع المحفوظ.</li><li><strong>اختبار العودة بقتل المستهلك مرة واحدة</strong> خسارة تغيير قد يغطيها تغيير لاحق للصف نفسه فيمر الاختبار. اقتله عند كل معاملة، وقارن المجموع الاختباري في كل مرة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>mirror.Apply</code> لتكتب <code>INSERT</code> بلا <code>ON CONFLICT</code>، وأعد المثال الثالث. يجب أن يتوقف التشغيل الثاني برسالة <code>duplicate key</code>، وأن يتوقف عند المعاملة نفسها كلما أعدته.</li><li>أضف إلى القاعدة <code>mirror</code> جدولاً اسمه <code>progress</code> فيه صف واحد وعمود <code>lsn</code> من النوع <code>pg_lsn</code>. حدّثه داخل معاملة <code>Apply</code>، وتخطَّ كل معاملة لا يزيد <code>End</code> فيها على المحفوظ. أبقِ <code>INSERT</code> العادي من التمرين السابق: يجب أن ينجح <code>check.sh</code> مع <code>applyfirst</code> من جديد.</li><li>اجعل <code>applyfirst</code> يؤكد كل ثلاث معاملات، واطبع عند كل تشغيل عدد المعاملات التي وصلته. اقتله عند كل نقطة: يجب ألا يزيد ما يعاد إرساله على ثلاث معاملات، وأن يبقى <code>check.sh</code> ناجحاً.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>مستهلك يقرأ تغييرات PostgreSQL وينسخها إلى نظام آخر. مات وعاد. كيف تضمن ألا يضيع تغيير وألا يتكرر أثره؟</summary><div><p>الخادم يرسل من الموضع الذي أكدته الخانة، فأؤكد الموضع بعد أن يثبت التغيير في الهدف، لا عند استلامه. بهذا لا يضيع شيء، لكن المعاملة التي طُبقت ولم تؤكَّد تصل مرة ثانية. فأجعل التطبيق متكرر النتيجة: upsert بالمفتاح الأساسي، أو حفظ آخر LSN في الهدف داخل معاملة التطبيق وتخطي ما سبقه. وأختبر ذلك بقتل المستهلك عند كل معاملة ومقارنة المجموع الاختباري.</p></div></details><details class="qa"><summary>هل يعطيك النسخ المنطقي في PostgreSQL تسليماً مرة واحدة بالضبط؟</summary><div><p>لا. الذي يضمنه الخادم أنه يرسل كل معاملة مثبتة بعد الموضع المؤكد، بترتيب التثبيت، وأنه يعيد ما لم يؤكَّد: هذا تسليم مرة على الأقل. الأثر الواحد يصنعه المستهلك حين يجعل التطبيق وحفظ الموضع ذريين في الهدف، أو حين يجعل التطبيق لا يضره التكرار. ومثاله جدول منسوخ يُكتب بـupsert: المعاملة قد تصل مرتين، والصف يبقى واحداً.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/protocol-logicalrep-message-formats.html">PostgreSQL: Logical Replication Message Formats</a></li><li><a href="https://www.postgresql.org/docs/18/protocol-replication.html">PostgreSQL: Streaming Replication Protocol</a></li><li><a href="https://pkg.go.dev/github.com/jackc/pglogrepl">pglogrepl: الحزمة ووثائقها</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/07/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"أكد المستهلك موضع المعاملة الثالثة ومات قبل أن يطبقها. ماذا يرسل الخادم حين يعود؟","options":["المعاملة الثالثة ثم كل ما بعدها","لا شيء حتى تُنشأ خانة جديدة","كل المعاملات منذ إنشاء الخانة","المعاملات التي بعد الثالثة وحدها"],"answer":3,"why":"الخادم يبدأ من \u003ccode>confirmed_flush_lsn\u003c/code>، وما قبله عنده وصل وانتهى أمره."},{"q":"في المثال الثالث وصل إدراج طلبية سارة مرتين وبقيت النسخة مطابقة للمصدر. لماذا؟","options":["لأن \u003ccode>pgoutput\u003c/code> يكشف المعاملة المكررة ويهملها","لأن الخانة تحفظ أرقام الصفوف التي طُبقت","لأن التطبيق يكتب الصف بـupsert على مفتاحه","لأن الخادم يحذف الإرسال الأول من السجل"],"answer":2,"why":"الخانة تحفظ موضعاً واحداً ولا تعرف ما طُبق، والذي جعل التكرار بلا أثر هو \u003ccode>ON CONFLICT (id) DO UPDATE\u003c/code>."},{"q":"قتل \u003ccode>check.sh\u003c/code> البرنامج \u003ccode>ackfirst\u003c/code> عند المعاملة الأولى ولم يجد فرقاً بين القاعدتين. ما التفسير؟","options":["المجموع الاختباري في \u003ccode>sum.sql\u003c/code> يهمل عمود الحالة","المعاملة الأولى في كل خانة تُرسل مرتين دائماً","إدراج الصف الأول لا يدخل في النشر أصلاً","تحديث لاحق حمل الصف كاملاً فأنشأه من جديد"],"answer":3,"why":"الإدراج ضاع فعلاً، ثم جاء تحديث الطلبية نفسها بكل أعمدتها، فكتبه upsert صفاً جديداً وأخفى الخسارة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/07/lesson-01.html">السابق · فك الترميز المنطقي: WAL كتدفق تغييرات</a><a href="../../data-systems/07/lesson-03.html">التالي · الخانة التي تملأ القرص: replication slot منسيّة</a></nav></main>
+</div></div>
+</body></html>

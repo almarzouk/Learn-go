@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسار القراءة ومرشح بلوم Bloom filter · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="بعد عشرين تفريغاً صار المخزون في عشرين ملف SSTable، كل ملف مرتب وحده، والمفتاح الواحد قد يكون في أي منها. القراءة تبدأ من جدول الذاكرة ثم تمر على المل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/02/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أشجار LSM</a></nav>
+<h1>مسار القراءة ومرشح بلوم Bloom filter</h1><p class="term" lang="en" dir="ltr">Read path and Bloom filters</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: عشرون جدولاً: كم ملفاً تفتح القراءة؟</a></li><li><a href="#example-2">مثال: مرشح بلوم أمام كل جدول</a></li><li><a href="#example-3">مثال: كم بتاً لكل مفتاح: القياس مقابل المعادلة</a></li><li><a href="#example-4">مثال: المرشح لا ينفي موجوداً</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>بعد عشرين تفريغاً صار المخزون في عشرين ملف SSTable، كل ملف مرتب وحده، والمفتاح الواحد قد يكون في أي منها. القراءة تبدأ من جدول الذاكرة ثم تمر على الملفات من الأحدث إلى الأقدم، وتقف عند أول ملف تجد فيه المفتاح.</p>
+<p>أغلى قراءة هي قراءة ما لا يوجد: المحرك لا يستطيع أن يقول «غير موجود» قبل أن ينظر في كل ملف. وهذه القراءة ليست نادرة: قبل إضافة منتج جديد يتأكد المتجر أن رمزه غير مستخدم، وكل «أضف إن لم يوجد» قراءة لمفتاح غير موجود. مرشح بلوم Bloom filter يضع أمام كل ملف مصفوفة بتات صغيرة في الذاكرة تجيب عن سؤال واحد: هل هذا المفتاح غائب عن هذا الملف يقيناً؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعدّ الملفات التي تفتحها <code>Get</code> لمفتاح في أحدث جدول، ولمفتاح في أقدم جدول، ولمفتاح غير موجود.</li><li>تبني مرشح بلوم بيدك وتضعه أمام كل جدول، وتقيس نسبة الإيجاب الكاذب عند 6 و10 و14 بتاً للمفتاح مقابل المعادلة.</li><li>تكتب اختبار خاصية يضمن أن المرشح لا ينفي مفتاحاً موجوداً، واختباراً يحصر نسبة الخطأ في نطاق معلن.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القراءة تمر على الجداول من الأحدث إلى الأقدم لأن القيمة الأحدث هي الصحيحة، فأول جدول يحمل المفتاح ينهي البحث. كلفة القراءة إذن عدد الجداول التي فُحصت قبل الإصابة، والمفتاح الغائب يفحصها كلها. هذا العدد يكبر مع كل تفريغ، واسمه تضخيم القراءة read amplification.</p>
+<p>مرشح بلوم مصفوفة من m بتاً تبدأ أصفاراً. لإضافة مفتاح تحسب له k موضعاً بدوال تجزئة وتضع 1 في كل موضع. وللسؤال عن مفتاح تحسب المواضع نفسها: إذا كان أحدها صفراً فالمفتاح لم يُضف قط، وهذا جواب يقيني. وإذا كانت كلها آحاداً فالجواب «ربما»، لأن مفاتيح أخرى قد تكون ضبطت هذه البتات. الخطأ في اتجاه واحد: قد يقول المرشح «ربما» لمفتاح غائب، وهذا الإيجاب الكاذب false positive، ولا يقول «لا» لمفتاح موجود، لأن البتات لا تُمسح. ولا تحتاج k دالة مختلفة: تكفي قيمتان h1 وh2 والموضع رقم i هو <code>h1 + i*h2</code>، وهي حيلة أثبت Kirsch وMitzenmacher أنها لا تغيّر نسبة الخطأ حين يكبر المرشح.</p>
+<p>نسبة الإيجاب الكاذب تحددها البتات المخصصة لكل مفتاح. إذا كان في المرشح n مفتاحاً فالنسبة تقارب <code>(1 - e^(-k*n/m))^k</code>، وأفضل k هو 0.69 مضروباً في عدد البتات لكل مفتاح. عند 10 بتات للمفتاح تنزل النسبة تحت 1%.</p>
+<p>المرشح يناسب SSTable لسببين. الجدول لا يتغير بعد كتابته، فيُبنى المرشح مرة عند التفريغ ولا يحتاج حذفاً، والحذف هو ما لا يستطيعه مرشح بلوم. والمرشح صغير فيبقى في الذاكرة، فجواب «لا» لا يكلّف قراءة من القرص. ترى البنية نفسها أمام الكاش في <a href="../../concepts/01/lesson-03.html">درس اختراق الكاش</a>، وهنا تقف أمام كل ملف.</p>
+<h2 id="example-1">مثال: عشرون جدولاً: كم ملفاً تفتح القراءة؟</h2>
+<p>المحرك هو محرك الدرس السابق دون WAL، لأنه لا يغيّر شيئاً في القراءة. <code>load</code> تكتب 10000 قيد مخزون بترتيب عشوائي فتنتج 20 جدولاً، و<code>Get</code> تزيد العدّاد <code>opened</code> كلما قرأت ملفاً. الملف <code>filter.go</code> لا يرشّح شيئاً بعد.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// opened runs Get for every key and returns the table files opened per lookup.
+func opened(db *DB, keys []string) float64 {
+	before := db.opened
+	for _, k := range keys {
+		db.Get(k)
+	}
+	return float64(db.opened-before) / float64(len(keys))
+}
+
+func main() {
+	db, order := load("data")
+	var newest, oldest, missing []string
+	for i := range 500 {
+		oldest = append(oldest, sku(order[i]))
+		newest = append(newest, sku(order[len(order)-1-i]))
+		missing = append(missing, sku(50000+i))
+	}
+	fmt.Println("tables on disk:", len(db.tables))
+	fmt.Printf("key in the newest table: %5.2f tables opened per Get\n", opened(db, newest))
+	fmt.Printf("key in the oldest table: %5.2f tables opened per Get\n", opened(db, oldest))
+	fmt.Printf("key that does not exist: %5.2f tables opened per Get\n", opened(db, missing))
+}
+</code></pre>
+<pre data-file="lsm.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+type entry struct{ key, val string }
+
+func byKey(e entry, key string) int { return strings.Compare(e.key, key) }
+
+type DB struct {
+	dir    string
+	limit  int      // entries in the memtable that trigger a flush
+	mem    []entry  // the memtable: sorted by key
+	tables []*table // SSTables, oldest first
+	opened int      // table files read by Get so far
+}
+
+func (db *DB) Put(key, val string) {
+	i, found := slices.BinarySearchFunc(db.mem, key, byKey)
+	if found {
+		db.mem[i].val = val
+	} else {
+		db.mem = slices.Insert(db.mem, i, entry{key, val})
+	}
+	if len(db.mem) &gt;= db.limit {
+		db.flush()
+	}
+}
+
+func (db *DB) flush() {
+	var b strings.Builder
+	for _, e := range db.mem {
+		fmt.Fprintf(&amp;b, "%s\t%s\n", e.key, e.val)
+	}
+	t := &amp;table{path: filepath.Join(db.dir, fmt.Sprintf("%06d.sst", len(db.tables)+1))}
+	check(os.WriteFile(t.path, []byte(b.String()), 0o644))
+	t.build(db.mem)
+	db.tables = append(db.tables, t)
+	db.mem = nil
+}
+
+func (db *DB) Get(key string) (string, bool) {
+	if i, ok := slices.BinarySearchFunc(db.mem, key, byKey); ok {
+		return db.mem[i].val, true
+	}
+	for i := len(db.tables) - 1; i &gt;= 0; i-- { // newest table first
+		t := db.tables[i]
+		if !t.mayContain(key) {
+			continue
+		}
+		db.opened++
+		data, err := os.ReadFile(t.path)
+		check(err)
+		for line := range strings.Lines(string(data)) {
+			if k, v, _ := strings.Cut(strings.TrimSuffix(line, "\n"), "\t"); k == key {
+				return v, true
+			}
+		}
+	}
+	return "", false
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+</code></pre>
+<pre data-file="filter.go"><code class="language-go">package main
+
+// No filter yet: every table may contain every key.
+type table struct{ path string }
+
+func (t *table) build(entries []entry)      {}
+func (t *table) mayContain(key string) bool { return true }
+</code></pre>
+<pre data-file="load.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"os"
+)
+
+func sku(i int) string { return fmt.Sprintf("sku-%05d", i) }
+
+// load writes 10,000 stock records in random order: 20 flushes of 500.
+func load(dir string) (db *DB, order []int) {
+	check(os.RemoveAll(dir))
+	check(os.MkdirAll(dir, 0o755))
+	db = &amp;DB{dir: dir, limit: 500}
+	rng := rand.New(rand.NewPCG(7, 1))
+	order = rng.Perm(10000)
+	for _, i := range order {
+		db.Put(sku(i), fmt.Sprint(rng.IntN(500)))
+	}
+	return db, order
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+tables on disk: 20
+key in the newest table:  1.00 tables opened per Get
+key in the oldest table: 20.00 tables opened per Get
+key that does not exist: 20.00 tables opened per Get
+</code></pre>
+<p>المفتاح الذي كُتب للتو يكلّف ملفاً واحداً. المفتاح الذي كُتب في أول تفريغ يكلّف عشرين، لأن المحرك مرّ على تسعة عشر ملفاً أحدث منه ولم يجده فيها. والمفتاح الغائب يكلّف عشرين أيضاً، وسيكلّف واحداً وعشرين بعد التفريغ التالي: كلفته تكبر مع كل تفريغ مع أن جوابه لا يتغير.</p>
+<p>قد تفكر في حفظ أصغر مفتاح وأكبر مفتاح لكل جدول وتخطي الجدول الذي يقع المفتاح خارج مداه. هذا يكفي لمفاتيحنا الغائبة في هذا البرنامج، لأنها أكبر من كل مفتاح مكتوب. ولا يكفي لمفتاح غائب يقع بين المفاتيح المكتوبة: الكتابات عشوائية، فكل جدول يغطي المدى كله تقريباً. المرشح في المثال التالي يعالج الحالتين.</p>
+<h2 id="example-2">مثال: مرشح بلوم أمام كل جدول</h2>
+<p>الملف <code>bloom.go</code> هو المرشح كاملاً. و<code>filter.go</code> الجديد يبني مرشحاً لكل جدول عند التفريغ بعشرة بتات للمفتاح، ويسأله قبل فتح الملف. <code>lsm.go</code> و<code>main.go</code> لم يتغيرا.</p>
+<pre data-file="bloom.go"><code class="language-go">package main
+
+import (
+	"hash/fnv"
+	"math"
+)
+
+// Bloom is an array of m bits; every key sets k of them.
+type Bloom struct {
+	bits []uint64
+	m    uint64
+	k    uint64
+}
+
+func NewBloom(keys, bitsPerKey int) *Bloom {
+	m := uint64(keys * bitsPerKey)
+	k := max(1, math.Round(float64(bitsPerKey)*math.Ln2))
+	return &amp;Bloom{bits: make([]uint64, m/64+1), m: m, k: uint64(k)}
+}
+
+// twoHashes turns a key into two numbers; bit number i of the key is (h1 + i*h2) mod m.
+func twoHashes(key string) (h1, h2 uint64) {
+	h := fnv.New64a()
+	h.Write([]byte(key))
+	x := h.Sum64()
+	x ^= x &gt;&gt; 33 // FNV alone leaves patterns in similar keys: mix the bits
+	x *= 0xff51afd7ed558ccd
+	x ^= x &gt;&gt; 33
+	return x &amp; 0xffffffff, x&gt;&gt;32 | 1
+}
+
+func (b *Bloom) Add(key string) {
+	h1, h2 := twoHashes(key)
+	for i := range b.k {
+		p := (h1 + i*h2) % b.m
+		b.bits[p/64] |= 1 &lt;&lt; (p % 64)
+	}
+}
+
+// MayContain answers "certainly not" (false) or "maybe" (true).
+func (b *Bloom) MayContain(key string) bool {
+	h1, h2 := twoHashes(key)
+	for i := range b.k {
+		p := (h1 + i*h2) % b.m
+		if b.bits[p/64]&amp;(1&lt;&lt;(p%64)) == 0 {
+			return false
+		}
+	}
+	return true
+}
+</code></pre>
+<pre data-file="filter.go"><code class="language-go">package main
+
+var bitsPerKey = 10
+
+// Every table carries a Bloom filter of its keys, built at flush time.
+type table struct {
+	path  string
+	bloom *Bloom
+}
+
+func (t *table) build(entries []entry) {
+	t.bloom = NewBloom(len(entries), bitsPerKey)
+	for _, e := range entries {
+		t.bloom.Add(e.key)
+	}
+}
+
+func (t *table) mayContain(key string) bool { return t.bloom.MayContain(key) }
+</code></pre>
+<pre class="terminal"><code>$ go run .
+tables on disk: 20
+key in the newest table:  1.00 tables opened per Get
+key in the oldest table:  1.17 tables opened per Get
+key that does not exist:  0.16 tables opened per Get
+</code></pre>
+<p>البرنامج نفسه والجداول العشرون نفسها. المفتاح الغائب كان يفتح 20 ملفاً وصار يفتح 0.16 في المتوسط: أغلب الاستعلامات لا تلمس القرص، وواحد من كل ستة تقريباً يفتح ملفاً بسبب إيجاب كاذب ثم لا يجد شيئاً. والمفتاح في أقدم جدول نزل من 20 إلى 1.17: الملف الذي يحمله، وإيجاب كاذب بين حين وآخر في التسعة عشر الأحدث.</p>
+<p>المفتاح في أحدث جدول لم يستفد، فقد كان يكلّف ملفاً واحداً. المرشح لا يسرّع الإصابة في الجدول الصحيح، بل يحذف الزيارات التي لا تنتهي بشيء.</p>
+<p>في النموذج يعيش المرشح في الذاكرة ويضيع عند إعادة التشغيل. المحركات الحقيقية تكتبه في ملف SSTable نفسه وتحمّله عند فتح الملف.</p>
+<h2 id="example-3">مثال: كم بتاً لكل مفتاح: القياس مقابل المعادلة</h2>
+<p>البرنامج يعيد بناء الجداول العشرين بمرشحات من 6 ثم 10 ثم 14 بتاً للمفتاح، ويسأل عن 20000 مفتاح غير موجود. العمود <code>measured</code> نسبة ما فُتح من الملفات إلى ما سُئل عنه من المرشحات، و<code>formula</code> ما تتوقعه المعادلة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+)
+
+func main() {
+	fmt.Println("bits/key   k  formula  measured  tables opened per miss  filter bytes")
+	for _, bits := range []int{6, 10, 14} {
+		bitsPerKey = bits
+		db, _ := load("data")
+		const misses = 20000
+		for i := range misses {
+			db.Get(sku(50000 + i))
+		}
+		size := 0
+		for _, t := range db.tables {
+			size += len(t.bloom.bits) * 8
+		}
+		k := float64(db.tables[0].bloom.k)
+		formula := math.Pow(1-math.Exp(-k/float64(bits)), k)
+		measured := float64(db.opened) / float64(misses*len(db.tables))
+		fmt.Printf("%8d  %2.0f  %6.2f%%  %7.2f%%  %22.2f  %12d\n", bits, k, formula*100, measured*100,
+			float64(db.opened)/misses, size)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+bits/key   k  formula  measured  tables opened per miss  filter bytes
+       6   4    5.61%     5.73%                    1.15          7520
+      10   7    0.82%     0.84%                    0.17         12640
+      14  10    0.12%     0.14%                    0.03         17600
+</code></pre>
+<p>القياس يتبع المعادلة في الصفوف الثلاثة، والفرق الصغير بينهما متوقع من عيّنة محدودة ومرشحات صغيرة. كل أربعة بتات إضافية للمفتاح تقسم نسبة الخطأ على سبعة تقريباً: من 5.6% إلى 0.8% إلى 0.1%. وعمود الملفات المفتوحة هو النسبة مضروبة في 20 جدولاً، فعند 6 بتات يفتح الاستعلام الغائب أكثر من ملف في المتوسط، وعند 14 بتاً يفتح ملفاً كل ثلاثين أو أربعين استعلاماً.</p>
+<p>والثمن في العمود الأخير: ذاكرة المرشحات كلها بالبايت. عشرة بتات للمفتاح تساوي 1.25 بايت لكل مفتاح مهما كان حجم قيمته. هنا 12640 بايتاً لعشرة آلاف مفتاح، وهي لمليار مفتاح 1.25 غيغابايت من الذاكرة. لذلك تقف أغلب الإعدادات عند 10 بتات: ما بعدها يشتري تحسيناً صغيراً بذاكرة حقيقية.</p>
+<h2 id="example-4">مثال: المرشح لا ينفي موجوداً</h2>
+<p>أربعة اختبارات: خاصية «لا نفي كاذب» على كل مفتاح أُضيف، والخاصية نفسها مع قارئ يفحص بتاً أكثر مما ضبط الكاتب، ونسبة الإيجاب الكاذب داخل نطاق حول المعادلة، ثم المحرك كله بالمرشحات.</p>
+<pre data-file="bloom_test.go"><code class="language-go">package main
+
+import (
+	"math"
+	"testing"
+)
+
+func filled(keys, bits int) *Bloom {
+	b := NewBloom(keys, bits)
+	for i := range keys {
+		b.Add(sku(i))
+	}
+	return b
+}
+
+// The property that must never break: a key that was added is never answered with "no".
+func noFalseNegatives(t *testing.T, b *Bloom, keys int) {
+	for i := range keys {
+		if !b.MayContain(sku(i)) {
+			t.Fatalf("the filter says no for %s, and the key is in the table", sku(i))
+		}
+	}
+}
+
+func TestNoFalseNegatives(t *testing.T) {
+	for _, bits := range []int{1, 6, 10, 14} {
+		for _, keys := range []int{1, 7, 500, 10000} {
+			noFalseNegatives(t, filled(keys, bits), keys)
+		}
+	}
+}
+
+// A reader that checks one bit more than the writer set, as after a careless change of k.
+func TestReaderWithAnotherK(t *testing.T) {
+	b := filled(500, 10)
+	b.k++
+	noFalseNegatives(t, b, 500)
+}
+
+func TestFalsePositiveRate(t *testing.T) {
+	b, positives := filled(10000, 10), 0
+	for i := range 100000 {
+		if b.MayContain(sku(50000 + i)) {
+			positives++
+		}
+	}
+	rate, formula := float64(positives)/100000, math.Pow(1-math.Exp(-0.7), 7)
+	if rate &lt; formula/1.5 || rate &gt; formula*1.5 {
+		t.Fatalf("false positive rate %.2f%%, the formula gives %.2f%%", rate*100, formula*100)
+	}
+}
+
+// The filter may only save work: the engine finds every key, and a miss opens almost nothing.
+func TestEngineWithFilters(t *testing.T) {
+	db, _ := load(t.TempDir())
+	for i := range 10000 {
+		if _, ok := db.Get(sku(i)); !ok {
+			t.Fatalf("%s was written and Get does not find it", sku(i))
+		}
+	}
+	before := db.opened
+	for i := range 10000 {
+		if _, ok := db.Get(sku(50000 + i)); ok {
+			t.Fatalf("%s was never written and Get finds it", sku(50000+i))
+		}
+	}
+	if perMiss := float64(db.opened-before) / 10000; perMiss &gt; 0.5 {
+		t.Fatalf("a miss opens %.2f tables, expected under 0.5", perMiss)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestReaderWithAnotherK .
+--- FAIL: TestReaderWithAnotherK (0.00s)
+    bloom_test.go:20: the filter says no for sku-00000, and the key is in the table
+FAIL
+FAIL	demo	0.002s
+FAIL
+$ go test -run 'TestNo|TestFalse|TestEngine' -v .
+=== RUN   TestNoFalseNegatives
+--- PASS: TestNoFalseNegatives (0.01s)
+=== RUN   TestFalsePositiveRate
+--- PASS: TestFalsePositiveRate (0.02s)
+=== RUN   TestEngineWithFilters
+--- PASS: TestEngineWithFilters (0.15s)
+PASS
+ok  	demo	0.181s
+</code></pre>
+<p>الإيجاب الكاذب يكلّف قراءة زائدة. النفي الكاذب يكلّف بيانات: المحرك يتخطى الملف الذي يحمل المفتاح ويجيب «غير موجود» عن قيد سليم على القرص. لذلك الخاصية الأولى مطلقة لا نسبة فيها، و<code>TestNoFalseNegatives</code> يفحصها على كل مفتاح أُضيف وعلى أحجام صغيرة جداً أيضاً، ففيها تظهر أخطاء الحدود.</p>
+<p>الاختبار الفاشل يريك كيف تُكسر الخاصية في الواقع: قارئ يظن أن k يساوي 8 والمرشح بُني بسبعة. البت الثامن لم يُضبط من أجل هذا المفتاح، وهنا لم يضبطه مفتاح آخر أيضاً، فيقرؤه القارئ صفراً وينفي أول مفتاح يسأل عنه. يحدث هذا حين تتغير دالة التجزئة أو k بين إصدارين والمرشحات القديمة محفوظة في الملفات.</p>
+<p>اختبار النسبة يقبل ما بين ثلثي قيمة المعادلة ومرة ونصف منها. النطاق واسع عمداً: الغرض أن يفشل إذا فسدت دالة التجزئة أو حُسب الحجم خطأ، لا أن يفشل من تذبذب العيّنة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>تضخيم القراءة رقم يراقَب. في Pebble تعيده <code>db.Metrics().ReadAmp()</code>: أقصى عدد من المواضع التي قد تلمسها قراءة مفتاح واحد، ويشرح <a href="lesson-03.html">الدرس التالي</a> كيف تُرتَّب الجداول في مستويات ليبقى هذا العدد صغيراً. إذا ارتفع زمن القراءات النقطية وهذا الرقم يرتفع معه، فالسبب جداول تتراكم أسرع مما تُرصّ.</p>
+<p>المرشح في Pebble ليس مفعّلاً من نفسه: تضبطه لكل مستوى في <code>Options.Levels[i].FilterPolicy</code>، والقيمة المعتادة <code>bloom.FilterPolicy(10)</code> من الحزمة <code>pebble/bloom</code>، والمستوى الذي تتركه بلا ضبط يأخذ قيمة المستوى الذي فوقه. ثم تقرأ أثره في <code>db.Metrics().Filter</code>: الحقل <code>Hits</code> عدد المرات التي أغنى فيها المرشح عن قراءة كتلة بيانات، و<code>Misses</code> عدد المرات التي سُئل فيها ولم يمنع القراءة. خدمة أغلب قراءاتها لمفاتيح غير موجودة و<code>Hits</code> فيها صفر تعمل بلا مرشح. وفي RocksDB العدّاد المقابل اسمه <code>rocksdb.bloom.filter.useful</code>.</p>
+<p>وانتبه للذاكرة: المرشحات تُحمَّل مع الجداول المفتوحة وتزاحم بقية ما في الكاش. قاعدة فيها مليار مفتاح بعشرة بتات تحتاج 1.25 غيغابايت للمرشحات وحدها، وإذا لم تتسع الذاكرة لها صار السؤال عن المرشح نفسه قراءة من القرص.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>بلا مرشح</td><td>جداول قليلة، أو قراءات أغلبها مسح مدى</td><td>كل قراءة لمفتاح غائب تفتح كل الجداول</td></tr><tr><td>مرشح بلوم بعشرة بتات للمفتاح</td><td>قراءات نقطية كثيرة، وهو الإعداد الشائع</td><td>1.25 بايت ذاكرة لكل مفتاح، ونحو 1% من الأسئلة يفتح ملفاً بلا فائدة</td></tr><tr><td>مرشح أكبر، 14 بتاً فأكثر</td><td>جداول كثيرة وقراءة القرص غالية</td><td>ذاكرة أكثر وحساب مواضع أكثر لكل سؤال، والعائد يتناقص</td></tr><tr><td>رصّ الجداول ليقلّ عددها</td><td>دائماً، ومع المرشح لا بدلاً منه</td><td>كتابة إضافية على القرص، وهي موضوع <a href="lesson-03.html">الدرس التالي</a></td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>قراءة «ربما» على أنها «موجود»</strong> المرشح ينفي ولا يثبت. بعد «ربما» يُفتح الجدول ويُبحث فيه، وقد لا يكون المفتاح هناك.</li><li><strong>تغيير دالة التجزئة أو k والمرشحات القديمة محفوظة في الملفات</strong> القارئ يفحص بتات لم يضبطها الكاتب فينفي مفاتيح موجودة. احفظ مع المرشح اسم طريقته وقيمة k، وتجاهل مرشحاً لا تعرف طريقته.</li><li><strong>انتظار أن يسرّع المرشح استعلام المدى</strong> المرشح يُسأل عن مفتاح بعينه، والمدى ليس مفتاحاً. استعلام المدى يقرأ من كل جدول يتقاطع معه، ويقلّل ذلك الرصّ لا المرشح.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>limit</code> في <code>load</code> من 500 إلى 100 فيصير عندك 100 جدول، وشغّل البرنامج الأول ثم الثاني. توقّع كلفة المفتاح الغائب في الحالتين قبل التشغيل، وفسّر لماذا تكبر مع المرشح أيضاً.</li><li>في نسخة <code>filter.go</code> الأولى، أضف إلى <code>table</code> أصغر مفتاح وأكبر مفتاح في الجدول، وتخطَّ الجدول إذا وقع المفتاح خارجهما. جرّب مفتاحاً غائباً خارج المدى مثل <code>sku-50000</code> ثم داخله مثل <code>sku-05000x</code>، واشرح الفرق بين النتيجتين.</li><li>اجعل <code>NewBloom</code> تستخدم <code>k = 1</code> دائماً وشغّل برنامج القياس. يجب أن تقارب النسبة عند 10 بتات 9.5%. اشرح لماذا تحسّنت النسبة مع سبع دوال والمصفوفة نفسها.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما مرشح بلوم، ولماذا تضعه محركات LSM أمام كل SSTable؟</summary><div><p>مصفوفة بتات يضبط فيها كل مفتاح k موضعاً، والسؤال عن مفتاح يفحص مواضعه: صفر واحد يعني أنه غائب يقيناً، وكلها آحاد تعني «ربما». في LSM المفتاح قد يكون في أي جدول، والمفتاح الغائب يجبر المحرك على فحصها كلها، فالمرشح في الذاكرة يحذف أغلب هذه القراءات. الثمن نحو 10 بتات ذاكرة لكل مفتاح ونسبة إيجاب كاذب قرابة 1%، ولا يفيد في استعلامات المدى.</p></div></details><details class="qa"><summary>عندك 20 جدولاً ومرشحات نسبة خطئها 1%. كم جدولاً تفتح قراءة مفتاح غير موجود، وكيف تنزل بالرقم؟</summary><div><p>كل مرشح يخطئ باستقلال، فالمتوسط 20 مضروبة في 0.01، أي 0.2 جدول لكل قراءة بدل 20. أنزل بالرقم من جهتين: بتات أكثر لكل مفتاح، وكل أربعة بتات تقسم النسبة على سبعة تقريباً مقابل ذاكرة، أو جداول أقل بالرصّ مقابل كتابة. والمفتاح الموجود في أقدم جدول يفتح جدوله زائد 0.19 في المتوسط.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://dl.acm.org/doi/10.1145/362686.362692">Bloom: Space/Time Trade-offs in Hash Coding with Allowable Errors (1970)</a></li><li><a href="https://pkg.go.dev/github.com/cockroachdb/pebble/v2/bloom">Pebble: الحزمة bloom</a></li><li><a href="https://github.com/facebook/rocksdb/wiki/RocksDB-Bloom-Filter">RocksDB Wiki: Bloom Filter</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/02/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"قال مرشح الجدول الخامس «ربما» لمفتاح، وقالت مرشحات الجداول الأحدث «لا». ما الذي يعرفه المحرك الآن؟","options":["أن المفتاح موجود في الجدول الخامس وقيمته هي الأحدث","أن مرشح الجدول الخامس تالف ويجب أن يُبنى من جديد","أن المفتاح غائب عن الجداول الأحدث، وقد يكون في الخامس","أن المفتاح غائب عن كل الجداول ولا حاجة إلى فتح ملف"],"answer":2,"why":"«لا» يقينية و«ربما» ليست إثباتاً، فيجب فتح الجدول الخامس، وإن لم يجد المفتاح فيه أكمل إلى الأقدم."},{"q":"لماذا لا يضر مرشحَ بلوم في SSTable أنه لا يدعم حذف مفتاح منه؟","options":["لأن المحرك يعيد بناء كل المرشحات عند كل عملية قراءة","لأن المفاتيح المحذوفة تُنقل إلى مرشح خاص بالمحذوفات","لأن الجدول لا يتغير بعد كتابته، فلا يُحذف منه مفتاح","لأن الحذف يصفّر بتات المفتاح ولا يمس بتات غيره"],"answer":2,"why":"المرشح يُبنى مرة مع الجدول عند التفريغ، والجدول ثابت حتى يُستبدل كله، فمجموعة مفاتيحه لا تنقص أبداً."},{"q":"خدمة قراءاتها النقطية بطيئة، وأغلبها لمفاتيح موجودة في أحدث الجداول. هل يحل المرشح المشكلة؟","options":["لا، لأن المرشح يعمل مع المفاتيح الرقمية دون النصية","لا، لأن هذه القراءات تجد مفتاحها في أول ملف تفتحه","نعم، لأنه يجيب عن المفتاح من الذاكرة دون فتح أي ملف","نعم، لأنه يدل المحرك على موضع المفتاح داخل الملف"],"answer":1,"why":"المرشح يحذف الزيارات التي لا تنتهي بشيء، والمفتاح الموجود في أحدث جدول لا يزور غير جدوله أصلاً."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/02/lesson-01.html">السابق · جدول الذاكرة memtable والتفريغ flush: من يرتّب الكتابات</a><a href="../../data-systems/02/lesson-03.html">التالي · استراتيجيات الرصّ: بالحجم أم بالمستويات</a></nav></main>
+</div></div>
+</body></html>

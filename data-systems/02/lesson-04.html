@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحذف في LSM: شاهد الحذف tombstone · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="ألغت لينا طلبيتها. في محرك يعدّل الملف في مكانه يزيل الحذف القيد وينتهي الأمر. في LSM لا يُعدَّل ملف بعد كتابته: الطلبية في ملف SSTable كُتب قبل ساعة،">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/02/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أشجار LSM</a></nav>
+<h1>الحذف في LSM: شاهد الحذف tombstone</h1><p class="term" lang="en" dir="ltr">Deletes and tombstones</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حذف من جدول الذاكرة: الطلبية الملغاة تعود</a></li><li><a href="#example-2">مثال: الحذف كتابة: شاهد يحجب ما تحته</a></li><li><a href="#example-3">مثال: رصّ يسقط الشاهد مبكراً: الطلبية تعود مرة ثانية</a></li><li><a href="#example-4">مثال: حذف كل شيء، والقرص يكبر</a></li><li><a href="#example-5">مثال: عمليات عشوائية مقابل خريطة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>ألغت لينا طلبيتها. في محرك يعدّل الملف في مكانه يزيل الحذف القيد وينتهي الأمر. في LSM لا يُعدَّل ملف بعد كتابته: الطلبية في ملف SSTable كُتب قبل ساعة، ولا أحد يمحو منه سطراً. فكيف تحذف من محرك لا يعرف غير الإضافة؟</p>
+<p>الجواب أن الحذف كتابة. يكتب المحرك قيداً خاصاً اسمه شاهد الحذف tombstone يقول «هذا المفتاح حُذف»، فيحجب كل ما هو أقدم منه. ثم يأتي السؤال الأصعب: متى يُحذف الشاهد نفسه؟ إذا أُسقط مبكراً عادت الطلبية الملغاة إلى الظهور، وإذا تأخر بقي القرص ممتلئاً ببيانات حُذفت كلها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج عودة طلبية محذوفة حين يكتفي الحذف بإزالة المفتاح من جدول الذاكرة.</li><li>تنفّذ الحذف بشاهد حذف، وتطبّق القاعدة التي تحدد متى يجوز للرصّ أن يسقط الشاهد.</li><li>تختبر المحرك بعمليات عشوائية مقابل خريطة، وترى الاختبار يكشف شاهداً أُسقط قبل أوانه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>القراءة في LSM تمر من الأحدث إلى الأقدم وتقف عند أول قيد تجده للمفتاح. إزالة المفتاح من جدول الذاكرة لا تمس قيوده الأقدم في الملفات، فتجدها القراءة التالية وتعيدها. الغياب لا يحجب شيئاً، والذي يحجب القديم هو قيد أحدث منه.</p>
+<p>شاهد الحذف هو هذا القيد الأحدث. يُلحق بـ WAL ويدخل جدول الذاكرة ويُفرَّغ في SSTable كأي كتابة أخرى. حين تبلغه القراءة تقف وتجيب «غير موجود» ولا تكمل إلى الجداول الأقدم. الحذف بهذا رخيص كالكتابة، ولا يحتاج قراءة تسبقه.</p>
+<p>الرصّ هو من ينفّذ الحذف فعلاً. حين يدمج الجدول الذي يحمل الشاهد مع الجدول الذي يحمل القيمة يبقى الأحدث منهما، وهو الشاهد، وتختفي القيمة من القرص. أما الشاهد فيجوز إسقاطه بشرط واحد: ألا يبقى تحت الدمج جدول أقدم قد يحمل المفتاح. إذا أُسقط قبل ذلك انكشفت القيمة القديمة في الجدول الأقدم وعادت. في نموذجنا يتحقق الشرط حين يشمل الدمج أقدم جدول، وفي الرصّ بالمستويات حين يبلغ الدمج المستوى الأخير.</p>
+<p>ولهذا ثمن في المساحة. الحذف يزيد ما على القرص أولاً: البيانات المحذوفة باقية، وأضيفت إليها الشواهد. ولا يُسترد شيء حتى يبلغ الرصّ القاع، والرصّ العميق أقل أنواع الرصّ تكراراً.</p>
+<h2 id="example-1">مثال: حذف من جدول الذاكرة: الطلبية الملغاة تعود</h2>
+<p>نموذج في الذاكرة يكفي لرؤية الخطأ: جدول الذاكرة وكل جدول مفرَّغ خريطة، والجدول المفرَّغ لا يتغير. <code>Delete</code> تزيل المفتاح من جدول الذاكرة. ثلاث طلبيات تُلغى في ثلاث لحظات مختلفة.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+// A model in memory: the memtable and every flushed table are maps.
+type DB struct {
+	mem    map[string]string
+	tables []map[string]string // oldest first; a flushed table is never changed
+}
+
+func (db *DB) Put(key, val string) { db.mem[key] = val }
+
+func (db *DB) Flush() {
+	db.tables = append(db.tables, db.mem)
+	db.mem = map[string]string{}
+}
+
+// Delete removes the key from the memtable, the only place that can be changed.
+func (db *DB) Delete(key string) { delete(db.mem, key) }
+
+func (db *DB) Get(key string) (string, bool) {
+	if v, ok := db.mem[key]; ok {
+		return v, true
+	}
+	for i := len(db.tables) - 1; i &gt;= 0; i-- {
+		if v, ok := db.tables[i][key]; ok {
+			return v, true
+		}
+	}
+	return "", false
+}
+
+func show(db *DB, key string) {
+	v, found := db.Get(key)
+	fmt.Printf("  Get(%s): found=%v %s\n", key, found, v)
+}
+
+func main() {
+	db := &amp;DB{mem: map[string]string{}}
+	fmt.Println("Omar places order-1042 and cancels it at once:")
+	db.Put("order-1042", "Omar, 2 x sku-0731, new")
+	db.Delete("order-1042")
+	show(db, "order-1042")
+
+	fmt.Println("Lina places order-1043, the memtable is flushed, then she cancels:")
+	db.Put("order-1043", "Lina, 1 x sku-0012, new")
+	db.Flush()
+	db.Delete("order-1043")
+	show(db, "order-1043")
+
+	fmt.Println("Sara places order-1044, flush, she pays, then cancels:")
+	db.Put("order-1044", "Sara, 3 x sku-0498, new")
+	db.Flush()
+	db.Put("order-1044", "Sara, 3 x sku-0498, paid")
+	db.Delete("order-1044")
+	show(db, "order-1044")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run main.go
+Omar places order-1042 and cancels it at once:
+  Get(order-1042): found=false
+Lina places order-1043, the memtable is flushed, then she cancels:
+  Get(order-1043): found=true Lina, 1 x sku-0012, new
+Sara places order-1044, flush, she pays, then cancels:
+  Get(order-1044): found=true Sara, 3 x sku-0498, new
+</code></pre>
+<p>طلبية عمر اختفت كما يجب، لأنها أُلغيت قبل أن تغادر جدول الذاكرة. اختبار سريع يكتب ثم يحذف ثم يقرأ يمر على هذا الكود ولا يرى فيه عيباً.</p>
+<p>طلبية لينا فُرّغت قبل الإلغاء. <code>Delete</code> لم تجد في جدول الذاكرة ما تزيله، والطلبية ما زالت في الجدول المفرَّغ، فأعادتها <code>Get</code>.</p>
+<p>وطلبية سارة أسوأ: الإلغاء أزال من جدول الذاكرة حالتها الأحدث <code>paid</code>، فانكشفت تحتها الحالة الأقدم <code>new</code>. الطلبية الملغاة تظهر الآن طلبية جديدة تنتظر الدفع، وقد دُفع ثمنها.</p>
+<h2 id="example-2">مثال: الحذف كتابة: شاهد يحجب ما تحته</h2>
+<p>المحرك الآن يكتب ملفات حقيقية، وتركنا WAL خارجه لأن الشاهد يمر به كأي كتابة. في <code>entry</code> حقل <code>del</code>، و<code>Delete</code> تكتب قيداً بهذه العلامة بدل أن تزيل شيئاً، و<code>Get</code> تعيد «غير موجود» إذا كان أحدث قيد للمفتاح شاهداً. السيناريو هو طلبيتا لينا وسارة من المثال السابق.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import "fmt"
+
+func show(db *DB, key string) {
+	v, found := db.Get(key)
+	fmt.Printf("  Get(%s): found=%v %s\n", key, found, v)
+}
+
+func main() {
+	db := open("data")
+	db.Put("order-1043", "Lina, 1 x sku-0012, new")
+	db.Put("order-1044", "Sara, 3 x sku-0498, new")
+	db.Flush()
+	fmt.Println("Lina cancels order-1043, Sara pays and then cancels order-1044:")
+	db.Delete("order-1043")
+	db.Put("order-1044", "Sara, 3 x sku-0498, paid")
+	db.Delete("order-1044")
+	show(db, "order-1043")
+	show(db, "order-1044")
+	fmt.Println("after the next flush:")
+	db.Flush()
+	show(db, "order-1043")
+	show(db, "order-1044")
+	fmt.Println("support restores order-1043:")
+	db.Put("order-1043", "Lina, 1 x sku-0012, restored")
+	show(db, "order-1043")
+}
+</code></pre>
+<pre data-file="lsm.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+type entry struct {
+	key, val string
+	del      bool // a tombstone: the record says that the key was deleted
+}
+
+type DB struct {
+	dir    string
+	mem    []entry  // the memtable: sorted by key
+	tables []string // SSTable files, oldest first
+	seq    int      // number of the last table file
+}
+
+func open(dir string) *DB {
+	check(os.RemoveAll(dir))
+	check(os.MkdirAll(dir, 0o755))
+	return &amp;DB{dir: dir}
+}
+
+func search(es []entry, key string) (int, bool) {
+	return slices.BinarySearchFunc(es, key, func(e entry, k string) int { return strings.Compare(e.key, k) })
+}
+
+func (db *DB) Put(key, val string) { db.set(entry{key: key, val: val}) }
+
+// Delete does not remove anything: it writes a record that hides the older ones.
+func (db *DB) Delete(key string) { db.set(entry{key: key, del: true}) }
+
+func (db *DB) set(e entry) {
+	if i, found := search(db.mem, e.key); found {
+		db.mem[i] = e
+	} else {
+		db.mem = slices.Insert(db.mem, i, e)
+	}
+}
+
+// Get stops at the newest record of the key. If that record is a tombstone, the key is gone.
+func (db *DB) Get(key string) (string, bool) {
+	if i, ok := search(db.mem, key); ok {
+		return db.mem[i].val, !db.mem[i].del
+	}
+	for i := len(db.tables) - 1; i &gt;= 0; i-- {
+		t := db.read(db.tables[i])
+		if j, ok := search(t, key); ok {
+			return t[j].val, !t[j].del
+		}
+	}
+	return "", false
+}
+
+func (db *DB) Flush() {
+	if len(db.mem) &gt; 0 {
+		db.tables = append(db.tables, db.write(db.mem))
+		db.mem = nil
+	}
+}
+
+func (db *DB) write(es []entry) string {
+	var b strings.Builder
+	for _, e := range es {
+		kind := "set"
+		if e.del {
+			kind = "del"
+		}
+		fmt.Fprintf(&amp;b, "%s\t%s\t%s\n", e.key, kind, e.val)
+	}
+	db.seq++
+	name := fmt.Sprintf("%06d.sst", db.seq)
+	check(os.WriteFile(filepath.Join(db.dir, name), []byte(b.String()), 0o644))
+	return name
+}
+
+func (db *DB) read(name string) (es []entry) {
+	data, err := os.ReadFile(filepath.Join(db.dir, name))
+	check(err)
+	for line := range strings.Lines(string(data)) {
+		f := strings.Split(strings.TrimSuffix(line, "\n"), "\t")
+		es = append(es, entry{key: f[0], val: f[2], del: f[1] == "del"})
+	}
+	return es
+}
+
+func check(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+Lina cancels order-1043, Sara pays and then cancels order-1044:
+  Get(order-1043): found=false
+  Get(order-1044): found=false
+after the next flush:
+  Get(order-1043): found=false
+  Get(order-1044): found=false
+support restores order-1043:
+  Get(order-1043): found=true Lina, 1 x sku-0012, restored
+$ grep . data/*.sst
+data/000001.sst:order-1043	set	Lina, 1 x sku-0012, new
+data/000001.sst:order-1044	set	Sara, 3 x sku-0498, new
+data/000002.sst:order-1043	del
+data/000002.sst:order-1044	del
+</code></pre>
+<p>الطلبيتان غائبتان قبل التفريغ وبعده. وانظر إلى الملفين: <code>000001.sst</code> ما زال يحمل الطلبيتين كما كُتبتا، و<code>000002.sst</code> يحمل سطرين من نوع <code>del</code>. لم يُمسح شيء من القرص. القراءة تبلغ الشاهد في الجدول الأحدث أولاً فتقف عنده.</p>
+<p>في حالة سارة حلّ الشاهد في جدول الذاكرة محل قيد <code>paid</code>، فلم يُفرَّغ غيره. وحين أعاد الدعم طلبية لينا ظهرت، لأن القيد الجديد أحدث من الشاهد. القاعدة واحدة في الاتجاهين: الأحدث يحجب الأقدم، قيمةً كان أو شاهداً.</p>
+<h2 id="example-3">مثال: رصّ يسقط الشاهد مبكراً: الطلبية تعود مرة ثانية</h2>
+<p><code>compact</code> تدمج الجداول من <code>from</code> إلى ما قبل <code>to</code> في جدول واحد وتبقي أحدث قيد لكل مفتاح، ومعاملها الأخير يقرر هل تُكتب الشواهد في الناتج. ثلاثة جداول: الطلبية، ثم شاهدها، ثم طلبية أخرى. ندمج الأحدثين مع إسقاط الشاهد، ثم بالقاعدة التي في <code>Compact</code>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func show(db *DB, key string) {
+	for _, name := range db.tables {
+		data, _ := os.ReadFile(filepath.Join(db.dir, name))
+		for line := range strings.Lines(string(data)) {
+			fmt.Print("    ", name, " | ", line)
+		}
+	}
+	v, found := db.Get(key)
+	fmt.Printf("  Get(%s): found=%v %s\n", key, found, v)
+}
+
+// threeTables: the order, then its tombstone, then an unrelated newer order.
+func threeTables() *DB {
+	db := open("data")
+	db.Put("order-1043", "Lina, 1 x sku-0012, new")
+	db.Flush()
+	db.Delete("order-1043")
+	db.Flush()
+	db.Put("order-1045", "Noor, 1 x sku-0100, new")
+	db.Flush()
+	return db
+}
+
+func main() {
+	fmt.Println("merge the two newest tables and drop the tombstone:")
+	db := threeTables()
+	db.compact(1, 3, true)
+	show(db, "order-1043")
+
+	fmt.Println("the same merge with the rule (the oldest table is not part of it):")
+	db = threeTables()
+	db.Compact(1, 3)
+	show(db, "order-1043")
+
+	fmt.Println("then a merge that includes the oldest table:")
+	db.Compact(0, 2)
+	show(db, "order-1043")
+}
+</code></pre>
+<pre data-file="compact.go"><code class="language-go">package main
+
+import (
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+)
+
+// compact merges tables[from:to] into one table that takes their place: the newest
+// record of every key survives. dropTombstones says whether "del" records are written.
+func (db *DB) compact(from, to int, dropTombstones bool) {
+	newest := map[string]entry{}
+	for _, name := range db.tables[from:to] { // oldest first, so later tables overwrite
+		for _, e := range db.read(name) {
+			newest[e.key] = e
+		}
+	}
+	var out []entry
+	for _, key := range slices.Sorted(maps.Keys(newest)) {
+		if e := newest[key]; !(e.del &amp;&amp; dropTombstones) {
+			out = append(out, e)
+		}
+	}
+	old, merged := slices.Clone(db.tables[from:to]), []string{}
+	if len(out) &gt; 0 {
+		merged = append(merged, db.write(out))
+	}
+	db.tables = slices.Concat(db.tables[:from], merged, db.tables[to:])
+	for _, name := range old {
+		check(os.Remove(filepath.Join(db.dir, name)))
+	}
+}
+
+// Compact applies the rule: a tombstone may go only when the merge includes the
+// oldest table, because then no table is left that could still hold the key.
+func (db *DB) Compact(from, to int) { db.compact(from, to, from == 0) }
+</code></pre>
+<pre class="terminal"><code>$ go run .
+merge the two newest tables and drop the tombstone:
+    000001.sst | order-1043	set	Lina, 1 x sku-0012, new
+    000004.sst | order-1045	set	Noor, 1 x sku-0100, new
+  Get(order-1043): found=true Lina, 1 x sku-0012, new
+the same merge with the rule (the oldest table is not part of it):
+    000001.sst | order-1043	set	Lina, 1 x sku-0012, new
+    000004.sst | order-1043	del
+    000004.sst | order-1045	set	Noor, 1 x sku-0100, new
+  Get(order-1043): found=false
+then a merge that includes the oldest table:
+    000005.sst | order-1045	set	Noor, 1 x sku-0100, new
+  Get(order-1043): found=false
+</code></pre>
+<p>في الدمج الأول بدا إسقاط الشاهد منطقياً: القيمة التي يحجبها ليست في الجدولين المدموجين، فما حاجتنا إليه؟ والجواب في أول سطر تحت العنوان: القيمة في <code>000001.sst</code>، وهو خارج الدمج. ذهب الشاهد فلم يبقَ ما يحجبها، وعادت طلبية لينا بعد أن أُكد لها الإلغاء.</p>
+<p>بالقاعدة بقي الشاهد في <code>000004.sst</code> لأن تحت الدمج جدولاً أقدم. وحين شمل الدمج الأخير أقدم جدول اجتمع الشاهد والقيمة في دمج واحد: فاز الشاهد على القيمة، ثم أُسقط هو لأنه لم يبقَ تحته شيء. في <code>000005.sst</code> لا أثر للطلبية ولا لشاهدها.</p>
+<p>الدمج في <code>compact</code> يجمع القيود في خريطة ثم يرتبها، وهذا يناسب نموذجاً صغيراً. الدمج الحقيقي يمر على الملفات المرتبة مروراً واحداً كما في <a href="../01/lesson-05.html">درس SSTable</a>. وترتيب الجداول هنا محفوظ في الذاكرة وحدها، والمحرك الحقيقي يكتبه في ملف خاص.</p>
+<h2 id="example-4">مثال: حذف كل شيء، والقرص يكبر</h2>
+<p>ألف طلبية تُكتب في أربعة جداول، ثم تُحذف كلها، ثم ندمج على مرحلتين بالقاعدة الصحيحة. <code>report</code> تعدّ الطلبيات الحية بـ <code>Get</code> وتجمع أحجام ملفات الجداول.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+func order(i int) string { return fmt.Sprintf("order-%04d", i) }
+
+func report(db *DB, step string) {
+	live, bytes := 0, int64(0)
+	for i := range 1000 {
+		if _, found := db.Get(order(i)); found {
+			live++
+		}
+	}
+	for _, name := range db.tables {
+		info, err := os.Stat(filepath.Join(db.dir, name))
+		check(err)
+		bytes += info.Size()
+	}
+	fmt.Printf("%-34s live orders %4d   tables %d   bytes on disk %6d\n", step, live, len(db.tables), bytes)
+}
+
+func main() {
+	db := open("data")
+	for i := range 1000 {
+		db.Put(order(i), "Sara, 1 x sku-0498, new")
+		if i%250 == 249 {
+			db.Flush()
+		}
+	}
+	report(db, "1000 orders written")
+	for i := range 1000 {
+		db.Delete(order(i))
+		if i%250 == 249 {
+			db.Flush()
+		}
+	}
+	report(db, "all 1000 orders deleted")
+	db.Compact(4, 8)
+	report(db, "the four newest tables merged")
+	db.Compact(0, len(db.tables))
+	report(db, "merged down to the oldest table")
+}
+</code></pre>
+<pre class="terminal"><code>$ go run .
+1000 orders written                live orders 1000   tables 4   bytes on disk  39000
+all 1000 orders deleted            live orders    0   tables 8   bytes on disk  55000
+the four newest tables merged      live orders    0   tables 5   bytes on disk  55000
+merged down to the oldest table    live orders    0   tables 0   bytes on disk      0
+</code></pre>
+<p>بعد حذف الطلبيات كلها صار ما على القرص 55000 بايت بعد أن كان 39000: الحذف أضاف 16000 بايت من الشواهد ولم يزل بايتاً واحداً. من يحذف ليفرغ قرصاً ممتلئاً يملؤه أكثر.</p>
+<p>دمج الجداول الأربعة الأحدث لم يغيّر الحجم. كلها شواهد، وتحتها أربعة جداول تحمل القيم، فالقاعدة تمنع إسقاط أي شاهد. ولم تُسترد المساحة إلا حين شمل الدمج أقدم جدول: التقى كل شاهد بقيمته فذهبا معاً، وصار القرص فارغاً.</p>
+<p>في محرك حقيقي لا تستدعي هذا الدمج بيدك في العادة. تنتظر أن يبلغ الرصّ القاع، وقد يطول الانتظار في قاعدة كبيرة قليلة الكتابة.</p>
+<h2 id="example-5">مثال: عمليات عشوائية مقابل خريطة</h2>
+<p>الاختبار ينفّذ 3000 عملية عشوائية: كتابة وحذف وتفريغ ودمج لمدى عشوائي من الجداول. بعد كل دمج يقارن 200 مفتاح بخريطة <code>model</code>. نشغّله مرتين: بدمج يسقط الشواهد دائماً، وبدمج يسقطها حين يشمل أقدم جدول.</p>
+<pre data-file="lsm_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"testing"
+)
+
+// randomOps runs random puts, deletes, flushes and merges, and after every merge
+// compares each key with a plain map. drop decides the fate of tombstones in a merge.
+func randomOps(t *testing.T, drop func(from int) bool) {
+	db := open(t.TempDir())
+	rng := rand.New(rand.NewPCG(7, 4))
+	model := map[string]string{}
+	for i := range 3000 {
+		key := fmt.Sprintf("order-%03d", rng.IntN(200))
+		switch r := rng.IntN(100); {
+		case r &lt; 50:
+			db.Put(key, fmt.Sprint("v", i))
+			model[key] = fmt.Sprint("v", i)
+		case r &lt; 85:
+			db.Delete(key)
+			delete(model, key)
+		case r &lt; 95:
+			db.Flush()
+		case len(db.tables) &gt;= 2:
+			from := rng.IntN(len(db.tables) - 1)
+			to := from + 2 + rng.IntN(len(db.tables)-from-1)
+			db.compact(from, to, drop(from))
+			for k := range 200 {
+				key := fmt.Sprintf("order-%03d", k)
+				got, found := db.Get(key)
+				if want, exists := model[key]; found != exists || got != want {
+					t.Fatalf("step %d, after merging tables %d to %d: %s found=%v %q, the model has exists=%v %q",
+						i, from, to-1, key, found, got, exists, want)
+				}
+			}
+		}
+	}
+}
+
+func TestDropTombstonesInEveryMerge(t *testing.T) {
+	randomOps(t, func(from int) bool { return true })
+}
+
+func TestDropTombstonesAtTheBottom(t *testing.T) {
+	randomOps(t, func(from int) bool { return from == 0 })
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run TestDropTombstonesInEveryMerge .
+--- FAIL: TestDropTombstonesInEveryMerge (0.01s)
+    lsm_test.go:34: step 140, after merging tables 1 to 2: order-003 found=true "v30", the model has exists=false ""
+FAIL
+FAIL	demo	0.011s
+FAIL
+$ go test -run TestDropTombstonesAtTheBottom -v .
+=== RUN   TestDropTombstonesAtTheBottom
+--- PASS: TestDropTombstonesAtTheBottom (0.61s)
+PASS
+ok  	demo	0.609s
+</code></pre>
+<p>الاختبار الأول يفشل عند الخطوة 140. الجداول مرقمة من صفر: دُمج الجدولان 1 و2 وأُسقط شاهد <code>order-003</code>، والجدول 0 تحتهما يحمل قيمته القديمة <code>v30</code>، فعادت. الخريطة تقول إن المفتاح محذوف، والمحرك يعيده.</p>
+<p>لم نكتب هذه الحالة بيدنا. المولّد العشوائي وصل إليها في 140 خطوة، لأنها تحتاج ترتيباً معيناً: كتابة ثم تفريغ ثم حذف ثم تفريغ ثم دمج لا يشمل الجدول الأول. اختبار يكتب ويحذف ويقرأ لا يمر بهذا الترتيب أبداً، وهذا ما يجعل اختبار النموذج مناسباً لمحركات التخزين: تصف ما يجوز من العمليات وتترك الترتيب للمولّد.</p>
+<p>والاختبار الثاني يمر على العمليات نفسها بالبذرة نفسها، وفيها أكثر من مئة دمج، بعضها يشمل أقدم جدول وبعضها لا.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العرَض الأول يأتي من المساحة. جدول يُحذف منه كثيراً، مثل طابور مهام أو جلسات تنتهي أو سلال مهجورة، يحمل على القرص أضعاف بياناته الحية. تحذف نصف البيانات فلا يصغر القرص، ثم يصغر بعد ساعات دون أن تفعل شيئاً. في Pebble يعدّ الحقل <code>Keys.TombstoneCount</code> في <code>db.Metrics()</code> الشواهد الموجودة تقريباً، ويقدّر <code>Table.Garbage.PointDeletionsBytesEstimate</code> البايتات التي سيحررها رصّ هذه الشواهد. وله نوع رصّ خاص يختار الجداول المزدحمة بالشواهد، يعدّه <code>Compact.TombstoneDensityCount</code>.</p>
+<p>العرَض الثاني يأتي من القراءة. استعلام مدى يطلب أول عشر طلبيات حية قد يمر على آلاف الشواهد قبل أن يجد العاشرة، فيبطؤ استعلام صغير على جدول شبه فارغ. هذا شكل معروف في الجداول التي تُستعمل طابوراً: الكتابة في طرف والحذف في الطرف الآخر، والمسح يبدأ دائماً من منطقة كلها شواهد.</p>
+<p>وفي الأنظمة الموزعة للقاعدة نفسها وجه آخر. في Cassandra يبقى الشاهد مدة <code>gc_grace_seconds</code>، وقيمتها الافتراضية عشرة أيام، حتى يبلغ الحذف كل النسخ، لأن نسخة فاتها الحذف ثم عادت بعد إسقاط الشاهد تعيد البيانات المحذوفة إلى العنقود كله.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>شاهد حذف لكل مفتاح</td><td>الحذف المعتاد لمفاتيح متفرقة</td><td>يحتل مساحة حتى يبلغ الرصّ القاع، ويبطئ المسح الذي يمر عليه</td></tr><tr><td>شاهد واحد لمدى كامل، مثل <code>DeleteRange</code> في Pebble</td><td>حذف كل ما يبدأ ببادئة: طلبيات عميل، بيانات مستأجر</td><td>كل قراءة تفحص هل يغطيها شاهد مدى، والتنفيذ أعقد</td></tr><tr><td>رصّ كامل يدوي بعد حذف كبير</td><td>حين تحتاج المساحة الآن لا بعد ساعات</td><td>يعيد كتابة البيانات كلها، ويحتاج مساحة حرة أثناء عمله</td></tr><tr><td>تقسيم البيانات زمنياً وحذف القسم كله</td><td>بيانات لها عمر: أحداث، جلسات، قياسات</td><td>حذف القسم يزيل ملفاته بلا شواهد، لكن التقسيم يجب أن يوافق نمط الحذف</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إزالة المفتاح من جدول الذاكرة واعتبار الحذف منتهياً</strong> القيم الأقدم في الملفات تبقى وتعود في القراءة التالية. اكتب شاهداً يحجبها.</li><li><strong>إسقاط الشاهد في أول دمج لأن قيمته ليست بين المدخلات</strong> القيمة قد تكون في جدول أقدم خارج الدمج. الشاهد يبقى ما دام تحته جدول قد يحمل المفتاح.</li><li><strong>انتظار أن يصغر القرص فور الحذف</strong> الحذف يكتب ولا يمحو، والمساحة تُسترد حين يبلغ الرصّ القاع. خطّط لمساحة تتسع للبيانات وشواهدها معاً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف إلى <code>DB</code> دالة <code>Tombstones()</code> تعدّ قيود <code>del</code> في كل الجداول، واطبعها في <code>report</code>. يجب أن ترى 0 ثم 1000 ثم 1000 ثم 0 في المثال الرابع.</li><li>في الاختبار غيّر <code>from == 0</code> إلى <code>from &lt;= 1</code> وشغّل <code>TestDropTombstonesAtTheBottom</code>. اشرح من الرسالة أي جدول كان يحمل القيمة التي عادت.</li><li>اكتب <code>Scan(lo, hi string) []entry</code> تعيد القيود الحية في المدى مرتبة، من جدول الذاكرة والجداول كلها. أضف إلى <code>randomOps</code> مقارنة ناتجها بمفاتيح الخريطة بعد كل دمج.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف يحذف محرك LSM مفتاحاً وملفاته لا تُعدَّل بعد كتابتها؟</summary><div><p>يكتب قيداً جديداً للمفتاح من نوع خاص اسمه شاهد الحذف، يمر بالطريق نفسه: WAL ثم جدول الذاكرة ثم SSTable. القراءة تمر من الأحدث إلى الأقدم، فتبلغ الشاهد قبل القيمة القديمة وتجيب «غير موجود». القيمة تبقى على القرص حتى يدمج الرصّ جدولها مع جدول الشاهد. فالحذف سريع، وثمنه مساحة مؤقتة ومسح أبطأ على المناطق المزدحمة بالشواهد.</p></div></details><details class="qa"><summary>متى يجوز للرصّ أن يسقط شاهد الحذف، وماذا يحدث لو أسقطه قبل ذلك؟</summary><div><p>حين لا يبقى تحت ناتج الدمج جدول أقدم قد يحمل المفتاح، أي عند المستوى الأخير في الرصّ بالمستويات، وبشرط ألا تكون لقطة قراءة مفتوحة تحتاجه. لو أُسقط قبل ذلك انكشفت قيمة قديمة في جدول أعمق وعادت بيانات حُذفت. وفي نظام بنسخ متعددة يضاف شرط زمني: يبقى الشاهد حتى يبلغ الحذف كل النسخ.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/github.com/cockroachdb/pebble/v2#DB.Delete">Pebble: الدوال Delete وDeleteRange وCompact</a></li><li><a href="https://github.com/facebook/rocksdb/wiki/DeleteRange">RocksDB Wiki: DeleteRange</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/02/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول أُلغيت طلبية سارة فظهرت بحالة \u003ccode>new\u003c/code> وكانت قد صارت \u003ccode>paid\u003c/code>. ما الذي حدث؟","options":["أزال الحذف القيد الأحدث من الذاكرة فانكشف الأقدم","قرأت \u003ccode>Get\u003c/code> الجداول من الأقدم إلى الأحدث فوجدت القديم","حُفظت الحالتان في مفتاحين مختلفين فلم يُحذف أحدهما","أعاد التفريغ كتابة الحالة القديمة فوق الحالة الجديدة"],"answer":0,"why":"الحذف أزال قيد \u003ccode>paid\u003c/code> من جدول الذاكرة، والقيد \u003ccode>new\u003c/code> في الجدول المفرَّغ لم يمسه شيء، فصار هو أحدث ما تجده القراءة."},{"q":"جدول فيه شاهد للمفتاح \u003ccode>order-7\u003c/code> يُدمج مع جدول أحدث منه لا يحمل هذا المفتاح، وتحتهما جدول أقدم. ماذا يكتب الرصّ في الناتج؟","options":["يكتب الشاهد مرتين ليحجب الجدولين الأقدم والأحدث","يكتب الشاهد، فقد يكون للمفتاح قيمة في الجدول الأقدم","لا يكتب شيئاً، فالمفتاح محذوف ولا حاجة إلى شاهده بعد الآن","يكتب القيمة القديمة لأنها آخر قيمة حية للمفتاح"],"answer":1,"why":"ما دام تحت الدمج جدول قد يحمل المفتاح، فإسقاط الشاهد يكشف ما فيه، كما حدث لطلبية لينا في المثال الثالث."},{"q":"حذفت 90% من بيانات قاعدة LSM لتفرغ قرصاً شبه ممتلئ، فزاد المستخدَم من القرص. لماذا؟","options":["الحذف كتب شواهد، والبيانات القديمة باقية حتى تُرصّ","نظام الملفات لا يحرر المساحة ما دامت العملية تعمل","مرشحات بلوم تكبر مع كل حذف حتى يُعاد بناء الجداول","المحرك ينسخ البيانات المحذوفة إلى سلة مؤقتة قبل أن يمحوها"],"answer":0,"why":"كل حذف قيد جديد في WAL ثم في جدول، ولا يزول شيء من القرص حتى يجمع الرصّ الشاهد وقيمته في دمج يبلغ القاع."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/02/lesson-03.html">السابق · استراتيجيات الرصّ: بالحجم أم بالمستويات</a><a href="../../data-systems/02/lesson-05.html">التالي · B-tree أم LSM: قياس على محركين حقيقيين</a></nav></main>
+</div></div>
+</body></html>

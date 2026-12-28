@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فك الترميز المنطقي: WAL كتدفق تغييرات · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="الطلبيات في جدول orders في PostgreSQL، وفريق البحث يريد نسخة منها في فهرسه. أقصر طريق مهمة مزامنة تعمل كل دقيقة وتسأل: ما الصفوف التي تغيّر updated_at">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/07/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التقاط تغيّر البيانات CDC والبيانات المشتقة</a></nav>
+<h1>فك الترميز المنطقي: WAL كتدفق تغييرات</h1><p class="term" lang="en" dir="ltr">Logical decoding in PostgreSQL</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: مزامنة تسأل عن <code>updated_at</code> وتفوتها ثلاثة تغييرات</a></li><li><a href="#example-2">مثال: التغييرات نفسها من WAL بترتيب تثبيتها</a></li><li><a href="#example-3">مثال: ما فات المزامنة موجود في التدفق، والخانة تحفظ موضعها</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الطلبيات في جدول <code>orders</code> في PostgreSQL، وفريق البحث يريد نسخة منها في فهرسه. أقصر طريق مهمة مزامنة تعمل كل دقيقة وتسأل: ما الصفوف التي تغيّر <code>updated_at</code> فيها منذ مروري السابق؟ تعمل المهمة أسابيع بلا خطأ في سجلها. ثم يشتكي عمر: ألغى طلبيته وما زالت تظهر في البحث. وطلبية نور لا تظهر فيه أبداً.</p>
+<p>المهمة تسأل الجدول عن حاله الآن، والجدول لا يذكر ما مرّ به. الصف المحذوف لا يجيب عن أي استعلام، والحالة التي عاشت ثانية بين مرورين لم يبقَ لها أثر. وفي القاعدة نفسها مكان كُتب فيه كل تغيير بترتيبه قبل أن يصل إلى الجدول: سجل الكتابة المسبقة WAL.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج ثلاثة تغييرات تفوت مزامنة <code>updated_at</code>: حذف، وحالة وسيطة، ومعاملة تأخر تثبيتها.</li><li>تنشئ خانة نسخ replication slot منطقية وتقرأ منها تغييرات الجدول بترتيب تثبيتها.</li><li>تقرأ ما يحمله <code>UPDATE</code> و<code>DELETE</code> عن الصف القديم، وتغيّره بالخاصية <code>REPLICA IDENTITY</code>.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الاستعلام الدوري يرى حالة، ولا يرى تغييراً. ولهذا ثلاث نتائج لا يصلحها ضبط. الحذف يزيل الصف، فلا يطابق شرطاً بعد ذلك. والصف الذي تغيّر مرتين بين مرورين يظهر بقيمته الأخيرة وحدها. والثالثة أخفى: قيمة <code>updated_at</code> تؤخذ لحظة تنفيذ الجملة، والدالة <code>now()</code> تعيد وقت بداية المعاملة، أما الصف فلا يراه غير صاحبه إلا بعد <code>COMMIT</code>. فإذا طالت معاملة، ثُبّتت وختمها الزمني أقدم من العلامة التي وصل إليها المستعلِم، والمستعلِم لا ينظر خلف علامته. والثغرة نفسها في <code>WHERE id &gt; last_id</code>: الأرقام تُعطى عند الإدراج، والتثبيت يأتي بترتيب آخر.</p>
+<p>القاعدة تكتب كل تغيير في WAL قبل أن تغيّر ملفات الجداول، وقد رأيت ذلك في <a href="../../concepts/04/lesson-01.html">درس WAL</a>. <a href="../../databases/07/lesson-03.html">النسخة المتماثلة</a> تستهلك هذا السجل كما هو: بايتات صفحات تعيد كتابتها. فك الترميز المنطقي logical decoding يقرأ السجل نفسه ويعيده إلى لغة الجداول: أُدرج هذا الصف في <code>orders</code>، وتغيّر ذاك، وحُذف ثالث. يجمع تغييرات كل معاملة، ولا يخرجها إلا حين يصل في السجل إلى <code>COMMIT</code> الخاص بها، فتخرج المعاملات بترتيب تثبيتها، والمعاملة الملغاة لا تخرج. ويحتاج ذلك الإعداد <code>wal_level = logical</code>، لأن السجل يجب أن يحمل ما يكفي لمعرفة الصف المقصود بكل تحديث وحذف.</p>
+<p>في الآلية قطعتان. إضافة الإخراج output plugin تقرر شكل ما يخرج: <code>test_decoding</code> تكتب نصاً يُقرأ بالعين، وهي للتعلم والاختبار، و<code>pgoutput</code> صيغة ثنائية يستعملها النسخ المنطقي وتقابلها في الدرس التالي. وخانة النسخ replication slot علامة يحفظها الخادم لكل مستهلك: إلى أي موضع في السجل أكد المستهلك أنه وصل. والخادم لا يحذف من WAL شيئاً بعد هذا الموضع، ولهذا ثمن يأتي في <a href="lesson-03.html">الدرس الثالث</a>. والموضع رقم اسمه LSN، ويُكتب بالشكل <code>0/1BEC188</code>.</p>
+<p>قراءة التغييرات من سجل القاعدة اسمها التقاط تغيّر البيانات CDC. الجدول يبقى مصدر الحقيقة source of truth، وكل ما يُبنى من التدفق بيانات مشتقة derived data: فهرس بحث، كاش، مستودع تحليلي. والتطبيق يكتب في مكان واحد، فلا يقع في <a href="../../distributed-systems/05/lesson-01.html">الكتابة المزدوجة</a>.</p>
+<h2 id="example-1">مثال: مزامنة تسأل عن <code>updated_at</code> وتفوتها ثلاثة تغييرات</h2>
+<p>نموذجنا لمهمة مزامنة دورية على PostgreSQL حقيقي. مهمة المزامنة هي <code>poll.sql</code>: تنسخ إلى <code>orders_copy</code> كل صف ختمه أحدث من أحدث ما نسخته، وتطبع ما رأته. تعمل ثلاث مرات. بين الأولى والثانية تُدفع طلبية لينا ثم تُشحن، ويلغي عمر طلبيته. ونور بدأت معاملتها قبل ذلك كله، ولا تثبّتها إلا بعد المرور الثاني.</p>
+<pre data-file="poll.sql"><code class="language-sql">INSERT INTO orders_copy
+SELECT * FROM orders
+WHERE updated_at &gt; (SELECT coalesce(max(updated_at), '-infinity') FROM orders_copy)
+ON CONFLICT (id) DO UPDATE
+  SET status = EXCLUDED.status, amount = EXCLUDED.amount, updated_at = EXCLUDED.updated_at
+RETURNING id, customer, status AS seen_status;
+</code></pre>
+<pre data-file="schema.sql"><code class="language-sql">CREATE TABLE orders (
+  id int PRIMARY KEY,
+  customer text NOT NULL,
+  status text NOT NULL,
+  amount int NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE orders_copy (LIKE orders INCLUDING ALL);
+INSERT INTO orders (id, customer, status, amount)
+VALUES (1, 'Lina', 'new', 120), (2, 'Omar', 'new', 80), (3, 'Sara', 'new', 45);
+</code></pre>
+<pre data-file="changes.sql"><code class="language-sql">UPDATE orders SET status = 'paid', updated_at = now() WHERE id = 1;
+UPDATE orders SET status = 'shipped', updated_at = now() WHERE id = 1;
+DELETE FROM orders WHERE id = 2;
+</code></pre>
+<pre data-file="late.sql"><code class="language-sql">BEGIN;
+INSERT INTO orders (id, customer, status, amount) VALUES (4, 'Noor', 'new', 60);
+SELECT pg_sleep(2);
+COMMIT;
+</code></pre>
+<pre data-file="diff.sql"><code class="language-sql">SELECT coalesce(o.id, c.id) AS id, o.status AS in_orders, c.status AS in_copy
+FROM orders o FULL JOIN orders_copy c USING (id)
+WHERE o IS DISTINCT FROM c
+ORDER BY 1;
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f schema.sql
+$ psql -q -f poll.sql | tee polled.log
+ id | customer | seen_status
+----+----------+-------------
+  1 | Lina     | new
+  2 | Omar     | new
+  3 | Sara     | new
+(3 rows)
+$ (psql -q -f late.sql &gt; /dev/null &amp;); sleep 0.5
+$ psql -q -f changes.sql
+$ psql -q -f poll.sql | tee -a polled.log
+ id | customer | seen_status
+----+----------+-------------
+  1 | Lina     | shipped
+(1 row)
+$ sleep 2
+$ psql -q -f poll.sql | tee -a polled.log
+ id | customer | seen_status
+----+----------+-------------
+(0 rows)
+$ psql -f diff.sql
+ id | in_orders | in_copy
+----+-----------+---------
+  2 |           | new
+  4 | new       |
+(2 rows)
+</code></pre>
+<p>المرور الأول رأى الطلبيات الثلاث. المرور الثاني رأى طلبية لينا مرة واحدة، وحالتها <code>shipped</code>. الحالة <code>paid</code> عاشت بين مرورين ولم يرها أحد، ولو كان إرسال الإيصال معلقاً عليها لما أُرسل. والمرور الثالث جاء بعد تثبيت طلبية نور، ولم يرَ شيئاً.</p>
+<p>سبب الأخيرة في الختم. معاملة نور بدأت قبل تحديثات لينا، فأخذ صفها وقت بدايتها. حين ثُبّتت كانت علامة المهمة قد تقدمت إلى ختم تحديث لينا، وهو أحدث، فلن يطابق صف نور الشرط في أي مرور قادم. والثانيتان داخل معاملتها تمثلان عملاً طويلاً بين <code>BEGIN</code> و<code>COMMIT</code>، دفعاً أو استيراداً، وبهما تظهر الثغرة في كل تشغيل.</p>
+<p>جدول الفروق في الآخر يلخص الباقي: الطلبية 2 محذوفة من المصدر وباقية في النسخة، والطلبية 4 في المصدر وليست في النسخة. ولا يصلح ذلك مرور رابع ولا عاشر.</p>
+<h2 id="example-2">مثال: التغييرات نفسها من WAL بترتيب تثبيتها</h2>
+<p>الأداة الحقيقية: عنقود PostgreSQL خاص بهذا المثال في المجلد <code>main</code> وعلى المنفذ 5601، لأن <code>wal_level = logical</code> يُقرأ عند بدء الخادم. ننشئ خانة تخرج بصيغة <code>test_decoding</code>، ثم ننفذ الجمل نفسها دون مهمة المزامنة، ونقرأ التدفق بالأداة <code>pg_recvlogical</code>. بعدها نغيّر <code>REPLICA IDENTITY</code> ونقرأ مرة ثانية. الأمر <code>sed</code> يحذف العمود <code>updated_at</code> من العرض لتقصر السطور. الأداتان <code>initdb</code> و<code>pg_ctl</code> ترفضان العمل بالمستخدم <code>root</code>.</p>
+<pre data-file="server.conf"><code class="language-ini">port = 5601
+wal_level = logical
+fsync = off
+</code></pre>
+<pre class="terminal"><code>$ initdb -D main --username=shop --auth=trust &gt; /dev/null
+$ cat server.conf &gt;&gt; main/postgresql.conf
+$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ createdb shop
+$ psql -c "SELECT * FROM pg_create_logical_replication_slot('sync', 'test_decoding')"
+ slot_name |    lsn
+-----------+-----------
+ sync      | 0/1BCDB58
+(1 row)
+$ psql -q -f schema.sql
+$ (psql -q -f late.sql &gt; /dev/null &amp;); sleep 0.5
+$ psql -q -f changes.sql
+$ sleep 2
+$ pg_recvlogical -d shop --slot sync --start --no-loop --endpos $(psql -Atc "SELECT pg_current_wal_lsn()") -o include-xids=0 -o skip-empty-xacts=1 -f - | tee stream.log | sed "s/ updated_at[^']*'[^']*'//g"
+BEGIN
+table public.orders: INSERT: id[integer]:1 customer[text]:'Lina' status[text]:'new' amount[integer]:120
+table public.orders: INSERT: id[integer]:2 customer[text]:'Omar' status[text]:'new' amount[integer]:80
+table public.orders: INSERT: id[integer]:3 customer[text]:'Sara' status[text]:'new' amount[integer]:45
+COMMIT
+BEGIN
+table public.orders: UPDATE: id[integer]:1 customer[text]:'Lina' status[text]:'paid' amount[integer]:120
+COMMIT
+BEGIN
+table public.orders: UPDATE: id[integer]:1 customer[text]:'Lina' status[text]:'shipped' amount[integer]:120
+COMMIT
+BEGIN
+table public.orders: DELETE: id[integer]:2
+COMMIT
+BEGIN
+table public.orders: INSERT: id[integer]:4 customer[text]:'Noor' status[text]:'new' amount[integer]:60
+COMMIT
+$ psql -q -c "ALTER TABLE orders REPLICA IDENTITY FULL" -c "UPDATE orders SET amount = 50 WHERE id = 3" -c "DELETE FROM orders WHERE id = 3"
+$ psql -Atc "SELECT data FROM pg_logical_slot_get_changes('sync', NULL, NULL, 'include-xids', '0', 'skip-empty-xacts', '1')" | sed "s/ updated_at[^']*'[^']*'//g"
+BEGIN
+table public.orders: UPDATE: old-key: id[integer]:3 customer[text]:'Sara' status[text]:'new' amount[integer]:45 new-tuple: id[integer]:3 customer[text]:'Sara' status[text]:'new' amount[integer]:50
+COMMIT
+BEGIN
+table public.orders: DELETE: id[integer]:3 customer[text]:'Sara' status[text]:'new' amount[integer]:50
+COMMIT
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>في القراءة الأولى خمس معاملات، كل واحدة بين <code>BEGIN</code> و<code>COMMIT</code>. الطلبيات الثلاث الأولى أُدرجت بجملة واحدة فخرجت في معاملة واحدة. بعدها تحديثان لطلبية لينا، كل منهما بقيم الصف بعده: <code>paid</code> ثم <code>shipped</code>. الحالة الوسيطة التي فاتت المزامنة مكتوبة هنا. ثم حذف طلبية عمر. وآخر ما خرج إدراج نور، مع أن معاملتها بدأت قبل تحديثَي لينا وحذف عمر: الترتيب هنا ترتيب التثبيت.</p>
+<p>انظر إلى سطر الحذف: <code>DELETE: id[integer]:2</code>، ولا شيء غير المفتاح. وسطرا التحديث يحملان الصف الجديد كاملاً ولا يحملان القديم. هذا معنى <code>REPLICA IDENTITY</code> بقيمتها الافتراضية: لا يُكتب في السجل من الصف القديم إلا مفتاحه الأساسي، عند الحذف وعند تحديث يغيّر المفتاح نفسه. وذلك يكفي لمن يريد أن يطبق التغيير على نسخة.</p>
+<p>بعد <code>REPLICA IDENTITY FULL</code> تغيّر الشكل. التحديث يحمل <code>old-key</code> وفيه الصف القديم كله، وفيه المبلغ 45 قبل أن يصير 50، والحذف يحمل الصف المحذوف كاملاً. يلزمك ذلك حين يحتاج المستهلك القيمة السابقة، مثل مجموع يُطرح منه المبلغ القديم. وثمنه أن كل تحديث وكل حذف يكتب الصف القديم كاملاً في WAL.</p>
+<p>في أمر <code>pg_recvlogical</code>: الخيار <code>--endpos</code> يوقف القراءة عند موضع السجل الحالي، وبدونه تبقى الأداة تنتظر تغييرات جديدة كما يفعل مستهلك حقيقي. والخيار <code>-o</code> يمرر إعداداً إلى الإضافة: <code>include-xids=0</code> يخفي أرقام المعاملات، و<code>skip-empty-xacts=1</code> يخفي المعاملات التي لم تغيّر صفاً، مثل <code>ALTER TABLE</code>. والإعداد <code>fsync = off</code> يسرّع عنقوداً نرميه بعد الدرس، ولا مكان له في قاعدة تهمك بياناتها.</p>
+<h2 id="example-3">مثال: ما فات المزامنة موجود في التدفق، والخانة تحفظ موضعها</h2>
+<p>الأداة الحقيقية: نشغّل الخادم نفسه من جديد. نعدّ في الملفين <code>polled.log</code> و<code>stream.log</code> ثلاثة أشياء: الحالة <code>paid</code>، والحذف، وطلبية نور. ثم نسأل <code>pg_replication_slots</code> عن الخانة بعد إعادة التشغيل، ونقرأ تغييراً جديداً مرة بالدالة <code>peek</code> ومرتين بالدالة <code>get</code>. العمود <code>unread_bytes</code> هو المسافة بين آخر السجل والموضع الذي أكدته الخانة.</p>
+<pre data-file="slot.sql"><code class="language-sql">SELECT slot_name, plugin, active, confirmed_flush_lsn,
+       pg_current_wal_lsn() - confirmed_flush_lsn AS unread_bytes
+FROM pg_replication_slots;
+</code></pre>
+<pre class="terminal"><code>$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ grep -c "paid" polled.log stream.log
+polled.log:0
+stream.log:1
+$ grep -c "DELETE" polled.log stream.log
+polled.log:0
+stream.log:1
+$ grep -c "Noor" polled.log stream.log
+polled.log:0
+stream.log:1
+$ psql -f slot.sql
+ slot_name |    plugin     | active | confirmed_flush_lsn | unread_bytes
+-----------+---------------+--------+---------------------+--------------
+ sync      | test_decoding | f      | 0/1BDAA50           |          120
+(1 row)
+$ psql -q -c "UPDATE orders SET status = 'paid', updated_at = now() WHERE id = 4"
+$ psql -Atc "SELECT count(*) FROM pg_logical_slot_peek_changes('sync', NULL, NULL)"
+3
+$ psql -f slot.sql
+ slot_name |    plugin     | active | confirmed_flush_lsn | unread_bytes
+-----------+---------------+--------+---------------------+--------------
+ sync      | test_decoding | f      | 0/1BDAA50           |        33712
+(1 row)
+$ psql -Atc "SELECT count(*) FROM pg_logical_slot_get_changes('sync', NULL, NULL)"
+3
+$ psql -f slot.sql
+ slot_name |    plugin     | active | confirmed_flush_lsn | unread_bytes
+-----------+---------------+--------+---------------------+--------------
+ sync      | test_decoding | f      | 0/1BE2E00           |            0
+(1 row)
+$ psql -Atc "SELECT count(*) FROM pg_logical_slot_get_changes('sync', NULL, NULL)"
+0
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>العدّ الأول هو الاختبار: كل واحد من الثلاثة صفر في ما رأته المزامنة، وواحد في التدفق. وصفر الحذف لا يمكن أن يكون غير ذلك: المزامنة تطبع صفوفاً رأتها، والحذف لا يترك صفاً يُرى. ويصلح هذا العدّ اختباراً دائماً لأي آلية مزامنة: نفّذ حملاً فيه حذف وتحديثان متتاليان ومعاملة طويلة، ثم عُدّ ما وصل.</p>
+<p>الخانة نجت من إعادة التشغيل بموضعها، لأنها محفوظة على القرص في المجلد <code>pg_replslot</code>. والعمود <code>active</code> قيمته <code>f</code> لأن أحداً لا يقرأ منها الآن.</p>
+<p>بعد تحديث طلبية نور كبر <code>unread_bytes</code>. الدالة <code>peek</code> أعادت ثلاثة سطور هي <code>BEGIN</code> والتحديث و<code>COMMIT</code>، ولم تحرك <code>confirmed_flush_lsn</code>: هي نظرة بلا تأكيد. الدالة <code>get</code> أعادت السطور نفسها وحركت الموضع حتى لحق بآخر السجل، ولهذا أعادت القراءة الأخيرة صفراً. ما أُكد لا يُرسل مرة ثانية، وعلى هذه القاعدة يقوم <a href="lesson-02.html">الدرس التالي</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>عيب المزامنة الدورية يظهر في الإنتاج فرقاً صغيراً يكبر ببطء: عدد الطلبيات في الفهرس أكبر من عددها في القاعدة، وعميل يجد في البحث طلبية ألغاها. لا خطأ في سجل المهمة. الكاشف استعلام مطابقة يعمل كل ليلة، مثل <code>diff.sql</code> على عينة أو على عدّ يومي من الطرفين. وهذا الاستعلام يعطيك المرشحين للثغرة الثالثة قبل أن تقع: <code>SELECT pid, now() - xact_start AS open_for FROM pg_stat_activity WHERE xact_start &lt; now() - interval '1 minute'</code>. كل معاملة مفتوحة أطول من دورة المزامنة قد تُثبَّت بختم أقدم من العلامة.</p>
+<p>وحين تنتقل إلى فك الترميز المنطقي تتغير الأسئلة. الأمر <code>SHOW wal_level</code> يجب أن يعيد <code>logical</code>، وتغييره يحتاج إعادة تشغيل الخادم، فاطلبه قبل أن تحتاج إليه. والعرض <code>pg_replication_slots</code> يعطيك لكل خانة <code>active</code> و<code>restart_lsn</code> و<code>confirmed_flush_lsn</code>. خانة قيمة <code>active</code> فيها <code>f</code>، وموضعها المؤكد يبتعد عن <code>pg_current_wal_lsn()</code>، خانة لا يقرأ منها أحد، والسجل يتراكم خلفها. والعرض <code>pg_stat_replication_slots</code> يعدّ ما فُكّ ترميزه لكل خانة في <code>total_txns</code> و<code>total_bytes</code>، والعمود <code>spill_txns</code> فيه يعدّ المعاملات التي تجاوزت <code>logical_decoding_work_mem</code> فكُتبت على القرص أثناء فك ترميزها.</p>
+<p>لا يقرأ أحد <code>test_decoding</code> بالعين في الإنتاج. المعتاد أن يتصل بالخانة برنامج يفهم <code>pgoutput</code> وينشر كل تغيير رسالة في وسيط رسائل: هذا مكان Debezium أمام Kafka. والدرس التالي يكتب هذا البرنامج مصغّراً بلغة Go.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مزامنة دورية بشرط <code>updated_at</code></td><td>جدول لا يُحذف منه شيء، ونسخة يُقبل أن تتأخر وأن تنقص قليلاً، ومعها نسخ كامل دوري يصحح</td><td>يفوتها الحذف والحالات الوسيطة والمعاملات المتأخرة، وتضيف استعلاماً متكرراً على الجدول</td></tr><tr><td>نسخ الجدول كاملاً كل ليلة</td><td>جداول صغيرة وتقارير لا تحتاج بيانات اليوم</td><td>الحمل يكبر مع الجدول، والتأخر بطول الدورة</td></tr><tr><td>trigger يكتب كل تغيير في جدول تغييرات</td><td>لا تستطيع تغيير <code>wal_level</code>، أو تريد تغييرات جدول واحد</td><td>كل كتابة تصير كتابتين داخل المعاملة، وجدول التغييرات يحتاج تنظيفاً</td></tr><tr><td>فك الترميز المنطقي من WAL</td><td>لا يجوز أن يفوت تغيير، والترتيب مهم</td><td>إعداد يحتاج إعادة تشغيل، وخانة تحبس السجل إن غاب مستهلكها، ومخطط الجدول الداخلي يصل إلى المستهلك كما هو</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إضافة هامش أمان إلى المزامنة: اقرأ من العلامة ناقص خمس دقائق</strong> الهامش يضيّق ثغرة المعاملة المتأخرة ولا يغلقها، فمعاملة أطول منه تفوت. ولا يعيد حذفاً ولا حالة وسيطة. ما لا يجوز أن يفوت يُقرأ من السجل.</li><li><strong>اعتبار ترتيب <code>updated_at</code> أو ترتيب <code>id</code> هو ترتيب ما حدث</strong> الختم والرقم يؤخذان عند تنفيذ الجملة، والآخرون يرون الصف عند <code>COMMIT</code>. الترتيب الذي تُبنى عليه نسخة صحيحة هو ترتيب التثبيت، وهو ما يعطيه التدفق.</li><li><strong>انتظار أن يحمل <code>DELETE</code> الصف المحذوف كاملاً</strong> بالهوية الافتراضية يحمل المفتاح الأساسي وحده، وجدول بلا مفتاح يخرج حذفه بلا أي قيمة. إن احتاج المستهلك القيم القديمة فاضبط <code>REPLICA IDENTITY FULL</code> واقبل سجلاً أكبر.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الثاني أضف قبل القراءة الأولى معاملة تدرج طلبية ثم تنتهي بـ<code>ROLLBACK</code>. اقرأ التدفق: يجب ألا يظهر منها شيء، ولا حتى <code>BEGIN</code>.</li><li>بالهوية الافتراضية نفّذ <code>UPDATE orders SET id = 10 WHERE id = 1</code> واقرأ الخانة. يجب أن يظهر <code>old-key</code> وفيه العمود <code>id</code> وحده. اشرح لماذا ظهر هنا وغاب في تحديث الحالة.</li><li>أنشئ جدولاً بلا مفتاح أساسي، وأدرج فيه صفاً ثم احذفه، واقرأ الخانة. يجب أن ترى <code>DELETE: (no-tuple-data)</code>. ثم اضبط <code>REPLICA IDENTITY FULL</code> وكرر الحذف، وقارن.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عندك مهمة تنقل الطلبيات إلى فهرس بحث بالشرط <code>updated_at &gt; last_run</code>. ما الذي يفوتها، وما البديل؟</summary><div><p>يفوتها الحذف لأن الصف المحذوف لا يطابق شرطاً، والحالات الوسيطة لأنها ترى آخر قيمة للصف، والمعاملات التي تُثبَّت بختم أقدم من العلامة لأن الختم يؤخذ قبل <code>COMMIT</code>. البديل قراءة التغييرات من WAL بفك الترميز المنطقي: كل تغيير مثبّت يخرج مرة وبترتيب التثبيت. الثمن إعداد <code>wal_level = logical</code> وخانة نسخ يجب أن تُراقب حتى لا تحبس السجل.</p></div></details><details class="qa"><summary>ما الفرق بين النسخ الفيزيائي والنسخ المنطقي في PostgreSQL، ومتى تختار كلاً منهما؟</summary><div><p>الفيزيائي ينقل بايتات WAL كما هي إلى خادم مطابق تماماً: الإصدار نفسه، والعنقود كله، وللقراءة. المنطقي يفك ترميز السجل إلى تغييرات صفوف في جداول تختارها، فيستهلكها نظام مختلف: إصدار آخر، أو فهرس بحث، أو مستودع تحليلي. أختار الفيزيائي للتوافر ونسخ القراءة، والمنطقي للبيانات المشتقة وللترقية بين الإصدارات، وأعرف أنه لا ينقل أوامر تغيير المخطط.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/logicaldecoding-explanation.html">PostgreSQL: Logical Decoding Concepts</a></li><li><a href="https://www.postgresql.org/docs/18/app-pgrecvlogical.html">PostgreSQL: pg_recvlogical</a></li><li><a href="https://www.postgresql.org/docs/18/sql-altertable.html">PostgreSQL: ALTER TABLE, REPLICA IDENTITY</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/07/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"ثُبّتت طلبية نور قبل المرور الثالث للمزامنة، ولم ينسخها. لماذا؟","options":["لأن ختم صفها أقدم من علامة المهمة","لأن \u003ccode>ON CONFLICT\u003c/code> رفض صفاً رقمه جديد","لأن \u003ccode>COMMIT\u003c/code> المتأخر لا يُكتب في الجدول","لأن المهمة تتجاهل الصفوف التي حالتها \u003ccode>new\u003c/code>"],"answer":0,"why":"الختم أُخذ عند بداية معاملتها، والعلامة تقدمت إلى ختم أحدث قبل أن تُثبَّت، والمهمة لا تقرأ ما قبل علامتها."},{"q":"في القراءة الأولى خرج إدراج نور بعد حذف طلبية عمر، مع أن معاملتها بدأت قبله. ما الذي يحدد ترتيب الخروج؟","options":["ترتيب بداية المعاملات في السجل","ترتيب قيم \u003ccode>updated_at\u003c/code> في الصفوف","ترتيب تثبيت المعاملات في السجل","ترتيب المفاتيح الأساسية للصفوف المتغيرة"],"answer":2,"why":"فك الترميز يجمع تغييرات المعاملة ولا يخرجها إلا عند \u003ccode>COMMIT\u003c/code> الخاص بها، فالأسبق تثبيتاً يخرج أولاً."},{"q":"مستهلك يحدّث مجموع المبيعات، ويحتاج عند كل تحديث المبلغ السابق للطلبية. ماذا يلزم في الجدول المصدر؟","options":["تشغيل الخادم بالإعداد \u003ccode>fsync = on\u003c/code>","خانة نسخ ثانية تقرأ الصفوف القديمة","فهرس إضافي على العمود \u003ccode>amount\u003c/code>","ضبط \u003ccode>REPLICA IDENTITY FULL\u003c/code> للجدول"],"answer":3,"why":"بالهوية الافتراضية لا يُكتب من الصف القديم إلا مفتاحه، والقيمة \u003ccode>FULL\u003c/code> تجعل السجل يحمل الصف القديم كله."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/06/lesson-06.html">السابق · الحالة ونقاط الحفظ checkpoints: أثر «مرة واحدة بالضبط»</a><a href="../../data-systems/07/lesson-02.html">التالي · مستهلك CDC بلغة Go: من الموضع المؤكد</a></nav></main>
+</div></div>
+</body></html>

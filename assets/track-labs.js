@@ -69,7 +69,8 @@
   const platforms = [
     {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
-    {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]}
+    {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
+    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -84,7 +85,7 @@
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
     view: [44, 4, 700, 742],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة.',
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم مسار واحد في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -483,6 +484,26 @@
   await wait(1200);
   });
   /* depth:concepts:scene:end */
+  /* books:data-systems:scene:begin */
+  /* Data systems: every write is appended to the end of one file, and an index entry jumps to the newest record of its key. */
+  const dtmRec = text => ({kind: 'box', x: 318, y: 34, w: 70, h: 32, text, size: 'small', shadow: false, hide: true});
+  const dtmAt = [58, 139, 220, 301];
+  S['data-systems'] = mini({
+  f: {kind: 'zone', x: 14, y: 92, w: 332, h: 72},
+  e: {kind: 'edge', from: 'ix', to: 'r1', hide: true},
+  ix: {kind: 'token', x: 110, y: 34, w: 92, r: 14, text: 'index[A7]'},
+  r1: dtmRec('A7,5'), r2: dtmRec('B2,9'), r3: dtmRec('A7,4'), r4: dtmRec('A7,3')
+  }, async scene => {
+  await wait(400);
+  await scene.set({r1: {hide: false}}, 0); await scene.set({r1: {x: dtmAt[0], y: 128}}, 450);
+  await scene.set({r1: {cls: 'on', pulse: true}, e: {hide: false}}, 0); await wait(700);
+  await scene.set({r2: {hide: false}}, 0); await scene.set({r2: {x: dtmAt[1], y: 128}}, 450); await wait(500);
+  await scene.set({r3: {hide: false}}, 0); await scene.set({r3: {x: dtmAt[2], y: 128}}, 450);
+  await scene.set({r3: {cls: 'on', pulse: true}, r1: {cls: '', dim: true}, e: {to: 'r3'}}, 0); await wait(800);
+  await scene.set({r4: {hide: false}}, 0); await scene.set({r4: {x: dtmAt[3], y: 128}}, 450);
+  await scene.set({r4: {cls: 'on', pulse: true}, r3: {cls: '', dim: true}, e: {to: 'r4'}}, 0); await wait(1300);
+  });
+  /* books:data-systems:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1580,4 +1601,89 @@
   ]
   });
   /* depth:concepts:lab:end */
+  /* books:data-systems:lab:begin */
+  /* Data systems: a stock store in one file. A write is one append; a read must scan every record until an in-memory index
+   points at the newest one; compaction keeps one record per key. Program and numbers copied from real runs (Go 1.27.5):
+   the four-record story (offsets 0, 5, 10, 15; 20 bytes) and the 10000-write run (79100 bytes, index[A7] = 78359, 790 bytes after). */
+  const dtSet = ['func set(key string, qty any) {', '\tat, _ := db.Seek(0, 2)', '\tfmt.Fprintf(db, "%s,%v\\n", key, qty)', '\tindex[key] = at', '}'];
+  const dtScan = ['func scan(key string) (qty string, n int) {', '\tdb.Seek(0, 0)', '\tsc := bufio.NewScanner(db)', '\tfor sc.Scan() {', '\t\tn++', '\t\tk, v, _ := strings.Cut(sc.Text(), ",")', '\t\tif k == key {', '\t\t\tqty = v', '\t\t}', '\t}', '\treturn', '}'];
+  const dtLookup = ['func lookup(key string) (string, int) {', '\tdb.Seek(index[key], 0)', '\tsc := bufio.NewScanner(db)', '\tsc.Scan()', '\t_, qty, _ := strings.Cut(sc.Text(), ",")', '\treturn qty, 1', '}'];
+  const dtCompact = ['func compact() {', '\told, live := db, map[string]string{}', '\tfor key := range index {', '\t\tlive[key], _ = lookup(key)', '\t}', '\tdb, _ = os.Create("stock.new")', '\tfor key, qty := range live {', '\t\tset(key, qty)', '\t}', '\told.Close()', '\tos.Rename("stock.new", "stock.db")', '}'];
+  const dtOut1 = ['10000 writes: 100 keys, 79100 bytes', '  scan   A7 = 901  records read: 10000', '  lookup A7 = 901  records read: 1'];
+  const dtOut2 = ['after compaction: 100 keys, 790 bytes', '  scan   A7 = 901  records read: 100', '  lookup A7 = 901  records read: 1'];
+  const dtAt = [74, 172, 270, 368];
+  const dtRow = 118;
+  /* A record leaves the call pill and lands in its slot at the end of the file. */
+  const dtRec = text => ({kind: 'box', x: 225, y: 26, w: 88, h: 36, text, shadow: false, hide: true});
+  const dtDot = x => ({kind: 'token', x, y: dtRow, r: 8, text: '', cls: 'teal', hide: true});
+  L['data-systems'] = std({
+  title: 'قاعدة بيانات في ملف واحد',
+  items: {
+  file: {kind: 'zone', x: 20, y: 52, w: 410, h: 112, title: 'stock.db'},
+  fresh: {kind: 'zone', x: 20, y: 262, w: 210, h: 106, title: 'stock.new', hide: true},
+  jump: {kind: 'edge', from: 'ix', to: 'hit', hide: true},
+  bar: {kind: 'box', x: 225, y: dtRow, w: 392, h: 36, text: '10000 records', sub: '79100 bytes', shadow: false, hide: true},
+  hit: {kind: 'box', x: 415, y: dtRow, w: 8, h: 36, shadow: false, cls: 'on', hide: true},
+  r1: dtRec('A7,5'), r2: dtRec('B2,9'), r3: dtRec('C4,3'), r4: dtRec('A7,4'),
+  small: {kind: 'box', x: 125, y: 324, w: 64, h: 36, text: '100', sub: '790 bytes', shadow: false, cls: 'ok', hide: true},
+  ix: {kind: 'box', x: 340, y: 320, w: 168, h: 66, title: 'index · في الذاكرة', text: 'A7 → 78359\n+ 99 keys', shadow: false, hide: true},
+  op: {kind: 'token', x: 225, y: 26, w: 136, r: 13, text: 'set("A7", 5)'},
+  rd: {kind: 'token', x: dtAt[0], y: 186, w: 52, r: 11, text: 'read', cls: 'teal', hide: true},
+  c1: dtDot(90), c2: dtDot(250), c3: dtDot(415),
+  st: {kind: 'text', x: 225, y: 192, text: 'الملف فارغ', tcls: 't-small t-muted'},
+  cnt: {kind: 'text', x: 225, y: 224, text: 'records read: 0', tcls: 't-big t-mono', hide: true},
+  sum: {kind: 'text', x: 225, y: 402, text: '', tcls: 't-big'},
+  src: src(dtSet, 'main.go · set', 20),
+  out: {kind: 'code', x: 452, y: 300, w: 292, lines: dtOut1, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+  {title: 'الكتابة إلحاق بآخر الملف', learn: 'القيد سطر يُلحق', body: '<p>متجر يحفظ مخزونه في ملف واحد اسمه <code>stock.db</code>. الاستدعاء <code>set("A7", 5)</code> يسجّل أن في المخزن 5 قطع من المنتج A7. تذهب الدالة إلى آخر الملف وتلحق به قيداً واحداً، أي سطراً فيه المفتاح ثم القيمة.</p>', insight: 'الإلحاق أرخص كتابة يعرفها القرص: لا بحث عن موضع، ولا لمس لما كُتب من قبل.', caption: ['set("A7", 5)', 'قيد واحد يُلحق بآخر الملف.'], frames: [
+    {set: {op: {pulse: true}, src: {hl: 1}}, ms: 0, wait: 500},
+    {set: {r1: {hide: false}, src: {hl: 2}}, ms: 0, wait: 200},
+    {set: {r1: {x: dtAt[0], y: dtRow}, src: {hl: 3}}, ms: 700, wait: 100},
+    {set: {r1: {sub: 'offset 0', cls: 'on', pulse: true}, st: {text: 'قيد واحد · 5 بايت'}, src: {hl: 4}}, ms: 0}
+  ]},
+  {title: 'التعديل قيد جديد أيضاً', tag: 'حركة', learn: 'القيد القديم يبقى', body: '<p>نسجّل مخزون منتجين آخرين، ثم تُباع قطعة من A7 فنستدعي <code>set("A7", 4)</code>. لا تعود الدالة إلى القيد القديم لتعدّله، بل تلحق قيداً جديداً. صار في الملف 4 قيود لثلاثة مفاتيح، والصحيح لكل مفتاح هو أحدث قيوده.</p>', insight: 'القيد <code>A7,5</code> لم يعد صحيحاً، لكنه ما زال يشغل 5 بايتات من الملف. كل بيع يضيف قيداً، ولا شيء يُحذف.', caption: ['set("B2", 9)', 'كل كتابة تذهب إلى آخر الملف.'], frames: [
+    {set: {op: {text: 'set("B2", 9)'}, r1: {cls: ''}, r2: {hide: false}, src: {hl: 3}}, ms: 0, wait: 200},
+    {set: {r2: {x: dtAt[1], y: dtRow}}, ms: 500, wait: 0},
+    {set: {r2: {sub: 'offset 5'}, op: {text: 'set("C4", 3)'}, r3: {hide: false}}, ms: 0, wait: 200},
+    {set: {r3: {x: dtAt[2], y: dtRow}}, ms: 500, wait: 0},
+    {set: {r3: {sub: 'offset 10'}, st: {text: '3 قيود · 15 بايت'}, op: {text: 'set("A7", 4)', pulse: true}, r1: {cls: 'on', pulse: true}}, ms: 0, wait: 800, caption: ['set("A7", 4)', 'بيعت قطعة من A7. هل يُعدَّل القيد القديم؟']},
+    {set: {r4: {hide: false}}, ms: 0, wait: 150},
+    {set: {r4: {x: dtAt[3], y: dtRow}}, ms: 600, wait: 100},
+    {set: {r4: {sub: 'offset 15', cls: 'on', pulse: true}, r1: {cls: '', dim: true}, st: {text: '4 قيود لثلاثة مفاتيح · 20 بايت'}, src: {hl: 4}}, ms: 0, caption: ['4 قيود', 'القديم باقٍ في مكانه، والأحدث في آخر الملف.']}
+  ]},
+  {title: 'القراءة تمر على كل القيود', tag: 'تحذير', tagClass: 'warn', learn: 'ثمن القراءة يكبر مع الملف', body: '<p>الدالة <code>scan("A7")</code> تبحث عن المخزون الحالي. تجد <code>A7,5</code> في أول الملف، لكنها لا تتوقف عنده: قد يتبعه قيد أحدث، فتكمل إلى آخر الملف وتُبقي آخر ما وجدته. بعد 10000 كتابة لمئة منتج يبلغ الملف 79100 بايت، وقراءة واحدة تمر على 10000 قيد.</p>', insight: 'الكتابة بقيت إلحاقاً واحداً مهما كبر الملف. القراءة هي التي تدفع ثمن كل ما كُتب قبلها.', caption: ['scan("A7")', 'القراءة تبدأ من أول الملف.'], frames: [
+    {set: {op: {text: 'scan("A7")', cls: 'teal'}, r4: {cls: ''}, src: {lines: dtScan, title: 'main.go · scan', hl: 2}, rd: {hide: false}, cnt: {hide: false}, st: {y: 250}}, ms: 0, wait: 300},
+    {set: {r1: {dim: false, cls: 'warn'}, cnt: {text: 'A7 = 5 · records read: 1'}, src: {hl: 8}}, ms: 0, wait: 450},
+    {set: {rd: {x: dtAt[1]}, cnt: {text: 'A7 = 5 · records read: 2'}, src: {hl: 6}}, ms: 300, wait: 100},
+    {set: {rd: {x: dtAt[2]}, cnt: {text: 'A7 = 5 · records read: 3'}}, ms: 300, wait: 100},
+    {set: {rd: {x: dtAt[3]}}, ms: 300, wait: 0},
+    {set: {r4: {cls: 'ok', pulse: true}, r1: {cls: '', dim: true}, cnt: {text: 'A7 = 4 · records read: 4'}, src: {hl: 8}}, ms: 0, wait: 700, caption: ['records read: 4', 'الأحدث في آخر الملف، فلا بد من قراءة الكل.']},
+    {set: {...Object.fromEntries(['r1', 'r2', 'r3', 'r4'].map(id => [id, {hide: true, dim: false}])), bar: {hide: false, pulse: true}, rd: {x: 44}, st: {text: 'بعد 10000 كتابة لمئة منتج'}, cnt: {text: 'records read: 0'}, src: {hl: 4}}, ms: 0, wait: 500},
+    {set: {rd: {x: 225}}, ms: 500, wait: 0},
+    {set: {cnt: {text: 'records read: 5000'}, rd: {x: 398}}, ms: 500, wait: 0},
+    {set: {cnt: {text: 'A7 = 901 · records read: 10000'}, bar: {cls: 'warn'}, out: {hide: false, hl: 2}, src: {hl: 11}, sum: {text: 'الكتابة: إلحاق واحد. القراءة: 10000 قيد'}}, ms: 0, caption: ['records read: 10000', 'قراءة واحدة مرّت على كل ما كُتب.']}
+  ]},
+  {title: 'فهرس يقفز إلى القيد', tag: 'نتيجة', tagClass: 'ok', learn: 'فهرس hash في الذاكرة', body: '<p>نضيف جدولاً صغيراً في الذاكرة اسمه <code>index</code>: لكل مفتاح موضع أحدث قيوده في الملف، محسوباً بالبايت من أوله. الدالة <code>set</code> تحدّثه مع كل كتابة. والدالة <code>lookup</code> تقفز إلى ذلك الموضع وتقرأ قيداً واحداً: أحدث قيد لـ A7 يبدأ عند البايت 78359، ولا حاجة إلى قراءة ما قبله.</p>', insight: 'الثمن ذاكرة: مدخل في الفهرس لكل مفتاح. والفهرس يزول عند إيقاف البرنامج، فيُعاد بناؤه بقراءة الملف مرة واحدة عند التشغيل.', caption: ['index[key] = at', 'كل كتابة تسجّل موضع قيدها في الفهرس.'], frames: [
+    {set: {op: {text: 'set(key, qty)', cls: ''}, rd: {hide: true}, cnt: {hide: true}, st: {hide: true}, bar: {cls: ''}, out: {hide: true}, sum: {text: ''}, src: {lines: dtSet, title: 'main.go · set', hl: 4}, ix: {hide: false, pulse: true}}, ms: 0, wait: 900},
+    {set: {op: {text: 'lookup("A7")', cls: 'teal', pulse: true}, src: {lines: dtLookup, title: 'main.go · lookup', hl: 2}}, ms: 0, wait: 500, caption: ['lookup("A7")', 'الفهرس يعرف أين يبدأ أحدث قيد.']},
+    {set: {jump: {hide: false}, hit: {hide: false, pulse: true}, ix: {cls: 'on'}}, ms: 0, wait: 700},
+    {set: {cnt: {hide: false, x: 190, text: 'A7 = 901 · records read: 1'}, src: {hl: 4}, bar: {dim: true}, hit: {cls: 'ok'}}, ms: 0, wait: 400},
+    {set: {out: {hide: false, hl: 3}, sum: {text: 'القراءة: قفزة واحدة وقيد واحد'}}, ms: 0, caption: ['records read: 1', 'قفزة واحدة إلى أحدث قيد.']}
+  ]},
+  {title: 'الرصّ يُبقي الأحدث فقط', tag: 'حركة', learn: 'الرصّ compaction', body: '<p>ما زال الملف يحمل 10000 قيد، والحيّ منها 100. الدالة <code>compact</code> تنسخ أحدث قيد لكل مفتاح إلى ملف جديد، ثم تضعه مكان القديم بإعادة التسمية. نزل الملف من 79100 بايت إلى 790، وصار الفهرس يشير إلى مواضع الملف الجديد.</p>', insight: 'بعد الرصّ تمر <code>scan</code> على 100 قيد بدل 10000. لكن الملف يعود إلى النمو مع كل كتابة، ولذلك تكرر المحركات الحقيقية الرصّ في الخلفية.', caption: ['compact()', 'ننسخ الأحدث فقط إلى ملف جديد.'], frames: [
+    {set: {op: {text: 'compact()', cls: ''}, cnt: {hide: true}, out: {hide: true}, sum: {text: ''}, jump: {hide: true}, hit: {hide: true}, ix: {cls: '', dim: true}, bar: {dim: false}, st: {hide: false, text: '10000 قيد، والحيّ منها 100', x: 225, y: 196}, src: {lines: dtCompact, title: 'main.go · compact', hl: 3}, fresh: {hide: false}}, ms: 0, wait: 500},
+    {set: {c1: {hide: false}, c2: {hide: false}, c3: {hide: false}, src: {hl: 4}}, ms: 0, wait: 250},
+    {set: {c1: {x: 105, y: 324}, c2: {x: 125, y: 324}, c3: {x: 145, y: 324}, src: {hl: 8}}, ms: 700, wait: 0},
+    {set: {c1: {hide: true}, c2: {hide: true}, c3: {hide: true}, small: {hide: false, pulse: true}}, ms: 0, wait: 700, caption: ['stock.new', 'أحدث قيد لكل مفتاح: 100 قيد في 790 بايت.']},
+    {set: {bar: {hide: true}, src: {hl: 11}}, ms: 0, wait: 350},
+    {set: {small: {x: 64, y: dtRow}, fresh: {hide: true}}, ms: 700, wait: 100},
+    {set: {ix: {dim: false, text: 'A7 → موضع جديد\n+ 99 keys', pulse: true}, jump: {hide: false, to: 'small'}, st: {text: '100 قيد: واحد لكل مفتاح', x: 270, y: dtRow + 5}, out: {hide: false, lines: dtOut2, hl: 1}, sum: {text: 'من 79100 بايت إلى 790'}}, ms: 0, caption: ['790 bytes', 'الملف الجديد أخذ اسم القديم، والفهرس يشير إليه.']}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد يستخدم المكتبة القياسية وحدها. يكتب 10000 قيد لمئة منتج، ثم يقرأ مخزون A7 بالطريقتين ويطبع عدد القيود التي قرأتها كل طريقة، ثم يرصّ الملف ويعيد القياس. أهملنا فحص الأخطاء ليبقى البرنامج قصيراً، ومحرك حقيقي لا يهمل خطأ كتابة واحداً.</p>', insight: 'اجعل الثابت <code>writes</code> يساوي 100000 وشغّله من جديد: تطبع <code>scan</code> الرقم 100000، ويبقى رقم <code>lookup</code> واحداً.', language: 'go', file: 'main.go', command: 'go run main.go', output: '10000 writes: 100 keys, 79100 bytes\n  scan   A7 = 901  records read: 10000\n  lookup A7 = 901  records read: 1\nafter compaction: 100 keys, 790 bytes\n  scan   A7 = 901  records read: 100\n  lookup A7 = 901  records read: 1', code: 'package main\n\nimport (\n\t"bufio"\n\t"fmt"\n\t"os"\n\t"strings"\n)\n\nconst writes = 10000\n\n// db is the whole database: one file.\n// index maps a key to the offset of its newest record.\nvar (\n\tdb    *os.File\n\tindex = map[string]int64{}\n)\n\n// set appends one record. Nothing is overwritten.\nfunc set(key string, qty any) {\n\tat, _ := db.Seek(0, 2) // the end of the file\n\tfmt.Fprintf(db, "%s,%v\\n", key, qty)\n\tindex[key] = at\n}\n\n// scan reads every record, because a newer one may follow.\nfunc scan(key string) (qty string, n int) {\n\tdb.Seek(0, 0)\n\tsc := bufio.NewScanner(db)\n\tfor sc.Scan() {\n\t\tn++\n\t\tk, v, _ := strings.Cut(sc.Text(), ",")\n\t\tif k == key {\n\t\t\tqty = v\n\t\t}\n\t}\n\treturn\n}\n\n// lookup jumps to the newest record and reads that one record.\nfunc lookup(key string) (string, int) {\n\tdb.Seek(index[key], 0)\n\tsc := bufio.NewScanner(db)\n\tsc.Scan()\n\t_, qty, _ := strings.Cut(sc.Text(), ",")\n\treturn qty, 1\n}\n\n// compact copies the newest record of each key to a new file.\nfunc compact() {\n\told, live := db, map[string]string{}\n\tfor key := range index {\n\t\tlive[key], _ = lookup(key)\n\t}\n\tdb, _ = os.Create("stock.new")\n\tfor key, qty := range live {\n\t\tset(key, qty) // the index now points into the new file\n\t}\n\told.Close()\n\tos.Rename("stock.new", "stock.db")\n}\n\nfunc report(when string) {\n\tst, _ := db.Stat()\n\tfmt.Println(when+":", len(index), "keys,", st.Size(), "bytes")\n\tqty, n := scan("A7")\n\tfmt.Println("  scan   A7 =", qty, " records read:", n)\n\tqty, n = lookup("A7")\n\tfmt.Println("  lookup A7 =", qty, " records read:", n)\n}\n\nfunc main() {\n\tdb, _ = os.Create("stock.db")\n\t// 100 products, and each sells one piece in every round\n\tfor i := range writes {\n\t\tset(fmt.Sprintf("A%d", i%100), 1000-i/100)\n\t}\n\treport(fmt.Sprint(writes, " writes"))\n\tcompact()\n\treport("after compaction")\n}'}
+  ]
+  });
+  /* books:data-systems:lab:end */
 })();

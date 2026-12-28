@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المصدر والتدفق: من جدول الطلبيات إلى سجل أحداث · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="مهمة ليلية تنسخ جدول orders إلى ملف، ومن الملف تُبنى تقارير المبيعات. في الصباح يسأل المدير المالي: لوحة المتابعة عرضت أمس عند العاشرة 193 طلبية بإيرا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/08/lesson-01.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">مشروع: من الطلبية إلى التقرير</a></nav>
+<h1>المصدر والتدفق: من جدول الطلبيات إلى سجل أحداث</h1><p class="term" lang="en" dir="ltr">Project: source and change log</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: تصدير الليل لا يعرف ما حُذف</a></li><li><a href="#example-2">مثال: كل تغيير سطر في events.log</a></li><li><a href="#example-3">مثال: السجل يعيد بناء الجدول، حتى بعد انهيار</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>مهمة ليلية تنسخ جدول <code>orders</code> إلى ملف، ومن الملف تُبنى تقارير المبيعات. في الصباح يسأل المدير المالي: لوحة المتابعة عرضت أمس عند العاشرة 193 طلبية بإيراد 39085، وتقرير اليوم يقول عن الفترة نفسها 189 طلبية بإيراد 38355. أين ذهبت أربع طلبيات؟ أُلغيت بعد العاشرة، والإلغاء في هذا المتجر يحذف الصف. الرقمان صحيحان، كل منهما في وقته، والنسخة الليلية لا تستطيع أن تعيد الأول.</p>
+<p>في هذا المشروع تبني على جهازك خطاً يحفظ ما ينساه الجدول، في ثلاثة دروس يكمل كل منها ما قبله:</p>
+<ol><li>جدول <code>orders</code> في PostgreSQL، وهو مصدر الحقيقة source of truth.</li><li>مستهلك تغييرات يقرأ سجل القاعدة ويكتب كل تغيير سطراً في الملف <code>events.log</code>. هاتان الحلقتان درس اليوم.</li><li>معالج نوافذ يقرأ <code>events.log</code> ويحسب إيراد كل خمس دقائق لكل بلد، وهو الدرس الثاني.</li><li>ملفات Parquet يكتبها مخزن عمودي من ناتج المعالج، مجلد لكل يوم.</li><li>تقرير DuckDB فوق هذه الملفات، في الدرس الثالث.</li><li>مطابقة تقارن أرقام التقرير بالمصدر، وإعادة بناء كل ما سبق من السجل حين يتغير منطق الحساب.</li></ol>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج ما تنساه نسخة ليلية من الجدول: طلبيات ملغاة بلا أثر، وسؤال عن حال الساعة العاشرة بلا جواب.</li><li>تكتب مستهلكاً بلغة Go يحوّل تغييرات الجدول إلى سجل أحداث، في كل سطر منه موضع LSN ووقت حدث، ويؤكد للخادم ما صار على القرص.</li><li>تتحقق من اكتمال السجل: تعيد تطبيقه فيساوي الجدول عدداً ومجموعاً اختبارياً، بعد انهيار المستهلك وعودته أيضاً.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الجدول يحفظ آخر حالة لكل طلبية. <code>UPDATE</code> يكتب الحالة الجديدة فوق القديمة، و<code>DELETE</code> يزيل الصف وما كان فيه. نسخة الليل لقطة snapshot لهذه الحالة الأخيرة، ولقطتان متتاليتان لا تقولان ما جرى بينهما: طلبية دُفعت ثم أُلغيت في النهار لا تظهر في أي منهما. والسؤال «كم كان الإيراد عند العاشرة؟» يحتاج الجدول كما كان عند العاشرة، ولم يحفظه أحد.</p>
+<p>القاعدة نفسها تكتب كل تغيير بترتيبه في WAL قبل أن يصل إلى ملفات الجدول.<a href="../07/lesson-01.html">فك الترميز المنطقي</a> يعيد هذا السجل إلى لغة الصفوف، و<a href="../07/lesson-02.html">مستهلك المرحلة السابقة</a> يقرؤه من خانة نسخ replication slot. هنا نعطيه وجهة: ملف إلحاقي اسمه <code>events.log</code>، في كل سطر منه تغيير واحد بصيغة JSON. الخانة تُنشأ قبل أول طلبية، والخادم يحتفظ بالسجل من موضعها، فلا يضيع تغيير ولو بدأ المستهلك عمله بعد ساعات.</p>
+<p>كل سطر يحمل علامتين مختلفتين. الأولى <code>lsn</code>: موضع نهاية المعاملة في WAL. ترتيب السطور في الملف هو ترتيب هذه المواضع، أي ترتيب التثبيت، وبه يُستأنف العمل بعد توقف. والثانية <code>ts</code>: وقت الحدث event time، ونأخذه من العمود <code>updated_at</code> الذي يكتبه التطبيق مع كل تغيير. العلامتان تتفقان أغلب الوقت، وتفترقان حين تُسجَّل طلبية بعد وقوعها، وهذا موضوع <a href="lesson-02.html">الدرس التالي</a>. وحدث الحذف لا صف جديداً له، فلا <code>ts</code> فيه: يُعرف ترتيبه من موضعه، ويحمل آخر ما كان في الصف لأن الجدول مضبوط على <code>REPLICA IDENTITY FULL</code>، وهو الإعداد الذي <a href="../07/lesson-01.html">رأيت أثره في المرحلة السابقة</a>.</p>
+<p>والمستهلك يتبع ترتيباً واحداً في التأكيد: يكتب سطور المعاملة في الملف، ثم يطلب <code>fsync</code>، ثم يؤكد للخادم موضعها. إذا مات قبل التأكيد أعاد الخادم إرسال ما لم يؤكَّد، فيقارن المستهلك موضع كل معاملة بآخر موضع في الملف ويتجاوز ما وصل مرتين. التسليم مرة على الأقل، والأثر في الملف مرة واحدة. والفكرة قريبة من <a href="../../distributed-systems/05/lesson-06.html">Event Sourcing</a> وتفارقه في نقطة: هناك يكتب التطبيق الأحداث وهي المصدر، وهنا يبقى الجدول هو المصدر، والسجل بيانات مشتقة derived data منه. تكسب سجلاً يُعاد تطبيقه دون أن تغيّر سطراً في كود المتجر، والثمن أن الحدث يأخذ شكل الصف: يقول ما تغيّر ولا يقول لماذا.</p>
+<h2 id="example-1">مثال: تصدير الليل لا يعرف ما حُذف</h2>
+<p>الأداة الحقيقية: عنقود PostgreSQL 18 خاص بالمشروع في المجلد <code>pg</code> وعلى المنفذ 5601، لأن <code>wal_level = logical</code> يُقرأ عند بدء الخادم. الملف <code>cluster.sh</code> ينشئه، وينشئ معه الجدول والنشر publication وخانة النسخ <code>shop_cdc</code> قبل أي طلبية. و<code>workload.py</code> يولّد من بذرة ثابتة نشاط المتجر جملَ SQL بأوقات مكتوبة فيها: طلبية كل 40 ثانية تقريباً من 08:00 إلى 22:00، تُدفع ثم يُشحن أغلبها، و2% منها تُلغى بجملة <code>DELETE</code>. ننفّذ الجمل حتى 10:00 ونسأل سؤال لوحة المتابعة، ثم ننفّذ الباقي وننسخ الجدول إلى <code>export.csv</code> ونعيد السؤال. تحتاج أوامر PostgreSQL 18 في <code>PATH</code> ومستخدماً غير <code>root</code>.</p>
+<p class="aside">أمثلة المشروع تعمل بلغة Go وPython 3 وتستعمل الأداة <code>jq</code>، والدرسان الأول والثالث يحتاجان أوامر PostgreSQL 18. مكتبات Python المستعملة فيه تُثبَّت مرة واحدة: <code>pip install "psycopg[binary]" pyarrow duckdb pytest</code>.</p>
+<pre data-file="cluster.sh"><code class="language-bash">#!/bin/bash
+# A private PostgreSQL cluster for the project. Its WAL carries what logical decoding needs.
+set -e
+initdb -D pg --username=shop --auth=trust --encoding=UTF8 --locale=C &gt; /dev/null
+cat &gt;&gt; pg/postgresql.conf &lt;&lt;CONF
+port = 5601
+wal_level = logical
+timezone = 'UTC'
+fsync = off
+CONF
+pg_ctl -D pg -l pg.log -w start &gt; /dev/null
+createdb shop
+psql -qAt &lt;&lt;SQL
+CREATE TABLE orders (
+  id         int PRIMARY KEY,
+  customer   text NOT NULL,
+  country    text NOT NULL,
+  amount     int NOT NULL,
+  status     text NOT NULL,
+  placed_at  timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+ALTER TABLE orders REPLICA IDENTITY FULL;
+CREATE PUBLICATION shop_pub FOR TABLE orders;
+SELECT 'slot ' || slot_name || ' created at ' || lsn FROM pg_create_logical_replication_slot('shop_cdc', 'pgoutput');
+SQL
+</code></pre>
+<pre data-file="workload.py"><code class="language-python">"""The shop's activity: SQL statements for PostgreSQL, or with --events the change events they cause."""
+import argparse
+import datetime
+import json
+import random
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--days", type=int, default=3)
+parser.add_argument("--events", action="store_true")
+args = parser.parse_args()
+
+rng = random.Random(7)
+minutes = lambda n: datetime.timedelta(minutes=n)
+start = datetime.datetime(2026, 3, 1, tzinfo=datetime.timezone.utc)
+pg = lambda t: t.strftime("%Y-%m-%d %H:%M:%S+00")
+
+steps, order_id = [], 0          # a step: (system time, sequence, operation, order id, new values)
+for day in range(args.days):
+    t, close = start + minutes(day * 1440 + 480), start + minutes(day * 1440 + 1320)
+    while (t := t + datetime.timedelta(seconds=rng.randrange(10, 70))) &lt; close:
+        order_id += 1
+        row = {"id": str(order_id), "customer": rng.choice(["Lina", "Omar", "Sara", "Noor"]),
+               "country": rng.choice(["SA", "SA", "SA", "EG", "EG", "AE", "AE", "MA", "JO"]),
+               "amount": str(rng.randrange(20, 400, 5)), "status": "placed",
+               "placed_at": pg(t), "updated_at": pg(t)}
+        # an order taken offline in the afternoon reaches the database up to an hour late
+        offline = 14 &lt;= t.hour &lt; 17 and rng.random() &lt; 0.08
+        seen = t + minutes(rng.randrange(2, 60)) if offline else t
+        steps.append((seen, len(steps), "insert", order_id, row))
+        paid = seen + datetime.timedelta(seconds=rng.randrange(30, 600))
+        fate = rng.random()
+        cancelled = seen + minutes(rng.randrange(5, 120)) if fate &lt; 0.02 else None
+        if not cancelled or paid &lt; cancelled:
+            steps.append((paid, len(steps), "update", order_id, {"status": "paid", "updated_at": pg(paid)}))
+        if cancelled:
+            steps.append((cancelled, len(steps), "delete", order_id, {}))
+        elif fate &lt; 0.85:
+            shipped = paid + minutes(rng.randrange(20, 90))
+            steps.append((shipped, len(steps), "update", order_id, {"status": "shipped", "updated_at": pg(shipped)}))
+
+rows, hour = {}, None
+for n, (now, _, op, order_id, values) in enumerate(sorted(steps), 1):
+    if op == "delete":
+        row = rows.pop(order_id)
+    else:
+        row = rows[order_id] = {**rows.get(order_id, {}), **values}
+    if args.events:
+        event = {"lsn": f"0/{n:X}", "op": op}
+        if op != "delete":
+            event["ts"] = row["updated_at"].replace(" ", "T").replace("+00", "Z")
+        print(json.dumps({**event, "row": dict(sorted(row.items()))}, separators=(",", ":")))
+        continue
+    if hour != now.strftime("%Y-%m-%d %H:00"):
+        hour = now.strftime("%Y-%m-%d %H:00")
+        print("--", hour)
+    if op == "insert":
+        print("INSERT INTO orders VALUES (%s, '%s', '%s', %s, '%s', '%s', '%s');" % tuple(row.values()))
+    elif op == "update":
+        print("UPDATE orders SET status = '%s', updated_at = '%s' WHERE id = %d;" % (*values.values(), order_id))
+    else:
+        print("DELETE FROM orders WHERE id = %d;" % order_id)
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ bash cluster.sh
+slot shop_cdc created at 0/1BD4ED0
+$ python workload.py --days 1 &gt; day1.sql
+$ grep -c '^INSERT' day1.sql
+1269
+$ sed '/^-- 2026-03-01 10:00/q' day1.sql | psql -q
+$ psql -c "SELECT count(*) AS orders, sum(amount) AS revenue FROM orders"
+ orders | revenue
+--------+---------
+    193 |   39085
+(1 row)
+$ sed '1,/^-- 2026-03-01 10:00/d' day1.sql | psql -q
+$ psql -c "\copy orders TO 'export.csv' CSV"
+COPY 1245
+$ psql -c "SELECT count(*) AS orders, sum(amount) AS revenue FROM orders WHERE placed_at &lt; '2026-03-01 10:00+00'"
+ orders | revenue
+--------+---------
+    189 |   38355
+(1 row)
+</code></pre>
+<p>عدّ <code>grep</code> 1269 طلبية أُدرجت في اليوم. عند العاشرة أجاب الجدول: 193 طلبية وإيراد 39085. وفي الليل نُسخ 1245 صفاً: 24 طلبية أُلغيت في النهار ولا سطر لها في <code>export.csv</code>، كأنها لم توجد. والسؤال نفسه عن الطلبيات الموضوعة قبل العاشرة يعطي الآن 189 و38355.</p>
+<p>الفرق أربع طلبيات مجموعها 730، كانت في الجدول عند العاشرة وحُذفت بعدها. لا استعلام على الجدول يعيد الرقم 39085، ولا يسمّي الطلبيات الأربع، ولا يقول متى أُلغيت. وما بقي من الصفوف يحمل آخر حالة وحدها: الصف المشحون لا يذكر متى دُفع.</p>
+<p>اليوم محاكى: الأوقات مكتوبة في الجمل، والتنفيذ يأخذ ثواني. وفي المولّد طلبيات بعد الظهر تُسجَّل متأخرة عن وقتها، وخيار اسمه <code>--events</code>، وكلاهما للدرس التالي. والإعداد <code>fsync = off</code> يسرّع عنقوداً نرميه بعد الدرس، ولا مكان له في قاعدة تهمك بياناتها. والخياران <code>--encoding=UTF8</code> و<code>--locale=C</code> في أمر <code>initdb</code> يثبّتان ترميز القاعدة مهما كانت إعدادات اللغة في جهازك، وسيقارن المثال الثالث نصوصها بنصوص السجل.</p>
+<h2 id="example-2">مثال: كل تغيير سطر في events.log</h2>
+<p>المستهلك <code>cdc/main.go</code> يتصل بالخانة بالمكتبة pglogrepl ويقرأ رسائل <code>pgoutput</code>، وهي الصيغة التي يستعملها النسخ المنطقي في PostgreSQL. يجمع تغييرات كل معاملة، وعند رسالة <code>Commit</code> يكتبها في <code>events.log</code> بكتابة واحدة، ويؤكد الموضع كل 200 معاملة، وحين يسكت الخادم، وعند الخروج. مستهلك حقيقي لا يتوقف، وهذا يتوقف حين يبلغ آخر WAL كما كان لحظة تشغيله، حتى ينتهي المثال. والملف <code>replay.py</code> يعيد تطبيق السجل في قاموس، ويقبل وقتاً يقف عنده. الخيار <code>-crash-after</code> والخيار <code>--check</code> للمثال التالي.</p>
+<pre data-file="cdc/main.go"><code class="language-go">// Command cdc appends every committed change of the orders table to events.log, one JSON line per change.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"time"
+
+	"github.com/jackc/pglogrepl"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgproto3"
+)
+
+type Event struct {
+	LSN string            `json:"lsn"`          // end of the transaction that made the change
+	Op  string            `json:"op"`           // insert, update or delete
+	TS  string            `json:"ts,omitempty"` // event time: updated_at of the new row
+	Row map[string]string `json:"row"`          // the new row; for a delete, the row that was removed
+}
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+// lastLSN returns the position of the last event that is already in the file.
+func lastLSN(path string) pglogrepl.LSN {
+	data, _ := os.ReadFile(path)
+	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
+	var last Event
+	json.Unmarshal(lines[len(lines)-1], &amp;last)
+	lsn, _ := pglogrepl.ParseLSN(last.LSN)
+	return lsn
+}
+
+func main() {
+	crashAfter := flag.Int("crash-after", 0, "die after writing this many transactions, before confirming the last ones")
+	flag.Parse()
+	ctx := context.Background()
+	inFile := lastLSN("events.log")
+	out, err := os.OpenFile("events.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	must(err)
+	// Host, port, user and database come from the PG* variables.
+	conn, err := pgconn.Connect(ctx, "replication=database")
+	must(err)
+	// A real consumer never stops. This one stops when it reaches the end of the WAL as it is now.
+	result, err := conn.Exec(ctx, "SELECT pg_current_wal_flush_lsn()").ReadAll()
+	must(err)
+	target, _ := pglogrepl.ParseLSN(string(result[0].Rows[0][0]))
+	// Position 0 means: from the position this slot has confirmed.
+	must(pglogrepl.StartReplication(ctx, conn, "shop_cdc", 0, pglogrepl.StartReplicationOptions{
+		PluginArgs: []string{"proto_version '1'", "publication_names 'shop_pub'"}}))
+
+	relations := map[uint32]*pglogrepl.RelationMessage{}
+	var tx []Event // changes of the transaction that is arriving
+	done := inFile // end of the last transaction that is in the file
+	written, skipped := 0, 0
+	change := func(op string, relation uint32, tuple *pglogrepl.TupleData) {
+		e := Event{Op: op, Row: map[string]string{}}
+		for i, column := range tuple.Columns {
+			e.Row[relations[relation].Columns[i].Name] = string(column.Data)
+		}
+		if t, err := time.Parse("2006-01-02 15:04:05Z07", e.Row["updated_at"]); err == nil &amp;&amp; op != "delete" {
+			e.TS = t.UTC().Format(time.RFC3339)
+		}
+		tx = append(tx, e)
+	}
+	confirm := func(askReply bool) {
+		must(out.Sync()) // first durable in the file, then confirmed to the server
+		must(pglogrepl.SendStandbyStatusUpdate(ctx, conn,
+			pglogrepl.StandbyStatusUpdate{WALWritePosition: done, ReplyRequested: askReply}))
+	}
+	for {
+		wait, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+		raw, err := conn.ReceiveMessage(wait)
+		cancel()
+		if pgconn.Timeout(err) {
+			confirm(true) // silence: confirm, and ask the server how far it has read
+			continue
+		}
+		must(err)
+		data, ok := raw.(*pgproto3.CopyData)
+		if !ok {
+			log.Fatalf("unexpected message: %+v", raw)
+		}
+		if data.Data[0] == pglogrepl.PrimaryKeepaliveMessageByteID {
+			alive, err := pglogrepl.ParsePrimaryKeepaliveMessage(data.Data[1:])
+			must(err)
+			if alive.ServerWALEnd &gt;= target {
+				break
+			}
+			continue
+		}
+		xlog, err := pglogrepl.ParseXLogData(data.Data[1:])
+		must(err)
+		message, err := pglogrepl.Parse(xlog.WALData)
+		must(err)
+		switch m := message.(type) {
+		case *pglogrepl.RelationMessage:
+			relations[m.RelationID] = m
+		case *pglogrepl.InsertMessage:
+			change("insert", m.RelationID, m.Tuple)
+		case *pglogrepl.UpdateMessage:
+			change("update", m.RelationID, m.NewTuple)
+		case *pglogrepl.DeleteMessage:
+			change("delete", m.RelationID, m.OldTuple)
+		case *pglogrepl.CommitMessage:
+			if m.TransactionEndLSN &lt;= inFile {
+				skipped++ // sent again after a restart: it is already in the file
+			} else {
+				var lines bytes.Buffer
+				for _, e := range tx {
+					e.LSN = m.TransactionEndLSN.String()
+					line, _ := json.Marshal(e)
+					lines.Write(append(line, '\n'))
+				}
+				_, err := out.Write(lines.Bytes()) // the whole transaction in one write
+				must(err)
+				written++
+			}
+			tx, done = tx[:0], m.TransactionEndLSN
+			if written == *crashAfter &amp;&amp; written &gt; 0 {
+				fmt.Printf("crash: %d transactions written, the last ones not confirmed\n", written)
+				os.Exit(1)
+			}
+			if (written+skipped)%200 == 0 {
+				confirm(false)
+			}
+		}
+	}
+	confirm(false)
+	fmt.Printf("transactions written: %d, skipped as already in the file: %d, confirmed up to %s\n", written, skipped, done)
+}
+</code></pre>
+<pre data-file="replay.py"><code class="language-python">"""Rebuilds the orders table from events.log: the final state, or the state at a moment of the day."""
+import hashlib
+import json
+import sys
+
+import psycopg
+
+COLUMNS = ["id", "customer", "country", "amount", "status", "placed_at", "updated_at"]
+TABLE = """SELECT count(*) || ' orders, revenue ' || sum(amount) || ', md5 ' || md5(string_agg(
+    concat_ws('|', id, customer, country, amount, status, placed_at, updated_at), E'\\n' ORDER BY id)) FROM orders"""
+
+
+def replay(path, until="9999"):
+    """Applies the events in log order and stops at the first one that happened after `until`."""
+    orders, applied = {}, 0
+    for line in open(path):
+        event = json.loads(line)
+        if event.get("ts", "") &gt; until:
+            break
+        applied += 1
+        if event["op"] == "delete":
+            del orders[event["row"]["id"]]
+        else:
+            orders[event["row"]["id"]] = event["row"]
+    return orders, applied
+
+
+def summary(orders):
+    rows = sorted(orders.values(), key=lambda row: int(row["id"]))
+    text = "\n".join("|".join(row[c] for c in COLUMNS) for row in rows)
+    return f"{len(rows)} orders, revenue {sum(int(row['amount']) for row in rows)}, md5 {hashlib.md5(text.encode()).hexdigest()}"
+
+
+if __name__ == "__main__":
+    path, option = sys.argv[1], sys.argv[2] if len(sys.argv) &gt; 2 else ""
+    final, applied = replay(path)
+    if option == "--check":
+        with psycopg.connect() as db:   # host, port, user and database come from PG* variables
+            table = db.execute(TABLE).fetchone()[0]
+        print(f"log:   {summary(final)}  ({applied} events)\ntable: {table}")
+        sys.exit(0 if summary(final) == table else "FAIL: the log does not rebuild the table")
+    elif option:
+        then, applied = replay(path, option)
+        print(f"after {applied} events, at {option}: {summary(then).split(', md5')[0]}")
+        print("in the table then, deleted later:", [id for id in then if id not in final])
+    else:
+        print(summary(final))
+</code></pre>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ go mod init demo
+go: creating new go.mod: module demo
+go: to add module requirements and sums:
+	go mod tidy
+$ go get github.com/jackc/pglogrepl@v0.0.0-20261204222550-53adf47f3b05 github.com/jackc/pgx/v5@v5.14.0
+go: added github.com/jackc/pgio v1.0.0
+go: added github.com/jackc/pglogrepl v0.0.0-20261204222550-53adf47f3b05
+go: added github.com/jackc/pgpassfile v1.0.0
+go: added github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761
+go: added github.com/jackc/pgx/v5 v5.14.0
+go: added golang.org/x/text v0.41.0
+$ go build -o bin/ ./cdc
+$ bin/cdc
+transactions written: 3619, skipped as already in the file: 0, confirmed up to 0/1C9E638
+$ wc -l &lt; events.log
+3619
+$ head -n 1 events.log
+{"lsn":"0/1BD5000","op":"insert","ts":"2026-03-01T08:00:30Z","row":{"amount":"50","country":"AE","customer":"Omar","id":"1","placed_at":"2026-03-01 08:00:30+00","status":"placed","updated_at":"2026-03-01 08:00:30+00"}}
+$ python replay.py events.log 2026-03-01T10:00:00Z
+after 460 events, at 2026-03-01T10:00:00Z: 193 orders, revenue 39085
+in the table then, deleted later: ['67', '96', '140', '161']
+$ grep '"id":"67"' events.log | jq -c '[.op, .ts, .row.status, .row.amount]'
+["insert","2026-03-01T08:41:46Z","placed","180"]
+["update","2026-03-01T08:42:53Z","paid","180"]
+["delete",null,"paid","180"]
+$ psql -Atc "SELECT confirmed_flush_lsn FROM pg_replication_slots"
+0/1C9E638
+$ tail -n 1 events.log | cut -c1-20
+{"lsn":"0/1C9E638","
+</code></pre>
+<p>كتب المستهلك 3619 معاملة، وفي الملف 3619 سطراً: كل جملة في <code>day1.sql</code> غيّرت صفاً واحداً في معاملتها. شغّلناه بعد انتهاء اليوم كله ولم يفته شيء، لأن الخانة أُنشئت قبل أول طلبية والخادم احتفظ بالسجل من موضعها. ولهذا الاحتفاظ ثمن إذا غاب المستهلك طويلاً، وله <a href="../07/lesson-03.html">درس الخانة المنسية</a>.</p>
+<p>السطر الأول من الملف يعرض الشكل: <code>lsn</code>، ثم نوع العملية <code>op</code>، ثم وقت الحدث <code>ts</code>، ثم الصف. قيم الصف كلها نصوص كما أرسلها الخادم، وأسماء الأعمدة تأتي من رسالة <code>Relation</code>، فالمستهلك لا يحمل شكل الجدول في كوده.</p>
+<p>ثم الجواب الذي عجز عنه الجدول. طبّق <code>replay.py</code> أول 460 حدثاً ووقف عند أول حدث وقته بعد 10:00، فأعاد 193 طلبية وإيراد 39085: رقم لوحة المتابعة بعينه، من ملف. وسمّى الطلبيات الأربع التي حُذفت بعد ذلك. والطلبية 67 أمامك بحالاتها الثلاث: وُضعت 08:41:46، ودُفعت 08:42:53، ثم حُذفت وآخر ما فيها <code>paid</code> و180. سطر الحذف بلا <code>ts</code>، ويظهر <code>null</code> في الناتج، ويُعرف متى وقع من موضعه بين جيرانه في الملف. وإن احتجت وقت الحذف نفسه فله مصدران: وقت التثبيت الذي تحمله رسالة <code>Commit</code>، أو أن يكتب التطبيق حالة <code>cancelled</code> بدل أن يحذف.</p>
+<p>والسطران الأخيران يقولان الشيء نفسه من الطرفين: الموضع الذي أكدته الخانة هو موضع آخر سطر في الملف. قيمة الموضع نفسها قد تختلف على جهازك.</p>
+<h2 id="example-3">مثال: السجل يعيد بناء الجدول، حتى بعد انهيار</h2>
+<p>الفحص <code>replay.py --check</code> يعيد تطبيق السجل كله ويقارنه بالجدول: عدد الطلبيات، ومجموع المبالغ، ومجموع md5 لكل الصفوف بكل أعمدتها. نشغّله الآن، ثم نضيف يوماً ثانياً ونُميت المستهلك بعد 300 معاملة ونعيد تشغيله ونفحص. ثم نجرّب الفحص على سجل ناقص: الملف نفسه بلا أحداث الحذف، كما يكتبه مستهلك يهمل <code>DELETE</code>. وفي الأخير نقارن السجل حدثاً حدثاً بما يطبعه <code>workload.py --events</code>، وهو ما فعله التطبيق كما يعرفه المولّد.</p>
+<pre class="terminal"><code>$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ python replay.py events.log --check
+log:   1245 orders, revenue 251010, md5 98fe7ce6cccd1ab63b55c009cd7bd8de  (3619 events)
+table: 1245 orders, revenue 251010, md5 98fe7ce6cccd1ab63b55c009cd7bd8de
+$ python workload.py --days 2 | sed -n '/^-- 2026-03-02/,$p' &gt; day2.sql
+$ psql -q -f day2.sql
+$ bin/cdc -crash-after 300
+crash: 300 transactions written, the last ones not confirmed
+$ bin/cdc
+transactions written: 3412, skipped as already in the file: 100, confirmed up to 0/1D6AC50
+$ cat day1.sql day2.sql | grep -c '^[IUD]'
+7331
+$ python replay.py events.log --check
+log:   2525 orders, revenue 514465, md5 3334d4c367652a6e8339a061ea29d6a0  (7331 events)
+table: 2525 orders, revenue 514465, md5 3334d4c367652a6e8339a061ea29d6a0
+$ grep -v '"op":"delete"' events.log &gt; no-deletes.log
+$ python replay.py no-deletes.log --check
+log:   2571 orders, revenue 522820, md5 6aa836880e18c0a70f91d1b0d39755d4  (7285 events)
+table: 2525 orders, revenue 514465, md5 3334d4c367652a6e8339a061ea29d6a0
+FAIL: the log does not rebuild the table
+$ diff &lt;(python workload.py --days 2 --events | cut -d, -f2-) &lt;(cut -d, -f2- events.log) &amp;&amp; echo "same events"
+same events
+$ pg_ctl -D pg -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>الفحص الأول ينجح على اليوم الأول: 1245 طلبية، ومجموع مبالغ 251010، ومجموع md5 واحد في السطرين. السطر <code>log</code> محسوب من الملف، والسطر <code>table</code> من القاعدة.</p>
+<p>في اليوم الثاني مات المستهلك بعد 300 معاملة. آخر تأكيد أرسله كان عند المعاملة 200، فالمئة الأخيرة في الملف والخادم لا يعلم بها. عند العودة بدأ الخادم من الموضع المؤكد وأرسلها ثانية، فتجاوزها المستهلك لأن مواضعها لا تزيد على آخر موضع في الملف، ثم كتب 3412 معاملة جديدة. والحصيلة 7331 حدثاً أمام 7331 جملة في اليومين، والفحص ينجح.</p>
+<p>والسجل الذي بلا حذف يسقط: 2571 طلبية مقابل 2525 في الجدول. هذا ما يبنيه مستهلك يعالج الإدراج والتحديث وينسى الحذف. فحص لا يسقط مع النسخة الخاطئة لا يُعتمد عليه، ولهذا جرّبناه عليها.</p>
+<p>وللفحص <code>--check</code> حد: يقارن الحالة الأخيرة، وإعادة التطبيق لا يضرها سطر مكرر ولا تكشف حالة وسيطة ناقصة. لذلك جاء معه العدّ، ثم المقارنة الأخيرة. الأمر <code>cut</code> يحذف الحقل الأول <code>lsn</code> من الطرفين، لأن المولّد يضع فيه عدّاداً، و<code>diff</code> لا يجد فرقاً في 7331 سطراً. والدرس التالي يجمع مبالغ، وهناك يُحسب السطر المكرر مرتين.</p>
+<p>والانهيار في هذا المثال يقع بين معاملتين. انهيار حقيقي قد يقطع الكتابة في منتصف سطر، ومستهلكنا لا يعالج سطراً أخيراً ناقصاً. علاجه أن يُقصّ الذيل الناقص عند البدء، كما في <a href="../01/lesson-04.html">درس الاستعادة بعد الانهيار</a>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العرَض الأول في الإنتاج رقم لا يتكرر، لا خطأ في سجل. تقرير الشهر الماضي يُعاد بناؤه من نسخة أحدث فيتغير مجموعه، وعدد الطلبيات في المستودع التحليلي يبتعد قليلاً كل يوم عن <code>count(*)</code> في المصدر. كل نظام يُبنى من لقطات الجدول يعطي عن الماضي جواباً يتبع ساعة أخذ اللقطة. اسأل عن أي رقم في تقاريرك: إذا أعدت حسابه غداً، هل أحصل عليه نفسه؟</p>
+<p>وبعد أن يعمل المستهلك تراقب تأخره واتصاله. التأخر: <code>SELECT slot_name, active, pg_current_wal_lsn() - confirmed_flush_lsn AS lag_bytes FROM pg_replication_slots</code>. رقم يكبر مع <code>active</code> بقيمة <code>f</code> معناه مستهلك متوقف وسجل يتراكم على قرص القاعدة. والاتصال: العرض <code>pg_stat_replication</code> فيه صف للمستهلك المتصل، والفرق بين <code>sent_lsn</code> و<code>flush_lsn</code> فيه هو ما أُرسل ولم يؤكَّد بعد. أما اكتمال ما يُكتب فلا يكشفه إلا فحص مثل <code>--check</code>. على جدول كبير لا تعيد تطبيق السجل كله كل ليلة، وتقارن عدّاً ومجموعاً ليوم واحد من الطرفين، وهذا عمل <a href="lesson-03.html">الدرس الثالث</a>.</p>
+<p>في الأنظمة الحقيقية لا يكتب المستهلك في ملف محلي: مكان <code>events.log</code> موضوع topic في وسيط سجلات مثل Kafka، ومكان برنامجنا أداة مثل Debezium تقرأ <code>pgoutput</code> وتنشر كل تغيير رسالة. والقواعد نفسها تبقى: موضع يؤكَّد بعد الكتابة الدائمة، ووجهة لا يضرها ما يصل مرتين.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>نسخة ليلية من الجدول بـ<code>SELECT</code></td><td>التقرير يحتاج آخر حالة وحدها، والجدول صغير</td><td>لا محذوفات ولا حالات وسيطة، ومسح كامل للمصدر كل ليلة</td></tr><tr><td>سجل تغييرات من WAL يُحفظ في ملف أو وسيط</td><td>تحتاج كل حالة بترتيب تثبيتها، ولا تريد تعديل التطبيق</td><td>خانة نسخ تُراقَب، وسجل يكبر بلا توقف، وشكل الجدول الداخلي يصير عقداً مع من يقرأ</td></tr><tr><td>أحداث يكتبها التطبيق نفسه: <a href="../../distributed-systems/05/lesson-05.html">Outbox</a> أو <a href="../../distributed-systems/05/lesson-06.html">Event Sourcing</a></td><td>يهمك معنى الحدث وسببه، لا شكل الصف</td><td>كود في التطبيق لكل حدث، وتعديل لنظام قائم</td></tr><tr><td>حالة <code>cancelled</code> بدل <code>DELETE</code></td><td>تريد للإلغاء وقت حدث، وصفاً يبقى في الجدول</td><td>كل استعلام عليه أن يستثني الملغاة، والجدول لا يصغر</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تأكيد الموضع للخادم عند استلام التغيير، قبل أن يصير في الملف وعلى القرص</strong> إذا مات المستهلك بين الاثنين فقد أكد ما لم يحفظه، والخادم لا يرسله ثانية. الترتيب: اكتب، ثم <code>Sync</code>، ثم أكّد، وتجاوز عند العودة ما وصل مرتين.</li><li><strong>اتخاذ وقت وصول السطر إلى السجل وقتاً للحدث</strong> ترتيب السجل ترتيب تثبيت، والطلبية التي سُجلت متأخرة تصل بعد غيرها ووقتها قبلها. احمل وقت الحدث في الحدث نفسه، واترك الموضع للترتيب والاستئناف.</li><li><strong>إنشاء خانة النسخ بعد أن بدأت الكتابة في الجدول</strong> ما ثُبّت قبل الخانة لا يخرج منها أبداً، فيبدأ السجل ناقصاً ولا يعيد بناء الجدول. أنشئ الخانة أولاً، أو ابدأ بـ<a href="../07/lesson-04.html">لقطة ثم تدفق</a> من نقطة واحدة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>نفّذ سطر <code>export</code> وشغّل العنقود من جديد بالأمر <code>pg_ctl -D pg -l pg.log -w start</code>. اعرض تاريخ الطلبية 96 بالأمر الذي عرضنا به الطلبية 67، ثم اسأل <code>replay.py</code> عن حال الجدول عند <code>2026-03-01T12:00:00Z</code>. قارن عدد الطلبيات بجواب الجدول عن الشرط <code>placed_at &lt; '2026-03-01 12:00+00'</code>: الفرق يجب أن يساوي عدد الطلبيات التي يسمّيها <code>replay.py</code> في سطره الثاني.</li><li>احذف السطر <code>ALTER TABLE orders REPLICA IDENTITY FULL</code> من <code>cluster.sh</code> وأعد الأمثلة في مجلد جديد. اعرض أول حدث حذف بالأمر <code>grep -m1 '"op":"delete"' events.log</code>: يجب أن ترى <code>id</code> وحده وبقية القيم فارغة، وأن ينجح <code>--check</code> مع ذلك. ما السؤال الذي لم يعد السجل يجيب عنه؟</li><li>في مجلد جديد شغّل المستهلك أول مرة بالخيار <code>-crash-after 150</code> ثم بلا خيار. يجب أن يتجاوز 150 معاملة لا 100، وأن يبقى في الملف 3619 سطراً. اشرح من أين جاء الرقم 150.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>تقارير المبيعات عندكم تُبنى من نسخة ليلية لجدول الطلبيات. ما الذي تخسرونه، ومتى تنتقلون إلى سجل تغييرات؟</summary><div><p>النسخة لقطة لآخر حالة: الصف المحذوف لا يظهر فيها، والحالات التي مرّت بين لقطتين تضيع، ولا يمكن إعادة حساب رقم كما كان في ساعة معينة. أنتقل إلى سجل تغييرات من WAL حين أحتاج تاريخ كل صف أو أرقاماً تُعاد كما هي، أو حين يثقل مسح الجدول كل ليلة. الثمن خانة نسخ تُراقب، وسجل يكبر، وشكل جدول داخلي يصير عقداً مع المستهلكين. في مثالنا أعاد السجل رقم العاشرة، 193 طلبية، والجدول يعطي 189.</p></div></details><details class="qa"><summary>مستهلك CDC كتب مئة تغيير في وجهته ثم مات قبل أن يؤكدها. ماذا يحدث حين يعود، وكيف تبقى الوجهة صحيحة؟</summary><div><p>الخادم يحفظ في خانة النسخ آخر موضع أُكد، فيرسل من جديد كل ما بعده، ومنه المئة التي كُتبت. التسليم إذن مرة على الأقل، والحماية في الوجهة: كتابة لا يضرها التكرار مثل upsert بالمفتاح، أو حفظ موضع آخر ما كُتب وتجاوز كل معاملة لا يزيد موضعها عليه. والترتيب المعاكس، أي التأكيد قبل الكتابة الدائمة، أخطر لأنه يضيّع تغييرات لا يعيدها أحد. في مثالنا تجاوز المستهلك 100 معاملة وبقي الملف بلا تكرار.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/protocol-logicalrep-message-formats.html">PostgreSQL: Logical Replication Message Formats</a></li><li><a href="https://www.postgresql.org/docs/18/protocol-replication.html">PostgreSQL: Streaming Replication Protocol</a></li><li><a href="https://pkg.go.dev/github.com/jackc/pglogrepl">pglogrepl: مكتبة Go لبروتوكول النسخ المنطقي</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/08/lesson-01.html"></div><script type="application/json" id="quiz-data">[{"q":"قرأت لوحة المتابعة 193 طلبية عند العاشرة، والجدول في الليل يعطي 189 عن الفترة نفسها. ما سبب الفرق؟","options":["أربع طلبيات تغيّر مبلغها بعد العاشرة","أربع طلبيات سُجلت متأخرة بعد العاشرة","أربع طلبيات حُذفت صفوفها بعد العاشرة","أربع طلبيات لم تُثبَّت معاملاتها بعد"],"answer":2,"why":"الإلغاء في هذا المتجر \u003ccode>DELETE\u003c/code>، والصف المحذوف لا يجيب عن أي استعلام، فتغيب الطلبيات الأربع عن جواب الليل وقد كانت في جواب العاشرة."},{"q":"مات المستهلك بعد أن كتب 300 معاملة، وعند عودته تجاوز 100. من أين جاء الرقم 100؟","options":["آخر تأكيد وصل الخادم كان عند المعاملة 200","الملف فقد مئة سطر من آخره عند الانهيار","الخادم يعيد دائماً آخر مئة معاملة أرسلها للمستهلك","الخانة تحذف كل مئة معاملة لم تؤكَّد بعد"],"answer":0,"why":"المستهلك يؤكد كل 200 معاملة، فأعاد الخادم إرسال ما بعد المعاملة 200، والمئة الأولى منه كانت في الملف فتجاوزها."},{"q":"لماذا لا يحمل حدث الحذف في \u003ccode>events.log\u003c/code> الحقل \u003ccode>ts\u003c/code>؟","options":["لأن \u003ccode>pgoutput\u003c/code> لا يرسل رسائل الحذف إلا ناقصة","لأن وقته يؤخذ من الصف الجديد، ولا صف جديداً له","لأن الخانة لا تحفظ مواضع عمليات الحذف في WAL","لأن المستهلك يكتب الحذف قبل أن تُثبَّت معاملته"],"answer":1,"why":"وقت الحدث عندنا هو \u003ccode>updated_at\u003c/code> في الصف الجديد، والحذف لا يكتب صفاً، فيبقى له موضعه في السجل وآخر صورة للصف."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/07/lesson-06.html">السابق · تغيير المخطط والتدفق يعمل</a><a href="../../data-systems/08/lesson-02.html">التالي · المعالج والمخزن العمودي: نوافذ وملفات Parquet</a></nav></main>
+</div></div>
+</body></html>

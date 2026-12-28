@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الخانة التي تملأ القرص: replication slot منسيّة · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="جرّبت سارة الشهر الماضي أداة تقارير تقرأ التغييرات من القاعدة، وأنشأت لها الخانة report_sync . انتهت التجربة وأُطفئت الأداة، وبقيت الخانة. الليلة امتل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/07/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التقاط تغيّر البيانات CDC والبيانات المشتقة</a></nav>
+<h1>الخانة التي تملأ القرص: replication slot منسيّة</h1><p class="term" lang="en" dir="ltr">The abandoned replication slot</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خانة لا يقرأ منها أحد، وسجل يكبر</a></li><li><a href="#example-2">مثال: قاطع بالحجم وقاطع بالزمن</a></li><li><a href="#example-3">مثال: تنبيه يسبق القاطع</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>جرّبت سارة الشهر الماضي أداة تقارير تقرأ التغييرات من القاعدة، وأنشأت لها الخانة <code>report_sync</code>. انتهت التجربة وأُطفئت الأداة، وبقيت الخانة. الليلة امتلأ قرص الخادم الأساسي وتوقف المتجر عن قبول الطلبيات، وأكبر مجلد على القرص هو <code>pg_wal</code>.</p>
+<p>الخانة وعد من الخادم: لن أحذف من السجل شيئاً لم تؤكد استلامه. والوعد لا يسقط بغياب صاحبه. كل كتابة في القاعدة منذ ذلك اليوم محفوظة في انتظار مستهلك لن يعود.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج خانة منسية تحبس WAL، وتقيس المحبوس بالدالة <code>pg_wal_lsn_diff</code> وبعدد ملفات <code>pg_wal</code>.</li><li>تضع حداً لما تحبسه الخانات بالإعداد <code>max_slot_wal_keep_size</code>، وتقرأ الحالات <code>unreserved</code> و<code>lost</code>.</li><li>تكتب استعلام تنبيه يعيد الخانة التي تجاوز محبوسها عتبة، وتراه يعمل.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السجل ملفات متتالية في المجلد <code>pg_wal</code>، كل منها مقطع segment بحجم ثابت. عند كل نقطة تفتيش checkpoint يحذف الخادم المقاطع التي لم يعد يحتاج إليها أحد: لا التعافي بعد الانهيار، ولا نسخة متماثلة، ولا خانة. وللخانة موضعان. الموضع <code>confirmed_flush_lsn</code> آخر ما أكده المستهلك. والموضع <code>restart_lsn</code> أقدم نقطة قد يحتاج فك الترميز أن يعود إليها، وهي بداية أقدم معاملة لم يؤكَّد تثبيتها. والخادم يحتفظ بكل السجل منذ أقدم <code>restart_lsn</code> بين الخانات كلها.</p>
+<p>فتكفي خانة واحدة: خانة لا يقرأ منها أحد لا يتحرك موضعها، وكل ما يُكتب بعده يبقى. ولا تنفع الخانات السليمة بجانبها، لأن المجلد واحد والحد الأدنى هو الذي يحكم. والخانة الدائمة تعيش بعد إغلاق الجلسة التي أنشأتها وبعد إعادة تشغيل الخادم، وهذا ما رأيته في <a href="lesson-01.html">الدرس الأول</a>. والمشكلة نفسها في خانات النسخ الفيزيائي: <a href="../../databases/07/lesson-03.html">نسخة متماثلة</a> أُطفئت وبقيت خانتها.</p>
+<p>وحين يمتلئ القرص لا يستطيع الخادم كتابة السجل، فيتوقف عن قبول أي كتابة. الخادم الأساسي كله يسقط بسبب مستهلك ثانوي. لهذا يوجد قاطع: الإعداد <code>max_slot_wal_keep_size</code> يحدد أقصى ما تحبسه الخانات. إذا تجاوزته خانة أبطلها الخادم عند نقطة التفتيش التالية وحذف السجل. ينجو الخادم ويخسر المستهلك: ما بين موضعه والحاضر حُذف، ولا طريق له إلا خانة جديدة ولقطة snapshot كاملة للجدول.</p>
+<p>وفي PostgreSQL 18 قاطع ثانٍ يقيس الزمن: <code>idle_replication_slot_timeout</code> يبطل الخانة التي بقيت بلا اتصال أطول من مدة تحددها، مهما كان ما تحبسه صغيراً.</p>
+<h2 id="example-1">مثال: خانة لا يقرأ منها أحد، وسجل يكبر</h2>
+<p>الأداة الحقيقية: عنقود خاص على المنفذ 5601، مقاطع سجله بحجم 1 ميغابايت بدل 16 حتى تظهر الأعداد صغيرة. الملف <code>round.sql</code> جولة كتابة: 20 ألف طلبية ثم نقطة تفتيش. ننفذ جولتين بلا خانة ونعدّ ملفات <code>pg_wal</code>، ثم ننشئ الخانة ولا نقرأ منها، وننفذ ثلاث جولات. راقب العمودين <code>restart_lsn</code> و<code>wal_now</code>.</p>
+<pre data-file="look.sql"><code class="language-sql">SELECT slot_name, active, restart_lsn, pg_current_wal_lsn() AS wal_now,
+       round(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) / 1048576) AS retained_mb,
+       (SELECT count(*) FROM pg_ls_waldir()) AS wal_files
+FROM pg_replication_slots;
+</code></pre>
+<pre data-file="server.conf"><code class="language-ini">port = 5601
+wal_level = logical
+fsync = off
+wal_recycle = off
+</code></pre>
+<pre data-file="round.sql"><code class="language-sql">INSERT INTO orders (customer, amount)
+SELECT 'customer-' || n, n % 500 FROM generate_series(1, 20000) n;
+CHECKPOINT;
+</code></pre>
+<pre class="terminal"><code>$ initdb -D main --username=shop --auth=trust --wal-segsize=1 &gt; /dev/null
+$ cat server.conf &gt;&gt; main/postgresql.conf
+$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ createdb shop
+$ psql -q -c "CREATE TABLE orders (id bigserial PRIMARY KEY, customer text, amount int)"
+$ psql -q -f round.sql
+$ psql -q -f round.sql
+$ psql -c "SELECT count(*) AS wal_files FROM pg_ls_waldir()"
+ wal_files
+-----------
+         2
+(1 row)
+$ psql -Atc "SELECT pg_create_logical_replication_slot('report_sync', 'test_decoding')"
+(report_sync,0/12DD900)
+$ psql -q -f round.sql
+$ psql -f look.sql
+  slot_name  | active | restart_lsn |  wal_now  | retained_mb | wal_files
+-------------+--------+-------------+-----------+-------------+-----------
+ report_sync | f      | 0/12DD8C8   | 0/15E24A8 |           3 |         5
+(1 row)
+$ psql -q -f round.sql
+$ psql -f look.sql
+  slot_name  | active | restart_lsn |  wal_now  | retained_mb | wal_files
+-------------+--------+-------------+-----------+-------------+-----------
+ report_sync | f      | 0/12DD8C8   | 0/18E88C0 |           6 |         8
+(1 row)
+$ psql -q -f round.sql
+$ psql -f look.sql
+  slot_name  | active | restart_lsn |  wal_now  | retained_mb | wal_files
+-------------+--------+-------------+-----------+-------------+-----------
+ report_sync | f      | 0/12DD8C8   | 0/1BEE5D0 |           9 |        11
+(1 row)
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>بلا خانة، بقي في <code>pg_wal</code> بعد جولتين ملفان أو نحوهما: نقطة التفتيش حذفت ما لم يعد لازماً. بعد إنشاء الخانة تغيّر السلوك. العمود <code>wal_now</code> يتقدم مع كل جولة، و<code>restart_lsn</code> واقف في مكانه. والمسافة بينهما في <code>retained_mb</code> تكبر نحو 3 ميغابايت في كل جولة، ومعها عدد الملفات، وكل ملف هنا ميغابايت واحد.</p>
+<p>هذه كل المشكلة بأعداد صغيرة. في الإنتاج الجولة يوم كتابة، والميغابايتات غيغابايتات، ولا يقف العدّاد حتى يمتلئ القرص. والخانة هنا <code>active</code> قيمتها <code>f</code> منذ أُنشئت: لم يتصل بها أحد.</p>
+<p>الإعداد <code>wal_recycle = off</code> للعرض: يجعل الخادم يحذف المقاطع القديمة بدل أن يعيد تسميتها لتُستعمل من جديد، فيطابق عدد الملفات ما هو محبوس فعلاً. والخيار <code>--wal-segsize=1</code> يُعطى عند <code>initdb</code> ولا يتغير بعده.</p>
+<h2 id="example-2">مثال: قاطع بالحجم وقاطع بالزمن</h2>
+<p>الأداة الحقيقية: نضيف <code>max_slot_wal_keep_size = '4MB'</code> إلى ملف الإعدادات ونشغّل الخادم. الخانة تحبس الآن أكثر من الحد. نقرأ حالتها قبل نقطة التفتيش وبعدها، ثم نحاول القراءة منها ونحذفها. بعدها ننشئ خانة ثانية اسمها <code>trial</code>، ونضبط <code>idle_replication_slot_timeout</code> على ثانية واحدة، وننتظر ثانيتين.</p>
+<pre data-file="status.sql"><code class="language-sql">SELECT slot_name, active, wal_status, invalidation_reason, safe_wal_size,
+       (SELECT count(*) FROM pg_ls_waldir()) AS wal_files
+FROM pg_replication_slots;
+</code></pre>
+<pre class="terminal"><code>$ echo "max_slot_wal_keep_size = '4MB'" &gt;&gt; main/postgresql.conf
+$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ psql -f status.sql
+  slot_name  | active | wal_status | invalidation_reason | safe_wal_size | wal_files
+-------------+--------+------------+---------------------+---------------+-----------
+ report_sync | f      | unreserved |                     |      -5170760 |        11
+(1 row)
+$ psql -q -c "CHECKPOINT"
+$ psql -f status.sql
+  slot_name  | active | wal_status | invalidation_reason | safe_wal_size | wal_files
+-------------+--------+------------+---------------------+---------------+-----------
+ report_sync | f      | lost       | wal_removed         |               |         2
+(1 row)
+$ psql -c "SELECT count(*) FROM pg_logical_slot_get_changes('report_sync', NULL, NULL)" || true
+ERROR:  can no longer access replication slot "report_sync"
+DETAIL:  This replication slot has been invalidated due to "wal_removed".
+$ grep -o "invalidating obsolete.*\|The slot's restart_lsn.*" main.log
+invalidating obsolete replication slot "report_sync"
+The slot's restart_lsn 0/12DD8C8 exceeds the limit by 4335416 bytes.
+$ psql -Atc "SELECT pg_drop_replication_slot('report_sync')"
+$ psql -Atc "SELECT pg_create_logical_replication_slot('trial', 'test_decoding')"
+(trial,0/1BF0E48)
+$ psql -q -c "ALTER SYSTEM SET idle_replication_slot_timeout = '1s'" -c "SELECT pg_reload_conf()" &gt; /dev/null
+$ sleep 2
+$ psql -q -c "CHECKPOINT"
+$ psql -f status.sql
+ slot_name | active | wal_status | invalidation_reason | safe_wal_size | wal_files
+-----------+--------+------------+---------------------+---------------+-----------
+ trial     | f      | lost       | idle_timeout        |               |         2
+(1 row)
+$ psql -Atc "SELECT pg_drop_replication_slot('trial')"
+$ psql -q -c "ALTER SYSTEM RESET idle_replication_slot_timeout" -c "SELECT pg_reload_conf()" &gt; /dev/null
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>قبل نقطة التفتيش الحالة <code>unreserved</code>: الخانة تجاوزت الحد، وسجلها سيُحذف عند النقطة التالية. والعمود <code>safe_wal_size</code> سالب، وهو ما بقي للخانة قبل الخطر بالبايتات. خانة سليمة تراها <code>reserved</code> وهذا العمود فيها موجب، أو <code>extended</code> إن تجاوز محبوسها <code>max_wal_size</code> وما زال محفوظاً. بعد نقطة التفتيش صارت الحالة <code>lost</code> والسبب <code>wal_removed</code>، ونزل عدد الملفات إلى ما كان عليه بلا خانة. وسجل الخادم كتب السطرين اللذين أخرجهما <code>grep</code>.</p>
+<p>المحاولة التالية هي ما يراه المستهلك لو عاد: <code>can no longer access replication slot</code>. لا يوجد إصلاح لهذه الخانة. التغييرات بين موضعها والحاضر حُذفت، والمستهلك لا يعرف ما فاته. عليه أن يحذف الخانة وينشئ غيرها ويأخذ لقطة كاملة للجدول، وهذا موضوع <a href="lesson-04.html">الدرس التالي</a>. القاطع حمى الخادم الأساسي وضحّى بالمستهلك، فاختر الحد واسعاً بقدر ما يحتمل قرصك من تأخر مستهلك سليم.</p>
+<p>الخانة <code>trial</code> لم تحبس شيئاً يُذكر، وأبطلها القاطع الثاني بالسبب <code>idle_timeout</code>: بقيت بلا اتصال أطول من المدة. الفحص يجري عند نقطة التفتيش، فالإبطال يتأخر حتى النقطة التالية. والمدة تُحسب من آخر انقطاع، وهو العمود <code>inactive_since</code>. مستهلك متصل دائماً لا يمسه هذا القاطع ولو لم يصله تغيير، ومستهلك يتصل مرة كل ساعة يفقد خانته إن كانت المدة نصف ساعة. والإعدادان يتغيران دون إعادة تشغيل، بـ<code>ALTER SYSTEM</code> ثم <code>pg_reload_conf()</code> كما في السطر الخاص بالمدة.</p>
+<h2 id="example-3">مثال: تنبيه يسبق القاطع</h2>
+<p>الأداة الحقيقية: استعلام التنبيه <code>alert.sql</code> يعيد كل خانة تحبس أكثر من 2 ميغابايت، أي نصف الحد، وكل خانة حالتها <code>unreserved</code> أو <code>lost</code>. ننشئ خانتين: <code>search_sync</code> يقرأ منها <code>pg_recvlogical</code> بعد كل جولة، و<code>report_sync</code> لا يقرأ منها أحد. ثم ننفذ جولتين ونسأل التنبيه بعد كل واحدة.</p>
+<pre data-file="alert.sql"><code class="language-sql">SELECT slot_name, active, wal_status,
+       round(pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) / 1048576) AS retained_mb
+FROM pg_replication_slots
+WHERE pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) &gt; 2 * 1048576
+   OR wal_status IN ('unreserved', 'lost');
+</code></pre>
+<pre class="terminal"><code>$ pg_ctl -D main -l main.log -w start | tail -n 1
+server started
+$ export PGHOST=127.0.0.1 PGPORT=5601 PGUSER=shop PGDATABASE=shop
+$ psql -Atc "SELECT pg_create_logical_replication_slot('search_sync', 'test_decoding')" -c "SELECT pg_create_logical_replication_slot('report_sync', 'test_decoding')"
+(search_sync,0/1BF0FC8)
+(report_sync,0/1BF1000)
+$ psql -f alert.sql
+ slot_name | active | wal_status | retained_mb
+-----------+--------+------------+-------------
+(0 rows)
+$ psql -q -f round.sql
+$ pg_recvlogical -d shop --slot search_sync --start -f /dev/null --no-loop --endpos $(psql -Atc "SELECT pg_current_wal_lsn()")
+$ psql -f alert.sql
+  slot_name  | active | wal_status | retained_mb
+-------------+--------+------------+-------------
+ report_sync | f      | reserved   |           3
+(1 row)
+$ psql -q -f round.sql
+$ pg_recvlogical -d shop --slot search_sync --start -f /dev/null --no-loop --endpos $(psql -Atc "SELECT pg_current_wal_lsn()")
+$ psql -f alert.sql
+  slot_name  | active | wal_status | retained_mb
+-------------+--------+------------+-------------
+ report_sync | f      | lost       |
+(1 row)
+$ psql -Atc "SELECT slot_name, wal_status FROM pg_replication_slots ORDER BY slot_name"
+report_sync|lost
+search_sync|reserved
+$ pg_ctl -D main -m fast -w stop | tail -n 1
+server stopped
+</code></pre>
+<p>قبل أي كتابة لا يعيد التنبيه شيئاً. بعد الجولة الأولى أعاد <code>report_sync</code> وهي ما زالت <code>reserved</code>: حبست 3 ميغابايت، فوق العتبة ودون الحد. هذا هو الوقت الذي يصلك فيه التنبيه وفي يدك أن تتصرف: تعيد تشغيل المستهلك، أو تحذف الخانة إن لم يكن لها صاحب. بعد الجولة الثانية تجاوزت الحد وأبطلتها نقطة التفتيش، فأعادها التنبيه بالحالة <code>lost</code>.</p>
+<p>و<code>search_sync</code> لم تظهر في أي مرة. مستهلكها قرأ وأكد بعد كل جولة، فتقدم <code>restart_lsn</code> فيها، والسطر الأخير يبيّن أنها بقيت <code>reserved</code>. تنبيه يُبنى على <code>restart_lsn</code> من جهة الخادم يرى الخانتين، ومنهما التي مات مستهلكها ولم يعد يرسل أي مقياس.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>الحادثة تُكتب في سجل الخادم هكذا: <code>could not write to file "pg_wal/xlogtemp.4711": No space left on device</code>، وبعدها يتوقف الخادم عن قبول الكتابة. وقبلها بأيام كان كل شيء ظاهراً لمن يسأل. استعلام مثل <code>alert.sql</code> يعمل كل دقيقة من نظام المراقبة ويغطي ثلاثة أشياء: المحبوس خلف كل خانة، أي <code>pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)</code>، والحالة <code>wal_status</code>، والخانات التي <code>active</code> فيها <code>f</code> و<code>inactive_since</code> أقدم من ساعة. وراقب معها امتلاء القرص الذي عليه <code>pg_wal</code>.</p>
+<p>إذا وصل التنبيه فالسؤال الأول: لمن هذه الخانة؟ الاسم والعمود <code>plugin</code> والعمود <code>database</code> يدلانك، وتسمية الخانة باسم الخدمة التي تملكها تغني عن التحري. إن كان لها مستهلك متوقف فشغّله وراقب المحبوس ينزل. وإن لم يكن لها صاحب فاحذفها بالدالة <code>pg_drop_replication_slot</code>، والمساحة تعود عند نقطة التفتيش التالية. ولا تحذف ملفات من <code>pg_wal</code> بيدك في أي حال.</p>
+<p>وحين يعمل القاطع يكتب الخادم <code>invalidating obsolete replication slot</code> ومعه مقدار التجاوز، كما رأيت. والمستهلك الذي فقد خانته يرى <code>can no longer access replication slot</code> عند اتصاله التالي. اجعل هذه الرسالة في المستهلك تنبيهاً بذاتها، فمعناها إعادة مزامنة كاملة. والخانة المنطقية تحبس شيئاً ثانياً غير السجل: العمود <code>catalog_xmin</code> يمنع تنظيف الصفوف الميتة في جداول النظام، فخانة منسية تنفخ هذه الجداول أيضاً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>بلا حد، وهو الإعداد الافتراضي <code>-1</code>، مع تنبيه</td><td>فقدان المستهلك تغييراً أغلى عندك من توقف الكتابة، والقرص واسع ومراقب</td><td>خانة منسية واحدة تملأ قرص الخادم الأساسي</td></tr><tr><td>حد بالحجم <code>max_slot_wal_keep_size</code></td><td>الخادم الأساسي أهم من أي مستهلك، وهذه أغلب الأنظمة</td><td>مستهلك تأخر أكثر من الحد يفقد خانته ويبدأ بلقطة كاملة</td></tr><tr><td>حد بالزمن <code>idle_replication_slot_timeout</code></td><td>خانات تُنشأ للتجارب وتُنسى</td><td>مستهلك سليم يتصل على فترات متباعدة يفقد خانته</td></tr><tr><td>خانة مؤقتة للتجارب: المعامل الثالث <code>true</code> في دالة الإنشاء</td><td>نظرة سريعة على التدفق من جلسة واحدة</td><td>تزول بانتهاء الجلسة، فلا تصلح لمستهلك يكمل بعد انقطاع</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إنشاء خانة دائمة للتجربة في قاعدة الإنتاج ثم إغلاق الطرفية</strong> الخانة تبقى بعد الجلسة وبعد إعادة التشغيل، وتحبس السجل من لحظتها. للتجربة أنشئ خانة مؤقتة، أو احذفها في الجلسة نفسها.</li><li><strong>مراقبة تأخر المستهلك بمقاييس يرسلها المستهلك نفسه</strong> المستهلك المتوقف لا يرسل شيئاً، فيبدو الرسم هادئاً. اسأل الخادم عن كل خانة في <code>pg_replication_slots</code>، متصلة أو غير متصلة.</li><li><strong>حذف ملفات من <code>pg_wal</code> باليد لتحرير القرص</strong> السجل لازم للتعافي، وحذفه يفسد العنقود. احذف الخانة التي لا صاحب لها أو اضبط الحد، ودع نقطة التفتيش تحذف المقاطع.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول أنشئ خانة ثانية واقرأ منها بالأداة <code>pg_recvlogical</code> بعد كل جولة، كما في المثال الثالث. قارن عدد ملفات <code>pg_wal</code> بما كان: يجب ألا ينقص، واشرح لماذا.</li><li>قبل المثال الثالث غيّر الحد في <code>main/postgresql.conf</code> إلى <code>8MB</code>، وزد جولات الكتابة فيه حتى تصير حالة <code>report_sync</code> هي <code>lost</code>. كم جولة لزمت؟ قارن بما تتوقعه من 3 ميغابايت في الجولة.</li><li>أنشئ خانة مؤقتة من جلسة <code>psql</code> مفتوحة: <code>SELECT pg_create_logical_replication_slot('peek', 'test_decoding', true)</code>. تحقق من جلسة ثانية أنها في <code>pg_replication_slots</code>، ثم أغلق الأولى وتحقق أنها زالت.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>قرص خادم PostgreSQL الأساسي يمتلئ، والمجلد <code>pg_wal</code> أكبر ما فيه. كيف تشخّص، وماذا تفعل؟</summary><div><p>أسأل <code>pg_replication_slots</code> عن كل خانة: هل هي <code>active</code>، وكم تحبس بحساب <code>pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)</code>. خانة غير متصلة وموضعها قديم هي السبب المعتاد. إن كان لها مستهلك أعيده، وإن لم يكن لها صاحب أحذفها، فتعود المساحة عند نقطة التفتيش التالية. ثم أمنع التكرار بحد <code>max_slot_wal_keep_size</code> وتنبيه على نصفه، وأفحص السببين الآخرين: أرشفة متعطلة وقيمة كبيرة في <code>wal_keep_size</code>.</p></div></details><details class="qa"><summary>ماذا يفعل <code>max_slot_wal_keep_size</code>، وما الذي تخسره حين يعمل؟</summary><div><p>يحدد أقصى ما تحبسه الخانات من WAL. الخانة التي تتجاوزه تصير <code>unreserved</code>، ثم يبطلها الخادم عند نقطة التفتيش ويحذف سجلها وتصير <code>lost</code>. أكسب أن مستهلكاً متوقفاً لا يوقف الخادم الأساسي. وأخسر ذلك المستهلك: التغييرات التي لم يقرأها حُذفت، فعليه خانة جديدة ولقطة كاملة. لهذا أضع الحد واسعاً وأنبّه قبله بمسافة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.postgresql.org/docs/18/warm-standby.html#STREAMING-REPLICATION-SLOTS">PostgreSQL: Replication Slots</a></li><li><a href="https://www.postgresql.org/docs/18/view-pg-replication-slots.html">PostgreSQL: العرض pg_replication_slots</a></li><li><a href="https://www.postgresql.org/docs/18/runtime-config-replication.html">PostgreSQL: إعدادات النسخ، ومنها max_slot_wal_keep_size وidle_replication_slot_timeout</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/07/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"في الخادم خانتان: \u003ccode>search_sync\u003c/code> يقرأ منها مستهلكها بانتظام، و\u003ccode>report_sync\u003c/code> منسية. لماذا يكبر \u003ccode>pg_wal\u003c/code>؟","options":["لأن نقطة التفتيش لا تعمل ما دامت خانة موجودة","لأن الخادم يحتفظ بالسجل منذ أقدم \u003ccode>restart_lsn\u003c/code>","لأن كل خانة تحتفظ بنسخة خاصة بها من السجل","لأن القراءة المنتظمة من خانة تضاعف ما يُكتب"],"answer":1,"why":"السجل واحد لكل الخانات، وما يُحذف منه يحدده أقدم موضع بينها، وهو موضع الخانة المنسية."},{"q":"صارت حالة خانة \u003ccode>lost\u003c/code>. ما الذي يفعله مستهلكها ليعود صحيحاً؟","options":["يعيد الاتصال ويكمل من آخر موضع أكده","يرفع الحد ثم يقرأ ما فاته من السجل","ينشئ خانة جديدة ويبدأ بلقطة كاملة للجدول","ينتظر نقطة التفتيش التالية حتى تعود الخانة"],"answer":2,"why":"السجل بين موضعه والحاضر حُذف ولا يعود برفع الحد، فلا يعرف ما فاته، والطريق الوحيد بداية جديدة من حالة الجدول كلها."},{"q":"ضُبط \u003ccode>idle_replication_slot_timeout\u003c/code> على 30 دقيقة. أي مستهلك يفقد خانته؟","options":["مستهلك متصل دائماً ومتأخر ساعة عن الكتابة","مستهلك متصل دائماً بجدول لا يكتب فيه أحد","مستهلك يتصل مرة كل ساعة فيقرأ ثم يقطع","مستهلك يؤكد موضعه مرة كل أربعين دقيقة وهو متصل"],"answer":2,"why":"القاطع يقيس المدة التي بقيت فيها الخانة بلا اتصال، والمتصل لا يمسه مهما تأخر أو قلّت تأكيداته."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/07/lesson-02.html">السابق · مستهلك CDC بلغة Go: من الموضع المؤكد</a><a href="../../data-systems/07/lesson-04.html">التالي · لقطة ثم تدفق بلا فجوة ولا تكرار</a></nav></main>
+</div></div>
+</body></html>

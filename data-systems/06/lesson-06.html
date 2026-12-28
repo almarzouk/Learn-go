@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحالة ونقاط الحفظ checkpoints: أثر «مرة واحدة بالضبط» · مسار الأنظمة كثيفة البيانات · الأكاديمية</title>
+<meta name="description" content="معالج يعدّ الطلبيات لكل منتج في نوافذ من خمس دقائق، ويكتب نتيجة كل نافذة في ملف. يعمل أياماً، ثم يُقتل في أثناء نشر إصدار جديد ويعود بعد ثوانٍ. في تقر">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../data-systems/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="data-systems">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Data-Intensive Systems</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="data-systems/06/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">المعالجة الجارية</a></nav>
+<h1>الحالة ونقاط الحفظ checkpoints: أثر «مرة واحدة بالضبط»</h1><p class="term" lang="en" dir="ltr">Checkpoints and exactly-once effect</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: انهياران عند القيد نفسه: نتيجة تضيع ونتيجة تتكرر</a></li><li><a href="#example-2">مثال: نقطة حفظ ذرية وخرج بمفتاح</a></li><li><a href="#example-3">مثال: انهيار عند كل قيد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>معالج يعدّ الطلبيات لكل منتج في نوافذ من خمس دقائق، ويكتب نتيجة كل نافذة في ملف. يعمل أياماً، ثم يُقتل في أثناء نشر إصدار جديد ويعود بعد ثوانٍ. في تقرير ذلك اليوم نافذة غير موجودة. نقل عمر سطراً واحداً ليصلح ذلك، وبعد إعادة التشغيل التالية ظهرت نافذة مرتين.</p>
+<p>المعالج الجاري يملك ثلاثة أشياء: موضعه في السجل، وحالة في ذاكرته هي عدّادات النوافذ المفتوحة، وخرجاً كتبه. الانهيار يمحو الذاكرة ويقطع بين كتابتين. في هذا الدرس تجعل الثلاثة متفقة بعد أي انهيار، وتعرف بدقة ما تعنيه عبارة «مرة واحدة بالضبط»: القيد قد يُقرأ مرتين، وأثره في الخرج يظهر مرة.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعيد إنتاج انهيارين عند القيد نفسه: حفظ الموضع قبل الخرج يضيّع نتيجة، وكتابة الخرج قبل الموضع تكررها.</li><li>تبني نقطة حفظ checkpoint تجمع الحالة والإزاحة في ملف واحد يُستبدل ذرياً، وخرجاً بمفتاح يحتمل إعادة المعالجة.</li><li>تختبر المعالج بانهيار عند كل قيد، وتطلب أن يساوي الخرج النهائي خرج تشغيل لم ينهَر.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>عند كل قيد يغلق نافذة يكتب المعالج شيئين: نتيجة النافذة في ملف الخرج، وموضعه الجديد. هما ملفان، والكتابتان لا تقعان في لحظة واحدة، فبينهما دائماً نقطة قد يموت فيها البرنامج. إن حُفظ الموضع أولاً ثم مات المعالج، عاد وهو يظن أن النافذة نُشرت، ولن ينشرها أحد. وإن كُتب الخرج أولاً ثم مات، عاد إلى موضعه القديم وحسب النافذة من جديد وكتبها ثانية. هذان هما «مرة على الأكثر» و«مرة على الأقل» من <a href="../../distributed-systems/06/lesson-01.html">درس ضمانات التسليم</a>، وقد انتقلا من رسالة واحدة إلى نتيجة محسوبة من رسائل كثيرة.</p>
+<p>وللمعالج الجاري مشكلة لا يعرفها مستهلك يعالج كل رسالة وحدها: الحالة. العدّادات في الذاكرة مبنية من قيود تسبق الموضع المحفوظ. إذا عاد المعالج إلى ذلك الموضع بذاكرة فارغة ضاع ما جمعته النوافذ المفتوحة. فالموضع وحده لا يكفي لإعادة التشغيل: يجب أن تُحفظ معه الحالة التي تقابله تماماً، لا أحدث منه ولا أقدم. هذه هي نقطة الحفظ checkpoint: الحالة والإزاحة في كتابة واحدة ذرية. والذرية هنا بملف مؤقت يُكتب كاملاً ثم <code>rename</code>، كما في <a href="../01/lesson-03.html">رصّ المقاطع</a>.</p>
+<p>نقطة الحفظ تعيد المعالج إلى لحظة متسقة، ولا تمنع إعادة القراءة: كل ما قُرئ بعد آخر نقطة حفظ سيُقرأ ثانية. فالتسليم مرة على الأقل دائماً. والذي يجعل الأثر مرة واحدة بالضبط exactly once هو الخرج، وله طريقان. الأول أن يحتمل الإعادة: تُكتب النتيجة بمفتاح (النافذة، المنتج)، فتستبدل الكتابة الثانية الأولى بالقيمة نفسها. والثاني أن يُكتب الخرج في الخطوة الذرية نفسها التي تُحفظ فيها نقطة الحفظ. وشرط الطريق الأول أن تكون المعالجة حتمية: القيود نفسها من الحالة نفسها تعطي النتيجة نفسها. ولهذا أصرّت الدروس السابقة على وقت الحدث وأبعدت ساعة الحائط عن الحساب.</p>
+<p>بهذه الفكرة يعمل Flink: نقاط حفظ دورية للحالة مع مواضع القراءة، ومخارج إما متكررة النتيجة وإما تلتزم مع نقطة الحفظ على مرحلتين. وKafka Streams تكتب الخرج والمواضع وتغييرات الحالة في معاملة Kafka واحدة.</p>
+<h2 id="example-1">مثال: انهياران عند القيد نفسه: نتيجة تضيع ونتيجة تتكرر</h2>
+<p>هذا نموذجنا لمعالج جارٍ يعدّ في نوافذ. الملف <code>main.go</code> يقرأ السجل <code>orders.log</code>، وفيه 24 طلبية مرتبة بوقت الحدث، ويسلّمه إلى إحدى النسخ. و<code>naive.go</code> فيه نسختان عدّاداتهما في الذاكرة، والفرق بينهما ترتيب الكتابتين. المعامل الأخير رقم القيد الذي يموت عنده البرنامج بين الكتابتين، واخترنا القيد 9 لأنه يغلق النافذة 10:05. نشغّل تشغيلاً مرجعياً بلا انهيار في المجلد <code>ref</code>، ثم كل نسخة بانهيار وإعادة تشغيل، ونقارن خرجها بالمرجع.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Record struct {
+	At  time.Time // event time
+	SKU string
+}
+
+const size = 5 * time.Minute
+
+// window names the tumbling window of an event by its start, like "10:05".
+func window(t time.Time) string { return t.Truncate(size).Format("15:04") }
+
+// loadLog reads the input log: one order per line, in event-time order.
+// The offset of a record is its line number. The file is written on first use, from a fixed seed.
+func loadLog(path string) []Record {
+	if _, err := os.Stat(path); err != nil {
+		rng := rand.New(rand.NewPCG(7, 7))
+		t, _ := time.Parse("15:04", "10:00")
+		var b strings.Builder
+		for range 24 {
+			t = t.Add(time.Duration(20+rng.IntN(80)) * time.Second)
+			fmt.Fprintf(&amp;b, "%s,A00%d\n", t.Format("15:04:05"), 1+rng.IntN(2))
+		}
+		must(os.WriteFile(path, []byte(b.String()), 0o644))
+	}
+	f, err := os.Open(path)
+	must(err)
+	defer f.Close()
+	var recs []Record
+	for sc := bufio.NewScanner(f); sc.Scan(); {
+		at, sku, _ := strings.Cut(sc.Text(), ",")
+		t, err := time.Parse("15:04:05", at)
+		must(err)
+		recs = append(recs, Record{t, sku})
+	}
+	return recs
+}
+
+// Stats says what one run of a variant did: where it started and how many records it read.
+type Stats struct{ From, Read int }
+
+// A variant processes the log from wherever its files in dir say it should start.
+type Variant func(dir string, recs []Record) (Stats, error)
+
+var variants = map[string]Variant{}
+
+var errCrash = errors.New("crash")
+
+// die reports whether the process must die here. It stands for kill -9 or a power cut.
+var die = func(offset int, point string) bool { return false }
+
+func must(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+
+func main() {
+	dir, name, crashAt := os.Args[1], os.Args[2], -1
+	if len(os.Args) &gt; 3 {
+		crashAt, _ = strconv.Atoi(os.Args[3])
+	}
+	die = func(offset int, point string) bool { return offset == crashAt &amp;&amp; point == "between" }
+	must(os.MkdirAll(dir, 0o755))
+	stats, err := variants[name](dir, loadLog("orders.log"))
+	fmt.Printf("%-12s started at offset %2d, read %2d records", name, stats.From, stats.Read)
+	if err == errCrash {
+		fmt.Printf(", CRASH at record %d\n", crashAt)
+		os.Exit(1)
+	}
+	fmt.Println(", reached the end of the log")
+}
+</code></pre>
+<pre data-file="naive.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+)
+
+func init() {
+	variants["offset-first"] = func(dir string, recs []Record) (Stats, error) { return naive(dir, recs, true) }
+	variants["output-first"] = func(dir string, recs []Record) (Stats, error) { return naive(dir, recs, false) }
+}
+
+func readOffset(dir string) int {
+	b, _ := os.ReadFile(filepath.Join(dir, "offset"))
+	n, _ := strconv.Atoi(strings.TrimSpace(string(b)))
+	return n
+}
+
+func writeOffset(dir string, offset int) {
+	must(os.WriteFile(filepath.Join(dir, "offset"), []byte(strconv.Itoa(offset)), 0o644))
+}
+
+// appendResults adds one line per product of a finished window to out.txt.
+func appendResults(dir, window string, counts map[string]int) {
+	f, err := os.OpenFile(filepath.Join(dir, "out.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	must(err)
+	defer f.Close()
+	for _, sku := range slices.Sorted(maps.Keys(counts)) {
+		fmt.Fprintf(f, "%s %s %d\n", window, sku, counts[sku])
+	}
+}
+
+// naive counts orders per window and product. The counts live in memory only.
+// It commits an offset only when a window closes: at that moment it holds nothing,
+// so a restart from the committed offset with an empty memory is a correct start.
+func naive(dir string, recs []Record, offsetFirst bool) (Stats, error) {
+	stats := Stats{From: readOffset(dir)}
+	open, counts := "", map[string]int{}
+	for i := stats.From; i &lt; len(recs); i++ {
+		stats.Read++
+		w := window(recs[i].At)
+		closes := open != "" &amp;&amp; w != open // record i belongs to a later window: the open one is complete
+		if closes &amp;&amp; offsetFirst {
+			writeOffset(dir, i) // a restart will begin with record i, the first of its window
+		}
+		if closes &amp;&amp; !offsetFirst {
+			appendResults(dir, open, counts)
+		}
+		if die(i, "between") {
+			return stats, errCrash
+		}
+		if closes &amp;&amp; offsetFirst {
+			appendResults(dir, open, counts)
+		}
+		if closes &amp;&amp; !offsetFirst {
+			writeOffset(dir, i)
+		}
+		if closes {
+			clear(counts)
+		}
+		open = w
+		counts[recs[i].SKU]++
+	}
+	return stats, nil
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o counter .
+$ ./counter ref output-first
+output-first started at offset  0, read 24 records, reached the end of the log
+$ cat ref/out.txt
+10:00 A001 3
+10:00 A002 1
+10:05 A001 2
+10:05 A002 3
+10:10 A001 1
+10:10 A002 3
+10:15 A001 2
+10:15 A002 3
+10:20 A001 1
+10:20 A002 3
+$ ./counter a offset-first 9 || true
+offset-first started at offset  0, read 10 records, CRASH at record 9
+$ ./counter a offset-first
+offset-first started at offset  9, read 15 records, reached the end of the log
+$ ./counter b output-first 9 || true
+output-first started at offset  0, read 10 records, CRASH at record 9
+$ ./counter b output-first
+output-first started at offset  4, read 20 records, reached the end of the log
+$ diff ref/out.txt a/out.txt || true
+3,4d2
+&lt; 10:05 A001 2
+&lt; 10:05 A002 3
+$ diff ref/out.txt b/out.txt || true
+4a5,6
+&gt; 10:05 A001 2
+&gt; 10:05 A002 3
+</code></pre>
+<p>المرجع عشرة سطور: خمس نوافذ مغلقة، ومنتجان في كل نافذة. النافذة 10:25 ما زالت مفتوحة عند آخر السجل فلا سطر لها.</p>
+<p>النسخة <code>offset-first</code> حفظت الموضع 9 ثم ماتت قبل أن تكتب النافذة 10:05. عند إعادة التشغيل بدأت من 9 وقرأت 15 قيداً وأكملت. الأمر <code>diff</code> الأول يبيّن ما خسرته: سطرا النافذة 10:05 في المرجع، ولا وجود لهما في خرجها. لا خطأ في أي سجل، والتقرير ينقصه خمس طلبيات.</p>
+<p>النسخة <code>output-first</code> كتبت سطري النافذة 10:05 ثم ماتت قبل حفظ الموضع. عادت إلى الموضع 4، وهو أول قيد في تلك النافذة، وقرأت 20 قيداً، فحسبت النافذة ثانية وألحقت سطريها مرة أخرى. الأمر <code>diff</code> الثاني يعرضهما زائدين. من يجمع هذا الملف يعدّ طلبيات النافذة مرتين.</p>
+<p>وانظر كيف تتجنب النسختان حفظ الحالة: لا تحفظان الموضع إلا عند قيد يغلق نافذة، وهو أول قيد في نافذته، فإعادة التشغيل منه بذاكرة فارغة بداية صحيحة. هذه الحيلة تعمل هنا لأن الأحداث مرتبة والنوافذ قافزة. مع تأخر مسموح أو نوافذ متداخلة أو جلسات لا توجد لحظة تكون فيها الذاكرة فارغة، فلا بد من حفظ الحالة نفسها.</p>
+<h2 id="example-2">مثال: نقطة حفظ ذرية وخرج بمفتاح</h2>
+<p>في مجلد المثال السابق نضيف <code>checkpoint.go</code>: نسخة ثالثة تحفظ بعد كل 4 قيود نقطة حفظ فيها الإزاحة وعدّادات النوافذ المفتوحة، وتكتب الخرج بمفتاح (النافذة، المنتج). الانهيار عند القيد 9 نفسه: بعد كتابة نتيجة النافذة 10:05، وقبل نقطة الحفظ التالية. في آخر الجلسة نعدّ سطور الخرج في النسخ الثلاث والمرجع.</p>
+<pre data-file="checkpoint.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+func init() { variants["checkpoint"] = checkpointed }
+
+// Checkpoint is everything a restart needs, in one file: where to read next,
+// and the counts of the windows that were open at that point.
+type Checkpoint struct {
+	Offset  int                       `json:"offset"`
+	Windows map[string]map[string]int `json:"windows"` // window -&gt; product -&gt; count
+}
+
+func loadCheckpoint(dir string) Checkpoint {
+	cp := Checkpoint{Windows: map[string]map[string]int{}}
+	if b, err := os.ReadFile(filepath.Join(dir, "checkpoint.json")); err == nil {
+		must(json.Unmarshal(b, &amp;cp))
+	}
+	return cp
+}
+
+// writeTemp writes data to a new file next to path and returns its name.
+// Renaming it over path then replaces the old content in one step: a reader finds the old file or the new one, never a mix.
+func writeTemp(path string, data []byte) string {
+	f, err := os.Create(path + ".tmp")
+	must(err)
+	_, err = f.Write(data)
+	must(err)
+	must(f.Sync())
+	must(f.Close())
+	return path + ".tmp"
+}
+
+// upsert writes the counts of a finished window into out.txt as into a table whose key is
+// (window, product): a line with the same key replaces the old line, it is never added twice.
+func upsert(dir, window string, counts map[string]int) {
+	path := filepath.Join(dir, "out.txt")
+	rows := map[string]string{} // "window product" -&gt; the whole line
+	old, _ := os.ReadFile(path)
+	for _, line := range strings.Split(string(old), "\n") {
+		if f := strings.Fields(line); len(f) == 3 {
+			rows[f[0]+" "+f[1]] = line
+		}
+	}
+	for sku, n := range counts {
+		rows[window+" "+sku] = fmt.Sprintf("%s %s %d", window, sku, n)
+	}
+	var b strings.Builder
+	for _, key := range slices.Sorted(maps.Keys(rows)) {
+		b.WriteString(rows[key] + "\n")
+	}
+	must(os.Rename(writeTemp(path, []byte(b.String())), path))
+}
+
+const every = 4 // save a checkpoint after every 4 records
+
+func checkpointed(dir string, recs []Record) (Stats, error) {
+	cp := loadCheckpoint(dir)
+	stats := Stats{From: cp.Offset}
+	path := filepath.Join(dir, "checkpoint.json")
+	for i := cp.Offset; i &lt; len(recs); i++ {
+		stats.Read++
+		w := window(recs[i].At)
+		for _, old := range slices.Sorted(maps.Keys(cp.Windows)) {
+			if old &lt; w { // record i is past this window: publish it and forget it
+				upsert(dir, old, cp.Windows[old])
+				delete(cp.Windows, old)
+			}
+		}
+		if cp.Windows[w] == nil {
+			cp.Windows[w] = map[string]int{}
+		}
+		cp.Windows[w][recs[i].SKU]++
+		cp.Offset = i + 1
+		if die(i, "between") { // results are written, the checkpoint does not know yet
+			return stats, errCrash
+		}
+		if cp.Offset%every == 0 {
+			data, _ := json.Marshal(cp)
+			tmp := writeTemp(path, append(data, '\n'))
+			if die(i, "rename") { // the new checkpoint is complete on disk, but not yet in place
+				return stats, errCrash
+			}
+			must(os.Rename(tmp, path))
+		}
+	}
+	return stats, nil
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o counter .
+$ ./counter c checkpoint 9 || true
+checkpoint   started at offset  0, read 10 records, CRASH at record 9
+$ cat c/checkpoint.json
+{"offset":8,"windows":{"10:05":{"A001":2,"A002":2}}}
+$ ./counter c checkpoint
+checkpoint   started at offset  8, read 16 records, reached the end of the log
+$ diff ref/out.txt c/out.txt &amp;&amp; echo identical
+identical
+$ wc -l ref/out.txt a/out.txt b/out.txt c/out.txt
+ 10 ref/out.txt
+  8 a/out.txt
+ 12 b/out.txt
+ 10 c/out.txt
+ 40 total
+</code></pre>
+<p>لحظة الانهيار كانت آخر نقطة حفظ عند الإزاحة 8، وفيها النافذة 10:05 مفتوحة وعدّاداها 2 و2. هذه حالة غير فارغة، محفوظة مع الموضع الذي يقابلها. والقيدان 8 و9 عولجا قبل الانهيار ولم تشملهما نقطة حفظ، ونتيجة النافذة 10:05 كُتبت في الخرج.</p>
+<p>إعادة التشغيل بدأت من 8 بالعدّادات المحفوظة وقرأت 16 قيداً. القيد 8 رفع عدّاد <code>A002</code> إلى 3 مرة ثانية، والقيد 9 أغلق النافذة مرة ثانية، وكتبت <code>upsert</code> سطريها فوق السطرين الموجودين بالقيم نفسها. الخرج يطابق المرجع.</p>
+<p>المعالج قرأ 26 قيداً في التشغيلين والسجل فيه 24. القيدان 8 و9 سُلّما مرتين، وأثرهما في الخرج مرة واحدة. هذا معنى العبارة بدقة: التسليم مرة على الأقل، والأثر مرة واحدة بالضبط. وعدّ السطور يلخص النسخ الثلاث: 8 سطور حين ضاعت نتيجة، و12 حين تكررت، و10 كالمرجع.</p>
+<p>الترتيب داخل <code>checkpointed</code> مقصود: الخرج أولاً ثم نقطة الحفظ. لو عُكس لصار انهيار بينهما يضيّع نتيجة كما في <code>offset-first</code>، ولا يصلحه مفتاح. و<code>f.Sync()</code> قبل <code>rename</code> تحمي من انقطاع الكهرباء لا من موت البرنامج، وتفصيلها في <a href="../../concepts/04/lesson-01.html">درس WAL</a>.</p>
+<h2 id="example-3">مثال: انهيار عند كل قيد</h2>
+<p>الاختبار يقتل كل نسخة عند كل قيد من السجل، مرة بين الكتابتين ومرة بعد اكتمال الملف المؤقت لنقطة الحفظ وقبل <code>rename</code>، ثم يعيد تشغيلها ويقارن الخرج النهائي بخرج تشغيل لم ينهَر. نشغّله على النسختين الساذجتين ثم على نسخة نقطة الحفظ.</p>
+<pre data-file="crash_test.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func output(t *testing.T, dir string) string {
+	b, err := os.ReadFile(filepath.Join(dir, "out.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// TestCrashAnywhere kills every variant at every record and at both crash points,
+// restarts it, and compares the final output with the output of a run that never crashed.
+func TestCrashAnywhere(t *testing.T) {
+	recs := loadLog(filepath.Join(t.TempDir(), "orders.log"))
+	never := func(int, string) bool { return false }
+	for _, name := range []string{"offset-first", "output-first", "checkpoint"} {
+		t.Run(name, func(t *testing.T) {
+			ref := t.TempDir()
+			variants[name](ref, recs)
+			want := output(t, ref)
+
+			crashes, extra := 0, 0
+			var broken []string
+			for i := range recs {
+				for _, point := range []string{"between", "rename"} {
+					dir := t.TempDir()
+					die = func(offset int, p string) bool { return offset == i &amp;&amp; p == point }
+					first, err := variants[name](dir, recs)
+					die = never
+					if err != errCrash {
+						continue // this variant never reaches that point at this record
+					}
+					crashes++
+					second, err := variants[name](dir, recs) // the restart
+					if err != nil {
+						t.Fatal(err)
+					}
+					extra += first.Read + second.Read - len(recs)
+					if output(t, dir) != want {
+						broken = append(broken, fmt.Sprintf("%d/%s", i, point))
+					}
+				}
+			}
+			t.Logf("%d crashes injected, %d records read a second time", crashes, extra)
+			if len(broken) &gt; 0 {
+				t.Errorf("wrong output after a crash at record/point %v", broken)
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -run 'TestCrashAnywhere/(offset-first|output-first)' .
+--- FAIL: TestCrashAnywhere (0.10s)
+    --- FAIL: TestCrashAnywhere/offset-first (0.05s)
+        crash_test.go:51: 24 crashes injected, 63 records read a second time
+        crash_test.go:53: wrong output after a crash at record/point [4/between 9/between 13/between 18/between 22/between]
+    --- FAIL: TestCrashAnywhere/output-first (0.05s)
+        crash_test.go:51: 24 crashes injected, 85 records read a second time
+        crash_test.go:53: wrong output after a crash at record/point [4/between 9/between 13/between 18/between 22/between]
+FAIL
+FAIL	demo	0.102s
+FAIL
+$ go test -run 'TestCrashAnywhere/checkpoint' -v .
+=== RUN   TestCrashAnywhere
+=== RUN   TestCrashAnywhere/checkpoint
+    crash_test.go:51: 30 crashes injected, 84 records read a second time
+--- PASS: TestCrashAnywhere (0.24s)
+    --- PASS: TestCrashAnywhere/checkpoint (0.24s)
+PASS
+ok  	demo	0.245s
+</code></pre>
+<p>النسختان الساذجتان تفشلان عند القيود 4 و9 و13 و18 و22، وهي القيود الخمسة التي تغلق نافذة. عند القيود التسعة عشر الأخرى لا كتابة، فلا يضر الانهيار. اختبار يجرّب قيداً واحداً كان سينجح باحتمال 19 من 24، ولهذا يجرّب الاختبار كل القيود.</p>
+<p>نسخة نقطة الحفظ تنجح في 30 انهياراً: 24 بين الخرج ونقطة الحفظ، و6 بعد كتابة الملف المؤقت وقبل <code>rename</code>، واحد لكل نقطة حفظ. في الحالة الأخيرة يبقى ملف <code>checkpoint.json.tmp</code> كاملاً على القرص ولا يقرؤه أحد: إعادة التشغيل تقرأ <code>checkpoint.json</code> القديم. وفي المجموع قُرئ 84 قيداً مرة ثانية ولم يتغير سطر في الخرج.</p>
+<p>الاختبار يثبّت خاصية واحدة: الخرج بعد أي انهيار وإعادة تشغيل يساوي خرج تشغيل سليم. لا يهمه كم مرة قُرئ القيد، وهذا هو الفرق بين ضمان التسليم وضمان الأثر.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>الخسارة والتكرار لا يتركان خطأ في السجلات، فاكشفهما بالمطابقة. مجموع العدّادات في خرج يوم يجب أن يساوي عدد قيود ذلك اليوم في السجل: أقل منه يعني نتيجة ضاعت، وأكثر يعني تكراراً. وإذا كان الخرج جدولاً فالتكرار يظهر باستعلام مثل <code>SELECT win, sku, count(*) FROM results GROUP BY win, sku HAVING count(*) &gt; 1</code>. والأفضل أن يمنعه مفتاح أساسي على العمودين، وأن يكتب المعالج بجملة <code>INSERT ... ON CONFLICT (win, sku) DO UPDATE</code>. شغّل المطابقة بعد كل نشر، لأن النشر هو أكثر ما يقتل المعالج.</p>
+<p>وراقب نقاط الحفظ نفسها: عمر آخر نقطة ناجحة، ومدة كتابتها، وحجمها. عمر يكبر يعني أن النقاط تفشل أو تطول أكثر من الفترة بينها، وأن إعادة التشغيل القادمة ستعيد قراءة الكثير. في Flink هذه المقاييس <code>lastCheckpointDuration</code> و<code>lastCheckpointSize</code> و<code>numberOfFailedCheckpoints</code>. وبعد كل إعادة تشغيل سجّل رقمين: الإزاحة التي بدأت منها، وآخر إزاحة كانت قد قُرئت قبل الانهيار. الفرق هو ما سُلّم مرتين.</p>
+<p>وتذكّر حدود الضمان. الأثر مرة واحدة يصح لما تحت سيطرة المعالج: حالته، وخرج بمفتاح. أما بريد أُرسل أو طلب HTTP إلى خدمة أخرى في أثناء المعالجة فسيتكرر مع كل إعادة قراءة، ويحتاج عند مستقبله ما يحتاجه <a href="../../distributed-systems/06/lesson-02.html">مستهلك لا يضره التكرار</a>: معرّفاً ثابتاً يُكتشف به التكرار.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>الموضع ثم الخرج: مرة على الأكثر</td><td>خرج يحتمل النقص ولا يحتمل التكرار، كتنبيه لحظي</td><td>نتيجة تضيع بصمت عند كل انهيار بين الكتابتين</td></tr><tr><td>الخرج ثم الموضع بلا مفتاح: مرة على الأقل</td><td>مستهلك الخرج يزيل التكرار بنفسه</td><td>سطور مكررة بعد كل انهيار، ولا يصلح إلا إذا أمكن الاستغناء عن حفظ الحالة</td></tr><tr><td>نقطة حفظ وخرج بمفتاح</td><td>خرج في مخزن له مفتاح: جدول، أو مخزن مفتاح وقيمة</td><td>يشترط معالجة حتمية، والقارئ يرى نتائج لم تشملها نقطة حفظ بعد</td></tr><tr><td>نقطة حفظ وخرج في خطوة ذرية واحدة</td><td>الخرج والموضع في نظام واحد يدعم المعاملات</td><td>النتيجة لا تظهر إلا مع نقطة الحفظ، فيتأخر الخرج بقدر الفترة بين نقطتين</td></tr><tr><td>بلا حالة محفوظة: إعادة قراءة من الإزاحة 0 عند كل تشغيل</td><td>سجل صغير وحساب سريع، والخرج بمفتاح</td><td>زمن الإقلاع يكبر مع السجل، ويتوقف على مدة الاحتفاظ</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>حفظ الموضع عند الوسيط والحالة في ملف آخر، بكتابتين</strong> انهيار بينهما يعيدك بحالة لا تقابل الموضع، فتُعدّ قيود مرتين أو لا تُعدّ. احفظهما في ملف واحد أو معاملة واحدة.</li><li><strong>القول إن المعالج «يعالج كل قيد مرة واحدة بالضبط»</strong> كل انهيار يعيد قراءة ما بعد آخر نقطة حفظ. الدقيق أن التسليم مرة على الأقل وأن الأثر مرة واحدة، ولا يشمل ذلك بريداً أُرسل أو طلباً خرج إلى خدمة أخرى.</li><li><strong>كتابة نقطة الحفظ فوق الملف القديم في مكانه</strong> انهيار في منتصف الكتابة يترك ملفاً نصفه جديد، فلا تبقى نقطة صالحة للعودة. اكتب ملفاً مؤقتاً كاملاً ثم <code>rename</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر <code>every</code> إلى 1 ثم إلى 8 وأعد <code>go test -run TestCrashAnywhere/checkpoint -v</code>. ينجح الاختبار في الحالتين. قارن عدد القيود المقروءة مرة ثانية: 48 ثم 132، وكان 84. ما الذي تدفعه مقابل الرقم الأصغر؟</li><li>اكتب <code>TestCrashTwice</code> لنسخة نقطة الحفظ: انهيار عند القيد <code>i</code>، ثم انهيار ثانٍ في أثناء إعادة التشغيل عند القيد <code>j</code>، ثم تشغيل يكتمل، لكل زوج من القيمتين. يجب أن يطابق الخرج المرجع.</li><li>اكتب نسخة رابعة <code>atomic</code> تضع نتائج النوافذ المغلقة في حقل <code>Results</code> داخل ملف نقطة الحفظ، فتُكتب مع الإزاحة والحالة في <code>rename</code> واحد، بلا <code>upsert</code>. سجّلها في <code>variants</code>، وأضف اسمها إلى قائمة الاختبار، واقرأ خرجها من ذلك الحقل. متى تظهر نتيجة النافذة 10:05 للقارئ في هذه النسخة؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ماذا تعني «exactly once» في معالجة التدفقات؟ هل يُعالج كل حدث مرة واحدة فعلاً؟</summary><div><p>لا: بعد أي انهيار يعيد المعالج قراءة ما بعد آخر نقطة حفظ، فالتسليم مرة على الأقل. المقصود أن أثر كل حدث في الحالة وفي الخرج يظهر مرة واحدة. يتحقق ذلك بنقطة حفظ تجمع الحالة ومواضع القراءة ذرياً، وبخرج إما متكرر النتيجة بمفتاح، وإما يُكتب في المعاملة نفسها مع نقطة الحفظ. والضمان لا يتعدى حدود النظام: أثر خارجي كإرسال بريد سيتكرر ما لم يكن مستقبله متكرر النتيجة.</p></div></details><details class="qa"><summary>معالج يحتفظ بعدّادات نوافذ في الذاكرة ويحفظ موضعه عند الوسيط بعد كل رسالة. ماذا يحدث عند إعادة تشغيله، وكيف تصلحه؟</summary><div><p>يعود إلى موضعه بذاكرة فارغة، فتخسر النوافذ المفتوحة كل ما جمعته قبل الانهيار وتخرج نتائجها ناقصة. الإصلاح أن تُحفظ الحالة مع الموضع الذي يقابلها في كتابة واحدة ذرية، ويبدأ التشغيل من آخر نقطة حفظ. وما قُرئ بعدها يُعالج ثانية، فأكتب الخرج بمفتاح النافذة ليستبدل التكرار نفسه. وأختبر ذلك بقتل المعالج عند كل قيد ومقارنة الخرج بتشغيل سليم.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://arxiv.org/abs/1506.08603">Carbone وآخرون: Lightweight Asynchronous Snapshots for Distributed Dataflows</a></li><li><a href="https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/stateful-stream-processing/">Apache Flink: Stateful Stream Processing</a></li><li><a href="https://kafka.apache.org/44/design/design/#message-delivery-semantics">Apache Kafka: Message Delivery Semantics</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="data-systems/06/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"في المثال الأول ماتت \u003ccode>offset-first\u003c/code> عند القيد 9، وبعد إعادة التشغيل نقص خرجها سطرين. لماذا لم تُكتب النافذة 10:05 بعد العودة؟","options":["لأن عدّاداتها حُفظت في ملف أتلفه الانهيار عند الكتابة","لأن القيد 9 حُذف من السجل بعد قراءته الأولى","لأن \u003ccode>diff\u003c/code> يقارن بمرجع كتبته نسخة مختلفة من البرنامج","لأن الموضع المحفوظ 9 يتجاوز قيود تلك النافذة"],"answer":3,"why":"حُفظ الموضع قبل كتابة الخرج، فبدأت الإعادة من القيد 9 بعد قيود النافذة 10:05، ولم يبقَ ما يعيد حسابها."},{"q":"نسخة نقطة الحفظ قرأت 26 قيداً والسجل فيه 24، وخرجها يطابق المرجع. ما الذي منع التكرار في الخرج؟","options":["نقطة الحفظ تمنع قراءة أي قيد مرتين بعد الانهيار","السجل يتذكر القيود المسلّمة ويحذف المكرر منها","المعالج قارن خرجه بالمرجع وحذف السطور الزائدة","الكتابة بمفتاح استبدلت السطر المكرر بقيمته نفسها"],"answer":3,"why":"القيدان 8 و9 عولجا مرتين، وأعادت المعالجة الحتمية حساب العدد نفسه، فكتبته \u003ccode>upsert\u003c/code> فوق السطر الموجود بدل أن تلحق سطراً جديداً."},{"q":"لماذا تُحفظ الحالة والإزاحة في ملف واحد يُستبدل بـ \u003ccode>rename\u003c/code>، لا في ملفين؟","options":["لأن \u003ccode>rename\u003c/code> يضغط الملف فيصغر حجم نقطة الحفظ","ليستطيع مستهلكون آخرون قراءة الحالة من الملف نفسه","لتبقى الحالة مقابلة للإزاحة تماماً عند أي انهيار","لأن ملفاً واحداً أسرع في القراءة عند الإقلاع من ملفين"],"answer":2,"why":"بملفين توجد لحظة كُتب فيها أحدهما دون الآخر، والانهيار فيها يترك عدّادات لا تطابق الموضع، وبملف واحد يُستبدل ذرياً لا توجد هذه اللحظة."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../data-systems/06/lesson-05.html">السابق · ربط التدفقات: تدفق مع جدول وتدفق مع تدفق</a><a href="../../data-systems/07/lesson-01.html">التالي · فك الترميز المنطقي: WAL كتدفق تغييرات</a></nav></main>
+</div></div>
+</body></html>
