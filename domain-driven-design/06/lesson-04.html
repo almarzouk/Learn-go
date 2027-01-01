@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متى يكون DDD أكثر مما تحتاج: Transaction Script لمجال بسيط · مسار التصميم الموجَّه بالمجال · الأكاديمية</title>
+<meta name="description" content="في الكتالوج شاشة وسوم tags: أنشئ وسماً، وغيّر اسمه، واحذفه، واعرض الكل. سأل الفريق رنا عن قواعدها فأجابت بجملة واحدة: «لا يتكرر الاسم». وكان الفريق قد">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../domain-driven-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="domain-driven-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Domain-Driven Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="38" data-lesson="domain-driven-design/06/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تقسيم نظام كبير حسب المجال</a></nav>
+<h1>متى يكون DDD أكثر مما تحتاج: Transaction Script لمجال بسيط</h1><p class="term" lang="en" dir="ltr">When a rich model is too much</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: شاشة وسوم بالعدّة الكاملة</a></li><li><a href="#example-2">مثال: دالة لكل عملية، والاختبار نفسه</a></li><li><a href="#example-3">مثال: التجربة المعكوسة: قاعدة تسعير واحدة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-2">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في الكتالوج شاشة وسوم tags: أنشئ وسماً، وغيّر اسمه، واحذفه، واعرض الكل. سأل الفريق رنا عن قواعدها فأجابت بجملة واحدة: «لا يتكرر الاسم». وكان الفريق قد أنهى لتوّه المراحل الخمس الأولى من هذا المسار، فبنى الشاشة كما تعلّم: aggregate ومصنع ومستودع بتنفيذين وأحداث مجال ووحدة عمل.</p>
+<p>تعمل الشاشة واختباراتها ناجحة. ثم سأل مطور جديد: أين القاعدة؟ وبعد تسعة ملفات وجدها في قيد <code>UNIQUE</code> في قاعدة البيانات.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس ثمن العدّة الكاملة على مجال بسيط: الملفات والسطور وما يمر به تغيير اسم واحد.</li><li>تكتب السلوك نفسه Transaction Script، وتثبت باختبار واحد أن النسختين تتصرفان بالطريقة نفسها.</li><li>تختار بين Transaction Script وActive Record ونموذج المجال من نوع المجال الفرعي وتشابك قواعده، وتعرف العلامة التي تقول إن السكربت ضاق.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل لبنة في هذا المسار تستحق ثمنها حين تحمي شيئاً. الـaggregate يحمي قاعدة على عدة كائنات تتغير معاً. والمصنع يحمي شرطاً عند الإنشاء. والحدث يخبر من ينتظره. والمستودع بتنفيذين يتيح أن تُختبر القرارات دون قاعدة بيانات. فإن لم تكن هناك قرارات بقي الثمن وحده: طبقات تنقل اسماً من طرف إلى طرف دون أن تقول عنه شيئاً. وعرفت هذا بصورته العامة في <a href="../../clean-code/07/lesson-07.html">KISS وYAGNI</a> وفي <a href="../../design-patterns/01/lesson-01.html">متى يضر النمط</a>.</p>
+<p>البديل له اسم قديم. في فهرس Martin Fowler لأنماط تطبيقات المؤسسات نمط Transaction Script: دالة لكل عملية، تقرأ وتقرر وتكتب من أولها إلى آخرها. وفيه نمط Domain Model، وهو ما بنيته منذ المرحلة الثانية. وبينهما خطوة وسطى من أنماط الوصول إلى البيانات في الفهرس نفسه، هي Active Record: كائن يمثل صفاً ويعرف كيف يحفظ نفسه وفيه فحوص صغيرة، ويناسب بيانات متشعبة قواعدها قليلة. وTransaction Script ليس النسخة الرديئة من نموذج المجال. هو الأنسب حين تكون العملية «خذ هذا واحفظه».</p>
+<p>كيف تختار؟ ربط Vlad Khononov هذه الأشكال بنوع المجال الفرعي وتعقيد قواعده. <a href="../01/lesson-06.html">درس المجالات الفرعية</a> صنّف أجزاء قرطاس ووضع الوسوم في الداعم، وهذا الدرس يكمل: الصنف يقترح، وتشابك القواعد يحكم. اسأل سؤالين. كم قاعدة تشترك في البيانات نفسها؟ وكم عملية تحتاج القاعدة الواحدة؟ قاعدة واحدة في عملية واحدة مكانها السكربت. وقاعدة تحتاجها أربع عمليات تُنسخ أربع مرات في السكربت، وتُكتب مرة في النموذج. المثال الأخير يقيس هذا الطرف الآخر.</p>
+<p>والقرار هنا عن لبنات النموذج، لا عن <a href="../../phases/08/lesson-09.html">التصميم الموجَّه بالمجال</a> كله. السكربت أيضاً يتكلم اللغة المشتركة، ويعيش داخل سياق له حد وجداول تخصه. هذان يفيدان كل سياق مهما كان بسيطاً. والقرار يُراجع: الحدود تجعل استبدال سكربت بنموذج داخل سياق واحد عملاً لا يشعر به غيره.</p>
+<h2 id="example-1">مثال: شاشة وسوم بالعدّة الكاملة</h2>
+<p>تسعة ملفات في <code>kit</code>، كُتب كل منها كما في المراحل السابقة دون مبالغة. الاختبار <code>behaves</code> يصف الشاشة كما تراها رنا، ونشغّله على مستودع PostgreSQL ومستودع الذاكرة. ثم نعدّ السطور، والملفات التي يمر بها تغيير الاسم، والقرارات في طبقة المجال، والأحداث التي نُشرت.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="kit/app/service.go"><code class="language-go">package app
+
+import (
+	"context"
+
+	"demo/kit/domain"
+)
+
+type TagService struct{ uow UnitOfWork }
+
+func NewTagService(uow UnitOfWork) TagService { return TagService{uow} }
+
+func (s TagService) Create(ctx context.Context, name string) (string, error) {
+	t := domain.NewTag(name)
+	err := s.uow.Do(ctx, func(tags domain.TagRepository, record func(...domain.Event)) error {
+		record(t.Events()...)
+		return tags.Add(ctx, t)
+	})
+	return t.ID(), err
+}
+
+func (s TagService) Rename(ctx context.Context, id, name string) error {
+	return s.uow.Do(ctx, func(tags domain.TagRepository, record func(...domain.Event)) error {
+		t, err := tags.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		t.Rename(name)
+		record(t.Events()...)
+		return tags.Save(ctx, t)
+	})
+}
+
+func (s TagService) Delete(ctx context.Context, id string) error {
+	return s.uow.Do(ctx, func(tags domain.TagRepository, record func(...domain.Event)) error {
+		t, err := tags.Get(ctx, id)
+		if err != nil {
+			return err
+		}
+		t.Delete()
+		record(t.Events()...)
+		return tags.Remove(ctx, t)
+	})
+}
+
+func (s TagService) Names(ctx context.Context) ([]string, error) {
+	var names []string
+	err := s.uow.Do(ctx, func(tags domain.TagRepository, _ func(...domain.Event)) error {
+		all, err := tags.All(ctx)
+		for _, t := range all {
+			names = append(names, t.Name())
+		}
+		return err
+	})
+	return names, err
+}
+</code></pre>
+<pre data-file="catalog.sql"><code class="language-sql">CREATE SCHEMA catalog;
+CREATE TABLE catalog.tags (id uuid PRIMARY KEY DEFAULT uuidv7(), name text NOT NULL UNIQUE);
+CREATE TABLE catalog.events (id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, type text NOT NULL, tag_id uuid NOT NULL);
+</code></pre>
+<pre data-file="kit/domain/tag.go"><code class="language-go">package domain
+
+import "errors"
+
+var (
+	ErrNameTaken = errors.New("tag name is taken")
+	ErrNotFound  = errors.New("no such tag")
+)
+
+// Tag is the aggregate root, and the whole aggregate.
+type Tag struct {
+	id     string
+	name   string
+	events []Event
+}
+
+func (t *Tag) ID() string   { return t.id }
+func (t *Tag) Name() string { return t.name }
+
+func (t *Tag) Rename(name string) {
+	t.name = name
+	t.events = append(t.events, TagRenamed{TagID: t.id, Name: name})
+}
+
+func (t *Tag) Delete() {
+	t.events = append(t.events, TagDeleted{TagID: t.id})
+}
+
+// Events returns what happened since the tag was loaded.
+func (t *Tag) Events() []Event { return t.events }
+</code></pre>
+<pre data-file="kit/domain/factory.go"><code class="language-go">package domain
+
+import "uuid"
+
+// NewTag creates a tag that did not exist before.
+func NewTag(name string) *Tag {
+	id := uuid.NewV7().String()
+	return &amp;Tag{id: id, name: name, events: []Event{TagCreated{TagID: id, Name: name}}}
+}
+
+// RestoreTag rebuilds a stored tag. It records no event.
+func RestoreTag(id, name string) *Tag {
+	return &amp;Tag{id: id, name: name}
+}
+</code></pre>
+<pre data-file="kit/domain/events.go"><code class="language-go">package domain
+
+type Event interface {
+	Type() string
+	Tag() string
+}
+
+type TagCreated struct{ TagID, Name string }
+type TagRenamed struct{ TagID, Name string }
+type TagDeleted struct{ TagID string }
+
+func (TagCreated) Type() string { return "TagCreated" }
+func (TagRenamed) Type() string { return "TagRenamed" }
+func (TagDeleted) Type() string { return "TagDeleted" }
+
+func (e TagCreated) Tag() string { return e.TagID }
+func (e TagRenamed) Tag() string { return e.TagID }
+func (e TagDeleted) Tag() string { return e.TagID }
+</code></pre>
+<pre data-file="kit/domain/repository.go"><code class="language-go">package domain
+
+import "context"
+
+// TagRepository hides the storage from the use cases.
+type TagRepository interface {
+	Add(ctx context.Context, t *Tag) error
+	Get(ctx context.Context, id string) (*Tag, error)
+	Save(ctx context.Context, t *Tag) error
+	Remove(ctx context.Context, t *Tag) error
+	All(ctx context.Context) ([]*Tag, error)
+}
+</code></pre>
+<pre data-file="kit/app/unit_of_work.go"><code class="language-go">package app
+
+import (
+	"context"
+
+	"demo/kit/domain"
+)
+
+// UnitOfWork commits the aggregate and its events together.
+type UnitOfWork interface {
+	Do(ctx context.Context, work func(tags domain.TagRepository, record func(...domain.Event)) error) error
+}
+</code></pre>
+<pre data-file="kit/infra/postgres_tags.go"><code class="language-go">package infra
+
+import (
+	"context"
+	"errors"
+
+	"demo/kit/domain"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+type PostgresTags struct{ tx pgx.Tx }
+
+func (r PostgresTags) Add(ctx context.Context, t *domain.Tag) error {
+	_, err := r.tx.Exec(ctx, `INSERT INTO catalog.tags (id, name) VALUES ($1, $2)`, t.ID(), t.Name())
+	return translate(err)
+}
+
+func (r PostgresTags) Get(ctx context.Context, id string) (*domain.Tag, error) {
+	var name string
+	err := r.tx.QueryRow(ctx, `SELECT name FROM catalog.tags WHERE id = $1 FOR UPDATE`, id).Scan(&amp;name)
+	if err != nil {
+		return nil, translate(err)
+	}
+	return domain.RestoreTag(id, name), nil
+}
+
+func (r PostgresTags) Save(ctx context.Context, t *domain.Tag) error {
+	_, err := r.tx.Exec(ctx, `UPDATE catalog.tags SET name = $2 WHERE id = $1`, t.ID(), t.Name())
+	return translate(err)
+}
+
+func (r PostgresTags) Remove(ctx context.Context, t *domain.Tag) error {
+	_, err := r.tx.Exec(ctx, `DELETE FROM catalog.tags WHERE id = $1`, t.ID())
+	return err
+}
+
+func (r PostgresTags) All(ctx context.Context) ([]*domain.Tag, error) {
+	rows, _ := r.tx.Query(ctx, `SELECT id::text, name FROM catalog.tags ORDER BY name`)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (*domain.Tag, error) {
+		var id, name string
+		err := row.Scan(&amp;id, &amp;name)
+		return domain.RestoreTag(id, name), err
+	})
+}
+
+func translate(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &amp;pg) &amp;&amp; pg.Code == "23505" {
+		return domain.ErrNameTaken
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.ErrNotFound
+	}
+	return err
+}
+</code></pre>
+<pre data-file="kit/infra/postgres_uow.go"><code class="language-go">package infra
+
+import (
+	"context"
+
+	"demo/kit/domain"
+
+	"github.com/jackc/pgx/v5"
+)
+
+type PostgresUnitOfWork struct{ DB *pgx.Conn }
+
+func (u PostgresUnitOfWork) Do(ctx context.Context, work func(domain.TagRepository, func(...domain.Event)) error) error {
+	return pgx.BeginFunc(ctx, u.DB, func(tx pgx.Tx) error {
+		var recorded []domain.Event
+		err := work(PostgresTags{tx}, func(events ...domain.Event) { recorded = append(recorded, events...) })
+		if err != nil {
+			return err
+		}
+		for _, e := range recorded { // nobody reads them yet
+			if _, err := tx.Exec(ctx, `INSERT INTO catalog.events (type, tag_id) VALUES ($1, $2)`, e.Type(), e.Tag()); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+</code></pre>
+<pre data-file="kit/infra/memory.go"><code class="language-go">package infra
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"strings"
+
+	"demo/kit/domain"
+)
+
+// MemoryTags is the second repository, and its own unit of work: for tests without a database.
+type MemoryTags struct{ names map[string]string }
+
+func NewMemoryTags() *MemoryTags { return &amp;MemoryTags{map[string]string{}} }
+
+func (m *MemoryTags) Do(ctx context.Context, work func(domain.TagRepository, func(...domain.Event)) error) error {
+	return work(m, func(...domain.Event) {})
+}
+
+func (m *MemoryTags) Add(ctx context.Context, t *domain.Tag) error { return m.Save(ctx, t) }
+
+func (m *MemoryTags) Get(_ context.Context, id string) (*domain.Tag, error) {
+	name, ok := m.names[id]
+	if !ok {
+		return nil, domain.ErrNotFound
+	}
+	return domain.RestoreTag(id, name), nil
+}
+
+// Save repeats the UNIQUE rule of the real table.
+func (m *MemoryTags) Save(_ context.Context, t *domain.Tag) error {
+	for id, name := range m.names {
+		if name == t.Name() &amp;&amp; id != t.ID() {
+			return domain.ErrNameTaken
+		}
+	}
+	m.names[t.ID()] = t.Name()
+	return nil
+}
+
+func (m *MemoryTags) Remove(_ context.Context, t *domain.Tag) error {
+	delete(m.names, t.ID())
+	return nil
+}
+
+func (m *MemoryTags) All(context.Context) ([]*domain.Tag, error) {
+	var all []*domain.Tag
+	for _, id := range slices.SortedFunc(maps.Keys(m.names), func(a, b string) int {
+		return strings.Compare(m.names[a], m.names[b])
+	}) {
+		all = append(all, domain.RestoreTag(id, m.names[id]))
+	}
+	return all, nil
+}
+</code></pre>
+<pre data-file="tags_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"os"
+	"slices"
+	"testing"
+
+	"demo/kit/app"
+	"demo/kit/infra"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Tags is what the screen needs, whatever stands behind it.
+type Tags interface {
+	Create(ctx context.Context, name string) (id string, err error)
+	Rename(ctx context.Context, id, name string) error
+	Delete(ctx context.Context, id string) error
+	Names(ctx context.Context) ([]string, error)
+}
+
+func behaves(t *testing.T, tags Tags) {
+	ctx := t.Context()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	office, err := tags.Create(ctx, "office")
+	must(err)
+	school, err := tags.Create(ctx, "school")
+	must(err)
+	if _, err := tags.Create(ctx, "office"); err == nil || err.Error() != "tag name is taken" {
+		t.Error("a second office: got", err)
+	}
+	if err := tags.Rename(ctx, school, "office"); err == nil || err.Error() != "tag name is taken" {
+		t.Error("school renamed to office: got", err)
+	}
+	must(tags.Rename(ctx, school, "back to school"))
+	must(tags.Delete(ctx, office))
+	if err := tags.Rename(ctx, office, "desk"); err == nil || err.Error() != "no such tag" {
+		t.Error("renaming a deleted tag: got", err)
+	}
+	names, err := tags.Names(ctx)
+	must(err)
+	if !slices.Equal(names, []string{"back to school"}) {
+		t.Error("names:", names)
+	}
+}
+
+func database(t *testing.T) *pgx.Conn {
+	db, err := pgx.Connect(t.Context(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close(context.Background()) })
+	if _, err := db.Exec(t.Context(), `TRUNCATE catalog.tags`); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestKitOnPostgres(t *testing.T) {
+	behaves(t, app.NewTagService(infra.PostgresUnitOfWork{DB: database(t)}))
+}
+
+func TestKitInMemory(t *testing.T) {
+	behaves(t, app.NewTagService(infra.NewMemoryTags()))
+}
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f catalog.sql
+$ go test -count=1 -v . | grep -- '---'
+--- PASS: TestKitOnPostgres (0.01s)
+--- PASS: TestKitInMemory (0.00s)
+$ wc -l kit/*/*.go
+  56 kit/app/service.go
+  12 kit/app/unit_of_work.go
+  18 kit/domain/events.go
+  14 kit/domain/factory.go
+  12 kit/domain/repository.go
+  30 kit/domain/tag.go
+  55 kit/infra/memory.go
+  57 kit/infra/postgres_tags.go
+  27 kit/infra/postgres_uow.go
+ 281 total
+$ grep -rlE 'Rename|Save\(' kit | wc -l
+6
+$ grep -n 'if ' kit/domain/*.go || echo "no decision in kit/domain"
+no decision in kit/domain
+$ psql -c "SELECT type, count(*) FROM catalog.events GROUP BY type ORDER BY type"
+    type    | count
+------------+-------
+ TagCreated |     2
+ TagDeleted |     1
+ TagRenamed |     1
+(3 rows)
+</code></pre>
+<p>الاختباران ناجحان، والكود سليم سطراً سطراً. انظر إلى ما بعدهما. 281 سطراً في تسعة ملفات، وتغيير الاسم يمر بستة منها: الخدمة والـaggregate والحدث وواجهة المستودع وتنفيذاه.</p>
+<p>والسطر الأهم <code>no decision in kit/domain</code>: طبقة المجال ليس فيها <code>if</code> واحدة، لأن أعمال هذه الشاشة ليس فيها قرار يأخذه الوسم عن نفسه. وقاعدة رنا الوحيدة لا يستطيع الـaggregate أن يحميها، فهي قاعدة <a href="../03/lesson-07.html">أوسع من aggregate واحد</a>: يحميها القيد <code>UNIQUE</code>، ويترجم <code>translate</code> خطأه. ولأن المستودع له تنفيذان كُتبت القاعدة مرة ثانية في <code>memory.go</code>.</p>
+<p>والجدول الأخير أربعة أحداث في جدول لا يقرؤه أحد. لم يطلبها سياق آخر. كُتبت لأن العدّة فيها أحداث.</p>
+<h2 id="example-2">مثال: دالة لكل عملية، والاختبار نفسه</h2>
+<p>الملف <code>script/tags.go</code> هو الشاشة كلها: دالة لكل عملية، وفيها SQL الخاص بها. <code>script_test.go</code> يشغّل عليه الاختبار <code>behaves</code> نفسه دون تغيير، و<code>compare.sh</code> يضع أرقام النسختين جنباً إلى جنب.</p>
+<pre data-file="script/tags.go"><code class="language-go">// Package script is the tags screen as a transaction script: one function, one operation, its SQL.
+package script
+
+import (
+	"context"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+var (
+	ErrNameTaken = errors.New("tag name is taken")
+	ErrNotFound  = errors.New("no such tag")
+)
+
+type Tags struct{ DB *pgx.Conn }
+
+func (s Tags) Create(ctx context.Context, name string) (id string, err error) {
+	err = s.DB.QueryRow(ctx, `INSERT INTO catalog.tags (name) VALUES ($1) RETURNING id::text`, name).Scan(&amp;id)
+	return id, known(err)
+}
+
+func (s Tags) Rename(ctx context.Context, id, name string) error {
+	tag, err := s.DB.Exec(ctx, `UPDATE catalog.tags SET name = $2 WHERE id = $1`, id, name)
+	return changedOne(tag, err)
+}
+
+func (s Tags) Delete(ctx context.Context, id string) error {
+	tag, err := s.DB.Exec(ctx, `DELETE FROM catalog.tags WHERE id = $1`, id)
+	return changedOne(tag, err)
+}
+
+func (s Tags) Names(ctx context.Context) ([]string, error) {
+	rows, _ := s.DB.Query(ctx, `SELECT name FROM catalog.tags ORDER BY name`)
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+func changedOne(tag pgconn.CommandTag, err error) error {
+	if err == nil &amp;&amp; tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return known(err)
+}
+
+// known turns the UNIQUE violation into the one rule of this screen.
+func known(err error) error {
+	var pg *pgconn.PgError
+	if errors.As(err, &amp;pg) &amp;&amp; pg.Code == "23505" {
+		return ErrNameTaken
+	}
+	return err
+}
+</code></pre>
+<pre data-file="script_test.go"><code class="language-go">package main
+
+import (
+	"testing"
+
+	"demo/script"
+)
+
+func TestScript(t *testing.T) {
+	behaves(t, script.Tags{DB: database(t)})
+}
+</code></pre>
+<pre data-file="compare.sh"><code class="language-bash">echo "version  files  lines  types  files a rename goes through"
+for version in kit script; do
+    files=$(find $version -name '*.go' | wc -l)
+    lines=$(find $version -name '*.go' -exec cat {} + | wc -l)
+    types=$(grep -rh '^type ' $version | wc -l)
+    rename=$(grep -rlE 'Rename|Save\(' $version | wc -l)
+    printf '%-7s %6d %6d %6d %6d\n' $version $files $lines $types $rename
+done
+</code></pre>
+<pre class="terminal"><code>$ go test -count=1 -v . | grep -- '---'
+--- PASS: TestScript (0.01s)
+--- PASS: TestKitOnPostgres (0.01s)
+--- PASS: TestKitInMemory (0.00s)
+$ bash compare.sh
+version  files  lines  types  files a rename goes through
+kit          9    281     11      6
+script       1     53      1      1
+</code></pre>
+<p>ثلاثة اختبارات ناجحة بنص اختبار واحد: من ينظر إلى الشاشة لا يستطيع أن يعرف أي نسخة وراءها. وفي الجدول الفرق كله: ملف بدل تسعة، و53 سطراً بدل 281، ونوع بدل أحد عشر. وقاعدة رنا ما زال يحميها القيد <code>UNIQUE</code>، ودالة <code>known</code> تسمّيها باسمها في الملف الوحيد الذي يفتحه المطور الجديد.</p>
+<p>ولاحظ ما لم نتنازل عنه. الأخطاء لها أسماء من كلام الشاشة، والفحص والكتابة عبارة واحدة فلا يتسلل بينهما أحد، والاختبار يعمل على PostgreSQL حقيقية. السكربت البسيط ليس سكربتاً مهملاً.</p>
+<p>وما خسرناه: اختبار بلا PostgreSQL، ومكان جاهز لقاعدة ثانية إن جاءت. الأول لم يكن يفحص إلا نسخة من القاعدة كتبناها نحن في الذاكرة. والثاني تدفع ثمنه يوم تأتي القاعدة، لا قبلها.</p>
+<h2 id="example-3">مثال: التجربة المعكوسة: قاعدة تسعير واحدة</h2>
+<p>نعود إلى اليوم الذي بدأ فيه قرطاس بيع المكاتب، وقالت هدى: «المكتب لا يُشحن مجاناً مهما بلغ المجموع». في <code>script</code> أربع عمليات على الطلبية كل منها Transaction Script، وفي <code>model</code> الطلبية نفسها كائناً (مستودعها لا يظهر لأن القاعدة لا تمر به). نشغّل اختبار القاعدة، ثم نطبّق تعديل كل نسخة من ملف <code>patch</code> ونعدّ المواضع. وفي الآخر نعيد موضعاً واحداً في السكربت إلى ما كان، كما لو نسيه أحد.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/jackc/pgx/v5@v5.14.0
+</code></pre>
+<pre data-file="script/ordering.go"><code class="language-go">// Package script: four operations of ordering, each a transaction script. Amounts are in cents.
+package script
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+)
+
+const goodsSQL = `SELECT sum(l.quantity * l.price), o.discount, o.carrier_fee
+	FROM ordering.orders o JOIN ordering.lines l ON l.order_id = o.id WHERE o.id = $1 GROUP BY o.id`
+
+// Cart is the total that the cart page shows.
+func Cart(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+	var goods, discount, fee int
+	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
+		return 0, err
+	}
+	if goods-discount &gt;= 5000 {
+		fee = 0
+	}
+	return goods - discount + fee, nil
+}
+
+// Place freezes the total that the customer will pay.
+func Place(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+	var goods, discount, fee int
+	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
+		return 0, err
+	}
+	if goods-discount &gt;= 5000 {
+		fee = 0
+	}
+	total := goods - discount + fee
+	_, err := db.Exec(ctx, `UPDATE ordering.orders SET total = $2 WHERE id = $1`, id, total)
+	return total, err
+}
+
+// ChangeQuantity changes one line and the frozen total.
+func ChangeQuantity(ctx context.Context, db *pgx.Conn, id, sku string, quantity int) (int, error) {
+	if _, err := db.Exec(ctx, `UPDATE ordering.lines SET quantity = $3 WHERE order_id = $1 AND sku = $2`, id, sku, quantity); err != nil {
+		return 0, err
+	}
+	var goods, discount, fee int
+	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
+		return 0, err
+	}
+	if goods-discount &gt;= 5000 {
+		fee = 0
+	}
+	total := goods - discount + fee
+	_, err := db.Exec(ctx, `UPDATE ordering.orders SET total = $2 WHERE id = $1`, id, total)
+	return total, err
+}
+
+// Invoice is the text that Karim sends to a company.
+func Invoice(ctx context.Context, db *pgx.Conn, id string) (string, error) {
+	var goods, discount, fee int
+	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
+		return "", err
+	}
+	if goods-discount &gt;= 5000 {
+		fee = 0
+	}
+	return fmt.Sprintf("goods %d, discount %d, shipping %d, total %d", goods, discount, fee, goods-discount+fee), nil
+}
+</code></pre>
+<pre data-file="model/order.go"><code class="language-go">// Package model: the same four operations around one Order. Amounts are in cents.
+package model
+
+import "fmt"
+
+const freeShippingAbove = 5000
+
+type Line struct {
+	SKU             string
+	Quantity, Price int
+}
+
+type Order struct {
+	Lines                []Line
+	Discount, CarrierFee int
+}
+
+func (o *Order) goods() (sum int) {
+	for _, l := range o.Lines {
+		sum += l.Quantity * l.Price
+	}
+	return sum
+}
+
+func (o *Order) shipping() int {
+	if o.goods()-o.Discount &gt; freeShippingAbove {
+		return 0
+	}
+	return o.CarrierFee
+}
+
+func (o *Order) Total() int { return o.goods() - o.Discount + o.shipping() }
+
+// line returns the line of one product, or nil.
+func (o *Order) line(sku string) *Line {
+	for i := range o.Lines {
+		if o.Lines[i].SKU == sku {
+			return &amp;o.Lines[i]
+		}
+	}
+	return nil
+}
+
+func (o *Order) ChangeQuantity(sku string, quantity int) {
+	if l := o.line(sku); l != nil {
+		l.Quantity = quantity
+	}
+}
+
+func (o *Order) Invoice() string {
+	return fmt.Sprintf("goods %d, discount %d, shipping %d, total %d", o.goods(), o.Discount, o.shipping(), o.Total())
+}
+</code></pre>
+<pre data-file="ordering.sql"><code class="language-sql">CREATE SCHEMA ordering;
+CREATE TABLE ordering.orders (id text PRIMARY KEY, discount integer NOT NULL, carrier_fee integer NOT NULL, total integer);
+CREATE TABLE ordering.lines (order_id text NOT NULL REFERENCES ordering.orders, sku text NOT NULL,
+    quantity integer NOT NULL, price integer NOT NULL, PRIMARY KEY (order_id, sku));
+-- Omar: one desk (319.00) and two pens (1.50). Carrier fee for 28 kg: 19.00.
+INSERT INTO ordering.orders VALUES ('ord-1', 0, 1900);
+INSERT INTO ordering.lines VALUES ('ord-1', 'desk-1', 1, 31900), ('ord-1', 'pen-1', 2, 150);
+</code></pre>
+<pre data-file="rule_test.go"><code class="language-go">package main
+
+import (
+	"context"
+	"os"
+	"strings"
+	"testing"
+
+	"demo/model"
+	"demo/script"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// A desk never ships free: 319.00 + 2 * 1.50 + 19.00 = 341.00, whoever asks.
+const want = 34100
+
+func TestScript(t *testing.T) {
+	db, err := pgx.Connect(t.Context(), os.Getenv("DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close(context.Background())
+
+	cart, _ := script.Cart(t.Context(), db, "ord-1")
+	placed, _ := script.Place(t.Context(), db, "ord-1")
+	changed, _ := script.ChangeQuantity(t.Context(), db, "ord-1", "pen-1", 2)
+	invoice, _ := script.Invoice(t.Context(), db, "ord-1")
+	check(t, cart, placed, changed, invoice)
+}
+
+func TestModel(t *testing.T) {
+	o := &amp;model.Order{CarrierFee: 1900, Lines: []model.Line{{SKU: "desk-1", Quantity: 1, Price: 31900}, {SKU: "pen-1", Quantity: 1, Price: 150}}}
+	o.ChangeQuantity("pen-1", 2)
+	check(t, o.Total(), o.Total(), o.Total(), o.Invoice())
+}
+
+func check(t *testing.T, cart, placed, changed int, invoice string) {
+	t.Helper()
+	if cart != want || placed != want || changed != want || !strings.HasSuffix(invoice, "total 34100") {
+		t.Errorf("want %d\n cart %d, placed %d, changed %d\n invoice: %s", want, cart, placed, changed, invoice)
+	}
+}
+</code></pre>
+<pre data-file="script.patch"><code class="language-text">--- a/script/ordering.go
++++ b/script/ordering.go
+@@ -11 +11 @@ import (
+-const goodsSQL = `SELECT sum(l.quantity * l.price), o.discount, o.carrier_fee
++const goodsSQL = `SELECT sum(l.quantity * l.price), o.discount, o.carrier_fee, bool_or(l.sku = 'desk-1')
+@@ -17 +17,2 @@ func Cart(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+-	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
++	var desk bool
++	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee, &amp;desk); err != nil {
+@@ -20 +21 @@ func Cart(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+-	if goods-discount &gt;= 5000 {
++	if goods-discount &gt;= 5000 &amp;&amp; !desk {
+@@ -29 +30,2 @@ func Place(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+-	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
++	var desk bool
++	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee, &amp;desk); err != nil {
+@@ -32 +34 @@ func Place(ctx context.Context, db *pgx.Conn, id string) (int, error) {
+-	if goods-discount &gt;= 5000 {
++	if goods-discount &gt;= 5000 &amp;&amp; !desk {
+@@ -46 +48,2 @@ func ChangeQuantity(ctx context.Context, db *pgx.Conn, id, sku string, quantity
+-	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
++	var desk bool
++	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee, &amp;desk); err != nil {
+@@ -49 +52 @@ func ChangeQuantity(ctx context.Context, db *pgx.Conn, id, sku string, quantity
+-	if goods-discount &gt;= 5000 {
++	if goods-discount &gt;= 5000 &amp;&amp; !desk {
+@@ -60 +63,2 @@ func Invoice(ctx context.Context, db *pgx.Conn, id string) (string, error) {
+-	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee); err != nil {
++	var desk bool
++	if err := db.QueryRow(ctx, goodsSQL, id).Scan(&amp;goods, &amp;discount, &amp;fee, &amp;desk); err != nil {
+@@ -63 +67 @@ func Invoice(ctx context.Context, db *pgx.Conn, id string) (string, error) {
+-	if goods-discount &gt;= 5000 {
++	if goods-discount &gt;= 5000 &amp;&amp; !desk {
+</code></pre>
+<pre data-file="model.patch"><code class="language-text">--- a/model/order.go
++++ b/model/order.go
+@@ -26 +26 @@ func (o *Order) shipping() int {
+-	if o.goods()-o.Discount &gt; freeShippingAbove {
++	if o.goods()-o.Discount &gt; freeShippingAbove &amp;&amp; o.line("desk-1") == nil {
+</code></pre>
+<pre class="terminal"><code>$ psql -q -f ordering.sql
+$ go test -count=1 .
+--- FAIL: TestScript (0.01s)
+    rule_test.go:29: want 34100
+         cart 32200, placed 32200, changed 32200
+         invoice: goods 32200, discount 0, shipping 0, total 32200
+--- FAIL: TestModel (0.00s)
+    rule_test.go:35: want 34100
+         cart 32200, placed 32200, changed 32200
+         invoice: goods 32200, discount 0, shipping 0, total 32200
+FAIL
+FAIL	demo	0.013s
+FAIL
+$ patch -s -p1 &lt; script.patch
+$ patch -s -p1 &lt; model.patch
+$ go test -count=1 .
+ok  	demo	0.013s
+$ for v in script model; do echo "$v: $(grep -c '^@@' $v.patch) places in $(sed -n 's/^@@.*@@ func //p' $v.patch | sort -u | wc -l) functions"; done
+script: 9 places in 4 functions
+model: 1 places in 1 functions
+$ sed -i '/^func Invoice/,$ s/ &amp;&amp; !desk//' script/ordering.go
+$ go test -count=1 .
+--- FAIL: TestScript (0.01s)
+    rule_test.go:29: want 34100
+         cart 34100, placed 34100, changed 34100
+         invoice: goods 32200, discount 0, shipping 0, total 32200
+FAIL
+FAIL	demo	0.013s
+FAIL
+</code></pre>
+<p>قبل التعديل فشلت النسختان معاً: كل سؤال يجيب 322.00 والصحيح 341.00. وبعده نجحتا. النتيجة واحدة والطريق مختلف: تسعة مواضع في أربع دوال واستعلام، مقابل سطر واحد في <code>shipping</code>.</p>
+<p>الرقم وحده لا يخيف، فالتعديل يستغرق دقائق. الخطر في الموضع الذي يُنسى. أعاد <code>sed</code> شرط <code>Invoice</code> وحده إلى ما كان، فبُني الكود بلا اعتراض، وصارت السلة 341.00 والفاتورة التي يرسلها كريم 322.00. كشفه الاختبار لأنه يسأل العمليات الأربع كلها، ومن ينسى <code>Invoice</code> في الكود قد ينساها في الاختبار أيضاً. في النموذج لا يوجد موضع ثانٍ يُنسى، لأن المجموع له تعريف واحد تسأله العمليات كلها.</p>
+<p>وقد تعترض: لماذا لا نستخرج دالة <code>total</code> مشتركة في السكربت؟ افعل، فهذا أول ما يُفعل، ويكفي لقاعدة أو اثنتين. لكن انظر إلى أين يذهب. الدالة المشتركة تأخذ البضاعة والخصم والأجرة والسطور، ثم تأتي دالة ثانية تأخذ القيم نفسها. بيانات تسافر معاً ودوال تعمل عليها: هذا هو الكائن <code>Order</code>، وقد وصلت إليه بالحاجة لا بالعدّة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>علامات الزيادة تُرى في المستودع. طلب دمج يضيف حقلاً واحداً ويغيّر ستة ملفات بسطر أو سطرين في كل منها. وواجهات لها في كود الإنتاج تنفيذ واحد. وأحداث تُكتب ولا معالج لها: قارن أنواع <code>SELECT DISTINCT type</code> في جدول الأحداث بالأنواع التي يذكرها المستهلكون. وأداة <code>tools/rules</code> من درس المجالات الفرعية تختصر ذلك في سطر: حزمة مجال فيها <code>types=10</code> و<code>decisions=0</code> تحمي قواعد غير موجودة.</p>
+<p>وعلامات النقص تُرى في الحوادث وفي عناوين الـ commits: «إصلاح المجموع في الفاتورة» بعد أسبوع من «إصلاح المجموع في السلة». ابحث عن الشرط الواحد في أماكن كثيرة، مثل <code>grep -rn '&gt;= 5000'</code>. ثلاث نسخ من قاعدة يعرفها أهل العمل باسمها تعني أن السكربت ضاق.</p>
+<p>والسياق نفسه يتحرك مع الزمن. الوسوم اليوم أسماء، فإذا قررت رنا يوماً أن بعض الوسوم يمنح خصماً أو يظهر لشركات دون غيرها صارت فيها قواعد تشترك في البيانات. راجع التصنيف حين تتغير أسئلة العمل، لا في موعد ثابت، وانقل ما تغيّر وحده.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>Transaction Script: دالة لكل عملية</td><td>مجال فرعي داعم أو عام وقواعده مستقلة، مثل الوسوم، أو الشحن حين يقتصر على إنشاء طرد من حدث</td><td>القاعدة التي تحتاجها عدة عمليات تُنسخ، فراقب النسخ</td></tr><tr><td>Active Record: صف يحفظ نفسه وفيه فحوصه</td><td>بيانات متشعبة وقواعد قليلة، مثل منتج له صور ووسوم وأوصاف بلغتين</td><td>النموذج هو الجدول، فيجرّه كل تغيير في الأعمدة، واختبار أي فحص يحتاج قاعدة بيانات</td></tr><tr><td>نموذج المجال: كائنات قيمة وaggregates</td><td>مجال أساسي وقواعد تتشابك على البيانات نفسها، مثل الطلبيات والتسعير</td><td>ملفات وطبقات أكثر، ووقت مع أهل العمل، ولا عائد إن لم تكن هناك قواعد</td></tr><tr><td><a href="../05/lesson-05.html">Aggregate مبني على الأحداث</a></td><td>مجال أساسي يُسأل فيه «كيف وصلنا إلى هنا»، مثل المال والمخزون إن طُلب تدقيقهما</td><td>إسقاطات لكل قراءة، وأحداث قديمة لا يتغير شكلها، ووقت يتعلم فيه الفريق كله</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>أخذ الأنماط وترك اللغة: مستودعات ومصانع وأحداث، والحالة اسمها <code>status = 3</code></strong> أهل العمل لا يرون المستودع، ويرون أن الكود لا يقول «قيد المراجعة». ابدأ بالمسرد والأمثلة، فهي تفيد حتى مع السكربت.</li><li><strong>نموذج واحد للشركة كلها يتفق عليه الجميع</strong> كلمة «منتج» لها في كل سياق معنى، والنموذج الواحد يجمع حقول الجميع ولا يحمي قاعدة أحد. نموذج لكل سياق، ومنها ما يستحق سكربتاً.</li><li><strong>Aggregate بحجم قاعدة البيانات: <code>Customer</code> فيه طلبياته وفواتيره وعناوينه</strong> يُحمَّل كله لتغيير رقم هاتف، ويتعارض كل تغييرين على العميل نفسه. الحد يُرسم من القاعدة، كما في <a href="../03/lesson-04.html">درس الـaggregate الصغير</a>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>بعد المثال الثاني احفظ المجلد في git، ثم أضف إلى <code>catalog.tags</code> عموداً <code>color</code> قيمته الافتراضية <code>grey</code>، وعملية <code>Recolor(ctx, id, color)</code> في النسختين، وسطراً في <code>behaves</code> يستدعيها. عُدّ بالأمر <code>git diff --stat</code> الملفات التي غيّرتها في كل نسخة.</li><li>بعد المثال الأخير استخرج في <code>script/ordering.go</code> دالة <code>total</code> تستعملها العمليات الأربع، حتى ينجح الاختبار من جديد. ثم أضف فيها قاعدة ثانية: عملاء العقود يدفعون نصف الأجرة. ستحتاج عموداً لفئة العميل. كم دالة غيّرت هذه المرة؟</li><li>خذ ثلاث حزم من مشروع تعمل عليه، واكتب لكل منها: نوع مجالها الفرعي، وعدد القواعد التي يعرفها أهل العمل باسمها، والصف الذي يناسبها من جدول المقايضات. أيها مبني بأكثر مما يحتاج، وأيها بأقل؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى لا تستعمل نموذج مجال غنياً؟</summary><div><p>حين يكون المجال الفرعي داعماً أو عاماً وقواعده قليلة ومستقلة، مثل شاشة وسوم قاعدتها الوحيدة ألا يتكرر الاسم. هناك أكتب Transaction Script: دالة لكل عملية مع SQL الخاص بها، وقيد <code>UNIQUE</code> في قاعدة البيانات يحمي التفرد. الثمن أن قاعدة تحتاجها عدة عمليات ستُنسخ، فأراقب النسخ وأنتقل إلى نموذج حين تظهر القاعدة نفسها في المكان الثالث. وتبقى اللغة المشتركة وحد السياق في الحالتين.</p></div></details><details class="qa"><summary>سياق بُني Transaction Scripts وبدأ يؤلم. كيف تنتقل إلى نموذج مجال؟</summary><div><p>أبدأ من القاعدة المنسوخة لا من الطبقات. أكتب اختبارات سلوك على العمليات الحالية، ثم أستخرج الحساب المشترك في دالة، ثم أجمع البيانات التي تسافر معاً في كائن يملك هذه الدالة. بعدها أجعل تغيير الحالة يمر بالكائن، وأفصل التحميل والحفظ في مستودع. أتوقف حين يختفي الألم، فلا أضيف أحداثاً ولا وحدة عمل إلا لمن ينتظرها. الثمن فترة يعيش فيها الشكلان معاً داخل السياق.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://martinfowler.com/eaaCatalog/transactionScript.html">Martin Fowler: Transaction Script</a></li><li><a href="https://martinfowler.com/eaaCatalog/activeRecord.html">Martin Fowler: Active Record</a></li><li><a href="https://www.oreilly.com/library/view/learning-domain-driven-design/9781098100124/">Vlad Khononov: Learning Domain-Driven Design</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="domain-driven-design/06/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"أين كانت قاعدة «لا يتكرر الاسم» محمية فعلاً في النسخة الكاملة؟","options":["في قيد \u003ccode>UNIQUE\u003c/code> على الجدول، خارج الـaggregate كله","في وحدة العمل، لأنها تقارن الأسماء قبل التثبيت","في المصنع \u003ccode>NewTag\u003c/code>، لأنه يرفض إنشاء اسم موجود","في \u003ccode>Tag.Rename\u003c/code>، لأنها تمر على كل اسم قبل أن تقبله"],"answer":0,"why":"التفرد قاعدة على كل الوسوم لا على وسم واحد، فلا يراها الـaggregate، وقيد الجدول هو ما رفض الاسم الثاني."},{"q":"أي علامة تقول إن Transaction Script ضاق بمجاله؟","options":["أن إحدى دواله صارت أطول من خمسين سطراً من SQL","أن القاعدة نفسها صارت منسوخة في عدة عمليات","أن اختباراته تحتاج قاعدة بيانات حقيقية لتعمل","أن جدوله تجاوز مليون صف فصارت القراءة أبطأ"],"answer":1,"why":"النموذج يعالج تشابك القواعد وتكرارها، أما الطول والحجم وحاجة الاختبار إلى PostgreSQL فلها علاجات أخرى."},{"q":"فريق كتب الشحن البسيط Transaction Script داخل سياقه. ما الذي بقي من التصميم الموجَّه بالمجال؟","options":["لا شيء، فمن غير aggregates لا يوجد تصميم للمجال","اللغة المشتركة وحد السياق وجداوله الخاصة به","حدث لكل تغيير، لأن السكربت لا يعمل إلا به","المستودع والمصنع، لأن كل سياق يجب أن يملكهما"],"answer":1,"why":"اللغة والحدود قرارات تسبق شكل الكود وتفيد السياق البسيط، واللبنات تُختار بعدها حسب القواعد."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../domain-driven-design/06/lesson-03.html">السابق · السياقات والفرق: قانون Conway وملكية الكود</a><a href="../../domain-driven-design/07/lesson-01.html">التالي · من لوحة Event Storming إلى السياقات والخريطة</a></nav></main>
+</div></div>
+</body></html>

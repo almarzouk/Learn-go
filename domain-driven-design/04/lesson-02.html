@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>النواة المشتركة shared kernel: كود يملكه سياقان · مسار التصميم الموجَّه بالمجال · الأكاديمية</title>
+<meta name="description" content="في كثير من المشاريع حزمة اسمها common أو shared أو utils . بدأت في قرطاس بنوع Money احتاجه فريقان، ثم صار يوضع فيها كل ما قد يحتاجه غيرك يوماً. فيها ا">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../domain-driven-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="domain-driven-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Domain-Driven Design</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="38" data-lesson="domain-driven-design/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">السياقات المحدودة وخريطتها</a></nav>
+<h1>النواة المشتركة shared kernel: كود يملكه سياقان</h1><p class="term" lang="en" dir="ltr">Shared kernel</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: حزمة <code>common</code>: ثلاثون اسماً، ومن يستعمل ماذا</a></li><li><a href="#example-2">مثال: تعديل للفاتورة يغيّر ملصق الشحن</a></li><li><a href="#example-3">مثال: نواة من نوعين واتفاق يفحصه اختبار</a></li><li><a href="#example-4">مثال: تغيير في النواة بلا اتفاق</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في كثير من المشاريع حزمة اسمها <code>common</code> أو <code>shared</code> أو <code>utils</code>. بدأت في قرطاس بنوع <code>Money</code> احتاجه فريقان، ثم صار يوضع فيها كل ما قد يحتاجه غيرك يوماً. فيها اليوم ثلاثون اسماً مصدَّراً ولا يملكها أحد. طلب كريم المحاسب تعديلاً صغيراً: «في الفاتورة تُكتب العملة قبل المبلغ: USD 42.50». غيّر مطوّر الطلبيات سطراً واحداً في <code>Money.String()</code>، ونجحت اختباراته، ونُشر التعديل. في اليوم التالي رفض ماسح شركة الشحن ملصقات قرطاس: القيمة المصرَّح بها على الملصق تُطبع بالدالة نفسها، والناقل ينتظر المبلغ أولاً.</p>
+<p>انتهى <a href="lesson-01.html">الدرس السابق</a> بنماذج لا تتشارك إلا قيمة <code>SKU</code>. لكن بعض المفاهيم يجب أن تتطابق فعلاً بين سياقين: المبلغ الذي تحسبه الطلبيات هو المبلغ الذي يصرّح به الشحن. النواة المشتركة shared kernel جواب صريح عن هذه الحالة: جزء صغير من النموذج يملكه سياقان معاً، بمالكين معروفين واتفاق على كل تغيير.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقيس ما يستعمله كل سياق فعلاً من حزمة مشتركة، وأي الحزم تدخل قائمة ما قد يتأثر حين تتغير.</li><li>تقلّص الحزمة إلى نواة من نوعين يملكها سياقان، وتنقل الباقي إلى من يستعمله أو تكرره عن قصد.</li><li>تجعل الاتفاق على النواة قابلاً للفحص: ملف يسجل سطحها المصدَّر، واختبار يقارن، وهدف اختبار يشغّل اختبارات المالكين.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>تفسد <code>common</code> لثلاثة أسباب. الإضافة إليها مجانية: سطر <code>import</code> موجود أصلاً في كل ملف. والحذف منها مخيف، لأن أحداً لا يعرف من يستعمل ماذا. وهي بلا مالك، فكل فريق يعدّلها كأنها له ويراجع التعديل زميل من فريقه. وقد وصفها <a href="../../concepts/04/lesson-02.html">درس التطبيق الموحد</a> علامةً على تشابك الوحدات. والثمن يُحسب بالحزمة لا بالاسم: وحدة الاعتماد في Go هي الحزمة. من يستورد <code>common</code> لأجل اسمين يتبع كل ما فيها، وأي تغيير في واحد من الثلاثين يضعه في قائمة ما قد ينكسر.</p>
+<p>النواة المشتركة، وهذا اسمها عند Evans، تختلف عن <code>common</code> في ثلاثة أمور. المحتوى: ما يجب أن يحمل المعنى نفسه في السياقين وإلا وقع خطأ، مثل المال والمعرّف، وليس كل ما تشابه. والمالكون: فريقان مسمَّيان، ولا يدخل تغيير بلا موافقة الاثنين. والحراسة: سطح النواة المصدَّر مسجل في ملف يقارنه اختبار، واختبارات السياقين تعمل مع كل تغيير فيها.</p>
+<p>وما بقي من <code>common</code> له مكانان. ما يستعمله سياق واحد يعيش في ذلك السياق: حد الشحن المجاني قاعدة يعرفها سياق الطلبيات وحده. وما يستعمله سياق ثالث لا يريد الدخول في الاتفاق يُكرَّر عن قصد: سطر <code>type SKU string</code> أرخص من اجتماع. وقد فرّق <a href="../../clean-code/03/lesson-06.html">درس لا تكرر نفسك</a> بين تكرار المعرفة والتشابه العرضي، والسؤال هنا هو نفسه: لو تغيّر أحد الموضعين، هل يجب أن يتغير الآخر؟</p>
+<p>والنواة ارتباط قوي بين فريقين: لا ينشر أحدهما تغييراً فيها دون الآخر. لذلك تبقى صغيرة، وتُراجع كل فترة: إذا افترق معنى المفهوم بين السياقين، أو ابتعد الفريقان، فتفكيكها إلى نوعين مكررين أسلم من إبقائها.</p>
+<h2 id="example-1">مثال: حزمة <code>common</code>: ثلاثون اسماً، ومن يستعمل ماذا</h2>
+<p>ثلاثة سياقات تستورد <code>common</code>. الأداة <code>tools/commonuse</code> تفحص الأنواع كما فعلت أداة الدرس السابق، وتطبع الأسماء التي تستعملها كل حزمة فعلاً. ثم يسرد <code>go list</code> الحزم التي تعتمد على <code>common</code>، وهي كل ما قد يتأثر بأي تغيير فيها.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="common/common.go"><code class="language-go">// Package common holds everything that more than one team needed once.
+package common
+
+import (
+	"errors"
+	"strings"
+	"time"
+)
+
+type (
+	SKU     string
+	Weight  int
+	Address struct{ Street, City, Country string }
+	Page    struct{ Number, Size int }
+)
+
+const (
+	DefaultCurrency   = "USD"
+	DateLayout        = "2006-01-02"
+	FreeShippingCents = 5000
+	ReviewAboveCents  = 200000
+	MaxParcelGrams    = 30000
+	PaymentMinutes    = 15
+	StatusNew         = "new"
+	StatusPaid        = "paid"
+	StatusShipped     = "shipped"
+	StatusCancelled   = "cancelled"
+)
+
+var (
+	ErrNotFound = errors.New("not found")
+	ErrInvalid  = errors.New("invalid")
+	Now         = time.Now
+)
+
+func FormatDate(t time.Time) string         { return t.Format(DateLayout) }
+func ParseDate(s string) (time.Time, error) { return time.Parse(DateLayout, s) }
+func Slug(s string) string                  { return strings.ReplaceAll(strings.ToLower(s), " ", "-") }
+func Truncate(s string, n int) string       { return s[:min(n, len(s))] }
+func PadLeft(s string, n int) string        { return strings.Repeat(" ", max(0, n-len(s))) + s }
+func Percent(cents int64, p int) int64      { return cents * int64(p) / 100 }
+func KG(w Weight) float64                   { return float64(w) / 1000 }
+func ValidEmail(s string) bool              { return strings.Contains(s, "@") }
+func IsBulky(w Weight) bool                 { return w &gt; 20000 }
+func FullName(first, last string) string    { return first + " " + last }
+func OneLine(a Address) string              { return a.Street + ", " + a.City + ", " + a.Country }
+func Offset(p Page) int                     { return (p.Number - 1) * p.Size }
+</code></pre>
+<pre data-file="common/money.go"><code class="language-go">package common
+
+import "fmt"
+
+// Money is an amount in cents with its currency.
+type Money struct {
+	Cents    int64
+	Currency string
+}
+
+func (m Money) String() string {
+	amount := fmt.Sprintf("%d.%02d", m.Cents/100, m.Cents%100)
+	return amount + " " + m.Currency
+}
+</code></pre>
+<pre data-file="ordering/ordering.go"><code class="language-go">package ordering
+
+import "demo/common"
+
+type Line struct {
+	SKU   common.SKU
+	Qty   int
+	Price common.Money
+}
+
+// Total adds the lines of one order.
+func Total(lines []Line) (common.Money, error) {
+	if len(lines) == 0 {
+		return common.Money{}, common.ErrInvalid
+	}
+	total := common.Money{Currency: lines[0].Price.Currency}
+	for _, l := range lines {
+		total.Cents += l.Price.Cents * int64(l.Qty)
+	}
+	return total, nil
+}
+
+// ShipsFree: shipping is free from 50.00.
+func ShipsFree(total common.Money) bool { return total.Cents &gt;= common.FreeShippingCents }
+
+// InvoiceLine is the last line of the invoice that Karim sends to a company.
+func InvoiceLine(total common.Money) string { return "TOTAL " + total.String() }
+</code></pre>
+<pre data-file="shipping/shipping.go"><code class="language-go">package shipping
+
+import (
+	"fmt"
+
+	"demo/common"
+)
+
+// Label is the line the carrier scans: declared value as amount, then currency.
+func Label(sku common.SKU, qty int, value common.Money) string {
+	return fmt.Sprintf("%s x%d DECLARED %s", sku, qty, value)
+}
+</code></pre>
+<pre data-file="inventory/inventory.go"><code class="language-go">package inventory
+
+import "demo/common"
+
+var shelves = map[common.SKU]string{"pen-1": "A1", "lamp-1": "B4"}
+
+// Shelf tells the picker where the item is.
+func Shelf(sku common.SKU) (string, error) {
+	shelf, ok := shelves[sku]
+	if !ok {
+		return "", common.ErrNotFound
+	}
+	return shelf, nil
+}
+</code></pre>
+<pre data-file="tools/commonuse/main.go"><code class="language-go">// Command commonuse prints which exported names of one package each other package uses.
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/importer"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+func main() {
+	target := os.Args[1] // for example demo/common
+	out, err := exec.Command("go", "list", "-f", `{{.ImportPath}} {{.Dir}} {{join .GoFiles " "}}`, "./...").Output()
+	check(err)
+	fset := token.NewFileSet()
+	conf := types.Config{Importer: importer.ForCompiler(fset, "source", nil)}
+	exported, used := 0, map[string]bool{}
+	for line := range strings.Lines(string(out)) {
+		w := strings.Fields(line)
+		if strings.Contains(w[0], "/tools/") {
+			continue
+		}
+		var files []*ast.File
+		for _, name := range w[2:] {
+			f, err := parser.ParseFile(fset, filepath.Join(w[1], name), nil, 0)
+			check(err)
+			files = append(files, f)
+		}
+		info := &amp;types.Info{Uses: map[*ast.Ident]types.Object{}}
+		pkg, err := conf.Check(w[0], fset, files, info)
+		check(err)
+		if w[0] == target {
+			for _, name := range pkg.Scope().Names() {
+				if token.IsExported(name) {
+					exported++
+				}
+			}
+			continue
+		}
+		var names []string
+		for _, obj := range info.Uses { // every identifier and the object it refers to
+			p := obj.Pkg()
+			if p != nil &amp;&amp; p.Path() == target &amp;&amp; obj.Parent() == p.Scope() &amp;&amp; !slices.Contains(names, obj.Name()) {
+				names = append(names, obj.Name())
+				used[obj.Name()] = true
+			}
+		}
+		if len(names) &gt; 0 {
+			slices.Sort(names)
+			fmt.Printf("%-14s uses %d: %s\n", w[0], len(names), strings.Join(names, " "))
+		}
+	}
+	fmt.Printf("%s exports %d names, %d of them used by none of these packages\n", target, exported, exported-len(used))
+}
+
+func check(err error) {
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run ./tools/commonuse demo/common
+demo/inventory uses 2: ErrNotFound SKU
+demo/ordering  uses 4: ErrInvalid FreeShippingCents Money SKU
+demo/shipping  uses 2: Money SKU
+demo/common exports 30 names, 25 of them used by none of these packages
+$ go list -f '{{.ImportPath}} {{join .Deps " "}}' ./... | grep ' demo/common' | cut -d' ' -f1
+demo/inventory
+demo/ordering
+demo/shipping
+</code></pre>
+<p>الطلبيات تستعمل أربعة أسماء من ثلاثين، والشحن اثنين، والمخزون اثنين. المشترك بين الطلبيات والشحن اسمان: <code>Money</code> و<code>SKU</code>. وخمسة وعشرون اسماً لا يستعملها أي من السياقات الثلاثة: بقايا شاشات حُذفت وأفكار لم تكتمل، ولم يجرؤ أحد على حذفها لأنه لا يعرف من يستعملها. الأداة تجيب عن هذا السؤال بأمر واحد. تقرأ <code>info.Uses</code>، وفيها كل معرّف في الحزمة مع الكائن الذي يشير إليه، وتُبقي ما عرّفته الحزمة الهدف على مستوى الحزمة.</p>
+<p>والأسطر الثلاثة الأخيرة من <code>go list</code>: الحقل <code>Deps</code> فيه كل ما تعتمد عليه الحزمة مباشرة أو عبر غيرها. الحزم الثلاث كلها تعتمد على <code>common</code>. فأي تغيير فيها، ولو في ثابت مثل <code>PaymentMinutes</code> لا يستعمله أي منها، يضع الثلاث في قائمة ما قد يتأثر. نظام CI الذي يختار الاختبارات من هذه القائمة يشغّلها كلها، والمراجع لا يعرف أيها يتأثر فعلاً. والأمر <code>go test</code> أدق قليلاً: يعيد استعمال نتيجة مخزّنة إن خرج ملف الاختبار التنفيذي مطابقاً لما سبق، لكنه لا يعرف ذلك إلا بعد أن يبني.</p>
+<h2 id="example-2">مثال: تعديل للفاتورة يغيّر ملصق الشحن</h2>
+<p>لكل من السياقين اختبار. نشغّلهما، ثم نطبّق طلب كريم بأمر <code>sed</code> يبدّل ترتيب المبلغ والعملة في <code>Money.String()</code>، ثم نشغّل اختبارات الطلبيات كما فعل المطوّر، وبعدها اختبارات الشحن التي لم يشغّلها.</p>
+<pre data-file="shipping/shipping_test.go"><code class="language-go">package shipping
+
+import (
+	"testing"
+
+	"demo/common"
+)
+
+func TestLabel(t *testing.T) {
+	got := Label("lamp-1", 2, common.Money{Cents: 4250, Currency: "USD"})
+	if want := "lamp-1 x2 DECLARED 42.50 USD"; got != want {
+		t.Fatalf("label %q, the carrier expects %q", got, want)
+	}
+}
+</code></pre>
+<pre data-file="ordering/ordering_test.go"><code class="language-go">package ordering
+
+import (
+	"testing"
+
+	"demo/common"
+)
+
+func TestTotal(t *testing.T) {
+	lamp := common.Money{Cents: 2125, Currency: "USD"}
+	total, err := Total([]Line{{"lamp-1", 2, lamp}})
+	if err != nil || total.Cents != 4250 || ShipsFree(total) {
+		t.Fatalf("2 lamps at 21.25: got %v, %v", total, err)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -count=1 ./ordering/ ./shipping/
+ok  	demo/ordering	0.002s
+ok  	demo/shipping	0.002s
+$ sed -i 's/return amount + " " + m.Currency/return m.Currency + " " + amount/' common/money.go
+$ go test -count=1 ./ordering/
+ok  	demo/ordering	0.002s
+$ go test -count=1 ./shipping/
+--- FAIL: TestLabel (0.00s)
+    shipping_test.go:12: label "lamp-1 x2 DECLARED USD 42.50", the carrier expects "lamp-1 x2 DECLARED 42.50 USD"
+FAIL
+FAIL	demo/shipping	0.002s
+FAIL
+</code></pre>
+<p>بعد التعديل نجحت اختبارات الطلبيات، وهي كل ما شغّله صاحب التعديل. وفشل اختبار الشحن، ولم يلمس أحد ملفاً في <code>shipping</code>: الملصق صار <code>DECLARED USD 42.50</code> والناقل ينتظر <code>42.50 USD</code>.</p>
+<p>المطوّر لم يهمل. غيّر دالة في حزمة يعدّها الجميع أدوات مساعدة، وراجع زميله من فريق الطلبيات التعديل. لا شيء في <code>common</code> يقول إن للشحن رأياً في <code>String()</code>، ولا شيء يشغّل اختبارات الشحن حين تتغير. المشروع هنا صغير و<code>go test ./...</code> كان سيكشف الخلل. في مستودع كبير يشغّل كل فريق اختبارات مجلده، أو يشغّل CI اختبارات المجلدات التي تغيّرت ملفاتها دون غيرها.</p>
+<h2 id="example-3">مثال: نواة من نوعين واتفاق يفحصه اختبار</h2>
+<p>تختفي <code>common</code>. النواة <code>kernel</code> فيها <code>Money</code> و<code>SKU</code>، ويملكها سياقا الطلبيات والشحن. حد الشحن المجاني وتنسيق الفاتورة انتقلا إلى <code>ordering</code>، والمخزون يعرّف <code>SKU</code> خاصاً به. نسجل سطح النواة في <code>kernel/kernel.api</code> بالأمر <code>go doc -all</code>، والاختبار <code>TestAPI</code> يقارن.</p>
+<pre data-file="kernel/kernel.go"><code class="language-go">// Package kernel is owned by two teams together: ordering and shipping.
+// Its exported surface is recorded in kernel.api and changes with a yes from both.
+package kernel
+
+import "fmt"
+
+// SKU identifies one product in every context that signed this kernel.
+type SKU string
+
+// Money is an amount in cents with its currency.
+type Money struct {
+	cents    int64
+	currency string
+}
+
+func NewMoney(cents int64, currency string) Money { return Money{cents, currency} }
+
+func (m Money) Cents() int64     { return m.cents }
+func (m Money) Currency() string { return m.currency }
+
+// String prints the amount, then the currency: "42.50 USD". Labels depend on it.
+func (m Money) String() string {
+	amount := fmt.Sprintf("%d.%02d", m.cents/100, m.cents%100)
+	return amount + " " + m.currency
+}
+</code></pre>
+<pre data-file="kernel/api_test.go"><code class="language-go">package kernel
+
+import (
+	"os"
+	"os/exec"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// TestAPI compares the exported surface with the file that both teams reviewed.
+func TestAPI(t *testing.T) {
+	got, err := exec.Command("go", "doc", "-all", ".").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile("kernel.api")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) == string(want) {
+		return
+	}
+	t.Error("the kernel changed and kernel.api did not: both owners must review the change")
+	gotLines, wantLines := strings.Split(string(got), "\n"), strings.Split(string(want), "\n")
+	for _, line := range gotLines {
+		if !slices.Contains(wantLines, line) {
+			t.Log("+ " + line)
+		}
+	}
+	for _, line := range wantLines {
+		if !slices.Contains(gotLines, line) {
+			t.Log("- " + line)
+		}
+	}
+}
+</code></pre>
+<pre data-file="ordering/ordering.go"><code class="language-go">package ordering
+
+import (
+	"errors"
+	"fmt"
+
+	"demo/kernel"
+)
+
+// Rules that only ordering knows live in ordering.
+const freeShippingCents = 5000
+
+var ErrEmptyOrder = errors.New("ordering: an order needs at least one line")
+
+type Line struct {
+	SKU   kernel.SKU
+	Qty   int
+	Price kernel.Money
+}
+
+// Total adds the lines of one order.
+func Total(lines []Line) (kernel.Money, error) {
+	if len(lines) == 0 {
+		return kernel.Money{}, ErrEmptyOrder
+	}
+	var cents int64
+	for _, l := range lines {
+		cents += l.Price.Cents() * int64(l.Qty)
+	}
+	return kernel.NewMoney(cents, lines[0].Price.Currency()), nil
+}
+
+// ShipsFree: shipping is free from 50.00.
+func ShipsFree(total kernel.Money) bool { return total.Cents() &gt;= freeShippingCents }
+
+// InvoiceLine puts the currency first, as Karim asked. The format belongs to the invoice.
+func InvoiceLine(total kernel.Money) string {
+	return fmt.Sprintf("TOTAL %s %d.%02d", total.Currency(), total.Cents()/100, total.Cents()%100)
+}
+</code></pre>
+<pre data-file="ordering/ordering_test.go"><code class="language-go">package ordering
+
+import (
+	"testing"
+
+	"demo/kernel"
+)
+
+func TestTotal(t *testing.T) {
+	total, err := Total([]Line{{"lamp-1", 2, kernel.NewMoney(2125, "USD")}})
+	if err != nil || total.Cents() != 4250 || ShipsFree(total) {
+		t.Fatalf("2 lamps at 21.25: got %v, %v", total, err)
+	}
+	if got := InvoiceLine(total); got != "TOTAL USD 42.50" {
+		t.Fatalf("invoice line %q", got)
+	}
+}
+</code></pre>
+<pre data-file="shipping/shipping.go"><code class="language-go">package shipping
+
+import (
+	"fmt"
+
+	"demo/kernel"
+)
+
+// Label is the line the carrier scans: declared value as amount, then currency.
+func Label(sku kernel.SKU, qty int, value kernel.Money) string {
+	return fmt.Sprintf("%s x%d DECLARED %s", sku, qty, value)
+}
+</code></pre>
+<pre data-file="shipping/shipping_test.go"><code class="language-go">package shipping
+
+import (
+	"testing"
+
+	"demo/kernel"
+)
+
+func TestLabel(t *testing.T) {
+	got := Label("lamp-1", 2, kernel.NewMoney(4250, "USD"))
+	if want := "lamp-1 x2 DECLARED 42.50 USD"; got != want {
+		t.Fatalf("label %q, the carrier expects %q", got, want)
+	}
+}
+</code></pre>
+<pre data-file="inventory/inventory.go"><code class="language-go">package inventory
+
+import "errors"
+
+// SKU is declared again on purpose: inventory did not sign the kernel.
+type SKU string
+
+var ErrUnknownSKU = errors.New("inventory: unknown sku")
+
+var shelves = map[SKU]string{"pen-1": "A1", "lamp-1": "B4"}
+
+// Shelf tells the picker where the item is.
+func Shelf(sku SKU) (string, error) {
+	shelf, ok := shelves[sku]
+	if !ok {
+		return "", ErrUnknownSKU
+	}
+	return shelf, nil
+}
+</code></pre>
+<pre data-file="test-kernel.sh"><code class="language-bash"># A change in the kernel is tested with every package that imports it.
+owners=$(go list -f '{{.ImportPath}} {{join .Imports " "}}' ./... | grep ' demo/kernel' | cut -d' ' -f1)
+go test -count=1 ./kernel/ $owners
+</code></pre>
+<pre class="terminal"><code>$ rm -r common
+$ go doc -all ./kernel &gt; kernel/kernel.api
+$ cat kernel/kernel.api
+package kernel // import "demo/kernel"
+
+Package kernel is owned by two teams together: ordering and shipping. Its
+exported surface is recorded in kernel.api and changes with a yes from both.
+
+TYPES
+
+type Money struct {
+	// Has unexported fields.
+}
+    Money is an amount in cents with its currency.
+
+func NewMoney(cents int64, currency string) Money
+
+func (m Money) Cents() int64
+
+func (m Money) Currency() string
+
+func (m Money) String() string
+    String prints the amount, then the currency: "42.50 USD". Labels depend on
+    it.
+
+type SKU string
+    SKU identifies one product in every context that signed this kernel.
+$ go run ./tools/commonuse demo/kernel
+demo/ordering  uses 3: Money NewMoney SKU
+demo/shipping  uses 2: Money SKU
+demo/kernel exports 3 names, 0 of them used by none of these packages
+$ sh test-kernel.sh
+ok  	demo/kernel	0.030s
+ok  	demo/ordering	0.003s
+ok  	demo/shipping	0.004s
+</code></pre>
+<p>الملف <code>kernel.api</code> هو نص الاتفاق: نوعان، ودالة إنشاء، وثلاث دوال على <code>Money</code>، ومعها التعليقات التي تشرحها. يُحفظ في المستودع مع الكود. ومن يغيّر سطح النواة يغيّر هذا الملف في طلب الدمج نفسه، فيظهر الفرق أمام مراجع من كل فريق بلغة يقرؤها الاثنان: توقيعات وتعليقات.</p>
+<p>والأداة نفسها على الحزمة الجديدة: ثلاثة أسماء مصدَّرة، وكلها مستعملة. وطلب كريم نُفّذ في مكانه: <code>InvoiceLine</code> في <code>ordering</code> تكتب العملة أولاً، و<code>String()</code> في النواة بقيت كما يحتاجها الملصق، وتعليقها يقول من يعتمد عليها. والمخزون خرج من الصورة: لا يظهر في ناتج الأداة ولا يشغّل السكربت <code>test-kernel.sh</code> اختباراته، لأنه لم يعد يستورد شيئاً مشتركاً. السكربت يستخرج المالكين من الاستيراد الفعلي، فلا قائمة تُنسى.</p>
+<h2 id="example-4">مثال: تغيير في النواة بلا اتفاق</h2>
+<p>محاولتان على النواة. الأولى تضيف دالة مصدَّرة دون تحديث <code>kernel.api</code>. والثانية تعيد تعديل المثال الثاني نفسه: تبديل ترتيب المبلغ والعملة في <code>String()</code>، وهو تغيير في السلوك لا يمس أي توقيع.</p>
+<pre class="terminal"><code>$ echo 'package kernel; func (m Money) Negate() Money { return Money{-m.cents, m.currency} }' &gt; kernel/negate.go
+$ go test -count=1 ./kernel/
+--- FAIL: TestAPI (0.02s)
+    api_test.go:24: the kernel changed and kernel.api did not: both owners must review the change
+    api_test.go:28: + func (m Money) Negate() Money
+FAIL
+FAIL	demo/kernel	0.025s
+FAIL
+$ go doc -all ./kernel &gt; kernel/kernel.api
+$ go test -count=1 ./kernel/
+ok  	demo/kernel	0.025s
+$ sed -i 's/return amount + " " + m.currency/return m.currency + " " + amount/' kernel/kernel.go
+$ sh test-kernel.sh
+ok  	demo/kernel	0.031s
+ok  	demo/ordering	0.002s
+--- FAIL: TestLabel (0.00s)
+    shipping_test.go:12: label "lamp-1 x2 DECLARED USD 42.50", the carrier expects "lamp-1 x2 DECLARED 42.50 USD"
+FAIL
+FAIL	demo/shipping	0.002s
+FAIL
+</code></pre>
+<p>المحاولة الأولى أوقفها <code>TestAPI</code> وطبع الفرق: السطر الذي يبدأ بعلامة <code>+</code> هو التوقيع الجديد غير المسجل. الأمر <code>go doc -all ./kernel &gt; kernel/kernel.api</code> يسجله، وبعده ينجح الاختبار. هذا الأمر لا يعني الموافقة: يعني أن طلب الدمج صار فيه فرق في <code>kernel.api</code> يراه المالكان.</p>
+<p>المحاولة الثانية لا يراها <code>TestAPI</code>، ونجحت حزمة <code>kernel</code>: توقيع <code>String()</code> لم يتغير. الذي كشفها اختبار الشحن، وقد شغّله هدف اختبار النواة مع أن التعديل لم يمس <code>shipping</code>. هذا هو الخلل الذي مرّ في المثال الثاني، وقد توقف الآن قبل الدمج. للنواة إذن حارسان: ملف يحرس الشكل، واختبارات المالكين تحرس السلوك.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة الأولى رقم: كم حزمة تعتمد على الحزمة المشتركة. الأمر <code>go list -f '{{.ImportPath}} {{join .Deps " "}}' ./... | grep -c ' demo/common'</code> يعدّها، وإذا اقترب العدد من عدد حزم المشروع فكل تعديل فيها يضع المشروع كله في قائمة ما قد يتأثر، وCI الذي يختبر ما تغيّر يختبر كل شيء. والعلامة الثانية في التاريخ: <code>git shortlog -sn HEAD -- common</code> يسرد عشرات المؤلفين من كل الفرق، وملف <code>CODEOWNERS</code> لا يذكر المجلد أو يسنده إلى الجميع.</p>
+<p>والعلامة الثالثة نوع من الحوادث: تعديل راجعه فريق واحد يغيّر مخرجات فريق آخر، وفي تقرير الحادثة جملة مثل «لم نكن نعرف أن الشحن يستعمل هذه الدالة». بعدها تسمع قاعدة غير مكتوبة: لا أحد يلمس <code>common</code>. فتبدأ النسخ المخفية: <code>FormatMoney2</code> بجانب <code>FormatMoney</code>.</p>
+<p>وللنواة في مستودع حقيقي ثلاثة أشياء تُفحص. الأول سطر في <code>CODEOWNERS</code> يسند المجلد <code>kernel/</code> إلى الفريقين. وانتبه إلى أن GitHub يكتفي بموافقة مالك واحد من المذكورين في السطر، فاشتراط موافقة من كل فريق يحتاج إعداداً إضافياً، مثل أقسام الملف في GitLab حيث يوافق مالك من كل قسم. والثاني ملف السطح المصدَّر: مشروع Go نفسه يحفظ واجهة مكتبته القياسية في ملفات نصية داخل المجلد <code>api/</code>، ويفشل فحصه إن تغيّرت الواجهة دون تحديثها. وللمقارنة الأدق بين نسختين توجد الأداة <code>apidiff</code> من <code>golang.org/x/exp</code>، وهي تميّز التغيير المتوافق من الكاسر. والثالث قاعدة في CI: تغيير تحت <code>kernel/</code> يشغّل اختبارات كل من يستورده.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>نواة مشتركة صغيرة يملكها سياقان</td><td>مفهوم يجب أن يتطابق معناه في السياقين، والفريقان قريبان ويتفقان بسرعة</td><td>كل تغيير ينتظر موافقة الطرفين واختباراتهما، والنواة تميل إلى النمو إن لم تُحرس</td></tr><tr><td>تكرار مقصود: كل سياق يعرّف نوعه</td><td>نوع صغير، أو معنى قد يفترق بين السياقين، أو فريقان متباعدان</td><td>ترجمة عند الحد، وخطر أن يفترق بصمت ما كان يجب أن يبقى متطابقاً</td></tr><tr><td>طرف يمتثل لنموذج الآخر conformist</td><td>نموذج المنبع جيد ومستقر، والمصب لا يحتاج رأياً فيه</td><td>المصب يتغير كلما تغيّر المنبع، ولا يملك أن يرفض</td></tr><tr><td>حزمة <code>common</code> مفتوحة بلا مالك</td><td>مشروع صغير بفريق واحد يشغّل كل الاختبارات مع كل تغيير</td><td>تكبر بلا حد، وكل تغيير فيها يصل إلى الجميع دون أن يعرف صاحبه</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تغيير اسم <code>common</code> إلى <code>shared</code> أو <code>kernel</code> واعتبار المشكلة محلولة</strong> الاسم لا يصنع نواة. يصنعها مالكون مسمَّون، وسطح صغير مسجل في ملف، واختبارات المالكين تعمل مع كل تغيير.</li><li><strong>وضع كل ما يتشابه بين سياقين في النواة: دالة تنسيق، ثابت، نوع للعنوان</strong> النواة لما يجب أن يتطابق وإلا وقع خطأ. ما يعرفه سياق واحد يعيش فيه، وما تشابه صدفة يُكرَّر ويمضي كل موضع في طريقه.</li><li><strong>الاطمئنان إلى أن التوقيع لم يتغير فلن يتأثر أحد</strong> <code>kernel.api</code> يحرس الشكل وحده. ترتيب المبلغ والعملة تغيّر والتوقيع ثابت، والذي كشفه اختبار عند المستهلك.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في المثال الأول اجعل <code>shipping</code> تستعمل <code>common.MaxParcelGrams</code>، ثم شغّل <code>go run ./tools/commonuse demo/common</code>. يجب أن يصير سطر الشحن <code>uses 3</code>، وأن ينقص عدد الأسماء غير المستعملة واحداً.</li><li>غيّر في النواة نص تعليق <code>String</code> دون أن تغيّر الكود، ثم شغّل <code>go test ./kernel/</code>. يجب أن يفشل ويطبع السطر القديم والجديد. اكتب سطراً: لماذا يُعد التعليق جزءاً من الاتفاق؟</li><li>أضف إلى النواة الدالة <code>Add</code> على <code>Money</code>، تعيد الخطأ المصدَّر <code>ErrCurrencyMismatch</code> عند اختلاف العملتين. حدّث <code>kernel.api</code> ثم شغّل <code>sh test-kernel.sh</code>. يجب أن تنجح الحزم الثلاث، وأن يظهر في الملف توقيع <code>Add</code> والمتغير <code>ErrCurrencyMismatch</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>ما الفرق بين النواة المشتركة shared kernel وحزمة <code>common</code> يستوردها الجميع؟</summary><div><p>النواة جزء صغير من النموذج يملكه سياقان مسمَّيان، ولا يتغير إلا بموافقة الاثنين، وفيها ما يجب أن يتطابق معناه عندهما مثل المال والمعرّف. حزمة <code>common</code> بلا مالك ولا حد: يضيف إليها كل فريق ما يراه نافعاً، فيعتمد عليها الجميع ويصل كل تغيير فيها إلى الجميع. الثمن في النواة تنسيق بين فريقين على كل تغيير، ولذلك أبقيها صغيرة وأحرسها بملف يسجل سطحها وباختبارات المالكين.</p></div></details><details class="qa"><summary>متى تختار التكرار بدل نواة مشتركة بين سياقين؟</summary><div><p>حين يكون المكرر صغيراً، أو حين قد يفترق معناه بين السياقين، أو حين يكون الفريقان بعيدين فيصير الاتفاق على كل تغيير أغلى من نسختين. مثال: المخزون يعرّف <code>type SKU string</code> لنفسه بدل الدخول في اتفاق النواة. أختار النواة حين يكون الافتراق نفسه هو الخطأ: مبلغ يُحسب بطريقة في الطلبيات ويُطبع بطريقة أخرى على ملصق الشحن.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.domainlanguage.com/ddd/reference/">Eric Evans: Domain-Driven Design Reference</a></li><li><a href="https://pkg.go.dev/cmd/doc">Go: الأمر go doc</a></li><li><a href="https://pkg.go.dev/golang.org/x/exp/cmd/apidiff">Go: الأداة apidiff</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="domain-driven-design/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"تغيّر الثابت \u003ccode>PaymentMinutes\u003c/code> في \u003ccode>common\u003c/code>. لماذا يظهر المخزون في قائمة ما قد يتأثر مع أنه لا يستعمله؟","options":["لأن الاعتماد يُحسب بالحزمة كلها، والمخزون يستورد \u003ccode>common\u003c/code> لاسمين","لأن \u003ccode>PaymentMinutes\u003c/code> ثابت مصدَّر فيُنسخ إلى كل حزمة تستورد \u003ccode>common\u003c/code>","لأن \u003ccode>go list\u003c/code> يسرد كل حزم المشروع عند أي تغيير في أي ملف منه","لأن المخزون يعتمد على الطلبيات، والطلبيات تقرأ مهلة الدفع من هناك"],"answer":0,"why":"وحدة الاعتماد هي الحزمة لا الاسم، فمن يستورد \u003ccode>common\u003c/code> لأجل \u003ccode>SKU\u003c/code> يتبع في نظر \u003ccode>go list\u003c/code>، وكل أداة تبني عليه، كل اسم من الثلاثين."},{"q":"بدّل أحدهم ترتيب المبلغ والعملة في \u003ccode>kernel.Money.String()\u003c/code>. ما الذي يكشف التغيير؟","options":["اختبار الملصق في \u003ccode>shipping\u003c/code> الذي يشغّله هدف اختبار النواة","الاختبار \u003ccode>TestAPI\u003c/code> لأن ناتج \u003ccode>go doc -all\u003c/code> يتغير مع جسم الدالة","المترجم لأن \u003ccode>shipping\u003c/code> تستدعي \u003ccode>String()\u003c/code> بتوقيع لم يعد موجوداً","الأداة \u003ccode>commonuse\u003c/code> لأنها تعدّ استعمالات \u003ccode>String()\u003c/code> في كل حزمة"],"answer":0,"why":"التوقيع لم يتغير فلا يرى \u003ccode>TestAPI\u003c/code> ولا المترجم شيئاً، والسلوك تحرسه اختبارات من يستعمل النواة، ولهذا تعمل مع كل تغيير فيها."},{"q":"أي من هذه يستحق مكاناً في نواة بين الطلبيات والشحن؟","options":["الثابت \u003ccode>FreeShippingCents\u003c/code> لأن قيمته قد تهم الشحن في المستقبل","النوع \u003ccode>Address\u003c/code> لأن للطلبية عنواناً وللشحنة عنواناً أيضاً","الدالة \u003ccode>Truncate\u003c/code> لأن السياقين يقصّان نصوصاً في بعض المواضع","النوع \u003ccode>Money\u003c/code> لأن المبلغ يجب أن يُقرأ ويُطبع بمعنى واحد عندهما"],"answer":3,"why":"النواة لما يكون افتراق معناه بين السياقين خطأ، أما قاعدة يعرفها سياق واحد أو دالة مساعدة أو كلمة قد تحمل معنيين فمكانها خارجها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../domain-driven-design/04/lesson-01.html">السابق · السياق المحدود bounded context: كلمة واحدة ونموذجان</a><a href="../../domain-driven-design/04/lesson-03.html">التالي · الطبقة الواقية anticorruption layer: نموذج غيرك يقف عند الباب</a></nav></main>
+</div></div>
+</body></html>
