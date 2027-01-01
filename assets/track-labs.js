@@ -71,7 +71,7 @@
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
     {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
     {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.'], ['software-architecture', 'C4', 'معمارية البرمجيات', 'قرارات يصعب التراجع عنها: كيف تقيسها وتختار بينها وتحرس ما اخترت.']]},
-    {id: 'library2', label: '', x: 392, y: 756, lx: 366, ly: 838, tracks: [['refactoring', 'LEGACY', 'إعادة الهيكلة والكود القديم', 'تغيير الكود القديم بأمان، خطوة خطوة.']]}
+    {id: 'library2', label: '', x: 392, y: 756, lx: 366, ly: 838, tracks: [['refactoring', 'LEGACY', 'إعادة الهيكلة والكود القديم', 'تغيير الكود القديم بأمان، خطوة خطوة.'], ['sre', 'SLO', 'هندسة الموثوقية SRE', 'تشغيل الخدمة بميزان: وعد يُقاس وميزانية تُنفَق.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -86,7 +86,7 @@
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
     view: [44, 4, 700, 874],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم أربعة مسارات في مكتبة المهندس.',
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم خمسة مسارات في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -559,6 +559,22 @@
   await scene.set({b2: {pulse: true}}, 0); await wait(1700);
   });
   /* books:refactoring:scene:end */
+  /* books:sre:scene:begin */
+  /* Site reliability: errors arrive minute by minute. A short blip leaves the phone quiet; a bad release that keeps burning
+   the budget makes it ring. */
+  const srmTen = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  S['sre'] = mini({
+  slo: {kind: 'token', x: 98, y: 44, w: 128, r: 13, text: 'SLO 99.9%', cls: 'teal'},
+  ...Object.fromEntries(srmTen.map(i => ['m' + i, {kind: 'box', x: 36 + i * 32, y: 98, w: 26, h: 26, text: '', size: 'small', shadow: false}])),
+  ph: {kind: 'box', x: 180, y: 160, w: 170, h: 40, text: 'on-call: quiet', shadow: false}
+  }, async scene => {
+  await wait(600);
+  await scene.set({m2: {cls: 'warn', pulse: true}}, 0); await wait(900);
+  await scene.set({m5: {cls: 'bad'}}, 0); await wait(350);
+  await scene.set({m6: {cls: 'bad'}}, 0); await wait(350);
+  await scene.set({m7: {cls: 'bad'}, ph: {text: 'on-call: RING', cls: 'bad', pulse: true}}, 0); await wait(1700);
+  });
+  /* books:sre:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1949,4 +1965,68 @@
   ]
   });
   /* books:refactoring:lab:end */
+  /* books:sre:lab:begin */
+  /* Site reliability: one hour of traffic seen by three alert rules. Ringing on every breach wakes someone for a blip; an
+   hour-long window alone keeps ringing half an hour after the fix; the burn rate over one hour and five minutes together
+   rings once, early, and stops. Program and output copied from a real run (Go 1.27.5). */
+  const srlB = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const srlConst = ['const (', '\tslo       = 0.999', '\tdays      = 28', '\tperMinute = 1000.0', '\tlimit     = 14.4', ')'];
+  const srlBad = ['switch {', 'case m == 5 || m == 6:', '\tbad[m] = 50 // blip', 'case m >= 20 && m < 30:', '\tbad[m] = 500 // release', '}'];
+  const srlBurn = ['ratio := sum /', '\t(perMinute * float64(window))', 'return ratio / (1 - slo)'];
+  const srlRules = ['any := burn(bad, now, 1) > 1', 'hour := long > limit', 'both := hour && short > limit'];
+  const srlOut = ['budget, 28 days: 40320 failures','min burn1h burn5m  any  1h   both  spent','  7    1.7   20.0  RING -    -      0.2%',' 21   10.0  100.0  RING -    -      1.5%',' 22   18.3  200.0  RING RING RING   2.7%',' 30   85.0  500.0  RING RING RING  12.6%',' 35   85.0    0.0  -    RING -     12.6%',' 60   85.0    0.0  -    RING -     12.6%'];
+  /* Four rows of twelve 5-minute blocks: errors, then when each rule rings. */
+  const srlRows = ['errors', 'any', '1h', '1h+5m'];
+  const srlX = i => 106 + i * 28, srlY = r => 212 + r * 30;
+  const srlSet = (r, list, more) => Object.fromEntries(list.map(i => ['b' + r + '_' + i, more]));
+  const srlLabel = (r, more) => ({['r' + r]: more});
+  L['sre'] = std({
+  title: 'متى يرنّ الهاتف؟',
+  items: {
+  slo: {kind: 'box', x: 118, y: 74, w: 190, h: 52, title: 'SLO, 28 days', text: '99.9% succeed', shadow: false},
+  bud: {kind: 'box', x: 330, y: 74, w: 190, h: 52, title: 'error budget', text: '40320 failures', shadow: false, hide: true},
+  g1: {kind: 'box', x: 118, y: 146, w: 190, h: 40, title: 'burn 1h', text: '-', shadow: false, hide: true},
+  g5: {kind: 'box', x: 330, y: 146, w: 190, h: 40, title: 'burn 5m', text: '-', shadow: false, hide: true},
+  ...Object.fromEntries(srlRows.map((t, r) => ['r' + r, {kind: 'text', x: 50, y: srlY(r) + 4, text: t, tcls: 't-mono', hide: true}])),
+  ...Object.fromEntries([0, 1, 2, 3].flatMap(r => srlB.map(i => ['b' + r + '_' + i, {kind: 'box', x: srlX(i), y: srlY(r), w: 24, h: 22, text: '', size: 'small', shadow: false, hide: true}]))),
+  ph: {kind: 'token', x: 225, y: 344, w: 210, r: 14, text: 'phone: quiet', hide: true},
+  sum: {kind: 'text', x: 225, y: 392, text: '', tcls: 't-big'},
+  src: src(srlConst, 'main.go · the promise', 20),
+  out: {kind: 'code', x: 452, y: 190, w: 292, lines: srlOut, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+  {title: 'الوعد والميزانية', learn: 'هدف 99.9% يسمح بعدد من الأعطال', body: '<p>«مقعدي» خدمة لحجز تذاكر الحفلات، يصلها ألف طلب في الدقيقة. وعدُ الفريق: 99.9% من الطلبات تنجح خلال 28 يوماً. هذا هدف مستوى الخدمة SLO. وما بقي منه، أي طلب من كل ألف، ميزانية أخطاء error budget: 40320 طلباً يجوز أن تفشل قبل أن يُكسر الوعد.</p>', insight: 'الميزانية تغيّر السؤال. لم يعد «هل فشل طلب؟» بل «هل نستهلك المسموح أسرع مما نحتمل؟».', caption: ['40320', 'ألف طلب في الدقيقة، 28 يوماً، وطلب واحد من كل ألف.'], frames: [
+    {set: {slo: {pulse: true, cls: 'on'}, src: {hl: 2}}, ms: 0, wait: 900},
+    {set: {src: {hl: 4}}, ms: 0, wait: 700},
+    {set: {bud: {hide: false, pulse: true, cls: 'teal'}, sum: {text: 'الوعد رقم، وما يُسمح به رقم'}}, ms: 0}
+  ]},
+  {title: 'تنبيه على كل كسر', tag: 'تحذير', tagClass: 'warn', learn: 'تنبيه حساس يوقظ بلا سبب', body: '<p>أول قاعدة تخطر للفريق: ليرنّ الهاتف كلما زادت نسبة الفشل في دقيقة على المسموح. في الثالثة فجراً تفشل 5% من الطلبات دقيقتين ثم يعود كل شيء وحده. يرنّ هاتف عمر، ويفتح حاسوبه، ولا يجد ما يصلحه. والعطل كله أخذ 0.2% من الميزانية. كل خانة في الشريط خمس دقائق من الساعة.</p>', insight: 'كل نداء كاذب يعلّم الناس أن يتجاهلوا النداء التالي، وقد يكون هو الصادق.', caption: ['any: RING', 'دقيقتان من الفشل أيقظتا إنساناً بلا عمل يقوم به.'], frames: [
+    {set: {slo: {cls: ''}, bud: {cls: ''}, sum: {text: ''}, src: {lines: srlBad, title: 'main.go · failures', hl: 0}, ...srlLabel(0, {hide: false}), ...srlSet(0, srlB, {hide: false}), ph: {hide: false}}, ms: 0, wait: 900},
+    {set: {b0_1: {cls: 'warn', pulse: true}, src: {hl: 3}}, ms: 0, wait: 900},
+    {set: {...srlLabel(1, {hide: false}), ...srlSet(1, srlB, {hide: false})}, ms: 0, wait: 500},
+    {set: {b1_1: {cls: 'bad', pulse: true}, ph: {text: 'phone: RING', cls: 'bad', pulse: true}, bud: {text: 'spent 0.2%', pulse: true}, sum: {text: 'نداء في الليل مقابل 0.2%'}}, ms: 0}
+  ]},
+  {title: 'تنبيه لا يسكت', tag: 'تحذير', tagClass: 'warn', learn: 'معدل الاحتراق burn rate على ساعة', body: '<p>يقيس الفريق السرعة: معدل الاحتراق burn rate هو نسبة الفشل مقسومة على النسبة المسموحة. ويرنّ الهاتف حين يزيد المعدل في الساعة الأخيرة على 14.4. العطل القصير لم يعد يوقظ أحداً. ثم يُنشر إصدار معطوب يُفشل نصف الطلبات، فيرنّ الهاتف بعد دقيقتين. يتراجع عمر عن الإصدار في الدقيقة 30، ويبقى الهاتف يرنّ حتى آخر الساعة.</p>', insight: 'النافذة الطويلة تتذكر العطل ساعة كاملة بعد زواله. فلا يعرف المناوب هل نجح التراجع أم لا.', caption: ['1h: RING', 'زال العطل في الدقيقة 30، والهاتف ما زال يرنّ.'], frames: [
+    {set: {ph: {text: 'phone: quiet', cls: ''}, sum: {text: ''}, bud: {text: '40320 failures'}, g1: {hide: false, text: '1.7', pulse: true}, ...srlLabel(2, {hide: false}), ...srlSet(2, srlB, {hide: false}), src: {lines: srlBurn, title: 'main.go · burn', hl: 3}}, ms: 0, wait: 1100, caption: ['burn 1h = 1.7', 'العطل القصير لا يرفع معدل الساعة إلى 14.4.']},
+    {set: {b0_4: {cls: 'bad', pulse: true}, b1_4: {cls: 'bad'}, g1: {text: '18.3', cls: 'bad', pulse: true}, b2_4: {cls: 'bad', pulse: true}, ph: {text: 'phone: RING', cls: 'bad', pulse: true}}, ms: 0, wait: 1100, caption: ['burn 1h = 18.3', 'الدقيقة 22: الإصدار المعطوب يحرق الميزانية.']},
+    {set: {b0_5: {cls: 'bad'}, b1_5: {cls: 'bad'}, b2_5: {cls: 'bad'}, g1: {text: '85.0'}, bud: {text: 'spent 12.6%'}}, ms: 0, wait: 900, caption: ['roll back', 'الدقيقة 30: عمر يعيد الإصدار السابق.']},
+    {set: {...srlSet(2, [6, 7, 8, 9, 10, 11], {cls: 'bad'}), ph: {pulse: true}, sum: {text: 'زال العطل، والهاتف يرنّ'}}, ms: 0, caption: ['1h: RING', 'زال العطل في الدقيقة 30، والهاتف ما زال يرنّ.']}
+  ]},
+  {title: 'نافذتان معاً', tag: 'حركة', learn: 'هل هو خطير، وهل ما زال يحدث؟', body: '<p>نسأل سؤالين معاً. نافذة الساعة تسأل: هل الأمر خطير؟ ونافذة الدقائق الخمس تسأل: هل ما زال يحدث الآن؟ ولا يرنّ الهاتف إلا إن كان الجواب نعم في الاثنتين. العطل القصير يرفع معدل الخمس دقائق إلى 20، ولا يرفع معدل الساعة، فيبقى الهاتف ساكتاً.</p>', insight: 'كل نافذة وحدها تخطئ: القصيرة تفزع من كل شيء، والطويلة لا تنسى. والاثنتان معاً تصلح كل منهما عيب الأخرى.', caption: ['burn 5m = 20.0', 'واحدة فوق الحد والأخرى تحته: لا نداء.'], frames: [
+    {set: {ph: {text: 'phone: quiet', cls: ''}, sum: {text: ''}, bud: {text: '40320 failures'}, g1: {text: '-', cls: ''}, g5: {hide: false, text: '-'}, ...srlLabel(3, {hide: false}), ...srlSet(3, srlB, {hide: false}), src: {lines: srlRules, title: 'main.go · three rules', hl: 2}}, ms: 0, wait: 900, caption: ['limit = 14.4', 'الحد واحد للنافذتين.']},
+    {set: {src: {hl: 3}, g5: {pulse: true}, g1: {pulse: true}}, ms: 0, wait: 900, caption: ['limit = 14.4', 'الحد واحد للنافذتين.']},
+    {set: {b0_1: {pulse: true}, g1: {text: '1.7'}, g5: {text: '20.0', cls: 'bad'}}, ms: 0, wait: 1000, caption: ['burn 5m = 20.0', 'واحدة فوق الحد والأخرى تحته: لا نداء.']},
+    {set: {b3_1: {cls: 'ok', pulse: true}, ph: {cls: 'ok'}, sum: {text: 'العطل القصير لا يوقظ أحداً'}}, ms: 0, caption: ['burn 5m = 20.0', 'واحدة فوق الحد والأخرى تحته: لا نداء.']}
+  ]},
+  {title: 'نداء واحد في وقته', tag: 'نتيجة', tagClass: 'ok', learn: 'يرنّ مبكراً ويسكت بعد الإصلاح', body: '<p>يُنشر الإصدار المعطوب فترتفع النافذتان معاً، ويرنّ الهاتف في الدقيقة 22 بعد أن استُهلك 2.7% من الميزانية. يعيد عمر الإصدار السابق في الدقيقة 30. وفي الدقيقة 35 تكون النافذة القصيرة قد فرغت، فيسكت الهاتف ويعرف عمر أن التراجع نجح، مع أن معدل الساعة ما زال 85.</p>', insight: 'الأعمدة الثلاثة في الناتج هي القواعد الثلاث على الساعة نفسها. لم يتغير العطل بينها، بل تغيّر السؤال الذي يسأله التنبيه.', caption: ['min 35: -', 'النافذة القصيرة فرغت، والهاتف سكت.'], frames: [
+    {set: {sum: {text: ''}, ph: {cls: ''}, src: {hl: 0}, b0_4: {pulse: true}, g1: {text: '18.3', cls: 'bad', pulse: true}, g5: {text: '200.0', cls: 'bad', pulse: true}, bud: {text: 'spent 2.7%', pulse: true}, b3_4: {cls: 'bad', pulse: true}, out: {hide: false, hl: 5}}, ms: 0, wait: 1100, caption: ['min 22: RING', 'النافذتان فوق الحد معاً.']},
+    {set: {ph: {text: 'phone: RING', cls: 'bad', pulse: true}}, ms: 0, wait: 800, caption: ['min 22: RING', 'النافذتان فوق الحد معاً.']},
+    {set: {b3_5: {cls: 'bad'}, b3_6: {cls: 'bad'}, g1: {text: '85.0'}, g5: {text: '500.0'}, bud: {text: 'spent 12.6%'}, out: {hl: 6}}, ms: 0, wait: 1000, caption: ['roll back', 'الدقيقة 30: عمر يعيد الإصدار السابق.']},
+    {set: {g5: {text: '0.0', cls: 'ok', pulse: true}, ...srlSet(3, [7, 8, 9, 10, 11], {cls: 'ok'}), ph: {text: 'phone: quiet', cls: 'ok', pulse: true}, out: {hl: 7}, sum: {text: 'نداء واحد، صادق، ثم سكوت'}}, ms: 0, caption: ['min 35: -', 'النافذة القصيرة فرغت، والهاتف سكت.']}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد بالمكتبة القياسية. يعيد الساعة دقيقة بدقيقة، ويحسب معدل الاحتراق على نافذتين، ويطبع متى يرنّ الهاتف بكل قاعدة من الثلاث.</p>', insight: 'غيّر <code>bad[m] = 500</code> إلى <code>20</code> وشغّل: إصدار يُفشل 2% من الطلبات عشر دقائق لا يوقظ أحداً بقاعدة النافذتين. الاحتراق البطيء يحتاج نافذة أطول، وهذا درس من دروس المرحلة الثانية.', language: 'go', file: 'main.go', command: 'go run main.go', output: "budget, 28 days: 40320 failures\nmin burn1h burn5m  any  1h   both  spent\n  7    1.7   20.0  RING -    -      0.2%\n 21   10.0  100.0  RING -    -      1.5%\n 22   18.3  200.0  RING RING RING   2.7%\n 30   85.0  500.0  RING RING RING  12.6%\n 35   85.0    0.0  -    RING -     12.6%\n 60   85.0    0.0  -    RING -     12.6%", code: "// When should the phone ring? One hour, minute by minute,\n// judged by how fast the error budget burns.\n// One file, standard library only.\npackage main\n\nimport \"fmt\"\n\nconst (\n\tslo       = 0.999 // 99.9% of requests succeed\n\tdays      = 28\n\tperMinute = 1000.0\n\tlimit     = 14.4 // burn rate that wakes someone up\n)\n\n// failures returns the failed requests of each minute: a blip\n// at minute 5, a bad release at 20, a rollback at 30.\nfunc failures() []float64 {\n\tbad := make([]float64, 60)\n\tfor m := range bad {\n\t\tswitch {\n\t\tcase m == 5 || m == 6:\n\t\t\tbad[m] = 50\n\t\tcase m >= 20 && m < 30:\n\t\t\tbad[m] = 500\n\t\t}\n\t}\n\treturn bad\n}\n\n// burn says how many times faster than allowed the budget is\n// spent, over the last `window` minutes before `now`. Before\n// the hour began there were no failures.\nfunc burn(bad []float64, now, window int) float64 {\n\tsum := 0.0\n\tfor _, n := range bad[max(0, now-window):now] {\n\t\tsum += n\n\t}\n\tratio := sum / (perMinute * float64(window))\n\treturn ratio / (1 - slo)\n}\n\nfunc main() {\n\tbad := failures()\n\tbudget := days * 24 * 60 * perMinute * (1 - slo)\n\tfmt.Printf(\"budget, %d days: %.0f failures\\n\", days, budget)\n\tfmt.Println(\"min burn1h burn5m  any  1h   both  spent\")\n\n\tshow := map[int]bool{7: true, 21: true, 22: true,\n\t\t30: true, 35: true, 60: true}\n\tspent := 0.0\n\tfor now := 1; now <= 60; now++ {\n\t\tspent += bad[now-1]\n\t\tlong, short := burn(bad, now, 60), burn(bad, now, 5)\n\n\t\t// Three rules: any breach of the promise this minute;\n\t\t// a fast burn over an hour; the same, and still burning.\n\t\tany := burn(bad, now, 1) > 1\n\t\thour := long > limit\n\t\tboth := hour && short > limit\n\n\t\tif show[now] {\n\t\t\tfmt.Printf(\"%3d %6.1f %6.1f\", now, long, short)\n\t\t\tfmt.Printf(\"  %-4s %-4s %-4s %5.1f%%\\n\", ring(any),\n\t\t\t\tring(hour), ring(both), 100*spent/budget)\n\t\t}\n\t}\n}\n\nfunc ring(b bool) string {\n\tif b {\n\t\treturn \"RING\"\n\t}\n\treturn \"-\"\n}"}
+  ]
+  });
+  /* books:sre:lab:end */
 })();

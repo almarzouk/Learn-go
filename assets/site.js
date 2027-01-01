@@ -103,7 +103,8 @@ const tracks = [
   {id: 'data-systems', name: 'Data-Intensive Systems', ar: 'الأنظمة كثيفة البيانات', group: 'مكتبة المهندس', icon: 'M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z', prefix: 'data-systems/', lessons: 42},
   {id: 'domain-driven-design', name: 'Domain-Driven Design', ar: 'التصميم الموجَّه بالمجال', group: 'مكتبة المهندس', icon: 'M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z', prefix: 'domain-driven-design/', lessons: 38},
   {id: 'software-architecture', name: 'Software Architecture', ar: 'معمارية البرمجيات', group: 'مكتبة المهندس', icon: 'M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z', prefix: 'software-architecture/', lessons: 39},
-  {id: 'refactoring', name: 'Refactoring and Legacy Code', ar: 'إعادة الهيكلة والكود القديم', group: 'مكتبة المهندس', icon: 'M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3', prefix: 'refactoring/', lessons: 36}
+  {id: 'refactoring', name: 'Refactoring and Legacy Code', ar: 'إعادة الهيكلة والكود القديم', group: 'مكتبة المهندس', icon: 'M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3', prefix: 'refactoring/', lessons: 36},
+  {id: 'sre', name: 'Site Reliability Engineering', ar: 'هندسة الموثوقية SRE', group: 'مكتبة المهندس', icon: 'M3 12h4l2.5-6 4 12 2.5-6h5', prefix: 'sre/', lessons: 42}
   /* tracks:end */
 ];
 const trackId = document.body.dataset.track || 'go';

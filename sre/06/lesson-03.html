@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أتمتة تُعاد بأمان: تشغيل تجريبي ثم تنفيذ متكرر النتيجة · مسار هندسة الموثوقية SRE · الأكاديمية</title>
+<meta name="description" content="أُلغي الحفل 4127، وله 500 مشترٍ. كتب عمر سكربتاً يمر على الحجوزات ويرد ثمن كل منها. عند المشتري 212 رد مزوّد الدفع بالرمز 500، فتوقف السكربت. شغّله عم">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../sre/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="sre">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Site Reliability Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="sre/06/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الكدح والأتمتة الآمنة</a></nav>
+<h1>أتمتة تُعاد بأمان: تشغيل تجريبي ثم تنفيذ متكرر النتيجة</h1><p class="term" lang="en" dir="ltr">Dry run and idempotent automation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: سكربت صحيح شُغّل مرتين</a></li><li><a href="#example-2">مثال: الأداة: خطة أولاً، ثم تقدّم محفوظ، ثم مفتاح</a></li><li><a href="#example-3">مثال: انقطاع عند كل طلب ممكن</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>أُلغي الحفل 4127، وله 500 مشترٍ. كتب عمر سكربتاً يمر على الحجوزات ويرد ثمن كل منها. عند المشتري 212 رد مزوّد الدفع بالرمز 500، فتوقف السكربت. شغّله عمر من جديد فانتهى بلا خطأ. وفي المساء وجدت نور أن 211 مشترياً استردوا ثمن تذاكرهم مرتين.</p>
+<p>السكربت صحيح إن عمل مرة واحدة من أوله إلى آخره. لكن الأداة التي يشغّلها إنسان تنقطع: خطأ من المزوّد، أو حاسوب أُغلق، أو <code>Ctrl+C</code> بعد شك. هنا تبني <code>cmd/refund</code>، أداة تُوقَف في أي لحظة وتُعاد بأمان، ولا تحرك شيئاً قبل أن يرى إنسان ما ستفعله.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تجعل التشغيل التجريبي هو الأصل، فيُقرأ العدد والمبلغ قبل أن يتحرك المال.</li><li>تحفظ حالة كل حجز قبل الطلب وبعده، فتكمل الأداة من حيث توقفت.</li><li>تختبر الانقطاع عند كل طلب ممكن، وتثبت أن أحداً لا يُرد له مرتين.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>حين ينقطع السكربت لا يبقى منه ما يقول أين وصل. والأسوأ أن الطلب الأخير معلّق: رد المزوّد بخطأ، أو لم يصل رده، ولا تعرف هل تحرك المال قبل ذلك. «أعد من البداية» تكرر ما نجح، و«أكمل من التالي» قد تترك مشترياً بلا ماله. كلا الجوابين تخمين.</p>
+<p>العلاج ثلاث قطع، ولكل منها عمل لا تقوم به الأخرى. الخطة: قائمة الحجوزات ومجموعها، تُحفظ في ملف وتُطبع ولا تُنفَّذ. هذا هو التشغيل التجريبي dry run، واجعله الأصل: من ينسى خياراً يجب أن يحصل على طباعة لا على تحويل. والتنفيذ يأخذ الخطة من الملف ولا يعيد الاستعلام، لأن الاستعلام نفسه بعد ساعة قد يعيد قائمة أخرى لم يقرأها أحد.</p>
+<p>وملف التقدم journal: سطر قبل كل طلب وسطر بعده. لكل حجز ثلاث حالات: <code>planned</code> أي في الخطة، و<code>requested</code> أي خرج الطلب ولا نعرف نهايته، و<code>done</code> أي وصل التأكيد. عند الإعادة تُقرأ الحالات ويُرسل ما ليس <code>done</code>.</p>
+<p>ومفتاح منع التكرار: يبقى الحجز المعلّق، والملف لا يعرف عنه إلا أنه معلّق. يرسل الطلب مفتاحاً مشتقاً من الحجز والسبب، مثل <code>B-212:event-cancelled</code>. فإن كان المزوّد قد نفّذه تعرّف عليه ولم ينفّذه ثانية. كيف يحفظ الخادم هذه المفاتيح تعلمته في <a href="../../rest-api/04/lesson-03.html">مفاتيح منع التكرار</a>، ومعنى أن تكون العملية <a href="../../api-design/01/lesson-05.html">متكررة النتيجة idempotent</a> في درسها. الجديد هنا أن من يكرر ليس مكتبة عميل، بل زميل قلق يضغط سهم الأعلى ثم Enter.</p>
+<h2 id="example-1">مثال: سكربت صحيح شُغّل مرتين</h2>
+<p>المزوّد الوهمي <code>fakepay</code> خادم HTTP حقيقي داخل البرنامج، يحفظ كشفاً بكل رد، ويجيب عن الطلب رقم 212 بالرمز 500 مرة واحدة. المبالغ أعداد صحيحة بالسنت.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+
+	"demo/fakepay"
+	"demo/refund"
+)
+
+func post(url string, b refund.Booking) error {
+	body, _ := json.Marshal(b)
+	resp, err := http.Post(url, "application/json", bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("the provider answered %s", resp.Status)
+	}
+	return nil
+}
+
+func refundAll(url string, bookings []refund.Booking) error {
+	for _, b := range bookings {
+		if err := post(url, b); err != nil {
+			return fmt.Errorf("stopped at %s: %w", b.ID, err)
+		}
+	}
+	return nil
+}
+
+func main() {
+	provider := &amp;fakepay.Provider{FailAt: 212}
+	srv := httptest.NewServer(provider)
+	defer srv.Close()
+	bookings := refund.Paid(4127)
+	fmt.Println("first run: ", refundAll(srv.URL, bookings))
+	fmt.Println("second run:", refundAll(srv.URL, bookings))
+	r := provider.Report()
+	fmt.Println("due:     ", refund.Money(refund.Sum(bookings)))
+	fmt.Println("refunded:", refund.Money(r.Cents))
+	fmt.Println("buyers refunded twice:", r.Twice)
+}
+</code></pre>
+<pre data-file="fakepay/fakepay.go"><code class="language-go">// Package fakepay stands for the payment provider. It keeps a ledger and fails on one chosen call.
+package fakepay
+
+import (
+	"encoding/json"
+	"net/http"
+	"sync"
+)
+
+type Provider struct {
+	FailAt int  // this call answers 500, counted from 1; 0 for never
+	Lost   bool // the failing call moves the money first: only the answer is lost
+
+	mu     sync.Mutex
+	calls  int
+	seen   map[string]bool  // idempotency keys
+	ledger map[string][]int // booking -&gt; refunds in cents
+}
+
+type Report struct{ Calls, Refunds, Cents, Twice int }
+
+func (p *Provider) Report() (r Report) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	r.Calls = p.calls
+	for _, refunds := range p.ledger {
+		r.Refunds += len(refunds)
+		for _, cents := range refunds {
+			r.Cents += cents
+		}
+		if len(refunds) &gt; 1 {
+			r.Twice++
+		}
+	}
+	return r
+}
+
+func (p *Provider) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		json.NewEncoder(w).Encode(p.Report())
+		return
+	}
+	var refund struct {
+		ID    string
+		Cents int
+	}
+	if err := json.NewDecoder(r.Body).Decode(&amp;refund); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.ledger == nil {
+		p.seen, p.ledger = map[string]bool{}, map[string][]int{}
+	}
+	p.calls++
+	failing := p.calls == p.FailAt
+	key := r.Header.Get("Idempotency-Key")
+	if (!failing || p.Lost) &amp;&amp; !p.seen[key] {
+		p.seen[key] = key != "" // no key: every call is a new refund
+		p.ledger[refund.ID] = append(p.ledger[refund.ID], refund.Cents)
+	}
+	if failing {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+	}
+}
+</code></pre>
+<pre data-file="refund/bookings.go"><code class="language-go">package refund
+
+import "fmt"
+
+type Booking struct {
+	ID    string
+	Cents int
+}
+
+// Paid stands for a query on the bookings table: 4127 is a concert, 4172 a match in a stadium.
+func Paid(event int) []Booking {
+	bookings := make([]Booking, map[int]int{4127: 500, 4172: 50000}[event])
+	for i := range bookings {
+		bookings[i] = Booking{fmt.Sprintf("B-%03d", i+1), []int{3000, 4500, 9000}[i%3]}
+	}
+	return bookings
+}
+
+func Sum(bookings []Booking) (cents int) {
+	for _, b := range bookings {
+		cents += b.Cents
+	}
+	return cents
+}
+
+func Money(cents int) string { return fmt.Sprintf("%d.%02d", cents/100, cents%100) }
+</code></pre>
+<pre class="terminal"><code>$ go run .
+first run:  stopped at B-212: the provider answered 500 Internal Server Error
+second run: &lt;nil&gt;
+due:      27465.00
+refunded: 39045.00
+buyers refunded twice: 211
+</code></pre>
+<p>المستحق 27465 والمردود 39045. والتشغيل الثاني انتهى بـ <code>&lt;nil&gt;</code>، أي بلا خطأ. لا رسالة ولا رمز فشل يقول إن شيئاً حدث، والدليل الوحيد في كشف المزوّد.</p>
+<p>والرقم 211 يأتي من موضع التوقف وحده. لو توقف السكربت عند المشتري 490 لتضاعف كل شيء تقريباً.</p>
+<h2 id="example-2">مثال: الأداة: خطة أولاً، ثم تقدّم محفوظ، ثم مفتاح</h2>
+<p>الحزمة <code>refund</code> فيها ملف التقدم والإرسال، و<code>cmd/refund</code> هو ما يكتبه المناوب. المزوّد الآن خادم مستقل حتى يبقى كشفه بين تشغيل وآخر، وعطله أصعب: الطلب 212 يحرّك المال ثم يجيب بالرمز 500. في الأمر الثالث كتب عمر رقم الحفل خطأ.</p>
+<pre data-file="refund/refund.go"><code class="language-go">// Package refund pays back the buyers of a cancelled event, and may be interrupted at any point.
+package refund
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"os"
+)
+
+// Journal is one file per event. The last line of a booking is its state: planned, requested, done.
+type Journal struct {
+	path  string
+	Plan  []Booking
+	State map[string]string
+}
+
+type entry struct {
+	Booking
+	State string
+}
+
+func Load(path string) (*Journal, error) {
+	j := &amp;Journal{path: path, State: map[string]string{}}
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return j, nil
+	} else if err != nil {
+		return nil, err
+	}
+	for lines := json.NewDecoder(bytes.NewReader(data)); lines.More(); {
+		var e entry
+		if err := lines.Decode(&amp;e); err != nil {
+			return nil, fmt.Errorf("journal %s: %w", path, err)
+		}
+		if e.State == "planned" {
+			j.Plan = append(j.Plan, e.Booking)
+		}
+		j.State[e.ID] = e.State
+	}
+	return j, nil
+}
+
+// Freeze saves the plan once. Under a temporary name first, so half a plan is never read as a plan.
+func (j *Journal) Freeze(bookings []Booking) error {
+	var file bytes.Buffer
+	for _, b := range bookings {
+		json.NewEncoder(&amp;file).Encode(entry{b, "planned"})
+		j.State[b.ID] = "planned"
+	}
+	j.Plan = bookings
+	if err := os.WriteFile(j.path+".tmp", file.Bytes(), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(j.path+".tmp", j.path)
+}
+
+func (j *Journal) mark(b Booking, state string) error {
+	f, err := os.OpenFile(j.path, os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	j.State[b.ID] = state
+	return errors.Join(json.NewEncoder(f).Encode(entry{b, state}), f.Sync())
+}
+
+// Pending lists the bookings of the plan that are not known to be refunded.
+func (j *Journal) Pending() (todo []Booking) {
+	for _, b := range j.Plan {
+		if j.State[b.ID] != "done" {
+			todo = append(todo, b)
+		}
+	}
+	return todo
+}
+
+type Client struct {
+	URL  string
+	HTTP *http.Client
+}
+
+// Apply refunds the bookings in order and stops at the first answer that is not a clear yes.
+func (c Client) Apply(j *Journal, todo []Booking) error {
+	for _, b := range todo {
+		if err := j.mark(b, "requested"); err != nil {
+			return err
+		}
+		if err := c.refund(b); err != nil {
+			return fmt.Errorf("stopped at %s: %w", b.ID, err)
+		}
+		if err := j.mark(b, "done"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c Client) refund(b Booking) error {
+	body, _ := json.Marshal(b)
+	req, err := http.NewRequest(http.MethodPost, c.URL, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Idempotency-Key", b.ID+":event-cancelled")
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("the provider answered %s", resp.Status)
+	}
+	return nil
+}
+</code></pre>
+<pre data-file="cmd/refund/main.go"><code class="language-go">// refund pays back every buyer of a cancelled event. Without -apply it saves the plan, prints it and sends nothing.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+
+	"demo/refund"
+)
+
+func main() {
+	log.SetFlags(0)
+	event := flag.Int("event", 0, "number of the cancelled event")
+	apply := flag.Bool("apply", false, "send the refunds")
+	provider := flag.String("provider", "http://localhost:8000", "address of the payment provider")
+	flag.Parse()
+
+	journal, err := refund.Load(fmt.Sprintf("refund-%d.journal", *event))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(journal.Plan) == 0 {
+		if *apply {
+			log.Fatal("there is no plan yet: run without -apply and read it")
+		}
+		if err := journal.Freeze(refund.Paid(*event)); err != nil {
+			log.Fatal(err)
+		}
+	}
+	plan := journal.Plan
+	fmt.Printf("event %d: %d bookings, %s\n", *event, len(plan), refund.Money(refund.Sum(plan)))
+	if !*apply {
+		for _, b := range plan[:min(3, len(plan))] {
+			fmt.Println(" ", b.ID, refund.Money(b.Cents))
+		}
+		fmt.Println("  ... nothing was sent, add -apply to send")
+		return
+	}
+	todo := journal.Pending()
+	fmt.Printf("%d done before, %d to do\n", len(plan)-len(todo), len(todo))
+	if err := (refund.Client{URL: *provider, HTTP: http.DefaultClient}).Apply(journal, todo); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("all refunds are done")
+}
+</code></pre>
+<pre data-file="cmd/fakepay/main.go"><code class="language-go">package main
+
+import (
+	"log"
+	"net/http"
+
+	"demo/fakepay"
+)
+
+func main() {
+	log.Fatal(http.ListenAndServe("localhost:8000", &amp;fakepay.Provider{FailAt: 212, Lost: true}))
+}
+</code></pre>
+<p class="aside">شغّل الخادم في نافذة بالأمر <code>go run ./cmd/fakepay</code>، ثم نفّذ في نافذة أخرى:</p>
+<pre class="terminal"><code>$ go build -o bin/refund ./cmd/refund
+$ ./bin/refund -event 4127 -apply
+there is no plan yet: run without -apply and read it
+$ ./bin/refund -event 4172
+event 4172: 50000 bookings, 2749965.00
+  B-001 30.00
+  B-002 45.00
+  B-003 90.00
+  ... nothing was sent, add -apply to send
+$ rm refund-4172.journal
+$ ./bin/refund -event 4127
+event 4127: 500 bookings, 27465.00
+  B-001 30.00
+  B-002 45.00
+  B-003 90.00
+  ... nothing was sent, add -apply to send
+$ ./bin/refund -event 4127 -apply
+event 4127: 500 bookings, 27465.00
+0 done before, 500 to do
+stopped at B-212: the provider answered 500 Internal Server Error
+$ tail -n 3 refund-4127.journal
+{"ID":"B-211","Cents":3000,"State":"requested"}
+{"ID":"B-211","Cents":3000,"State":"done"}
+{"ID":"B-212","Cents":4500,"State":"requested"}
+$ curl -s localhost:8000
+{"Calls":212,"Refunds":212,"Cents":1162500,"Twice":0}
+$ ./bin/refund -event 4127 -apply
+event 4127: 500 bookings, 27465.00
+211 done before, 289 to do
+all refunds are done
+$ curl -s localhost:8000
+{"Calls":501,"Refunds":500,"Cents":2746500,"Twice":0}
+$ ./bin/refund -event 4127 -apply
+event 4127: 500 bookings, 27465.00
+500 done before, 0 to do
+all refunds are done
+</code></pre>
+<p>أول <code>-apply</code> رُفض: لا تنفيذ بلا خطة طُبعت قبله. ثم تبادل رقمان فصار الحفل 4172، وهو مباراة في ملعب. طبعت الأداة 50000 حجز ولم ترسل شيئاً، وعمر يعرف أن حفله فيه 500. هذا كل عمل التشغيل التجريبي: رقم يقرؤه إنسان يعرف كم يجب أن يكون. وحذف عمر تلك الخطة حتى لا يجدها <code>-apply</code> جاهزة يوماً. وهذا ما تفعله أيضاً إن تغيّرت الحجوزات قبل أول إرسال: احذف الملف واقرأ خطة جديدة.</p>
+<p>ثم انقطع التنفيذ عند B-212. آخر سطر في الملف <code>requested</code> بلا <code>done</code>، والكشف يقول 212 رداً: المال تحرك والأداة لا تعلم. في التشغيل التالي أُرسل 289 طلباً، أولها B-212 بالمفتاح نفسه، فلم ينفّذه المزوّد ثانية. المجموع 501 طلب و500 رد، والمبلغ هو المستحق بالسنت. والتشغيل الثالث لم يجد ما يفعله وقال ذلك.</p>
+<p>ولاحظ ترتيب الكتابة في <code>Apply</code>: سطر قبل الطلب وسطر بعده، وكل منهما يُدفع إلى القرص بـ <code>Sync</code> قبل الخطوة التالية. والخطة تُكتب باسم مؤقت ثم يُغيَّر الاسم، فإن قُتلت الأداة أثناء الكتابة لم يُقرأ نصف خطة كأنه الخطة كلها.</p>
+<h2 id="example-3">مثال: انقطاع عند كل طلب ممكن</h2>
+<p>ستة حجوزات، والعطل عند الطلب 1 ثم 2 حتى 6، مرة قبل أن يتحرك المال ومرة بعده. كل استدعاء للدالة <code>run</code> يبدأ من الملف على القرص وحده، كعملية جديدة. ثم نحذف سطر المفتاح من الأداة ونعيد الاختبار.</p>
+<pre data-file="refund/refund_test.go"><code class="language-go">package refund_test
+
+import (
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+
+	"demo/fakepay"
+	"demo/refund"
+)
+
+// run is one start of the tool: everything it knows comes from the journal on disk. The first one saves the plan.
+func run(t *testing.T, srv *httptest.Server, path string, bookings []refund.Booking) error {
+	j, err := refund.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(j.Plan) == 0 {
+		if err := j.Freeze(bookings); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return refund.Client{URL: srv.URL, HTTP: srv.Client()}.Apply(j, j.Pending())
+}
+
+func TestInterruptedAtEveryCall(t *testing.T) {
+	bookings := refund.Paid(4127)[:6]
+	due := refund.Sum(bookings)
+	for _, lost := range []bool{false, true} {
+		for k := 1; k &lt;= len(bookings); k++ {
+			provider := &amp;fakepay.Provider{FailAt: k, Lost: lost}
+			srv := httptest.NewServer(provider)
+			path := filepath.Join(t.TempDir(), "journal")
+
+			if err := run(t, srv, path, bookings); err == nil {
+				t.Errorf("lost=%t, call %d: the first run hid the failure", lost, k)
+			}
+			if err := run(t, srv, path, bookings); err != nil {
+				t.Errorf("lost=%t, call %d: the second run: %v", lost, k, err)
+			}
+			after := provider.Report()
+			if after.Cents != due || after.Twice != 0 {
+				t.Errorf("lost=%t, call %d: due %d, refunded %d, %d buyer twice", lost, k, due, after.Cents, after.Twice)
+			}
+			if run(t, srv, path, bookings); provider.Report().Calls != after.Calls {
+				t.Errorf("lost=%t, call %d: a third run called the provider again", lost, k)
+			}
+			srv.Close()
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -count=1 ./refund
+ok  	demo/refund	0.085s
+$ cp refund/refund.go saved.txt &amp;&amp; sed -i '/Idempotency-Key/d' refund/refund.go
+$ go test -count=1 ./refund
+--- FAIL: TestInterruptedAtEveryCall (0.05s)
+    refund_test.go:43: lost=true, call 1: due 33000, refunded 36000, 1 buyer twice
+    refund_test.go:43: lost=true, call 2: due 33000, refunded 37500, 1 buyer twice
+    refund_test.go:43: lost=true, call 3: due 33000, refunded 42000, 1 buyer twice
+    refund_test.go:43: lost=true, call 4: due 33000, refunded 36000, 1 buyer twice
+    refund_test.go:43: lost=true, call 5: due 33000, refunded 37500, 1 buyer twice
+    refund_test.go:43: lost=true, call 6: due 33000, refunded 42000, 1 buyer twice
+FAIL
+FAIL	demo/refund	0.056s
+FAIL
+$ mv saved.txt refund/refund.go
+</code></pre>
+<p>بلا المفتاح فشلت الحالات الست التي فيها <code>lost=true</code>، ونجحت كل حالات <code>lost=false</code>. ملف التقدم وحده يكفي حين يفشل الطلب قبل أن يفعل شيئاً، ولا يكفي حين يضيع الرد. ومن يختبر بالعطل الأول وحده يظن أن أداته آمنة.</p>
+<p>والعكس يستحق التفكير أيضاً: المفتاح بلا ملف يعطي المجموع الصحيح هنا، لكنه يعيد إرسال كل شيء في كل مرة، ولا يقول لك من بقي. ولهذا يفحص الاختبار في التشغيل الثالث أن عدد الطلبات لم يتغير.</p>
+<p>بقيت حالة لا يغطيها اختبار داخل العملية: القتل بإشارة بين سطرين. من جهة الملف هي الحالات نفسها: <code>requested</code> مع مال تحرك أو لم يتحرك. والتمرين الأول يجرّبها بقتل حقيقي.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>لا يظهر هذا الخطأ في السجل ولا في نسبة الفشل، لأن كل طلب فيه ناجح. يظهر في المطابقة: قارن كشف المزوّد بما عندك كل يوم. إن كانت الردود في جدول <code>refunds</code> فالاستعلام <code>SELECT booking_id, count(*), sum(cents) FROM refunds GROUP BY booking_id HAVING count(*) &gt; 1</code> يعرض من رُدّ له مرتين. واحسب معه مجموع الردود لكل حفل مقابل مجموع ما دُفع فيه.</p>
+<p>وبعد انقطاع، اسأل ملف التقدم عن المعلّق قبل أن تعيد: <code>jq -s -r 'group_by(.ID)[] | last | select(.State == "requested") | .ID' refund-4127.journal</code>. يجب أن يكون الناتج حجزاً واحداً على الأكثر، لأن الأداة ترسل طلباً واحداً في كل مرة. وإن كان أكثر فقد شغّلها اثنان معاً: المفتاح يحمي المال، والملف يختلط. حين يصير هذا معتاداً انقل الحالات من الملف إلى جدول، ووزّع العمل كما في <a href="../../concurrency/08/lesson-06.html">طابور المهام</a>.</p>
+<p>واقرأ في توثيق مزوّدك كم تعيش المفاتيح. Stripe مثلاً يحذفها في الإصدار الأول من واجهته بعد 24 ساعة على الأقل، ويعامل الطلب بعدها كطلب جديد. فمن أوقف الأداة يوم الخميس وأعادها يوم الأحد لا يحميه المفتاح. ويحفظ الإصدار نفسه جواب أول طلب ويعيده مع المفتاح، حتى لو كان الرمز 500، فتقف الأداة عند الحجز نفسه في كل تشغيل وإن كان المال قد تحرك. في الحالتين يُسأل المزوّد عن الحجز المعلّق، ثم يُكتب له <code>done</code>، أو يُرسل بمفتاح جديد إن أكّد المزوّد أن المال لم يتحرك. ويبقى ملف التقدم هو ما يحمي الباقين.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>خطة وملف تقدم ومفتاح معاً</td><td>أداة تحرك مالاً أو ترسل رسائل إلى عملاء</td><td>كود أكثر، وملف يُحفظ حتى تنتهي المراجعة</td></tr><tr><td>مفتاح وحده والإعادة من البداية</td><td>عشرات الطلبات، ومفاتيح تعيش طويلاً</td><td>كل إعادة ترسل كل شيء، ولا تعرف ما بقي</td></tr><tr><td>ملف تقدم وحده</td><td>مزوّد لا يقبل مفتاحاً</td><td>الطلب المعلّق يُسأل عنه المزوّد أو يراجعه إنسان</td></tr><tr><td>لوحة المزوّد ويد إنسان</td><td>ثلاثة مشترين لا خمسمئة</td><td>كدح يعود مع كل حفل، وخطأ نسخ وارد</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إكمال السكربت يدوياً من المشتري التالي بعد الخطأ</strong> الطلب الذي فشل معلّق، وقد يكون المال تحرك أو لم يتحرك. أعد إرساله بالمفتاح نفسه، أو اسأل المزوّد عنه.</li><li><strong>توليد مفتاح عشوائي في كل تشغيل</strong> كل تشغيل يبدو للمزوّد طلباً جديداً. اشتق المفتاح من الحجز والسبب حتى يتكرر كما هو.</li><li><strong>كتابة <code>done</code> قبل الطلب من باب الحذر</strong> إن انقطعت الأداة بينهما ضاع حق المشتري ولا أحد يعلم. اكتب <code>requested</code> قبله، و<code>done</code> بعد التأكيد.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>احذف <code>FailAt: 212, Lost: true</code> من <code>cmd/fakepay/main.go</code> وأعد تشغيله، واطبع خطة الحفل 4172، ثم اقتل الأداة في المنتصف: <code>timeout -s KILL 1 ./bin/refund -event 4172 -apply</code>. قارن <code>grep -c done refund-4172.journal</code> مع <code>Refunds</code> في الكشف، ثم أعد الأمر بلا <code>timeout</code>. يأخذ دقيقة أو دقائق، لأن كل سطر يُدفع إلى القرص. يجب أن ينتهي الكشف بـ 50000 رد و<code>Twice</code> يساوي 0.</li><li>اجعل المفتاح <code>rand.Text()</code> من <code>crypto/rand</code> وشغّل الاختبار. كم حالة تفشل، ولماذا تنجح الباقية؟</li><li>اجعل <code>fakepay</code> يجيب بالرمز 422 عن الحجز B-003 (بطاقة أُغلقت). غيّر الأداة لتكتب له الحالة <code>refused</code> وتكمل، واكتب اختباراً: تُرد الأموال للخمسة الآخرين، ويُطبع B-003 في النهاية، ولا يُرسل طلبه ثانية.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>سكربت يرسل مبالغ لألف عميل وتوقف في المنتصف. كيف كنت ستصممه حتى تكون الإعادة آمنة؟</summary><div><p>أحفظ الخطة مرة واحدة، ثم أكتب حالة كل عميل قبل الطلب وبعده، وأرسل مع الطلب مفتاحاً مشتقاً من العميل والسبب. عند الإعادة أتخطى ما تأكد وأعيد ما بقي. المفتاح يعالج الحالة الوحيدة التي لا يعرفها الملف: طلب نُفّذ وضاع رده. وأنتبه إلى أن المزوّد يحذف المفاتيح بعد مدة.</p></div></details><details class="qa"><summary>ما فائدة التشغيل التجريبي إن كان الكود مختبراً؟</summary><div><p>الاختبار يثبت أن الأداة تفعل ما طُلب منها، والتشغيل التجريبي يكشف أن المطلوب نفسه خطأ. في مثالنا رقم حفل مقلوب حوّل 500 حجز إلى 50000، والأداة سليمة. لذلك يكون هو الأصل والتنفيذ خياراً صريحاً، ويطبع عدداً ومبلغاً يعرف القارئ كم يجب أن يكونا.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.stripe.com/api/idempotent_requests">Stripe: الطلبات المتكررة النتيجة ومدة حفظ المفاتيح</a></li><li><a href="https://www.rfc-editor.org/rfc/rfc9110#name-idempotent-methods">RFC 9110: الطرق المتكررة النتيجة</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="sre/06/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"توقفت الأداة وآخر سطر في ملفها \u003ccode>requested\u003c/code> للحجز B-212. ماذا تعرف؟","options":["خرج الطلب، ولا نعرف هل تحرك المال أم لا","الأداة توقفت قبل أن ترسل الطلب إلى المزوّد","المال وصل إلى المشتري، وضاع التأكيد في الطريق","المزوّد رفض الطلب، فيجب أن يراجعه إنسان"],"answer":0,"why":"السطر يُكتب قبل الطلب، وما بعده مجهول حتى يصل التأكيد، ولهذا يُعاد بالمفتاح نفسه."},{"q":"حُذف سطر المفتاح، فنجحت حالات الاختبار التي فيها \u003ccode>lost=false\u003c/code>. لماذا؟","options":["المزوّد الوهمي يعرف الحجز من رقمه دون أي مفتاح","الاختبار لا يقارن المبالغ إلا حين يضيع رد المزوّد","العطل وقع قبل أن يتحرك المال، فالإعادة هي الأولى","ملف التقدم كتب \u003ccode>done\u003c/code> فلم يُرسل الطلب مرة ثانية"],"answer":2,"why":"حين يفشل الطلب دون أثر لا يوجد ما يتكرر، والمفتاح لا يُحتاج إليه إلا حين نُفّذ الطلب وضاع رده."},{"q":"لماذا تُحفظ الخطة في ملف بدل إعادة الاستعلام في كل تشغيل؟","options":["لأن الملف يمنع شخصين من تشغيل الأداة معاً","لأن ما وافق عليه إنسان يجب أن يكون هو ما يُنفَّذ","لأن الاستعلام عن 500 حجز بطيء ويثقل القاعدة","لأن المزوّد يطلب القائمة كاملة قبل أول عملية رد"],"answer":1,"why":"قد تتغير الحجوزات بين تشغيل وآخر، والموافقة كانت على قائمة ومجموع محددين."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../sre/06/lesson-02.html">السابق · احذف السبب قبل أن تؤتمت العَرَض</a><a href="../../sre/06/lesson-04.html">التالي · نصف قطر الأثر: حد للسرعة وحد للعدد وزر إيقاف</a></nav></main>
+</div></div>
+</body></html>
