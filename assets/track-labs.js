@@ -70,7 +70,7 @@
     {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
     {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
-    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.']]}
+    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -85,7 +85,7 @@
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
     view: [44, 4, 700, 742],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم مسار واحد في مكتبة المهندس.',
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم مساران في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -504,6 +504,25 @@
   await scene.set({r4: {cls: 'on', pulse: true}, r3: {cls: '', dim: true}, e: {to: 'r4'}}, 0); await wait(1300);
   });
   /* books:data-systems:scene:end */
+  /* books:domain-driven-design:scene:begin */
+  /* Domain-driven design: one word, Product, means two things. The shared box splits into one model per context,
+   and only the SKU crosses the line between them. */
+  const dmnmHalf = (text, more) => ({kind: 'box', x: 180, y: 112, w: 124, h: 40, text, size: 'small', shadow: false, hide: true, ...more});
+  S['domain-driven-design'] = mini({
+  za: {kind: 'zone', x: 14, y: 34, w: 160, h: 140, title: 'الكتالوج'},
+  zb: {kind: 'zone', x: 186, y: 34, w: 160, h: 140, title: 'الشحن'},
+  k: {kind: 'edge', from: 'a', to: 'b', cls: 'muted', arrow: false, label: 'SKU', hide: true},
+  p: {kind: 'box', x: 180, y: 112, w: 130, h: 44, text: 'Product', shadow: false},
+  a: dmnmHalf('name · price'), b: dmnmHalf('weight')
+  }, async scene => {
+  await wait(500);
+  await scene.set({p: {pulse: true}}, 0); await wait(900);
+  await scene.set({p: {cls: 'bad'}}, 0); await wait(700);
+  await scene.set({p: {hide: true, dim: false}, a: {hide: false}, b: {hide: false}}, 0);
+  await scene.set({a: {x: 88}, b: {x: 272}}, 550);
+  await scene.set({a: {cls: 'on', pulse: true}, b: {cls: 'teal', pulse: true}, k: {hide: false}}, 0); await wait(1700);
+  });
+  /* books:domain-driven-design:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1686,4 +1705,72 @@
   ]
   });
   /* books:data-systems:lab:end */
+  /* books:domain-driven-design:lab:begin */
+  /* Domain-driven design: one Product type serves the catalog and shipping until a shipping rule breaks a catalog screen.
+   The fix is one model per context, with only the SKU shared. Program and output copied from a real run (Go 1.27.5). */
+  const dmnType = ['type Product struct {', '\tSKU, Name   string', '\tPriceCents  int', '\tWeightGrams int', '}'];
+  const dmnVal = ['func (p Product) Validate() error {', '\tif p.Name == "" {', '\t\treturn errName', '\t}', '\t// Shipping asked for this rule.', '\tif p.WeightGrams <= 0 {', '\t\treturn errWeight', '\t}', '\treturn nil', '}'];
+  const dmnTwo = ['type CatalogProduct struct {', '\tSKU, Name  string', '\tPriceCents int', '}', '', 'type ShippingItem struct {', '\tSKU         string', '\tWeightGrams int', '}'];
+  const dmnOut1 = ['one Product for everyone:', '  catalog saves draft: weight is required'];
+  const dmnOut2 = ['one Product for everyone:', '  catalog saves draft: weight is required', 'CatalogProduct and ShippingItem:', '  catalog saves draft: <nil>', '  shipping packs it:   weight is required', '  shipping, 900 g:     <nil>'];
+  /* The two halves start where Product stood and slide into their own context. */
+  const dmnHalf = (title, text) => ({kind: 'box', x: 225, y: 200, w: 156, h: 66, title, text, shadow: false, hide: true});
+  const dmnSay = x => ({kind: 'token', x, y: 338, w: 172, r: 13, text: '', hide: true});
+  L['domain-driven-design'] = std({
+  title: 'كلمة واحدة ونموذجان',
+  items: {
+  cat: {kind: 'zone', x: 20, y: 44, w: 195, h: 268, title: 'الكتالوج · سارة'},
+  shp: {kind: 'zone', x: 235, y: 44, w: 195, h: 268, title: 'الشحن · هدى'},
+  e1: {kind: 'edge', from: 'sv', to: 'prod', hide: true},
+  e2: {kind: 'edge', from: 'pk', to: 'prod', hide: true},
+  link: {kind: 'edge', from: 'cp', to: 'si', cls: 'muted', arrow: false, label: 'SKU', hide: true},
+  prod: {kind: 'box', x: 225, y: 200, w: 196, h: 84, title: 'Product', text: 'SKU · Name\nPriceCents\nWeightGrams', shadow: false},
+  cp: dmnHalf('CatalogProduct', 'SKU · Name\nPriceCents'),
+  si: dmnHalf('ShippingItem', 'SKU\nWeightGrams'),
+  hack: {kind: 'box', x: 225, y: 284, w: 196, h: 30, text: 'if caller == "catalog"', size: 'small', shadow: false, cls: 'warn', hide: true},
+  sv: {kind: 'token', x: 117, y: 100, w: 150, r: 13, text: 'save draft lamp-1'},
+  pk: {kind: 'token', x: 333, y: 100, w: 150, r: 13, text: 'read WeightGrams', cls: 'teal'},
+  rule: {kind: 'token', x: 333, y: 150, w: 104, r: 12, text: 'weight > 0', cls: 'teal', hide: true},
+  rc: dmnSay(117), rs: dmnSay(333),
+  sum: {kind: 'text', x: 225, y: 392, text: '', tcls: 't-big'},
+  src: src(dmnType, 'main.go · Product', 20),
+  out: {kind: 'code', x: 452, y: 250, w: 292, lines: dmnOut1, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+  {title: 'نوع واحد يخدم الجميع', learn: 'نموذج مشترك بين قسمين', body: '<p>متجر القرطاسية «قرطاس» فيه نوع واحد اسمه <code>Product</code> يستخدمه كل الأقسام. سارة في الكتالوج تحفظ به مسودة مصباح مكتب: اسم وسعر. وهدى في الشحن تقرأ منه الوزن لتسعّر الطرد.</p>', insight: 'كل قسم يستخدم حقولاً غير التي يستخدمها الآخر، ولا يجمعهما إلا رمز المنتج <code>SKU</code>.', caption: ['Product', 'نوع واحد، وكل قسم يأخذ منه ما يعنيه.'], frames: [
+    {set: {sv: {pulse: true}, src: {hl: 2}}, ms: 0, wait: 500},
+    {set: {e1: {hide: false, cls: 'flow'}, src: {hl: 3}}, ms: 0, wait: 700},
+    {set: {pk: {pulse: true}, e2: {hide: false, cls: 'flow teal'}, src: {hl: 4}}, ms: 0, wait: 700},
+    {set: {prod: {cls: 'on', pulse: true}, sum: {text: 'كلمة واحدة: «المنتج»'}}, ms: 0}
+  ]},
+  {title: 'قاعدة جديدة من الشحن', tag: 'حركة', learn: 'قاعدة قسم تدخل النموذج المشترك', body: '<p>تقول هدى: «طرد بلا وزن لا يُسعَّر». فيضيف المبرمج شرطاً إلى <code>Product.Validate</code>: الوزن مطلوب. القاعدة صحيحة في الشحن، لكنها كُتبت في نوع يستخدمه الجميع، فصارت تسري على كل من يحفظ منتجاً.</p>', caption: ['weight > 0', 'قاعدة الشحن صارت داخل النموذج المشترك.'], frames: [
+    {set: {e1: {cls: 'muted'}, e2: {cls: 'muted'}, prod: {cls: ''}, sum: {text: ''}, pk: {text: 'no weight, no parcel', pulse: true}, src: {lines: dmnVal, title: 'main.go · Validate', hl: 0}}, ms: 0, wait: 600},
+    {set: {rule: {hide: false, pulse: true}}, ms: 0, wait: 500},
+    {set: {rule: {x: 225, y: 246}, src: {hl: 6}}, ms: 700, wait: 100},
+    {set: {prod: {cls: 'teal', pulse: true}, src: {hl: 7}, sum: {text: 'قاعدة قسم واحد في نوع الجميع'}}, ms: 0}
+  ]},
+  {title: 'مسودة سارة تُرفض', tag: 'تحذير', tagClass: 'warn', learn: 'قاعدة قسم تعطّل قسماً آخر', body: '<p>تحفظ سارة مسودة «Desk lamp»، ولم يزن المصباح أحد بعد. يرد <code>Validate</code> بالخطأ <code>weight is required</code>، وشاشة الكتالوج لا شأن لها بالوزن. أسرع ترقيع أن تكتب <code>if caller == "catalog"</code> داخل الدالة لتستثني الكتالوج.</p>', insight: 'بهذا الترقيع يبدأ النموذج يعرف من يستدعيه. بعد استثناءات قليلة تجتمع قواعد كل الأقسام في دالة واحدة، ويخاف كل قسم أن يغيّرها.', caption: ['weight is required', 'قاعدة للشحن عطّلت شاشة في الكتالوج.'], frames: [
+    {set: {prod: {cls: ''}, sum: {text: ''}, pk: {text: 'read WeightGrams', dim: true}, e2: {dim: true}, sv: {pulse: true}, e1: {cls: 'flow'}, src: {hl: 6}}, ms: 0, wait: 800},
+    {set: {e1: {cls: 'bad'}, prod: {cls: 'bad', pulse: true}, rule: {pulse: true}, rc: {hide: false, text: 'weight is required', cls: 'bad'}, src: {hl: 7}, out: {hide: false, hl: 2}}, ms: 0, wait: 1100},
+    {set: {hack: {hide: false, pulse: true}, sum: {text: 'النموذج يسأل: من يستدعيني؟'}}, ms: 0, caption: ['if caller == "catalog"', 'ترقيع يجعل النموذج يعرف من يستدعيه.']}
+  ]},
+  {title: 'نموذج لكل سياق', tag: 'حركة', learn: 'السياق المحدود bounded context', body: '<p>الحل ليس دالة <code>Validate</code> أذكى. كلمة «المنتج» تعني شيئين: في الكتالوج اسم وسعر، وفي الشحن وزن. نكتب نوعاً لكل معنى، ولكل نوع قواعده. كل قسم هنا سياق محدود bounded context: حدّ تحمل الكلمة داخله معنى واحداً.</p>', insight: 'النوعان لا يتشاركان إلا <code>SKU</code>، وبه يعرف الشحن أي منتج في الكتالوج يقابل ما في يده.', caption: ['SKU', 'لا يعبر الحد بين السياقين إلا رمز المنتج.'], frames: [
+    {set: {hack: {hide: true}, rc: {hide: true}, e1: {hide: true}, e2: {hide: true, dim: false}, out: {hide: true}, sum: {text: ''}, pk: {dim: false}, prod: {cls: '', pulse: true}, src: {hl: 0}}, ms: 0, wait: 700},
+    {set: {prod: {hide: true, dim: false}, cp: {hide: false}, si: {hide: false}, src: {lines: dmnTwo, title: 'main.go · two models', hl: 1}}, ms: 0, wait: 150},
+    {set: {cp: {x: 117}, si: {x: 333}, rule: {x: 333, y: 237}}, ms: 800, wait: 200},
+    {set: {cp: {cls: 'on'}, si: {cls: 'teal'}, src: {hl: 6}}, ms: 0, wait: 600},
+    {set: {link: {hide: false}, sum: {text: 'كلمة واحدة، ومعنيان، ونوعان'}}, ms: 0}
+  ]},
+  {title: 'القاعدة في مكانها', tag: 'نتيجة', tagClass: 'ok', learn: 'القاعدة تعمل حيث يُتصرَّف بها', body: '<p>تحفظ سارة المسودة نفسها فتنجح: <code>&lt;nil&gt;</code> في Go تعني أن لا خطأ. وقاعدة الوزن لم تُحذف، بل تعمل الآن في الشحن عند تجهيز الطرد، حيث تستطيع هدى أن تزن المصباح. بعد وزنه، 900 غرام، يمر الطرد.</p>', insight: 'القاعدة نفسها كانت خطأ في سياق وصواباً في سياق آخر. لهذا كان الإصلاح نموذجين لا شرطاً إضافياً.', caption: ['Validate', 'الحفظ نفسه والتجهيز نفسه، وكل منهما في سياقه.'], frames: [
+    {set: {sum: {text: ''}, cp: {cls: ''}, si: {cls: ''}, sv: {pulse: true}, e1: {hide: false, to: [117, 143], cls: 'flow'}, src: {hl: 0}}, ms: 0, wait: 700},
+    {set: {cp: {cls: 'ok', pulse: true}, rc: {hide: false, text: '<nil>', cls: 'ok'}, out: {hide: false, lines: dmnOut2, hl: 4}}, ms: 0, wait: 900, caption: ['catalog saves draft: <nil>', 'المسودة تُحفظ: الكتالوج لا يسأل عن الوزن.']},
+    {set: {pk: {text: 'pack lamp-1', pulse: true}, e2: {hide: false, to: [333, 143], cls: 'flow teal'}}, ms: 0, wait: 700},
+    {set: {e2: {cls: 'bad'}, si: {cls: 'warn', pulse: true}, rule: {pulse: true}, rs: {hide: false, text: 'weight is required', cls: 'bad'}, out: {hl: 5}}, ms: 0, wait: 1200, caption: ['weight is required', 'الخطأ نفسه، ويظهر الآن عند من يملك حله.']},
+    {set: {si: {text: 'lamp-1\n900 g', cls: 'ok', pulse: true}, e2: {cls: 'flow teal'}, rs: {text: '<nil>', cls: 'ok'}, out: {hl: 6}, sum: {text: 'خطأ في سياق، وصواب في سياق'}}, ms: 0, caption: ['shipping, 900 g: <nil>', 'بعد الوزن يمر الطرد، والكتالوج لم يتأثر.']}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد يستخدم المكتبة القياسية وحدها. فيه النموذج المشترك <code>Product</code> ثم النموذجان، ويطبع نتيجة <code>Validate</code> في الحالات الأربع التي رأيتها.</p>', insight: 'أضف إلى <code>ShippingItem.Validate</code> شرطاً يرفض ما زاد وزنه على 30000 غرام، ثم جرّب مكتباً وزنه 28000. لم تلمس الكتالوج في شيء.', language: 'go', file: 'main.go', command: 'go run main.go', output: "one Product for everyone:\n  catalog saves draft: weight is required\nCatalogProduct and ShippingItem:\n  catalog saves draft: <nil>\n  shipping packs it:   weight is required\n  shipping, 900 g:     <nil>", code: "package main\n\nimport (\n\t\"errors\"\n\t\"fmt\"\n)\n\nvar (\n\terrName   = errors.New(\"name is required\")\n\terrWeight = errors.New(\"weight is required\")\n)\n\n// Before: one Product for the whole company.\ntype Product struct {\n\tSKU, Name   string\n\tPriceCents  int\n\tWeightGrams int\n}\n\nfunc (p Product) Validate() error {\n\tif p.Name == \"\" {\n\t\treturn errName\n\t}\n\t// Shipping asked for this rule.\n\tif p.WeightGrams <= 0 {\n\t\treturn errWeight\n\t}\n\treturn nil\n}\n\n// After: one model per context. Only the SKU is shared.\ntype CatalogProduct struct {\n\tSKU, Name  string\n\tPriceCents int\n}\n\nfunc (p CatalogProduct) Validate() error {\n\tif p.Name == \"\" {\n\t\treturn errName\n\t}\n\treturn nil\n}\n\ntype ShippingItem struct {\n\tSKU         string\n\tWeightGrams int\n}\n\nfunc (i ShippingItem) Validate() error {\n\tif i.WeightGrams <= 0 {\n\t\treturn errWeight\n\t}\n\treturn nil\n}\n\nfunc main() {\n\t// Sara saves a draft. Nobody has weighed the lamp yet.\n\tlamp := Product{SKU: \"lamp-1\", Name: \"Desk lamp\"}\n\tfmt.Println(\"one Product for everyone:\")\n\tfmt.Println(\"  catalog saves draft:\", lamp.Validate())\n\n\tdraft := CatalogProduct{\"lamp-1\", \"Desk lamp\", 2500}\n\titem := ShippingItem{SKU: \"lamp-1\"}\n\tfmt.Println(\"CatalogProduct and ShippingItem:\")\n\tfmt.Println(\"  catalog saves draft:\", draft.Validate())\n\tfmt.Println(\"  shipping packs it:  \", item.Validate())\n\titem.WeightGrams = 900\n\tfmt.Println(\"  shipping, 900 g:    \", item.Validate())\n}"}
+  ]
+  });
+  /* books:domain-driven-design:lab:end */
 })();
