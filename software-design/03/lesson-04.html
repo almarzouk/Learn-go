@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المزخرف Decorator: ما يكلّفه الغلاف وما يحجبه · مسار تصميم البرمجيات والتعقيد · الأكاديمية</title>
+<meta name="description" content="للمتجر صفحة تعرض تقدّم الاستيراد الليلي سطراً بعد سطر. ثم أضاف عمر سجل وصول access log لكل الطلبات: وسيط يلف http.ResponseWriter ليعرف رمز الرد. لم يل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Design and Complexity</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><a href="../../software-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3H8z M5 7h14v13H5z"/></svg><span>تصميم البرمجيات والتعقيد</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="37" data-lesson="software-design/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">إخفاء المعلومات والطبقات</a></nav>
+<h1>المزخرف Decorator: ما يكلّفه الغلاف وما يحجبه</h1><p class="term" lang="en" dir="ltr">Decorator</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: صفحة تقدّم لا تتقدّم</a></li><li><a href="#example-2">مثال: ست دوال من أجل سطر واحد</a></li><li><a href="#example-3">مثال: جرّب بديلين، ثم اكتب غلافاً صادقاً</a></li><li><a href="#example-4">مثال: اختبار يمر عبر الغلاف</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>للمتجر صفحة تعرض تقدّم الاستيراد الليلي سطراً بعد سطر. ثم أضاف عمر سجل وصول access log لكل الطلبات: وسيط يلف <code>http.ResponseWriter</code> ليعرف رمز الرد. لم يلمس صفحة التقدّم، واختبارات الوسيط نجحت. ومنذ ذلك اليوم تبقى الصفحة فارغة حتى ينتهي الاستيراد كله، ثم تظهر الأسطر دفعة واحدة.</p>
+<p>لم يحذف عمر شيئاً. الغلاف أخفى قدرة كانت في ما تحته، ولم يعلن ذلك. ما الذي يكلّفه غلاف، ومتى يستحق كلفته؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكشف قدرة أخفاها غلاف، بتشغيل واحد واختبار واحد.</li><li>تعدّ دوال العبور التي يحتاج إليها مزخرف ليضيف سلوكاً واحداً.</li><li>تجرّب بديلين قبل الغلاف، وتكتب غلافاً صادقاً حين تحتاج إليه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المزخرف decorator نوع يلف نوعاً آخر وله الواجهة نفسها ويزيد سلوكاً. الشكل وطريقة التركيب في درسي <a href="../../design-patterns/03/lesson-02.html">Decorator</a> و<a href="../../design-patterns/03/lesson-03.html">Middleware</a>. السؤال هنا عن الكلفة، وهي نوعان: ما تكتبه، وما تحجبه.</p>
+<p>ما تكتبه سهل العدّ. الواجهة من سبع دوال، والسلوك الجديد يخص واحدة، فتكتب ستاً تمرّر الاستدعاء كما هو. هذه <a href="lesson-03.html">دوال عبور</a>، والغلاف الذي يضيف سطراً خلف واجهة من سبع دوال وحدة ضحلة shallow module. هذه إشارة الخطر red flag في المزخرفات.</p>
+<p>وما تحجبه يأتي من التضمين embedding. يكتب المبرمج <code>http.ResponseWriter</code> داخل البنية فتختفي دوال العبور. لكن هذا النوع <code>interface</code> من ثلاث دوال: <code>Header</code> و<code>Write</code> و<code>WriteHeader</code>. والقيمة الحقيقية التي يعطيها الخادم لها أكثر من ذلك، مثل <code>Flush</code> التي ترسل ما كُتب حتى الآن. التضمين ينقل الدوال المكتوبة في الـ<code>interface</code> وحدها، فالغلاف لا يملك <code>Flush</code>. وهذا امتداد لفكرة أن <a href="../../clean-code/07/lesson-06.html">التضمين ليس وراثة</a>.</p>
+<p>لماذا تحتاج صفحة التقدّم إلى <code>Flush</code>؟ يجمع خادم <code>net/http</code> ما يكتبه المعالج في ذاكرة مؤقتة، ويرسله حين تمتلئ، أو حين ينتهي المعالج، أو حين يطلب المعالج ذلك. ثلاثة أسطر قصيرة لا تملأ شيئاً، فبدون <code>Flush</code> تنتظر النهاية. درس <a href="../../phases/04/lesson-32.html">بث الأحداث Server-Sent Events</a> يشرح البث إلى المتصفح بهذه الدالة.</p>
+<h2 id="example-1">مثال: صفحة تقدّم لا تتقدّم</h2>
+<p>الدالة <code>watch</code> تفتح الصفحة كما يفتحها متصفح، وتطبع مع كل سطر عدد الخطوات التي أنهاها الخادم لحظة وصوله. نشغّلها على الصفحة وحدها، ثم على الصفحة نفسها خلف <code>AccessLog</code>.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="before/accesslog.go"><code class="language-go">package main
+
+import (
+	"log"
+	"net/http"
+)
+
+// statusWriter remembers the status code of the answer.
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// AccessLog writes one line for every request.
+func AccessLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sw := &amp;statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		log.Println(r.Method, r.URL.Path, sw.status)
+	})
+}
+</code></pre>
+<pre data-file="before/progress.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+)
+
+// Progress streams one line after every finished step of the nightly import.
+func Progress(steps []string, do func(step string)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		rc := http.NewResponseController(w)
+		for i, step := range steps {
+			do(step)
+			fmt.Fprintf(w, "%d of %d: %s\n", i+1, len(steps), step)
+			if err := rc.Flush(); err != nil {
+				log.Println("progress:", err)
+			}
+		}
+	}
+}
+</code></pre>
+<pre data-file="before/main.go"><code class="language-go">package main
+
+import (
+	"bufio"
+	"bytes"
+	"fmt"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"time"
+)
+
+var finished atomic.Int32
+
+func work(step string) {
+	time.Sleep(100 * time.Millisecond) // stands for the real step
+	finished.Add(1)
+}
+
+// watch opens the page as a browser does, and prints each line when it arrives.
+func watch(title string, page http.Handler) {
+	var logs bytes.Buffer
+	log.SetOutput(&amp;logs)
+	finished.Store(0)
+	srv := httptest.NewServer(page)
+	res, err := http.Get(srv.URL + "/import")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(title)
+	for sc := bufio.NewScanner(res.Body); sc.Scan(); {
+		fmt.Printf("  %-15s arrived after step %d\n", sc.Text(), finished.Load())
+	}
+	res.Body.Close()
+	srv.Close()
+	fmt.Print(logs.String())
+}
+
+func main() {
+	log.SetFlags(0)
+	page := Progress([]string{"prices", "stock", "report"}, work)
+	watch("the page alone", page)
+	watch("the page behind AccessLog", AccessLog(page))
+	_, ok := http.ResponseWriter(&amp;statusWriter{}).(http.Flusher)
+	fmt.Println("statusWriter is an http.Flusher:", ok)
+}
+</code></pre>
+<pre class="terminal"><code>$ go run ./before
+the page alone
+  1 of 3: prices  arrived after step 1
+  2 of 3: stock   arrived after step 2
+  3 of 3: report  arrived after step 3
+the page behind AccessLog
+  1 of 3: prices  arrived after step 3
+  2 of 3: stock   arrived after step 3
+  3 of 3: report  arrived after step 3
+progress: feature not supported
+progress: feature not supported
+progress: feature not supported
+GET /import 200
+statusWriter is an http.Flusher: false
+</code></pre>
+<p>في المرة الأولى يصل كل سطر بعد خطوته. وخلف السجل تصل الأسطر الثلاثة بعد الخطوة الثالثة، وصفحة التقدّم نفسها لم يتغير فيها حرف. التوقف لمئة ميلي ثانية يمثّل عمل الخطوة، وهي في الاستيراد الحقيقي دقائق.</p>
+<p>الرسالة <code>feature not supported</code> تأتي من <code>http.NewResponseController(w).Flush()</code>. المتحكّم يبحث عن <code>Flush</code> في القيمة التي أُعطيت له فلا يجدها. ظهرت الرسالة لأن <code>Progress</code> تفحص الخطأ. الشكل الأقدم <code>if f, ok := w.(http.Flusher); ok</code> كان سيصمت، فالسطر الأخير يقول إن التحويل يعطي <code>false</code>.</p>
+<p>ولاحظ أن الرد صحيح: الرمز 200، والأسطر الثلاثة كاملة. كل اختبار يقارن النص النهائي سينجح.</p>
+<h2 id="example-2">مثال: ست دوال من أجل سطر واحد</h2>
+<p>المثال الثاني على الكلفة الأخرى. <code>Store</code> تحفظ أسعار المنتجات، ونور تريد سطراً في السجل عند كل سعر جديد. كتبت لينا مزخرفاً بلا تضمين. نعدّ دواله بالبرنامج <code>passthru</code> الذي كتبناه في <a href="lesson-03.html">الدرس السابق</a>.</p>
+<pre data-file="prices/logged.go"><code class="language-go">package prices
+
+import "log"
+
+// Logged is a Store that writes every price change to the log.
+type Logged struct{ next Store }
+
+func (l *Logged) Put(sku string, cents int) error {
+	log.Println("price of", sku, "is now", cents)
+	return l.next.Put(sku, cents)
+}
+
+func (l *Logged) Get(sku string) (int, bool)          { return l.next.Get(sku) }
+func (l *Logged) Delete(sku string) error             { return l.next.Delete(sku) }
+func (l *Logged) Each(fn func(sku string, cents int)) { l.next.Each(fn) }
+func (l *Logged) Len() int                            { return l.next.Len() }
+func (l *Logged) Ping() error                         { return l.next.Ping() }
+func (l *Logged) Close() error                        { return l.next.Close() }
+
+var _ Store = (*Logged)(nil)
+</code></pre>
+<pre data-file="prices/store.go"><code class="language-go">package prices
+
+// Store keeps the price of every product, in cents.
+type Store interface {
+	Get(sku string) (int, bool)
+	Put(sku string, cents int) error
+	Delete(sku string) error
+	Each(fn func(sku string, cents int))
+	Len() int
+	Ping() error
+	Close() error
+}
+</code></pre>
+<pre class="terminal"><code>$ go vet ./prices
+$ go run ./tools/passthru prices/logged.go Logged
+pass-through: Logged.Get -&gt; next.Get
+pass-through: Logged.Delete -&gt; next.Delete
+pass-through: Logged.Each -&gt; next.Each
+pass-through: Logged.Len -&gt; next.Len
+pass-through: Logged.Ping -&gt; next.Ping
+pass-through: Logged.Close -&gt; next.Close
+Logged: 6 of 7 methods only forward the call
+</code></pre>
+<p>السلوك سطر واحد داخل <code>Put</code>، وحوله ست دوال لا تفعل شيئاً. وكل دالة تُضاف إلى <code>Store</code> غداً تُضاف هنا أيضاً.</p>
+<p>التضمين يحذف الست: <code>type Logged struct{ Store }</code> ثم <code>Put</code> وحدها. لكنه يستبدل كلفة ظاهرة بأخرى صامتة. يوم تُضاف <code>PutAll</code> لاستيراد الليل، تنتقل إلى <code>Logged</code> دون تسجيل، ولا يقول المترجم شيئاً. النسخة الطويلة كانت ستتوقف عن الترجمة، وهذا أفضل ما فيها.</p>
+<h2 id="example-3">مثال: جرّب بديلين، ثم اكتب غلافاً صادقاً</h2>
+<p>للأسعار لا نحتاج إلى غلاف: نملك كود <code>Memory</code>، فيأخذ حقلاً واحداً <code>Changed</code> يُستدعى بعد كل سعر. ولسجل الوصول نحتاج إليه، لأن <code>http.ResponseWriter</code> ليس نوعنا، فيأخذ الغلاف دالة <code>Unwrap</code>. الملفان <code>progress.go</code> و<code>main.go</code> منسوخان من المثال الأول كما هما.</p>
+<pre data-file="after/accesslog.go"><code class="language-go">package main
+
+import (
+	"log"
+	"net/http"
+)
+
+// statusWriter remembers the status code of the answer.
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
+}
+
+// Unwrap lets http.ResponseController reach what this wrapper hides.
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+// AccessLog writes one line for every request.
+func AccessLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sw := &amp;statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		log.Println(r.Method, r.URL.Path, sw.status)
+	})
+}
+</code></pre>
+<pre data-file="prices/memory.go"><code class="language-go">package prices
+
+// Memory is a Store that lives in the process.
+type Memory struct {
+	// Changed is called after every new price. It may be nil.
+	Changed func(sku string, cents int)
+	cents   map[string]int
+}
+
+func NewMemory() *Memory { return &amp;Memory{cents: map[string]int{}} }
+
+func (m *Memory) Put(sku string, cents int) error {
+	m.cents[sku] = cents
+	if m.Changed != nil {
+		m.Changed(sku, cents)
+	}
+	return nil
+}
+
+func (m *Memory) Get(sku string) (int, bool) { c, ok := m.cents[sku]; return c, ok }
+func (m *Memory) Delete(sku string) error    { delete(m.cents, sku); return nil }
+func (m *Memory) Len() int                   { return len(m.cents) }
+func (m *Memory) Ping() error                { return nil }
+func (m *Memory) Close() error               { return nil }
+
+func (m *Memory) Each(fn func(sku string, cents int)) {
+	for sku, cents := range m.cents {
+		fn(sku, cents)
+	}
+}
+
+var _ Store = (*Memory)(nil)
+</code></pre>
+<pre class="terminal"><code>$ cp before/progress.go before/main.go after/
+$ go run ./after
+the page alone
+  1 of 3: prices  arrived after step 1
+  2 of 3: stock   arrived after step 2
+  3 of 3: report  arrived after step 3
+the page behind AccessLog
+  1 of 3: prices  arrived after step 1
+  2 of 3: stock   arrived after step 2
+  3 of 3: report  arrived after step 3
+GET /import 200
+statusWriter is an http.Flusher: false
+$ go run ./tools/passthru prices/memory.go Memory
+Memory: 0 of 7 methods only forward the call
+</code></pre>
+<p>رتّب الأسئلة هكذا قبل أن تكتب غلافاً:</p>
+<ol><li>هل أملك الكود، وهل يهم السلوك أغلب من يستخدمه؟ ضعه في الوحدة نفسها.</li><li>هل أريد أن أعرف بحدث واحد؟ خطاف ضيق hook مثل <code>Changed</code> يكفي: حقل وثلاثة أسطر، ولا نوع جديد يلف المخزن.</li><li>هل النوع ليس لي، أو للـ<code>interface</code> أكثر من تنفيذ، أو أحتاج إلى تركيب السلوك بترتيب مختلف؟ اكتب الغلاف، واجعله يعلن ما تحته.</li></ol>
+<p>الدالة <code>Unwrap</code> هي هذا الإعلان. حين لا يجد <code>ResponseController</code> الدالة التي يريدها، يستدعي <code>Unwrap</code> ويبحث في ما تحت الغلاف، مهما كان عدد الأغلفة ما دام كل منها يعلن. فعادت الأسطر تصل واحداً بعد واحد، وبقي السجل يكتب الرمز.</p>
+<p>والسطر الأخير من التشغيل الأول ما زال <code>false</code>. التحويل المباشر <code>w.(http.Flusher)</code> لا يعرف <code>Unwrap</code>، فهذا الاتفاق يفيد من يسأل عبر <code>ResponseController</code> وحده.</p>
+<h2 id="example-4">مثال: اختبار يمر عبر الغلاف</h2>
+<p>المسجّل <code>httptest.ResponseRecorder</code> يضبط الحقل <code>Flushed</code> حين تصل إليه <code>Flush</code>. الاختبار يضع <code>AccessLog</code> حول الصفحة ويسأل هل وصلت. الملف نفسه في الشجرتين، ومعه اختبار للخطاف.</p>
+<pre data-file="before/progress_test.go"><code class="language-go">package main
+
+import (
+	"io"
+	"log"
+	"net/http/httptest"
+	"testing"
+)
+
+func TestProgressArrivesStepByStep(t *testing.T) {
+	log.SetOutput(io.Discard)
+	rec := httptest.NewRecorder()
+	page := Progress([]string{"prices", "stock"}, func(string) {})
+	AccessLog(page).ServeHTTP(rec, httptest.NewRequest("GET", "/import", nil))
+	if !rec.Flushed {
+		t.Error("nothing was flushed: the lines wait until the handler returns")
+	}
+}
+</code></pre>
+<pre data-file="prices/memory_test.go"><code class="language-go">package prices
+
+import "testing"
+
+func TestChangedSeesEveryPut(t *testing.T) {
+	var got []int
+	m := NewMemory()
+	m.Changed = func(sku string, cents int) { got = append(got, cents) }
+	m.Put("PEN-BLUE-01", 150)
+	m.Put("NOTE-A5-01", 450)
+	if len(got) != 2 || got[1] != 450 {
+		t.Errorf("Changed saw %v, want [150 450]", got)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ cp before/progress_test.go after/
+$ go test ./before
+--- FAIL: TestProgressArrivesStepByStep (0.00s)
+    progress_test.go:16: nothing was flushed: the lines wait until the handler returns
+FAIL
+FAIL	demo/before	0.004s
+FAIL
+$ go test ./after
+ok  	demo/after	0.004s
+$ go test ./prices
+ok  	demo/prices	0.002s
+</code></pre>
+<p>الاختبار يفشل مع الغلاف الأول وينجح مع <code>Unwrap</code>. لا يحتاج إلى خادم ولا إلى توقيت، لأنه يسأل عن الحدث نفسه. المهم فيه أنه يمر على السلسلة كما تُركّب في الإنتاج. اختبار <code>Progress</code> وحدها كان ينجح طوال الوقت.</p>
+<p>عدد دوال العبور لا يرى هذا العيب: <code>statusWriter</code> ليست فيه دالة عبور واحدة، وهو الذي أفسد الصفحة. العدد يقيس ما كتبته، والاختبار يقيس ما حجبته.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>الأعراض تظهر بعيداً عن سببها. يضيف فريق المنصة وسيطاً للقياس، فيشتكي فريق آخر أن إشعارات Server-Sent Events أو إجابة نموذج لغوي تصل دفعة واحدة. لا خطأ في السجل ولا رمز 500، وp99 كما هو. أول من يُتهم هو الوكيل العكسي، لأن nginx يجمع الردود أيضاً مع <code>proxy_buffering on</code>. افصل بينهما باتصال مباشر بالخدمة: <code>curl -N http://localhost:8080/import</code>. إن بقيت الأسطر تصل معاً فالسبب داخل برنامجك.</p>
+<p>ثم ابحث عن الأغلفة التي لا تعلن ما تحتها: <code>grep -rlE '^\s+http\.ResponseWriter$' --include='*.go' . | xargs grep -L 'Unwrap() http.ResponseWriter'</code>. يطبع كل ملف يضمّن <code>http.ResponseWriter</code> ولا يعرّف <code>Unwrap</code>، وفي شجرتي هذا الدرس يطبع <code>before/accesslog.go</code> وحده. افحص الأغلفة التي تأتي من المكتبات أيضاً، فغلاف واحد صامت يقطع السلسلة.</p>
+<p>ولا تتجاهل خطأ <code>Flush</code>. سطر في السجل بنص <code>feature not supported</code> عند أول طلب أرخص من بلاغ بعد أسبوع.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>السلوك داخل الوحدة نفسها</td><td>تملك كودها، والسلوك يهم أغلب مستخدميها</td><td>الوحدة تعرف عن السجل أو القياس، ولا تزيله من الخارج</td></tr><tr><td>خطاف ضيق مثل <code>Changed</code></td><td>حدث واحد تريد أن تعلم به</td><td>تكتبه في كل نوع يحقق <code>Store</code>، والغلاف يُكتب مرة. ووقت استدعائه جزء من العقد</td></tr><tr><td>غلاف يعلن ما تحته بالدالة <code>Unwrap</code></td><td>نوع لا تملكه مثل <code>http.ResponseWriter</code></td><td>يفيد من يستخدم <code>ResponseController</code>، ولا يفيد <code>w.(http.Flusher)</code></td></tr><tr><td>غلاف عادي بلا شيء إضافي</td><td><code>interface</code> من دالة واحدة مثل <code>http.Handler</code></td><td>كلفة قليلة: لا دوال عبور، وقدرات أقل لتُحجب</td></tr><tr><td>المبالغة: غلاف لكل سلوك، خمسة فوق بعضها</td><td>لا تناسب حالة</td><td>من يريد أن يعرف ماذا تفعل <code>Put</code> يفتح خمسة ملفات ويحفظ ترتيبها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>التضمين يعطي الغلاف كل ما يستطيعه الأصل</strong> يعطيه الدوال المكتوبة في نوع الحقل. الحقل هنا <code>http.ResponseWriter</code> وفيه ثلاث دوال، و<code>Flush</code> ليست منها.</li><li><strong>إضافة <code>Flush</code> إلى كل غلاف حتى لو لم يدعمها ما تحته</strong> الغلاف يعلن قدرة لا يملكها، فيظن المعالج أن السطر وصل. استخدم <code>Unwrap</code> ودع <code>ResponseController</code> يعيد الخطأ الحقيقي.</li><li><strong>اختبار الوسيط وحده والمعالج وحده</strong> كلاهما نجح هنا والعيب بينهما. أضف اختباراً واحداً يمر على السلسلة كما تُركّب.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في <code>after</code> استخدم <code>w.(http.Flusher)</code> داخل <code>Progress</code> بدل <code>ResponseController</code>. شغّل الاختبار: يجب أن يفشل مع أن <code>Unwrap</code> موجودة. اكتب السبب في جملة ثم أعد الكود.</li><li>اكتب غلافاً ثانياً <code>sizeWriter</code> يعدّ البايتات التي كُتبت في <code>Write</code>، ووسيطاً له، وضعه حول <code>AccessLog</code> في الاختبار. يجب أن يفشل الاختبار حتى تضيف إليه <code>Unwrap</code> هو أيضاً.</li><li>حوّل <code>Logged</code> إلى التضمين، ثم أضف <code>PutAll(prices map[string]int) error</code> إلى <code>Store</code> وإلى <code>Memory</code>. استدعِ <code>PutAll</code> عبر <code>Logged</code> واكتب ما يظهر في السجل. ثم انقل الطلب إلى <code>Changed</code> وتأكد أن كل سعر يُرى.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>أضفتم وسيطاً يسجّل رمز الرد، فتوقف البث التدريجي في خدمة أخرى. كيف تفسّر ذلك وكيف تصلحه؟</summary><div><p>الوسيط يلف <code>http.ResponseWriter</code> بالتضمين، والتضمين ينقل دوال الـ<code>interface</code> الثلاث، فتختفي <code>Flush</code> ويبقى الرد في ذاكرة الخادم حتى ينتهي المعالج. أضيف إلى الغلاف <code>Unwrap() http.ResponseWriter</code> وأستخدم <code>http.NewResponseController</code> في المعالج مع فحص الخطأ. وأكتب اختباراً يمر على السلسلة ويفحص <code>rec.Flushed</code>. ويبقى حد: كود قديم يستخدم <code>w.(http.Flusher)</code> لن يستفيد من <code>Unwrap</code>.</p></div></details><details class="qa"><summary>متى تفضّل ألا تكتب مزخرفاً؟</summary><div><p>حين أملك كود النوع والسلوك يهم أغلب مستخدميه، فمكانه داخل النوع. وحين أريد أن أعلم بحدث واحد فيكفي حقل من نوع دالة. المزخرف حول <code>interface</code> من سبع دوال يكلّف ست دوال عبور، أو تضميناً تمر معه الدوال الجديدة دون السلوك. أكتبه حين يكون النوع لغيري، أو حين يكون للـ<code>interface</code> أكثر من تنفيذ فأكتب السلوك مرة لها كلها، أو حين أحتاج إلى تركيب أكثر من سلوك بترتيب أختاره.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/net/http#ResponseController">Go: النوع http.ResponseController</a></li><li><a href="https://pkg.go.dev/net/http/httptest#ResponseRecorder">Go: الحقل Flushed في httptest.ResponseRecorder</a></li><li><a href="https://web.stanford.edu/~ouster/cgi-bin/aposd.php">John Ousterhout: A Philosophy of Software Design، الطبعة 2</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-design/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لا يملك \u003ccode>statusWriter\u003c/code> الدالة \u003ccode>Flush\u003c/code> مع أن ما تحته يملكها؟","options":["لأن \u003ccode>WriteHeader\u003c/code> المكتوبة فيه تلغي بقية الدوال","لأن \u003ccode>Flush\u003c/code> لا تعمل إلا مع اتصال من نوع HTTP/2","لأن الغلاف مؤشر، والتضمين لا يعمل مع المؤشرات","لأن التضمين ينقل دوال نوع الحقل، لا دوال القيمة"],"answer":3,"why":"الحقل من النوع \u003ccode>http.ResponseWriter\u003c/code>، وهو \u003ccode>interface\u003c/code> لا تذكر \u003ccode>Flush\u003c/code>، مهما كانت القيمة الموجودة فيه."},{"q":"أي اختبار كان سيكشف عيب الغلاف قبل النشر؟","options":["اختبار يفحص \u003ccode>rec.Flushed\u003c/code> خلف الوسيط","اختبار يستدعي \u003ccode>Progress\u003c/code> دون أي وسيط","اختبار يتأكد أن السجل كتب الرمز الصحيح","اختبار يقارن نص الرد كاملاً بالنص المنتظر"],"answer":0,"why":"النص والرمز صحيحان في الحالتين، والعيب في وقت الإرسال ولا يظهر إلا والغلاف موجود."},{"q":"صار \u003ccode>Logged\u003c/code> يضمّن \u003ccode>Store\u003c/code> ويعيد تعريف \u003ccode>Put\u003c/code> وحدها، ثم أُضيفت \u003ccode>PutAll\u003c/code> إلى \u003ccode>Store\u003c/code> و\u003ccode>Memory\u003c/code>. ماذا يحدث حين تستدعيها عبر \u003ccode>Logged\u003c/code>؟","options":["يتوقف المترجم لأن \u003ccode>Logged\u003c/code> لا يعرّف \u003ccode>PutAll\u003c/code> بنفسه","تُحفظ الأسعار ولا يكتب \u003ccode>Logged\u003c/code> أي سطر في السجل","يتوقف البرنامج لأن الدالة غير موجودة في الغلاف","يُكتب سطر لكل سعر إذا استدعت \u003ccode>PutAll\u003c/code> الدالة \u003ccode>Put\u003c/code>"],"answer":1,"why":"التضمين ينقل \u003ccode>PutAll\u003c/code> كما هي فتعمل على \u003ccode>Memory\u003c/code> مباشرة، ولو استدعت \u003ccode>Put\u003c/code> لكانت \u003ccode>Put\u003c/code> الخاصة بـ\u003ccode>Memory\u003c/code> لا بالغلاف."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-design/03/lesson-03.html">السابق · دوال العبور Pass-through methods: طبقة لا تضيف شيئاً</a><a href="../../software-design/03/lesson-05.html">التالي · متغيرات العبور Pass-through variables: معامل يعبر خمس دوال لتقرأه واحدة</a></nav></main>
+</div></div>
+</body></html>

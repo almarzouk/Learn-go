@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDD والتصميم: متى يُتخذ قرار التصميم · مسار تصميم البرمجيات والتعقيد · الأكاديمية</title>
+<meta name="description" content="المورد يكتب الكمية كلاماً: «3 dozen» أو «2 boxes of 12». كتب عمر الدالة Parse لصفحة الاستلام بطريقة TDD: اختبار يفشل، ثم أقل كود ينجحه، ثم الاختبار ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Design and Complexity</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><a href="../../software-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3H8z M5 7h14v13H5z"/></svg><span>تصميم البرمجيات والتعقيد</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="37" data-lesson="software-design/07/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">مواضع الخلاف مع Clean Code</a></nav>
+<h1>TDD والتصميم: متى يُتخذ قرار التصميم</h1><p class="term" lang="en" dir="ltr">TDD and design</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: خمسة اختبارات خضراء ولا خطوة تنظيف</a></li><li><a href="#example-2">مثال: الخطوات نفسها مع التنظيف، ثم التصميم أولاً</a></li><li><a href="#example-3">مثال: الطلب السادس على النهايات الثلاث</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>المورد يكتب الكمية كلاماً: «3 dozen» أو «2 boxes of 12». كتب عمر الدالة <code>Parse</code> لصفحة الاستلام بطريقة TDD: اختبار يفشل، ثم أقل كود ينجحه، ثم الاختبار التالي. بعد خمسة اختبارات كل شيء أخضر. في اليوم الأول وصلت شحنة عليها <code>2 boxes of 3 dozen</code>، وكل كلمة فيها موجودة في اختبار ناجح، فرفضتها الصفحة.</p>
+<p>لا خطأ في أي خطوة. السؤال الذي لم يُطرح هو: ما شكل هذه الملاحظات؟ وهذه المسألة الثالثة بين صاحبي الكتابين: متى يُتخذ قرار التصميم حين تكتب الاختبار أولاً؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدد اللحظة التي يُتخذ فيها قرار التصميم في دورة TDD.</li><li>تقيس ما يكلّفه تخطّي خطوة التنظيف في الطلب التالي.</li><li>تختار بين دورات قصيرة منظّفة وتصميم أولاً، وتعرف ثمن كل منهما.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>دورة TDD ثلاث خطوات: أحمر، ثم أخضر، ثم نظّف، وقد شرحها درس <a href="../../clean-code/08/lesson-05.html">TDD</a>. السؤال هنا ضيق: أين يقع التصميم فيها؟ الخطوة الحمراء تقرر شكل الاستدعاء. والخضراء تكتب أقل كود ينجح، فلا تقرر وحدها شيئاً عن البنية. يبقى قرار البنية في الخطوة الثالثة، وهي الوحيدة التي لا يفشل شيء إن تخطيتها.</p>
+<p>ما اتفق عليه الكاتبان: اختبارات الوحدة ضرورية، وهي التي تجعل إعادة الهيكلة آمنة. ويمكن الوصول إلى تصميم جيد بطريقة TDD. والخلاف في الخطر. يخشى Ousterhout أن الخطوات الصغيرة جداً تُبقي النظر على الاختبار التالي لا على التجريد، وأن الكود الناجح يغري بتأجيل التنظيف. ويضعها في باب البرمجة <a href="../01/lesson-05.html">التكتيكية</a> tactical programming. لذلك يفضّل خطوة أكبر: صمّم، ثم اكتب الكود، ثم اختباراته. ويجيب Martin أن إعادة الهيكلة جزء من الدورة ولا تُؤجَّل، وأن لا شيء في TDD يمنعك من التفكير في التصميم قبل أول اختبار. ولم يقدّم أي منهما بيانات تحسم المسألة، وقال Ousterhout إنه لا يعرف بيانات كهذه.</p>
+<p>هذا الدرس لا يحسمها أيضاً. يأخذ دالة واحدة وخمسة اختبارات، ويمر بها ثلاث مرات: بلا تنظيف، وبتنظيف بعد الخطوتين الثالثة والخامسة، وبتصميم قبل الكود. ثم يأتي طلب سادس ونعدّ.</p>
+<p>وهناك سؤال نافع في الطرق كلها، اقترحه Ousterhout في النقاش ووافق Martin على نصيحته: لو عرفتُ في البداية كل ما أعرفه الآن، هل كنت سأختار هذا الشكل؟ اسأله قبل كل اختبار جديد.</p>
+<h2 id="example-1">مثال: خمسة اختبارات خضراء ولا خطوة تنظيف</h2>
+<p>المجلد <code>start</code> هو الخطوة الأولى. كل ملف patch بعدها صف واحد في <a href="../../clean-code/08/lesson-02.html">جدول الاختبار</a> وأقل كود ينجحه. والبرنامج <code>branches</code> يعدّ القرارات: <code>if</code> و<code>for</code> و<code>case</code> و<code>&amp;&amp;</code> و<code>||</code>. وفي النهاية ملاحظة المورد.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="start/quantity.go"><code class="language-go">// Package quantity reads how many pieces a supplier's note announces.
+package quantity
+
+import "strconv"
+
+// Parse returns the number of pieces in a note such as "24".
+func Parse(note string) (int, error) {
+	return strconv.Atoi(note)
+}
+</code></pre>
+<pre data-file="start/quantity_test.go"><code class="language-go">package quantity
+
+import "testing"
+
+func TestParse(t *testing.T) {
+	for _, c := range []struct {
+		note string
+		want int
+	}{
+		{"24", 24},
+	} {
+		if got, err := Parse(c.note); err != nil || got != c.want {
+			t.Errorf("%q: %d, %v, want %d", c.note, got, err, c.want)
+		}
+	}
+}
+</code></pre>
+<pre data-file="2-dozen.patch"><code class="language-text">Test 2: "3 dozen"
+
+--- a/skipped/quantity.go
++++ b/skipped/quantity.go
+@@ -4 +4,4 @@
+-import "strconv"
++import (
++	"strconv"
++	"strings"
++)
+@@ -7,0 +11,4 @@
++	if dozens, ok := strings.CutSuffix(note, " dozen"); ok {
++		n, err := strconv.Atoi(dozens)
++		return n * 12, err
++	}
+--- a/skipped/quantity_test.go
++++ b/skipped/quantity_test.go
+@@ -10,0 +11 @@
++		{"3 dozen", 36},
+</code></pre>
+<pre data-file="3-boxes.patch"><code class="language-text">Test 3: "2 boxes of 12"
+
+--- a/skipped/quantity.go
++++ b/skipped/quantity.go
+@@ -10,0 +11,8 @@
++	if boxes, size, ok := strings.Cut(note, " boxes of "); ok {
++		b, err := strconv.Atoi(boxes)
++		if err != nil {
++			return 0, err
++		}
++		n, err := strconv.Atoi(size)
++		return b * n, err
++	}
+--- a/skipped/quantity_test.go
++++ b/skipped/quantity_test.go
+@@ -11,0 +12 @@
++		{"2 boxes of 12", 24},
+</code></pre>
+<pre data-file="4-box-of-dozen.patch"><code class="language-text">Test 4: "1 box of 3 dozen"
+
+--- a/skipped/quantity.go
++++ b/skipped/quantity.go
+@@ -18,0 +19,7 @@
++	if size, ok := strings.CutPrefix(note, "1 box of "); ok {
++		if dozens, ok := strings.CutSuffix(size, " dozen"); ok {
++			n, err := strconv.Atoi(dozens)
++			return n * 12, err
++		}
++		return strconv.Atoi(size)
++	}
+--- a/skipped/quantity_test.go
++++ b/skipped/quantity_test.go
+@@ -12,0 +13 @@
++		{"1 box of 3 dozen", 36},
+</code></pre>
+<pre data-file="5-and.patch"><code class="language-text">Test 5: "2 boxes of 12 and 1 dozen"
+
+--- a/skipped/quantity.go
++++ b/skipped/quantity.go
+@@ -10,0 +11,12 @@
++	extra := 0
++	if first, more, ok := strings.Cut(note, " and "); ok {
++		dozens, ok := strings.CutSuffix(more, " dozen")
++		n, err := strconv.Atoi(dozens)
++		if err != nil {
++			return 0, err
++		}
++		if ok {
++			n *= 12
++		}
++		note, extra = first, n
++	}
+@@ -17 +29 @@
+-		return b * n, err
++		return b*n + extra, err
+@@ -22 +34 @@
+-			return n * 12, err
++			return n*12 + extra, err
+@@ -24 +36,2 @@
+-		return strconv.Atoi(size)
++		n, err := strconv.Atoi(size)
++		return n + extra, err
+@@ -28 +41 @@
+-		return n * 12, err
++		return n*12 + extra, err
+@@ -30 +43,2 @@
+-	return strconv.Atoi(note)
++	n, err := strconv.Atoi(note)
++	return n + extra, err
+--- a/skipped/quantity_test.go
++++ b/skipped/quantity_test.go
+@@ -13,0 +14 @@
++		{"2 boxes of 12 and 1 dozen", 36},
+</code></pre>
+<pre data-file="tests/combined_test.go"><code class="language-go">package quantity
+
+import "testing"
+
+// Each word in these notes is in a test that passes.
+func TestCombined(t *testing.T) {
+	for note, want := range map[string]int{"2 boxes of 3 dozen": 72} {
+		if got, err := Parse(note); err != nil || got != want {
+			t.Errorf("%q: %d, %v, want %d", note, got, err, want)
+		}
+	}
+}
+</code></pre>
+<pre data-file="tools/branches/main.go"><code class="language-go">// Branches counts the decisions in each Go file given: if, for, case, &amp;&amp; and ||.
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+)
+
+func main() {
+	for _, name := range os.Args[1:] {
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		branches, funcs := 0, 0
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch x := n.(type) {
+			case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt, *ast.CaseClause:
+				branches++
+			case *ast.BinaryExpr:
+				if x.Op == token.LAND || x.Op == token.LOR {
+					branches++
+				}
+			case *ast.FuncDecl:
+				funcs++
+			}
+			return true
+		})
+		fmt.Printf("%-24s %2d branches in %d function(s)\n", name, branches, funcs)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go build -o branches ./tools/branches
+$ cp -r start skipped &amp;&amp; go test ./skipped &gt; test.log &amp;&amp; ./branches skipped/quantity.go
+skipped/quantity.go       0 branches in 1 function(s)
+$ for p in [2-5]-*.patch; do git apply --unidiff-zero $p &amp;&amp; go test ./skipped &gt; test.log &amp;&amp; ./branches skipped/quantity.go; done
+skipped/quantity.go       1 branches in 1 function(s)
+skipped/quantity.go       3 branches in 1 function(s)
+skipped/quantity.go       5 branches in 1 function(s)
+skipped/quantity.go       8 branches in 1 function(s)
+$ sed -n '/^func/,$p' skipped/quantity.go
+func Parse(note string) (int, error) {
+	extra := 0
+	if first, more, ok := strings.Cut(note, " and "); ok {
+		dozens, ok := strings.CutSuffix(more, " dozen")
+		n, err := strconv.Atoi(dozens)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			n *= 12
+		}
+		note, extra = first, n
+	}
+	if boxes, size, ok := strings.Cut(note, " boxes of "); ok {
+		b, err := strconv.Atoi(boxes)
+		if err != nil {
+			return 0, err
+		}
+		n, err := strconv.Atoi(size)
+		return b*n + extra, err
+	}
+	if size, ok := strings.CutPrefix(note, "1 box of "); ok {
+		if dozens, ok := strings.CutSuffix(size, " dozen"); ok {
+			n, err := strconv.Atoi(dozens)
+			return n*12 + extra, err
+		}
+		n, err := strconv.Atoi(size)
+		return n + extra, err
+	}
+	if dozens, ok := strings.CutSuffix(note, " dozen"); ok {
+		n, err := strconv.Atoi(dozens)
+		return n*12 + extra, err
+	}
+	n, err := strconv.Atoi(note)
+	return n + extra, err
+}
+$ cp tests/combined_test.go skipped &amp;&amp; go test ./skipped
+--- FAIL: TestCombined (0.00s)
+    combined_test.go:9: "2 boxes of 3 dozen": 0, strconv.Atoi: parsing "3 dozen": invalid syntax, want 72
+FAIL
+FAIL	demo/skipped	0.002s
+FAIL
+</code></pre>
+<p>نجحت كل خطوة، وارتفع العدد: 0، 1، 3، 5، 8. اقرأ الدالة النهائية. الكلمة <code>dozen</code> في ثلاثة مواضع: بعد <code>and</code>، وداخل <code>1 box of</code>، وفي آخر الدالة. ولا موضع لها داخل <code>boxes of</code>، لأن لا اختبار طلبها هناك. هذا هو الموضع الذي وقعت فيه شحنة المورد. وإشارة الخطر red flag هنا اسمها التكرار repetition: شرط واحد مكتوب في كل مكان احتاج إليه اختبار.</p>
+<p>ارجع إلى الخطوة الرابعة. كان الكود فيها يقول شيئاً: ما بعد <code>of</code> عدد مثل أي عدد آخر. من توقف عندها رأى القاعدة. ومن انتقل إلى الاختبار الخامس لأن الشاشة خضراء نسخ الشرط مرة ثالثة. لم تمنعه الطريقة من التوقف، ولم يفشل شيء حين لم يتوقف. وما كتبه عمر هنا ليس الدورة كما يصفها Martin، بل الدورة بعد حذف خطوتها الثالثة.</p>
+<h2 id="example-2">مثال: الخطوات نفسها مع التنظيف، ثم التصميم أولاً</h2>
+<p>في <code>refactored</code> الخطوات الخمس نفسها، ومعها تنظيف بعد الثالثة وبعد الخامسة، والملف <code>final/quantity.go</code> ما وصل إليه التنظيف الثاني. وفي <code>designed</code> كتبت لينا تعليق الواجهة وقواعد الملاحظة أولاً، ثم الجسم في خطوة واحدة، ثم الاختبارات الخمسة.</p>
+<pre data-file="designed/quantity.go"><code class="language-go">// Package quantity reads how many pieces a supplier's note announces.
+package quantity
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+// Parse returns the number of pieces in a note. The note has one or more parts
+// joined by "and", and their pieces are added:
+//
+//	part  = count, or number "box of" count, or number "boxes of" count
+//	count = number, or number unit
+//
+// The units are the words in the table units. Any other note is an error.
+func Parse(note string) (int, error) {
+	total := 0
+	for part := range strings.SplitSeq(note, " and ") {
+		boxes, count := cutBoxes(part)
+		number, unit, _ := strings.Cut(count, " ")
+		b, err1 := strconv.Atoi(boxes)
+		n, err2 := strconv.Atoi(number)
+		size, known := units[unit]
+		if err1 != nil || err2 != nil || !known {
+			return 0, fmt.Errorf("unreadable quantity %q", part)
+		}
+		total += b * n * size
+	}
+	return total, nil
+}
+
+var units = map[string]int{"": 1, "dozen": 12}
+
+// cutBoxes splits "2 boxes of 12" into "2" and "12". A part without boxes is
+// one box.
+func cutBoxes(part string) (boxes, count string) {
+	for _, words := range []string{" box of ", " boxes of "} {
+		if boxes, count, ok := strings.Cut(part, words); ok {
+			return boxes, count
+		}
+	}
+	return "1", part
+}
+</code></pre>
+<pre data-file="r3-refactor.patch"><code class="language-text">Refactor: every size is a count
+
+--- a/refactored/quantity.go
++++ b/refactored/quantity.go
+@@ -16 +16 @@
+-		n, err := strconv.Atoi(size)
++		n, err := count(size)
+@@ -19 +19,6 @@
+-	if dozens, ok := strings.CutSuffix(note, " dozen"); ok {
++	return count(note)
++}
++
++// count reads a number of pieces: "24" or "3 dozen".
++func count(s string) (int, error) {
++	if dozens, ok := strings.CutSuffix(s, " dozen"); ok {
+@@ -23 +28 @@
+-	return strconv.Atoi(note)
++	return strconv.Atoi(s)
+</code></pre>
+<pre data-file="r4-box-of-dozen.patch"><code class="language-text">Test 4: "1 box of 3 dozen"
+
+--- a/refactored/quantity.go
++++ b/refactored/quantity.go
+@@ -10,0 +11 @@
++	note = strings.Replace(note, " box of ", " boxes of ", 1)
+--- a/refactored/quantity_test.go
++++ b/refactored/quantity_test.go
+@@ -12,0 +13 @@
++		{"1 box of 3 dozen", 36},
+</code></pre>
+<pre data-file="r5-and.patch"><code class="language-text">Test 5: "2 boxes of 12 and 1 dozen"
+
+--- a/refactored/quantity.go
++++ b/refactored/quantity.go
+@@ -10,0 +11,8 @@
++	if first, more, ok := strings.Cut(note, " and "); ok {
++		a, err := Parse(first)
++		if err != nil {
++			return 0, err
++		}
++		b, err := Parse(more)
++		return a + b, err
++	}
+--- a/refactored/quantity_test.go
++++ b/refactored/quantity_test.go
+@@ -13,0 +14 @@
++		{"2 boxes of 12 and 1 dozen", 36},
+</code></pre>
+<pre data-file="final/quantity.go"><code class="language-go">// Package quantity reads how many pieces a supplier's note announces.
+package quantity
+
+import (
+	"strconv"
+	"strings"
+)
+
+// Parse returns the number of pieces in a note such as "24" or "2 boxes of 12
+// and 1 dozen".
+func Parse(note string) (int, error) {
+	total := 0
+	for part := range strings.SplitSeq(note, " and ") {
+		n, err := pieces(part)
+		if err != nil {
+			return 0, err
+		}
+		total += n
+	}
+	return total, nil
+}
+
+// pieces reads one part of a note: a count, or boxes of a count.
+func pieces(part string) (int, error) {
+	part = strings.Replace(part, " box of ", " boxes of ", 1)
+	boxes, size, ok := strings.Cut(part, " boxes of ")
+	if !ok {
+		return count(part)
+	}
+	b, err := strconv.Atoi(boxes)
+	if err != nil {
+		return 0, err
+	}
+	n, err := count(size)
+	return b * n, err
+}
+
+// count reads a number of pieces: "24" or "3 dozen".
+func count(s string) (int, error) {
+	if dozens, ok := strings.CutSuffix(s, " dozen"); ok {
+		n, err := strconv.Atoi(dozens)
+		return n * 12, err
+	}
+	return strconv.Atoi(s)
+}
+</code></pre>
+<pre class="terminal"><code>$ cp -r start refactored
+$ git apply --unidiff-zero -p2 --directory=refactored 2-dozen.patch 3-boxes.patch
+$ for p in r3-*.patch r4-*.patch r5-*.patch; do git apply --unidiff-zero $p &amp;&amp; go test ./refactored &gt; test.log &amp;&amp; ./branches refactored/quantity.go; done
+refactored/quantity.go    3 branches in 2 function(s)
+refactored/quantity.go    3 branches in 2 function(s)
+refactored/quantity.go    5 branches in 2 function(s)
+$ cp final/quantity.go refactored &amp;&amp; go test ./refactored &amp;&amp; ./branches refactored/quantity.go
+ok  	demo/refactored	0.002s
+refactored/quantity.go    5 branches in 3 function(s)
+$ cp skipped/quantity_test.go designed &amp;&amp; go test ./designed &amp;&amp; ./branches designed/quantity.go
+ok  	demo/designed	0.002s
+designed/quantity.go      6 branches in 2 function(s)
+</code></pre>
+<p>انظر إلى ما فعله التنظيف بعد الخطوة الثالثة. لم ينقص عدد الفروع: بقي 3. لكنه أخرج <code>count</code>، أي قال إن الحجم عدد مثل غيره. فصارت الخطوة الرابعة سطراً واحداً بلا أي فرع جديد، بعد أن كانت سبعة أسطر وفرعين. وهنا تكسب قاعدة <a href="../../clean-code/08/lesson-05.html">الدورة الكاملة</a>: القرار نفسه الذي كتبته لينا في تعليقها وصل إليه من نظّف في وقته، والاختبارات تحرسه.</p>
+<p>ووصلت لينا من الجهة الأخرى. كتبت القاعدة قبل الكود: الملاحظة أجزاء يجمعها <code>and</code>، وكل جزء عدد قد يسبقه عدد صناديق. والثمن أن شيئاً لم يُختبر قبل أن تنتهي. في خطوة بهذا الحجم هذا مقبول، وفي خطوة من مئات الأسطر يطول البحث عن الخطأ.</p>
+<p>النهايتان متقاربتان: 5 فروع و6. لا تستنتج من فرق الواحد شيئاً.</p>
+<h2 id="example-3">مثال: الطلب السادس على النهايات الثلاث</h2>
+<p>طلبت نور وحدة جديدة: <code>gross</code>، وهي 144 قطعة، في كل موضع يجوز فيه <code>dozen</code>. ملف اختبار واحد للنسخ الثلاث فيه الطلب، وخمس ملاحظات يجب أن تُرفض، وملاحظة المورد.</p>
+<pre data-file="tests/gross_test.go"><code class="language-go">package quantity
+
+import "testing"
+
+func TestGross(t *testing.T) {
+	for note, want := range map[string]int{"2 gross": 288, "1 box of 1 gross": 144, "2 boxes of 12 and 1 gross": 168} {
+		if got, err := Parse(note); err != nil || got != want {
+			t.Errorf("%q: %d, %v, want %d", note, got, err, want)
+		}
+	}
+}
+
+func TestUnreadable(t *testing.T) {
+	for _, note := range []string{"", "many", "2 boxes", "3 pens", "2 boxes of"} {
+		if got, err := Parse(note); err == nil {
+			t.Errorf("%q: %d, want an error", note, got)
+		}
+	}
+}
+</code></pre>
+<pre data-file="gross-skipped.patch"><code class="language-text">A gross is 144 pieces, wherever a dozen may stand
+
+--- a/skipped/quantity.go
++++ b/skipped/quantity.go
+@@ -13,2 +13,3 @@
+-		dozens, ok := strings.CutSuffix(more, " dozen")
+-		n, err := strconv.Atoi(dozens)
++		number, isGross := strings.CutSuffix(more, " gross")
++		number, ok := strings.CutSuffix(number, " dozen")
++		n, err := strconv.Atoi(number)
+@@ -20,0 +22,3 @@
++		if isGross {
++			n *= 144
++		}
+@@ -31,0 +36,4 @@
++		if gross, ok := strings.CutSuffix(size, " gross"); ok {
++			n, err := strconv.Atoi(gross)
++			return n*144 + extra, err
++		}
+@@ -37,0 +46,4 @@
++	}
++	if gross, ok := strings.CutSuffix(note, " gross"); ok {
++		n, err := strconv.Atoi(gross)
++		return n*144 + extra, err
+</code></pre>
+<pre data-file="gross-refactored.patch"><code class="language-text">A gross is 144 pieces, wherever a dozen may stand
+
+--- a/refactored/quantity.go
++++ b/refactored/quantity.go
+@@ -39,0 +40,4 @@
++	if gross, ok := strings.CutSuffix(s, " gross"); ok {
++		n, err := strconv.Atoi(gross)
++		return n * 144, err
++	}
+</code></pre>
+<pre data-file="gross-designed.patch"><code class="language-text">A gross is 144 pieces, wherever a dozen may stand
+
+--- a/designed/quantity.go
++++ b/designed/quantity.go
+@@ -33 +33 @@
+-var units = map[string]int{"": 1, "dozen": 12}
++var units = map[string]int{"": 1, "dozen": 12, "gross": 144}
+</code></pre>
+<pre class="terminal"><code>$ mkdir old &amp;&amp; cp -r skipped refactored designed old
+$ git apply --unidiff-zero gross-*.patch
+$ for d in skipped refactored designed; do diff -U0 old/$d/quantity.go $d/quantity.go &gt; $d.diff; printf '%-11s hunks %d, lines %d\n' $d $(grep -c '^@@' $d.diff) $(grep -c '^[-+][^-+]' $d.diff); done
+skipped     hunks 4, lines 16
+refactored  hunks 1, lines 4
+designed    hunks 1, lines 2
+$ ./branches skipped/quantity.go refactored/quantity.go designed/quantity.go
+skipped/quantity.go      11 branches in 1 function(s)
+refactored/quantity.go    6 branches in 3 function(s)
+designed/quantity.go      6 branches in 2 function(s)
+$ for d in skipped refactored designed; do cp tests/*_test.go $d; done
+$ go test -run 'Parse|Gross|Unreadable' ./skipped ./refactored ./designed
+ok  	demo/skipped	0.002s
+ok  	demo/refactored	0.003s
+ok  	demo/designed	0.002s
+$ go test -run Combined ./skipped ./refactored ./designed
+--- FAIL: TestCombined (0.00s)
+    combined_test.go:9: "2 boxes of 3 dozen": 0, strconv.Atoi: parsing "3 dozen": invalid syntax, want 72
+FAIL
+FAIL	demo/skipped	0.004s
+ok  	demo/refactored	0.003s
+ok  	demo/designed	0.003s
+FAIL
+</code></pre>
+<p>نجح الطلب السادس في الثلاث، وكلها ترفض ما يجب رفضه. والفرق في الكلفة: النسخة التي تخطت التنظيف لمست ثلاثة مواضع، وهي أربعة مقاطع hunks في <code>diff</code> لأن أولها مقطعان، و16 سطراً، وصار فيها 11 فرعاً. والأخريان لمستا موضعاً واحداً. وملاحظة المورد ما زالت مرفوضة في الأولى وحدها، ولم يكتب أحد في الأخريين كوداً من أجلها.</p>
+<p>السؤال الذي يحسم عندك ليس «TDD أم لا؟». هو: هل اتُّخذ قرار الشكل، ومتى؟ في نسختين اتُّخذ، مرة بعد الاختبار الثالث ومرة قبل الأول. وفي الثالثة لم يُتخذ.</p>
+<p>وما لا يراه العدّ: أن هذه دالة من نحو أربعين سطراً شكلها معروف سلفاً. في وحدة لا تعرف شكلها قد تكتب القاعدة أولاً وتخطئ فيها، وتكون الدورات القصيرة أسرع طريق إلى اكتشاف ذلك.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>للتنظيف أثر في Git: لقطة تغيّر الكود ولا تغيّر اختباره. اعرضها لملف واحد بالأمر <code>comm -23 &lt;(git log --format=%h -- quantity.go | sort) &lt;(git log --format=%h -- quantity_test.go | sort)</code>. إن كان الملف كبر في عشر لقطات والناتج فارغ، فالأغلب أن الخطوة الثالثة لم تحدث وحدها قط. وقد يكون الفريق ينظّف داخل اللقطة نفسها، فافتح آخر لقطتين قبل أن تحكم.</p>
+<p>وفاحص <code>gocyclo</code> يصل متأخراً. يعطي هذه الدالة 9 بعد الاختبار الخامس، أي تحت الحد 10 الذي يقترحه درس <a href="../../clean-code/01/lesson-04.html">قياس التعقيد</a>، ثم 12 بعد طلب نور. وحدّه الافتراضي في <code>golangci-lint</code> هو 30، فلن يقول شيئاً في الحالتين. إشارة أبكر تراها في طلب الدمج: شرط جديد منسوخ من شرط فوقه بكلمة مختلفة.</p>
+<p>ومن جهة المستخدم تبدو المشكلة هكذا: كل حالة أبلغ عنها أحد أُصلحت ولها اختبار، والبلاغ التالي تركيب من حالتين تعملان. إذا تكرر هذا الشكل فالدالة قائمة حالات، وليس وراءها قاعدة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>TDD مع تنظيف بعد كل خطوتين أو ثلاث</td><td>لا تعرف الشكل بعد، أو تدخل كوداً قديماً</td><td>انضباط في خطوة لا يفشل شيء إن تركتها</td></tr><tr><td>تصميم أولاً، ثم الكود، ثم الاختبارات في الجلسة نفسها</td><td>الشكل يُكتب في بضعة أسطر قبل البدء</td><td>لا إشارة حتى النهاية، وسلوك كتبته قد يبقى بلا اختبار</td></tr><tr><td>تعليق الواجهة على الورق، ثم دورات TDD</td><td>وحدة يستدعيها آخرون وفيها حالات كثيرة</td><td>التعليق يُراجع حين تعلّمك الاختبارات شيئاً</td></tr><tr><td>تخطّي التنظيف</td><td>تجربة تُرمى غداً</td><td>الطلب التالي يدفع عن كل الخطوات السابقة</td></tr><tr><td>مبالغة: إعادة هيكلة بعد كل سطر، أو قواعد لوحدات لم يطلبها أحد</td><td>لا تناسب أحداً</td><td>وقت يذهب إلى شكل لم يحتجه أي اختبار ولا أي طلب</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«الاختبارات خضراء، فالتصميم جيد»</strong> الأخضر يقول إن الحالات المكتوبة تعمل. <code>2 boxes of 3 dozen</code> تركيب من حالتين خضراوين وفشل.</li><li><strong>تأجيل التنظيف إلى آخر الأسبوع</strong> بعد خمسة شروط منسوخة يصير التنظيف إعادة كتابة، فيُؤجَّل مرة أخرى. نظّف حين ترى الشرط نفسه للمرة الثانية.</li><li><strong>اختيار الطريقة بالاسم قبل النظر إلى المسألة</strong> اسأل: هل أستطيع أن أكتب شكل الحل في خمسة أسطر الآن؟ إن استطعت فاكتبه أولاً. وإلا فابدأ باختبار صغير، ونظّف في الطريق.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انسخ <code>old/skipped</code> إلى مجلد جديد <code>mine</code>، واسأل سؤال الدرس: لو عرفت في البداية هذه الملاحظات كلها، فأي شكل تختار؟ أعد هيكلة النسخة خطوة خطوة، و<code>TestParse</code> أخضر بعد كل خطوة. في النهاية يجب أن ينجح <code>go test ./mine</code> كله، ومنه <code>TestCombined</code>، دون شرط كتبته من أجلها.</li><li>أضف إلى <code>tests/combined_test.go</code> الملاحظة <code>1 dozen and 2 boxes of 12</code> وناتجها 36، وشغّلها على النسخ الثلاث بعد أن تنسخ الملف إليها. أيها يرفضها؟ ولماذا، مع أن <code>and</code> لها اختبار ناجح؟</li><li>اختر دالة في مشروعك لها أكثر من خمسة اختبارات، وشغّل أمر <code>comm</code> من فقرة الإنتاج على ملفيها. ثم اكتب في ثلاثة أسطر القاعدة التي تجمع حالاتها. إن لم تستطع فهذا أول ما تناقشه مع من كتبها.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>هل يقود TDD إلى تصميم جيد؟</summary><div><p>لا يمنعه ولا يضمنه. الخطوة الحمراء تصمم شكل الاستدعاء، أما البنية الداخلية فتُقرر في خطوة إعادة الهيكلة، وهي التي يسهل تخطيها لأن شيئاً لا يفشل. لهذا يخشى Ousterhout أن تبقى العين على الاختبار التالي، ويرد Martin أن التنظيف جزء من الدورة. في عملي أتوقف حين أرى شرطاً منسوخاً، وحين أعرف الشكل سلفاً أكتب تعليق الواجهة أولاً. والثمن في الطريقة الأولى انضباط مستمر، وفي الثانية خطوة أكبر بلا إشارة.</p></div></details><details class="qa"><summary>دالة عندها تغطية كاملة واختبارات خضراء، وكل حالة جديدة تكسرها. ماذا تفعل؟</summary><div><p>أجمع الحالات وأبحث عن القاعدة التي تولّدها، مثل «أجزاء يجمعها and وكل جزء عدد قد يسبقه عدد صناديق». ثم أعيد الهيكلة نحو هذه القاعدة خطوة خطوة، والاختبارات الموجودة تحرسني. وأضيف اختبارات لتركيبات من حالات تعمل، لأن القائمة تفشل عندها أولاً. وأقيس النتيجة بالطلب التالي: كم موضعاً لمس.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://github.com/johnousterhout/aposd-vs-clean-code">نقاش Ousterhout وMartin: طول الدالة والتعليقات وTDD</a></li><li><a href="https://web.stanford.edu/~ouster/cgi-bin/aposd.php">John Ousterhout: A Philosophy of Software Design، الطبعة 2</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-design/07/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"أين اتُّخذ قرار البنية في النسخة \u003ccode>refactored\u003c/code>؟","options":["حين كُتب الاختبار الأول واختير اسم الدالة","عند إضافة وحدة \u003ccode>gross\u003c/code> إلى الدالة \u003ccode>count\u003c/code>","في خطوة التنظيف التي تلت الاختبار الثالث","حين نجح الاختبار الخامس بأقل كود ممكن"],"answer":2,"why":"هناك خرجت \u003ccode>count\u003c/code> وقيل إن الحجم عدد مثل غيره، وكل ما بعدها بُني على هذا القرار."},{"q":"لماذا فشلت \u003ccode>2 boxes of 3 dozen\u003c/code> وكل الاختبارات الخمسة ناجحة؟","options":["لأن الاختبار الرابع مكتوب للمفرد \u003ccode>box\u003c/code> بصيغة خاطئة","لأن شرط \u003ccode>dozen\u003c/code> منسوخ في مواضع وغائب عن هذا الموضع","لأن ضرب عددين في الدالة يتجاوز حدود النوع \u003ccode>int\u003c/code>","لأن الجدول يقارن النص حرفياً ولا يقبل الأرقام"],"answer":1,"why":"كل شرط كُتب لملاحظة بعينها، فالتركيب الذي لم يطلبه اختبار يقع في فرع لا يعرف الكلمة."},{"q":"أي وصف لموقف الكاتبين صحيح بحسب نقاشهما؟","options":["كلاهما يرى أن يُكتب الاختبار قبل الكود في كل مرة","كلاهما يرى أن التصميم يظهر وحده من الاختبارات","كلاهما يرى أن التنظيف يُؤجَّل حتى تكتمل الوحدة","كلاهما يرى أن الاختبارات تجعل إعادة الهيكلة آمنة"],"answer":3,"why":"قيمة اختبارات الوحدة موضع اتفاق صريح، والخلاف في حجم الخطوة وفي موعد التفكير في التصميم."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-design/07/lesson-02.html">السابق · تعليق أم اسم أطول: ما يحمله كل منهما</a><a href="../../software-design/07/lesson-04.html">التالي · الحكم بالأدلة: بطاقة قياس لتصميمين</a></nav></main>
+</div></div>
+</body></html>

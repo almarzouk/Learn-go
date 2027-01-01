@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التصميم للأداء: المسار الحرج Critical path أولاً · مسار تصميم البرمجيات والتعقيد · الأكاديمية</title>
+<meta name="description" content="طلبت نور صفحة للمكتب تعرض كل السلال المفتوحة ومجموع كل سلة، وتُحدَّث كل بضع ثوانٍ. الأرقام صحيحة، ومعالج الخادم مشغول أكثر مما ينبغي. فتحت لينا ملف ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Design and Complexity</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><a href="../../software-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3H8z M5 7h14v13H5z"/></svg><span>تصميم البرمجيات والتعقيد</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="37" data-lesson="software-design/06/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">التصميم عادة يومية</a></nav>
+<h1>التصميم للأداء: المسار الحرج Critical path أولاً</h1><p class="term" lang="en" dir="ltr">Critical path</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاث طبقات صغيرة و204 حجوزات</a></li><li><a href="#example-2">مثال: المسار الحرج أولاً، والباقي حوله</a></li><li><a href="#example-3">مثال: عدد ثابت ومجموع متطابق</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>طلبت نور صفحة للمكتب تعرض كل السلال المفتوحة ومجموع كل سلة، وتُحدَّث كل بضع ثوانٍ. الأرقام صحيحة، ومعالج الخادم مشغول أكثر مما ينبغي. فتحت لينا ملف السلة تبحث عن السطر البطيء فلم تجده: خمس دوال قصيرة، كل واحدة تفعل شيئاً واحداً، ولا حلقة داخل حلقة.</p>
+<p>لا يوجد سطر بطيء. في حساب مجموع من خمسين قطعة 204 حجوزات للذاكرة، موزعة على طبقات صغيرة معقولة. ولن يصلحها تحسين سطر هنا وسطر هناك، لأن الثمن في شكل الطريق لا في خطوة منه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدد المسار الحرج: أقل كود يجب أن يعمل في الحالة الشائعة.</li><li>تعيد التصميم حوله، وتضع الحالات الخاصة خارجه.</li><li>تثبّت النتيجة باختبار يعدّ الحجوزات، لا باختبار يقيس الزمن.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المسار الحرج critical path هو الطريق الذي يمر به الكود في الحالة الشائعة المتكررة. في السلة هو حساب المجموع: تطلبه كل صفحة. طباعة الفاتورة تحدث مرة واحدة حين يُدفع ثمن الطلبية، وتحتاج نصوصاً لا يحتاجها المجموع.</p>
+<p>حين يمر المجموع بطبقات كُتبت للفاتورة يدفع ثمنها كاملاً في كل مرة. كل طبقة هنا وحدة ضحلة shallow module على هذا المسار، وهذه إشارة خطر: تنسخ القطعة أو تغلّفها ثم تمررها، ولا تقرّب المجموع إلا خطوة صغيرة. والثمن مضروب في عدد القطع، فلا يظهر في أي طبقة وحدها.</p>
+<p>ينصح John Ousterhout بأن يبدأ التصميم للأداء من سؤال واحد: ما أقل كود تحتاجه الحالة الشائعة، لو لم يكن أمامك كود موجود تلتزم بشكله؟ هنا ضرب وجمع وفحص واحد. اكتب هذا أولاً، ثم ضع الحالات الخاصة حوله: رسالة الخطأ في دالة لا تُستدعى إلا عند الخطأ، والنصوص في دالة لا تُستدعى إلا عند الطباعة.</p>
+<p>والترتيب مهم. قِس أولاً لتعرف أن هذا المسار هو المشكلة، وطريقة القياس في درس <a href="../../core-concepts/03/lesson-06.html">قياس الأداء</a>. ثم غيّر التصميم قبل التفاصيل. ثم قِس ثانية. ومعظم الكود في أي مشروع ليس على مسار حرج، ولا يحتاج شيئاً من هذا.</p>
+<h2 id="example-1">مثال: ثلاث طبقات صغيرة و204 حجوزات</h2>
+<p>الدالة <code>Total</code> تبني أسطر الفاتورة ثم تجمعها. نقيسها على سلة من 50 قطعة. ثم نجرّب أول تحسين يخطر في البال، وهو تحديد حجم الشريحة سلفاً، في نسخة اسمها <code>tuned</code>. اقرأ العمود الأخير في كل سطر.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="before/cart/cart.go"><code class="language-go">// Package cart adds up what a customer is about to buy.
+package cart
+
+import "fmt"
+
+// Item is one product in the cart. Cents is the price of one piece.
+type Item struct {
+	SKU    string
+	Name   string
+	Pieces int
+	Cents  int
+}
+
+// Line is one line of an invoice.
+type Line struct {
+	Label string
+	Cents int
+}
+
+// Total returns the price of the items in cents.
+func Total(items []Item) (int, error) {
+	lines, err := Invoice(items)
+	if err != nil {
+		return 0, err
+	}
+	return sum(lines), nil
+}
+
+// Invoice returns the lines that are printed when the order is paid.
+func Invoice(items []Item) ([]*Line, error) {
+	var lines []*Line
+	for _, it := range items {
+		checked, err := validate(it)
+		if err != nil {
+			return nil, err
+		}
+		lines = append(lines, toLine(checked))
+	}
+	return lines, nil
+}
+
+func validate(it Item) (*Item, error) {
+	if it.Pieces &lt; 1 || it.Cents &lt; 1 {
+		return nil, fmt.Errorf("cart: %s has %d pieces at %d cents", it.SKU, it.Pieces, it.Cents)
+	}
+	return &amp;it, nil
+}
+
+func toLine(it *Item) *Line {
+	return &amp;Line{Label: fmt.Sprintf("%3d x %-20s", it.Pieces, it.Name), Cents: it.Pieces * it.Cents}
+}
+
+func sum(lines []*Line) int {
+	total := 0
+	for _, l := range lines {
+		total += l.Cents
+	}
+	return total
+}
+</code></pre>
+<pre data-file="before/cart/cart_test.go"><code class="language-go">package cart
+
+import "testing"
+
+func BenchmarkTotal(b *testing.B) {
+	items := make([]Item, 50)
+	for i := range items {
+		items[i] = Item{SKU: "PEN-BLUE-01", Name: "Blue Pen", Pieces: 1 + i%3, Cents: 150}
+	}
+	for b.Loop() {
+		Total(items)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ cp -r before tuned
+$ sed -i 's/var lines \[\]\*Line/lines := make([]*Line, 0, len(items))/' tuned/cart/cart.go
+$ go test -bench . -benchmem ./before/cart ./tuned/cart | grep -E '^(pkg|Bench)'
+pkg: demo/before/cart
+BenchmarkTotal-4   	   69538	     19459 ns/op	    6961 B/op	     204 allocs/op
+pkg: demo/tuned/cart
+BenchmarkTotal-4   	   65040	     18385 ns/op	    6417 B/op	     201 allocs/op
+$ go build -gcflags=-m ./before/cart 2&gt;&amp;1 | grep -E 'go:(42|50):.*heap'
+before/cart/cart.go:42:15: moved to heap: it
+before/cart/cart.go:50:9: &amp;Line{...} escapes to heap
+before/cart/cart.go:50:51: it.Pieces escapes to heap
+before/cart/cart.go:50:62: it.Name escapes to heap
+</code></pre>
+<p>العمود <code>allocs/op</code> هو 204 في كل تشغيل مع Go 1.27، أما الزمن فيتغير من تشغيل إلى آخر. والتحسين الأول أزال 3 حجوزات من 204. لم يكن خاطئاً، لكنه أصلح خطوة في طريق طويل.</p>
+<p>الأمر الأخير يسأل المترجم أين تذهب القيم. السطر 42 هو <code>validate</code>: نسخة القطعة انتقلت إلى الكومة لأن الدالة تعيد مؤشراً إليها. والسطر 50 هو <code>toLine</code>: مؤشر <code>Line</code>، والاسم الذي يُلفّ ليمر إلى <code>Sprintf</code>. أضف إليها النص الذي تبنيه <code>Sprintf</code>، فتصير أربعة حجوزات لكل قطعة، أي 200، والباقي نمو الشريحة. العدد <code>Pieces</code> مذكور في الناتج ولا يُحسب هنا، لأن Go لا تحجز ذاكرة حين تلفّ عدداً أقل من 256.</p>
+<p>والمجموع لا يقرأ <code>Label</code> أبداً. نصف الحجوزات تقريباً لنص لن يراه أحد.</p>
+<h2 id="example-2">مثال: المسار الحرج أولاً، والباقي حوله</h2>
+<p>كُتبت <code>Total</code> من السؤال: ما أقل كود تحتاجه الحالة الشائعة؟ مرور واحد على القطع، وفحص، وجمع. و<code>Invoice</code> تبني النصوص حين تُطلب. القاعدة <code>ok</code> مكتوبة مرة واحدة، و<code>bad</code> لا تعمل إلا عند الخطأ.</p>
+<pre data-file="after/cart/cart.go"><code class="language-go">// Package cart adds up what a customer is about to buy.
+package cart
+
+import "fmt"
+
+// Item is one product in the cart. Cents is the price of one piece.
+type Item struct {
+	SKU    string
+	Name   string
+	Pieces int
+	Cents  int
+}
+
+// Line is one line of an invoice.
+type Line struct {
+	Label string
+	Cents int
+}
+
+// Total returns the price of the items in cents. Every page of the shop calls
+// it: it reads the items once and allocates nothing.
+func Total(items []Item) (int, error) {
+	total := 0
+	for i := range items {
+		it := &amp;items[i]
+		if !it.ok() {
+			return 0, bad(it)
+		}
+		total += it.Pieces * it.Cents
+	}
+	return total, nil
+}
+
+// Invoice returns the lines that are printed when the order is paid.
+func Invoice(items []Item) ([]Line, error) {
+	lines := make([]Line, 0, len(items))
+	for i := range items {
+		it := &amp;items[i]
+		if !it.ok() {
+			return nil, bad(it)
+		}
+		lines = append(lines, Line{fmt.Sprintf("%3d x %-20s", it.Pieces, it.Name), it.Pieces * it.Cents})
+	}
+	return lines, nil
+}
+
+func (it *Item) ok() bool { return it.Pieces &gt; 0 &amp;&amp; it.Cents &gt; 0 }
+
+// bad is the slow path: it runs at most once in a call.
+func bad(it *Item) error {
+	return fmt.Errorf("cart: %s has %d pieces at %d cents", it.SKU, it.Pieces, it.Cents)
+}
+</code></pre>
+<pre class="terminal"><code>$ cp before/cart/cart_test.go after/cart/
+$ go test -bench . -benchmem ./before/cart ./after/cart | grep -E '^(pkg|Bench)' | tee bench.txt
+pkg: demo/before/cart
+BenchmarkTotal-4   	   55173	     20217 ns/op	    6961 B/op	     204 allocs/op
+pkg: demo/after/cart
+BenchmarkTotal-4   	26508913	        43.40 ns/op	       0 B/op	       0 allocs/op
+$ awk '/^Bench/ {ns[++n] = $3} END {print "after is " (ns[1] &gt; 50 * ns[2] ? "more" : "less") " than 50 times faster"}' bench.txt
+after is more than 50 times faster
+</code></pre>
+<p>صفر حجوزات، والنسخة الثانية أسرع بأكثر من خمسين مرة. لم نحسّن أي طبقة من الثلاث: اختفت من هذا الطريق.</p>
+<p>قارن النسختين قراءةً أيضاً. لتعرف كيف يُحسب المجموع في الأولى تقرأ <code>Total</code> و<code>Invoice</code> و<code>validate</code> و<code>toLine</code> و<code>sum</code>. وفي الثانية تقرأ <code>Total</code> والشرط <code>ok</code>. النسخة الأسرع هي الأبسط هنا، ويحدث هذا كثيراً حين يكون البطء من طبقات لا يحتاجها الطريق. ولا يحدث دائماً: ذاكرة مؤقتة أو بنية بيانات أعقد تكسبك سرعة وتكلّفك قراءة.</p>
+<p>والثمن حلقتان بدل حلقة: <code>Total</code> و<code>Invoice</code> تمران على القطع كلٌّ بنفسها. لو اختلفت قاعدة الضرب بينهما لاختلف المجموع عن الفاتورة. لذلك نقلنا الفحص إلى <code>ok</code>، ونحتاج اختباراً للباقي.</p>
+<h2 id="example-3">مثال: عدد ثابت ومجموع متطابق</h2>
+<p>الاختبار الأول يقارن النسختين على 2000 سلة عشوائية ببذرة ثابتة، وفيها قطع غير صالحة. والثاني يعدّ الحجوزات بالدالة <code>testing.AllocsPerRun</code> ويطلب صفراً من كل نسخة.</p>
+<pre data-file="total_test.go"><code class="language-go">package demo
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"testing"
+
+	after "demo/after/cart"
+	before "demo/before/cart"
+)
+
+// randomCart has up to 60 items. One item in a hundred has no pieces.
+func randomCart(r *rand.Rand) ([]before.Item, []after.Item) {
+	var old []before.Item
+	var items []after.Item
+	for range r.IntN(61) {
+		it := after.Item{SKU: "PEN-BLUE-01", Name: "Blue Pen", Pieces: 1 + r.IntN(9), Cents: 1 + r.IntN(5000)}
+		if r.IntN(100) == 0 {
+			it.Pieces = 0
+		}
+		old = append(old, before.Item(it))
+		items = append(items, it)
+	}
+	return old, items
+}
+
+func TestSameTotals(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	rejected := 0
+	for range 2000 {
+		old, items := randomCart(r)
+		want, wantErr := before.Total(old)
+		got, err := after.Total(items)
+		if got != want || fmt.Sprint(err) != fmt.Sprint(wantErr) {
+			t.Fatalf("after: %d, %v; before: %d, %v", got, err, want, wantErr)
+		}
+		if err != nil {
+			rejected++
+		}
+	}
+	t.Logf("2000 carts agree, %d of them rejected", rejected)
+}
+
+func TestAllocations(t *testing.T) {
+	old, items := make([]before.Item, 50), make([]after.Item, 50)
+	for i := range items {
+		items[i] = after.Item{SKU: "PEN-BLUE-01", Name: "Blue Pen", Pieces: 2, Cents: 150}
+		old[i] = before.Item(items[i])
+	}
+	for _, c := range []struct {
+		name  string
+		total func()
+	}{
+		{"before", func() { before.Total(old) }},
+		{"after", func() { after.Total(items) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if n := testing.AllocsPerRun(100, c.total); n != 0 {
+				t.Errorf("%.0f allocations for one total, want 0", n)
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v -run TestSameTotals .
+=== RUN   TestSameTotals
+    total_test.go:41: 2000 carts agree, 467 of them rejected
+--- PASS: TestSameTotals (0.06s)
+PASS
+ok  	demo	0.063s
+$ go test -run TestAllocations .
+--- FAIL: TestAllocations (0.00s)
+    --- FAIL: TestAllocations/before (0.00s)
+        total_test.go:59: 204 allocations for one total, want 0
+FAIL
+FAIL	demo	0.004s
+FAIL
+</code></pre>
+<p>اتفقت النسختان على المجموع وعلى نص الخطأ في كل سلة. والعدد 467 يقول إن مسار الخطأ اختُبر أيضاً، ولم تمر كل السلال من الطريق السهل.</p>
+<p>وفشل اختبار الحجوزات على النسخة الأولى وحدها. هذا الاختبار يصلح أن يبقى في المشروع: إن أضاف أحد غداً داخل الحلقة سطر تسجيل فيه اسم القطعة فسيفشل باسم واضح وعدد. اختبار يقيس الزمن لا يصلح لهذا، لأن جهاز CI المزدحم يجعله يفشل بلا سبب.</p>
+<p>والعدد لا يرى أهم سؤال: هل هذا المسار مهم أصلاً؟ صفر حجوزات في دالة تُستدعى مرة في اليوم لا يفيد أحداً.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>ابدأ من ملف التعريف لا من الكود. إن كانت الخدمة تعرض <code>net/http/pprof</code> فالأمر <code>go tool pprof -sample_index=alloc_objects http://localhost:6060/debug/pprof/allocs</code> ثم <code>top</code> يرتب الدوال بعدد ما حجزته. جرّبناه على برنامج يحسب المجموع بالنسخة الأولى بلا توقف، فكانت الأسماء الأولى <code>toLine</code> و<code>fmt.Sprintf</code> و<code>validate</code>. ووجود <code>fmt.Sprintf</code> تحت دالة لا تطبع شيئاً علامة على عمل يُدفع ثمنه ولا يُستخدم.</p>
+<p>وفي المقاييس اقسم <code>rate(go_memstats_mallocs_total[5m])</code> على معدل الطلبات: تحصل على عدد الحجوزات لكل طلب، وهو رقم لا يتأثر بازدحام الجهاز. قفزة فيه بعد نشر محدد تدلك على اللقطة. وانظر معه إلى <code>rate(go_gc_duration_seconds_count[5m])</code>، أي كم مرة يعمل جامع القمامة.</p>
+<p>وقبل أن تعيد أي تصميم اسأل أين يذهب وقت الطلب كله. صفحة تنتظر قاعدة البيانات معظم وقتها لن تتغير إن صار المجموع مجانياً. في صفحة المكتب كان الأمر مختلفاً، لأنها تحسب آلاف المجاميع في كل تحديث.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>إعادة التصميم حول المسار الحرج</td><td>القياس يقول إن هذا الطريق يأخذ حصة كبيرة، والحالة الشائعة واضحة</td><td>طريقان بدل واحد، واختبار يضمن أنهما متفقان</td></tr><tr><td>تحسين التفاصيل وحدها: حجم الشريحة، و<code>strconv</code> بدل <code>Sprintf</code></td><td>التصميم مناسب وفيه خطوة واحدة مكلفة</td><td>كسب محدود: هنا 3 من 204، ويصير الكود أصعب قراءة</td></tr><tr><td>حفظ الناتج في ذاكرة مؤقتة</td><td>الحساب مكلف بطبيعته والمدخل يتكرر كما هو</td><td>متى يصير القديم خاطئاً؟ سؤال جديد على كل من يعدّل السلة</td></tr><tr><td>تركه كما هو</td><td>المسار لا يظهر في ملف التعريف</td><td>لا شيء اليوم، ويحتاج قياساً إن تغيّر الاستخدام</td></tr><tr><td>مبالغة: كتابة كل دوال المشروع بلا حجوزات</td><td>لا تناسب أحداً</td><td>كود صعب القراءة في أماكن لا يشعر أحد بسرعتها</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>البدء بتحسين السطر الذي يبدو بطيئاً</strong> الحدس يخطئ، والثمن هنا موزع على كل الطبقات. قِس، ثم اسأل عن أقل كود تحتاجه الحالة الشائعة.</li><li><strong>تحسين <code>Total</code> مع إبقائها تمر من <code>Invoice</code></strong> كل تحسين في الطبقات يبقى يُدفع لنص لا يُقرأ. أخرج الحالة الشائعة من الطريق الذي لا تحتاجه.</li><li><strong>اختبار يفشل إذا زاد الزمن عن حد ثابت</strong> يفشل على جهاز مزدحم وينجح على جهاز سريع مع كود أسوأ. ثبّت عدد الحجوزات، واترك الزمن للمقارنة اليدوية.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>أضف داخل حلقة <code>Total</code> في <code>after</code> السطر <code>_ = fmt.Sprintf("%s", it.Name)</code> وشغّل <code>go test -run TestAllocations/after .</code>. كم حجزاً ظهر لخمسين قطعة، ولماذا ليس 50؟ احذف السطر وتأكد أن الاختبار عاد ينجح.</li><li>اجعل الشرط في <code>ok</code> هو <code>it.Pieces &gt;= 0</code> وشغّل <code>go test -run TestSameTotals .</code>. اقرأ الرسالة: أي نسخة قبلت السلة؟ ثم احذف من <code>randomCart</code> السطر <code>it.Pieces = 0</code> وأعد التشغيل. ماذا تقول النتيجة عن قيمة البيانات العشوائية؟</li><li>تريد نور المجموع بعد خصم الرمز BACK-2026-0، وهو 20% من ثمن المنتجات. اكتب <code>Discounted(items []Item, percent int) (int, error)</code> في <code>after</code>، وضع الخصم خارج الحلقة. أضف حالة ثالثة إلى <code>TestAllocations</code>: يجب أن تبقى الحجوزات 0.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>دالة قصيرة ونظيفة تستهلك وقتاً كبيراً في ملف التعريف، ولا يوجد فيها سطر بطيء. كيف تتصرف؟</summary><div><p>أنظر إلى الطريق كله لا إلى السطر: كم طبقة يمر بها كل عنصر، وكم حجزاً في كل طبقة، وما الذي يُبنى ولا يُستخدم. ثم أكتب أقل كود تحتاجه الحالة الشائعة، وأضع حوله الحالات النادرة. في مثال مجموع سلة من 50 قطعة نزلت الحجوزات من 204 إلى 0، بينما أزال تحسين التفاصيل 3 منها. والثمن طريقان يجب أن يبقيا متفقين، فأضيف اختباراً عشوائياً يقارنهما.</p></div></details><details class="qa"><summary>كيف تمنع أن يعود البطء بعد إصلاحه، دون اختبارات تفشل عشوائياً؟</summary><div><p>أختبر ما هو ثابت. عدد الحجوزات لا يتغير مع ازدحام الجهاز، فأستخدم <code>testing.AllocsPerRun</code> وأطلب صفراً أو عدداً محدداً على المسار الحرج. أترك الزمن للقياس المقارن على جهاز واحد، نسخة بجانب نسخة، وأنظر إلى النسبة. وهذا لا يكشف كل بطء، مثل خوارزمية أسوأ لا تحجز ذاكرة، فأراقب زمن الطلب في الإنتاج أيضاً.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://web.stanford.edu/~ouster/cgi-bin/aposd.php">John Ousterhout: A Philosophy of Software Design، الطبعة 2</a></li><li><a href="https://pkg.go.dev/testing#AllocsPerRun">Go: الدالة testing.AllocsPerRun</a></li><li><a href="https://go.dev/doc/diagnostics">Go: تشخيص البرامج والأداة pprof</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-design/06/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"أزال تحديد حجم الشريحة سلفاً 3 حجوزات من 204. ما الذي يقوله ذلك؟","options":["أن معظم الثمن في شكل الطريق لا في هذه الخطوة","أن القياس غير دقيق ويحتاج تكراراً أطول بكثير","أن الدالة \u003ccode>make\u003c/code> لا تعمل مع شريحة من المؤشرات","أن الحجوزات الباقية يصنعها برنامج القياس نفسه"],"answer":0,"why":"أربعة حجوزات لكل قطعة تأتي من المرور بالطبقات، والشريحة لا تحجز إلا مرات قليلة حين تكبر."},{"q":"أي سؤال يقود إلى تصميم المسار الحرج؟","options":["أي دالة في الملف هي الأطول، وكيف تُقسَّم","كم خيطاً يمكن أن يحسب المجموع في وقت واحد","ما أقل كود تحتاجه الحالة الشائعة لتعطي ناتجها","كيف تصير كل طبقة أسرع وهي في مكانها الحالي"],"answer":2,"why":"يبدأ التصميم من الحالة الشائعة وحدها، ثم تُضاف الحالات الخاصة حولها دون أن تمر بطريقها."},{"q":"لماذا يعدّ الاختبار الأخير الحجوزات بدل أن يقيس الزمن؟","options":["لأن كل حجز يأخذ زمناً ثابتاً ومعروفاً في Go","لأن الحجوزات هي السبب الوحيد الممكن لأي بطء","لأن \u003ccode>go test\u003c/code> لا يستطيع أن يقيس زمن دالة قصيرة","لأن العدد لا يتغير بازدحام الجهاز الذي يشغّله"],"answer":3,"why":"الاختبار الذي يعتمد على الزمن يفشل على جهاز مشغول دون أن يتغير الكود، والعدد لا يتأثر بذلك."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-design/06/lesson-05.html">السابق · الكود الواضح Obvious code: تسجيل خفي لا تتبعه القراءة</a><a href="../../software-design/07/lesson-01.html">التالي · طول الدالة وقاعدة «شيء واحد»: متى يضر التقسيم</a></nav></main>
+</div></div>
+</body></html>
