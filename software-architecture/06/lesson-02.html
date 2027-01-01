@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قواعد الاستيراد بأدوات جاهزة: depguard و arch-go و import-linter · مسار معمارية البرمجيات · الأكاديمية</title>
+<meta name="description" content="نُسخ اختبار الاستيراد من الدرس السابق إلى أربعة مستودعات في واصل، وبعد شهر صارت في كل مستودع نسخة مختلفة قليلاً. وفريق التقارير يكتب Python، فلا يستطي">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-architecture/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-architecture">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Architecture</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="software-architecture/06/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">دوال الملاءمة والمعمارية التطورية</a></nav>
+<h1>قواعد الاستيراد بأدوات جاهزة: depguard و arch-go و import-linter</h1><p class="term" lang="en" dir="ltr">Import rules with existing tools</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: depguard: قاعدة لكل مجلد</a></li><li><a href="#example-2">مثال: arch-go: نسبة امتثال ونسبة تغطية</a></li><li><a href="#example-3">مثال: import-linter: الشكل نفسه في Python</a></li><li><a href="#example-4">مثال: ثلاثة كسور، وأربعة يراقبون</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>نُسخ اختبار الاستيراد من <a href="lesson-01.html">الدرس السابق</a> إلى أربعة مستودعات في واصل، وبعد شهر صارت في كل مستودع نسخة مختلفة قليلاً. وفريق التقارير يكتب Python، فلا يستطيع نسخه أصلاً. اقترح عمر أداة جاهزة: ملف إعداد بدل تسعين سطراً من Go.</p>
+<p>كتبت سارة القواعد الثلاث في <code>golangci-lint</code> وجاء التقرير <code>0 issues</code>. وكانت <code>domain</code> في ذلك اليوم تصل إلى التخزين عبر حزمة مساعدة. التقرير صادق: لا مخالفة من النوع الذي تبحث عنه الأداة. فما الذي لا تبحث عنه؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكتب القواعد الثلاث نفسها لثلاث أدوات: depguard و<code>arch-go</code> و<code>import-linter</code>.</li><li>تقرأ تقرير كل أداة ورمز خروجها، وتضعها في خط CI.</li><li>تختبر الأداة قبل أن تثق بها: تكسر القاعدة عمداً وترى من يلاحظ.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الأدوات كلها تفعل ما فعله اختبارنا: تبني رسم الاستيراد من الكود، وتقارنه بقواعد مكتوبة. الفرق أن القواعد في ملف إعداد، والكود الذي يقرؤها يصونه غيرك. والقواعد الثلاث واحدة في كل الأدوات. الطبقات: الاستيراد ينزل من <code>httpapi</code> إلى <code>app</code> إلى <code>domain</code> ولا يصعد. نقاء القواعد: <code>domain</code> لا تعرف <code>store</code>. والمعالج لا يتخطى: <code>httpapi</code> لا تفتح <code>store</code>.</p>
+<p>وتختلف الأدوات في ثلاثة أسئلة لا يجيبها اسم الأداة. هل تفحص الاستيراد المباشر وحده، أم تتبع السلسلة كلها؟ وماذا تفعل بقاعدة لا تطابق أي حزمة، لأن فيها خطأ إملائياً أو لأن الحزمة غيّرت اسمها؟ وهل تطبع سبب القاعدة، أم تطبع المخالفة وحدها؟</p>
+<p>وللقاعدة صيغتان. قائمة المنع تقول ما لا يجوز وتسمح بالباقي، فتنسى ما لم يخطر لك. وقائمة السماح تقول ما يجوز وترفض الباقي، فتوقف كل استيراد جديد حتى يُضاف إليها. حزمة القواعد تناسبها الثانية، لأنها لا تكاد تحتاج شيئاً. وحزمة تجمع أجزاء النظام ستتعبها.</p>
+<p>أساسيات <code>golangci-lint</code> في <a href="../../phases/03/lesson-19.html">درسها</a>، وموضع الفحوص في الخط في <a href="../../devops/04/lesson-02.html">درس البوابات</a>. الأمثلة شُغّلت بالإصدارات: <code>golangci-lint</code> رقم 2.14.0، و<code>go install github.com/arch-go/arch-go@v1.7.0</code>، و<code>pip install import-linter==2.18</code>.</p>
+<h2 id="example-1">مثال: depguard: قاعدة لكل مجلد</h2>
+<p>الوحدة هي المكتب الخلفي كما بدأ في الدرس السابق، قبل <code>omar.patch</code> وبلا مجلد <code>arch</code>. القواعد الثلاث في <code>.golangci.yml</code>، وكل سطر <code>desc</code> يحمل السبب والسجل. ثم نطبّق اختصارين: <code>domain</code> تقرأ الدَين من التخزين، ومعالج يفتح مخزناً بنفسه.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file=".golangci.yml"><code class="language-yaml">version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/domain/**"]
+          deny:
+            - {pkg: demo/store, desc: "a rule must run without rows: docs/adr/0001"}
+            - {pkg: demo/app, desc: "imports point down: docs/adr/0020"}
+            - {pkg: demo/httpapi, desc: "imports point down: docs/adr/0020"}
+        app:
+          files: ["**/app/**"]
+          deny:
+            - {pkg: demo/store, desc: "use the interface domain.Store: docs/adr/0001"}
+            - {pkg: demo/httpapi, desc: "imports point down: docs/adr/0020"}
+        httpapi:
+          files: ["**/httpapi/**"]
+          deny:
+            - {pkg: demo/store, desc: "a handler must not pass the rules: docs/adr/0020"}
+</code></pre>
+<pre data-file="shortcuts.patch"><code class="language-text">--- /dev/null
++++ b/domain/debt.go
+@@ -0,0 +1,5 @@
++package domain
++
++import "demo/store/ledger"
++
++func InDebt(p Parcel) bool { return ledger.Owed(p.Merchant) &gt; 50000 }
+--- /dev/null
++++ b/httpapi/shared.go
+@@ -0,0 +1,5 @@
++package httpapi
++
++import "demo/store"
++
++var shared = store.New()
+</code></pre>
+<pre class="terminal"><code>$ golangci-lint run ./...
+0 issues.
+$ git apply shortcuts.patch
+$ go build ./... &amp;&amp; echo "the compiler is happy"
+the compiler is happy
+$ golangci-lint run ./...; echo "exit code $?"
+domain/debt.go:3:8: import 'demo/store/ledger' is not allowed from list 'domain': a rule must run without rows: docs/adr/0001 (depguard)
+import "demo/store/ledger"
+       ^
+httpapi/shared.go:3:8: import 'demo/store' is not allowed from list 'httpapi': a handler must not pass the rules: docs/adr/0020 (depguard)
+import "demo/store"
+       ^
+2 issues:
+* depguard: 2
+exit code 1
+</code></pre>
+<p>المخالفة تظهر في مكانها: الملف والسطر والعمود، ومعها نص <code>desc</code>. محررك يعرضها وأنت تكتب إن كان يشغّل <code>golangci-lint</code>، وهذا أسرع من اختبار تنتظره. ولاحظ أن <code>demo/store</code> في القاعدة منعت <code>demo/store/ledger</code> أيضاً: الأداة تقارن بداية المسار نصاً، فتمنع <code>demo/storefront</code> كذلك لو وُجدت.</p>
+<p>المفتاح <code>files</code> يختار الملفات لا الحزم، فيشمل ملفات الاختبار أيضاً، واختبارنا في الدرس السابق لا يراها. إن أردت أن يُسمح لاختبارات <code>app</code> بالمخزن الحقيقي فأضف النمط <code>"!$test"</code> إلى القائمة.</p>
+<h2 id="example-2">مثال: arch-go: نسبة امتثال ونسبة تغطية</h2>
+<p>القواعد نفسها في <code>arch-go.yml</code>، والكود ما زال مكسوراً. نحفظ التقرير في ملف ونطبع منه سطور الفشل والنسبتين. ثم نرجع عن الاختصارين ونشغّل الأداتين. الإصلاح الذي يُبقي الميزة هو <code>fix.patch</code> في الدرس السابق.</p>
+<pre data-file="arch-go.yml"><code class="language-yaml">version: 1
+threshold:
+  compliance: 100
+  coverage: 40
+dependenciesRules:
+  - package: "demo.domain.**"
+    shouldNotDependsOn:
+      internal: ["demo.store.**", "demo.app.**", "demo.httpapi.**"]
+  - package: "demo.app.**"
+    shouldNotDependsOn:
+      internal: ["demo.store.**", "demo.httpapi.**"]
+  - package: "demo.httpapi.**"
+    shouldNotDependsOn:
+      internal: ["demo.store.**"]
+</code></pre>
+<pre class="terminal"><code>$ arch-go &gt; report.txt; echo "exit code $?"
+exit code 1
+$ grep -A 2 '^.FAIL' report.txt; tail -n 2 report.txt
+[FAIL] - Packages matching pattern 'demo.domain.**' should ['not depend on internal packages that matches [[demo.store.** demo.app.** demo.httpapi.**]]']
+	Package 'demo/domain' fails
+		ShouldNotDependsOn.Internal rule contains imported package 'demo/store/ledger'
+--
+[FAIL] - Packages matching pattern 'demo.httpapi.**' should ['not depend on internal packages that matches [[demo.store.**]]']
+	Package 'demo/httpapi' fails
+		ShouldNotDependsOn.Internal rule contains imported package 'demo/store'
+Compliance:       33% (FAIL)
+Coverage:         60% (PASS)
+$ git apply -R shortcuts.patch
+$ golangci-lint run ./... &amp;&amp; arch-go | tail -n 2
+0 issues.
+Compliance:      100% (PASS)
+Coverage:         60% (PASS)
+</code></pre>
+<p>التقرير هنا عن الحزم لا عن السطور: قاعدتان من ثلاث فشلتا، فالامتثال 33%، والحد المطلوب 100. اجعله 100 دائماً. حد أقل يعني أن بعض القواعد يجوز كسرها دون أن تعرف أيها.</p>
+<p>والرقم الثاني لا تملكه depguard: التغطية 60%، أي أن ثلاث حزم من خمس لها قاعدة، والباقيتان <code>store</code> و<code>store/ledger</code>. ستعرف فائدته بعد مثالين.</p>
+<p>ولا مكان في هذا الملف لسبب القاعدة. يمكنك كتابته تعليقاً، ولن يظهر في التقرير.</p>
+<h2 id="example-3">مثال: import-linter: الشكل نفسه في Python</h2>
+<p>حزمة <code>wasel</code> بالوحدات الأربع نفسها. كل قاعدة عقد contract له اسم ونوع: <code>layers</code> للطبقات، و<code>forbidden</code> للمنع. المخالفة في <code>python.patch</code> استيراد داخل دالة، لأنه في أول الملف سيصنع دورة: <code>store</code> تستورد <code>domain</code>.</p>
+<pre data-file=".importlinter"><code class="language-text">[importlinter]
+root_package = wasel
+
+[importlinter:contract:layers]
+name = Imports point down (ADR 20)
+type = layers
+layers =
+    wasel.httpapi
+    wasel.app
+    wasel.domain
+
+[importlinter:contract:domain]
+name = The domain does not know storage (ADR 1)
+type = forbidden
+source_modules = wasel.domain
+forbidden_modules = wasel.store
+
+[importlinter:contract:handlers]
+name = A handler does not open the store (ADR 20)
+type = forbidden
+source_modules = wasel.httpapi
+forbidden_modules = wasel.store
+</code></pre>
+<pre data-file="wasel/domain.py"><code class="language-python">"""Rules of the back office."""
+from typing import Protocol
+
+
+class Store(Protocol):
+    def owed(self, merchant: str) -&gt; int: ...
+    def save(self, parcel_id: str, merchant: str) -&gt; None: ...
+
+
+def accept(owed_cents: int) -&gt; None:
+    if owed_cents &gt; 50000:
+        raise ValueError("over the debt limit")
+</code></pre>
+<pre data-file="wasel/app.py"><code class="language-python">from wasel import domain
+
+
+def register(store: domain.Store, parcel_id: str, merchant: str) -&gt; None:
+    domain.accept(store.owed(merchant))
+    store.save(parcel_id, merchant)
+</code></pre>
+<pre data-file="wasel/store.py"><code class="language-python">from wasel import domain
+
+
+class Memory(domain.Store):
+    def __init__(self) -&gt; None:
+        self.parcels: dict[str, str] = {}
+        self.debt = {"Petra Books": 90000}
+
+    def owed(self, merchant: str) -&gt; int:
+        return self.debt.get(merchant, 0)
+
+    def save(self, parcel_id: str, merchant: str) -&gt; None:
+        self.parcels[parcel_id] = merchant
+
+
+shared = Memory()
+</code></pre>
+<pre data-file="wasel/httpapi.py"><code class="language-python">from wasel import app, domain
+
+
+def post_parcel(store: domain.Store, form: dict[str, str]) -&gt; int:
+    try:
+        app.register(store, form["id"], form["merchant"])
+    except ValueError:
+        return 422
+    return 201
+</code></pre>
+<pre data-file="python.patch"><code class="language-text">--- a/wasel/domain.py
++++ b/wasel/domain.py
+@@ -10,3 +10,9 @@ class Store(Protocol):
+ def accept(owed_cents: int) -&gt; None:
+     if owed_cents &gt; 50000:
+         raise ValueError("over the debt limit")
++
++
++def in_debt(merchant: str) -&gt; bool:
++    from wasel.store import shared  # at the top of the file it would be circular
++
++    return shared.owed(merchant) &gt; 50000
+</code></pre>
+<pre class="terminal"><code>$ touch wasel/__init__.py
+$ lint-imports --no-logo | tail -n 5
+Imports point down (ADR 20) KEPT
+The domain does not know storage (ADR 1) KEPT
+A handler does not open the store (ADR 20) KEPT
+
+Contracts: 3 kept, 0 broken.
+$ git apply python.patch
+$ lint-imports --no-logo &gt; report.txt; echo "exit code $?"
+exit code 1
+$ sed -n '/^Broken/,$p' report.txt
+Broken contracts
+----------------
+
+The domain does not know storage (ADR 1)
+----------------------------------------
+
+wasel.domain is not allowed to import wasel.store:
+
+-   wasel.domain -&gt; wasel.store (l.16)
+
+
+A handler does not open the store (ADR 20)
+------------------------------------------
+
+wasel.httpapi is not allowed to import wasel.store:
+
+-   wasel.httpapi -&gt; wasel.domain (l.1)
+    wasel.domain -&gt; wasel.store (l.16)
+$ git apply -R python.patch
+$ lint-imports --no-logo | tail -n 1
+Contracts: 3 kept, 0 broken.
+</code></pre>
+<p>استيراد واحد كسر عقدين. الأول متوقع: <code>domain</code> تستورد <code>store</code> في السطر 16، ولم ينفعها أن السطر داخل دالة. والثاني عقد المعالج، مع أن <code>httpapi.py</code> لم يتغير. الأداة تتبع السلسلة: <code>httpapi</code> تستورد <code>domain</code>، و<code>domain</code> تستورد <code>store</code>، فصار المعالج يصل إلى المخزن.</p>
+<p>هذا السلوك هو الأصل في عقد <code>forbidden</code>. ومن يريد المباشر وحده يكتب <code>allow_indirect_imports = True</code>. والاسم الذي أعطيته للعقد يظهر في التقرير، فضع فيه رقم السجل كما فعلنا.</p>
+<h2 id="example-4">مثال: ثلاثة كسور، وأربعة يراقبون</h2>
+<p>السكربت <code>trial.sh</code> يكسر القواعد بثلاث طرق، ويسأل بعد كل كسر الأدوات الثلاث واختبار الدرس السابق (<code>arch/arch_test.go</code> كما هو). الكسر الثاني هو الطريق الملتف عبر <code>money</code>، في Go وفي Python. والثالث خطأ إملائي في القاعدة نفسها: <code>domian</code>. كلمة <code>pass</code> في سطر مكسور تعني أن الأداة لم تلاحظ. بعد الجدول الأول نطبّق <code>allow.patch</code>، فتصير قاعدة <code>domain</code> قائمة سماح.</p>
+<pre data-file="trial.sh"><code class="language-bash"># breaks the rules in three ways and asks the four checks each time
+says() { if "$@" &gt; /dev/null 2&gt;&amp;1; then echo pass; else echo FAIL; fi; }
+row() {
+  printf '%-26s %-9s %-8s %-14s %s\n' "$1" "$(says golangci-lint run ./...)" \
+    "$(says arch-go)" "$(says lint-imports)" "$(says go test -count=1 ./arch)"
+}
+rules=".golangci.yml arch-go.yml .importlinter arch/arch_test.go"
+
+printf '%-26s %-9s %-8s %-14s %s\n' "" depguard arch-go import-linter "our test"
+row "nothing broken"
+git apply shortcuts.patch python.patch
+row "domain -&gt; store"
+git apply -R shortcuts.patch python.patch
+git apply detour.patch
+row "domain -&gt; money -&gt; store"
+git apply -R detour.patch
+sed -i.bak -E 's#(demo.|wasel.|\*/)domain(/|\.\*|$)#\1domian\2#' $rules
+row "the rule has a typo"
+for f in $rules; do mv $f.bak $f; done
+</code></pre>
+<pre data-file="detour.patch"><code class="language-text">--- /dev/null
++++ b/money/money.go
+@@ -0,0 +1,5 @@
++package money
++
++import "demo/store/ledger"
++
++func InDebt(merchant string) bool { return ledger.Owed(merchant) &gt; 50000 }
+--- /dev/null
++++ b/domain/deposit.go
+@@ -0,0 +1,5 @@
++package domain
++
++import "demo/money"
++
++func NeedsDeposit(p Parcel) bool { return money.InDebt(p.Merchant) }
+--- /dev/null
++++ b/wasel/money.py
+@@ -0,0 +1,5 @@
++from wasel.store import shared
++
++
++def in_debt(merchant: str) -&gt; bool:
++    return shared.owed(merchant) &gt; 50000
+--- a/wasel/domain.py
++++ b/wasel/domain.py
+@@ -10,3 +10,9 @@ class Store(Protocol):
+ def accept(owed_cents: int) -&gt; None:
+     if owed_cents &gt; 50000:
+         raise ValueError("over the debt limit")
++
++
++def needs_deposit(merchant: str) -&gt; bool:
++    from wasel.money import in_debt
++
++    return in_debt(merchant)
+</code></pre>
+<pre data-file="allow.patch"><code class="language-text">--- a/.golangci.yml
++++ b/.golangci.yml
+@@ -8,4 +8,6 @@ linters:
+         domain:
+           files: ["**/domain/**"]
++          list-mode: strict
++          allow: [$gostd]
+           deny:
+             - {pkg: demo/store, desc: "a rule must run without rows: docs/adr/0001"}
+--- a/arch-go.yml
++++ b/arch-go.yml
+@@ -5,4 +5,6 @@ threshold:
+ dependenciesRules:
+   - package: "demo.domain.**"
++    shouldOnlyDependsOn:
++      internal: ["demo.domain.**"]
+     shouldNotDependsOn:
+       internal: ["demo.store.**", "demo.app.**", "demo.httpapi.**"]
+</code></pre>
+<pre class="terminal"><code>$ bash trial.sh
+                           depguard  arch-go  import-linter  our test
+nothing broken             pass      pass     pass           pass
+domain -&gt; store            FAIL      FAIL     FAIL           FAIL
+domain -&gt; money -&gt; store   pass      pass     FAIL           FAIL
+the rule has a typo        pass      FAIL     FAIL           FAIL
+$ git apply allow.patch
+$ bash trial.sh
+                           depguard  arch-go  import-linter  our test
+nothing broken             pass      pass     pass           pass
+domain -&gt; store            FAIL      FAIL     FAIL           FAIL
+domain -&gt; money -&gt; store   FAIL      FAIL     FAIL           FAIL
+the rule has a typo        pass      FAIL     FAIL           FAIL
+$ wc -l .golangci.yml arch-go.yml .importlinter arch/arch_test.go
+  24 .golangci.yml
+  16 arch-go.yml
+  22 .importlinter
+  91 arch/arch_test.go
+ 153 total
+</code></pre>
+<p>السطر الأول ضروري: لو كانت أداة غير مثبتة لظهرت <code>FAIL</code> في كل سطر وبدت يقظة. والكسر المباشر رآه الأربعة.</p>
+<p>الطريق الملتف هو قصة سارة. depguard و<code>arch-go</code> تنظران إلى ما تستورده <code>domain</code> بنفسها، وهي تستورد <code>money</code>، ولا قاعدة تمنع <code>money</code>. في الجدول الثاني تغيّر الجواب دون أن تتعلم الأداتان شيئاً: القاعدة صارت «<code>domain</code> لا تستورد إلا المكتبة القياسية»، فرُفضت <code>money</code> قبل أن يبدأ الطريق.</p>
+<p>والخطأ الإملائي لم تره depguard: لا ملف يطابق <code>domian</code>، فلا شيء يُفحص. ورفضه <code>import-linter</code> لأن الوحدة غير موجودة. ورأته <code>arch-go</code> بالتغطية: نزلت من 50% إلى 33%، والحد 40. (كانت 60% قبل أن نضيف الحزمة <code>arch</code>.)</p>
+<p>والسطور الأخيرة هي الطرف الآخر من الميزان: اختبارنا نحو أربعة أضعاف أطول ملف إعداد، وهو ما ندفعه مقابل الطريق الكامل والسبب والسجل في رسالة واحدة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في خط CI يكفيك رمز الخروج، وفرّق بين نوعين. <code>golangci-lint</code> ينتهي بالرمز 1 حين يجد مخالفة، وبرمز آخر حين يعجز عن العمل: 3 إذا لم يقبل ملف الإعداد، و7 إذا لم يجد <code>go.mod</code>. فإذا كتب أحد <code>golangci-lint run || true</code> كي لا توقف الأداة الفريق، اختفى الاثنان معاً. ابحث عن <code>|| true</code> و<code>continue-on-error</code> في ملفات الخط قبل أن تصدق أن القواعد تُفحص. وضع <code>go build ./...</code> قبل الأداة: حين أضفنا إلى <code>domain</code> استيراد حزمة غير موجودة فشل البناء، وطبعت هي <code>0 issues</code> وانتهت بالرمز 0، لأن depguard تقارن الأسماء ولا تهتم هل يُبنى الكود.</p>
+<p>والقواعد تُضعَف من داخل الكود أيضاً. السطر <code>//nolint:depguard</code> يُسكت المخالفة في مكانها، والمفتاح <code>ignored_imports</code> يفعل ذلك في <code>import-linter</code> (كان اسمه <code>ignore_imports</code> قبل الإصدار 2.18، والاسم القديم يعمل مع تحذير). كلاهما مقبول مع سبب. عُدّها كل شهر بالأمر <code>grep -rn 'nolint:depguard' --include='*.go' .</code>، واقرأ السبب المكتوب بعد كل واحدة. عدد يزيد كل شهر يعني أن القاعدة خاطئة أو أن أحداً لا يقتنع بها.</p>
+<p>وشغّل تجربة مثل <code>trial.sh</code> مع كل ترقية للأداة أو تغيير في أسماء الحزم. الأداة التي تنجح دائماً والأداة التي لا تفحص شيئاً تطبعان التقرير نفسه.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>اختبار تكتبه بنفسك</td><td>قواعد لها أسباب وسجلات، أو طريق ملتف يجب أن يُرى</td><td>كود تصونه، وينتقل بين المستودعات نسخاً</td></tr><tr><td>depguard داخل <code>golangci-lint</code></td><td>الأداة في مشروعك أصلاً، وتريد المخالفة في المحرر</td><td>المباشر وحده، وقاعدة بخطأ إملائي تصمت</td></tr><tr><td><code>arch-go</code></td><td>تريد نسبة تغطية، وأنواعاً أخرى مثل قواعد التسمية وطول الدوال</td><td>المباشر وحده، والسبب لا يظهر، واعتماد آخر يُحدَّث</td></tr><tr><td><code>import-linter</code></td><td>مشروع Python</td><td>يقول ما انكسر، واسم العقد وحده يقول لماذا</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>التقرير <code>0 issues</code> يعني أن المعمارية سليمة</strong> يعني أن ما تبحث عنه الأداة غير موجود. اكسر القاعدة عمداً مرة واحدة، وتأكد أن التقرير تغيّر.</li><li><strong>قائمة منع طويلة لحزمة القواعد، وتُزاد كلما ظهرت مخالفة</strong> اكتب قائمة سماح: المكتبة القياسية وحدها. كل استيراد جديد يصير سؤالاً في المراجعة بدل أن يمر.</li><li><strong>تشغيل الأدوات الثلاث معاً على المشروع نفسه</strong> ثلاثة ملفات تقول القاعدة نفسها وستختلف يوماً. اختر مكاناً واحداً لكل قاعدة.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في آخر المثال الرابع ارفع <code>coverage</code> في <code>arch-go.yml</code> إلى 50 بعد أن ترجع عن <code>allow.patch</code> بالأمر <code>git apply -R allow.patch</code>. شغّل <code>trial.sh</code>: أي سطر تغيّر، وهل السبب الطريق الملتف أم التغطية؟ اقرأ آخر سطرين من تقرير <code>arch-go</code> لتتأكد.</li><li>أضف إلى <code>.importlinter</code> السطر <code>allow_indirect_imports = True</code> في عقد المعالج، وطبّق <code>python.patch</code>. يجب أن يُكسر عقد واحد لا اثنان.</li><li>طبّق <code>shortcuts.patch</code>، ثم أضف في آخر سطر الاستيراد في <code>httpapi/shared.go</code> التعليق <code>//nolint:depguard</code>. يجب أن ينزل عدد المخالفات من 2 إلى 1. ماذا تكتب بعد التعليق حتى يقبله مراجع؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>اختبار معمارية تكتبه بنفسك أم أداة مثل depguard؟ كيف تقرر؟</summary><div><p>أبدأ بالأداة الموجودة في المشروع إن كانت القواعد استيراداً مباشراً، لأنها ملف إعداد ورسالتها تظهر في المحرر. وأكتب الاختبار حين أحتاج ما لا تراه، مثل الوصول عبر حزمة مساعدة، أو رسالة تحمل السبب ورقم السجل. في الحالتين أكسر القاعدة عمداً لأتأكد أنها تُفحص. ثمن الاختبار كود أصونه، وثمن الأداة اعتماد يُحدَّث وسلوك لا أتحكم فيه.</p></div></details><details class="qa"><summary>كيف تعرف أن قاعدة استيراد في الإعداد تعمل فعلاً؟</summary><div><p>التقرير النظيف لا يكفي، لأن قاعدة على اسم لا يطابق شيئاً تعطي التقرير نفسه. أضيف مخالفة مقصودة في فرع مؤقت وأتوقع رمز خروج 1، وأجرب المباشرة والملتفة. وبعض الأدوات تساعد: <code>import-linter</code> يرفض وحدة غير موجودة، و<code>arch-go</code> تطبع نسبة الحزم التي لها قاعدة فأضع لها حداً أدنى. أعيد التجربة بعد كل تغيير في الأسماء.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://golangci-lint.run/docs/linters/configuration/#depguard">golangci-lint: إعداد depguard</a></li><li><a href="https://import-linter.readthedocs.io/en/v2.18/contract_types/forbidden/">import-linter: أنواع العقود</a></li><li><a href="https://pkg.go.dev/github.com/arch-go/arch-go">arch-go: أنواع القواعد وملف الإعداد</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-architecture/06/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا لم تلاحظ depguard الطريق \u003ccode>domain -&gt; money -&gt; store\u003c/code> في الجدول الأول؟","options":["لأن \u003ccode>money\u003c/code> حزمة جديدة لم تدخل بعد في بناء الوحدة","لأن الاستيراد في \u003ccode>deposit.go\u003c/code> مكتوب داخل دالة لا في أول الملف","لأن قائمة المنع لا تعمل مع الحزم الموجودة داخل الوحدة","لأنها تقارن ما تستورده \u003ccode>domain\u003c/code> مباشرة، وهو \u003ccode>money\u003c/code>"],"answer":3,"why":"الأداة تنظر إلى سطور \u003ccode>import\u003c/code> في ملفات \u003ccode>domain\u003c/code>، وليس بينها \u003ccode>store\u003c/code>، ولا تمشي أبعد من ذلك."},{"q":"ما الذي جعل \u003ccode>allow.patch\u003c/code> يكشف الطريق الملتف؟","options":["صارت الأداتان تتبعان سلسلة الاستيراد كاملة","صار كل استيراد غير مسموح به مرفوضاً من أوله","رفع حد الامتثال المطلوب في الملفين إلى مئة","أضاف اسم الحزمة \u003ccode>money\u003c/code> إلى قائمة المنع"],"answer":1,"why":"قائمة السماح ترفض \u003ccode>money\u003c/code> نفسها، فلا يهم إلى أين كانت ستصل."},{"q":"غيّرت حزمة \u003ccode>domain\u003c/code> اسمها ونسيت القاعدة. أي نتيجة هي الأخطر؟","options":["فشل البناء لأن سطور \u003ccode>import\u003c/code> لم تُعدَّل","تقرير أخضر من أداة لم تجد ملفاً تفحصه","تقرير أحمر يقول إن الوحدة غير موجودة","تقرير أحمر لأن نسبة التغطية نزلت عن الحد"],"answer":1,"why":"الفشل يوقفك ويدلك على القاعدة، والنجاح الفارغ يتركك تظن أن القرار محروس."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-architecture/06/lesson-01.html">السابق · دالة الملاءمة fitness function: قرار صار اختباراً</a><a href="../../software-architecture/06/lesson-03.html">التالي · المقاييس كحدود: خط مرجعي وسقّاطة ratchet</a></nav></main>
+</div></div>
+</body></html>

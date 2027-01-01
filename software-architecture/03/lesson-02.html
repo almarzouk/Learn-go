@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خط المعالجة pipeline: مرشّحات تُركَّب · مسار معمارية البرمجيات · الأكاديمية</title>
+<meta name="description" content="يرسل التاجر إلى «واصل» كشف الطرود manifest كل مساء: ملف CSV فيه سطر لكل طرد. دالة واحدة اسمها Import تقرأ السطر، وتفحصه، وتصحح اسم المدينة، وتسعّره، و">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-architecture/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-architecture">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Architecture</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="39" data-lesson="software-architecture/03/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الأساليب الأحادية</a></nav>
+<h1>خط المعالجة pipeline: مرشّحات تُركَّب</h1><p class="term" lang="en" dir="ltr">Pipeline architecture</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: منع التكرار في وسط الدالة يُضيع طرداً</a></li><li><a href="#example-2">مثال: خطوة جديدة: ملف وسطر</a></li><li><a href="#example-3">مثال: كل مرشّح وحده، ثم الترتيب وحده</a></li><li><a href="#example-4">مثال: خطوة لا يسعها الخط</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>يرسل التاجر إلى «واصل» كشف الطرود manifest كل مساء: ملف CSV فيه سطر لكل طرد. دالة واحدة اسمها <code>Import</code> تقرأ السطر، وتفحصه، وتصحح اسم المدينة، وتسعّره، وتكتبه. عملت شهوراً دون شكوى.</p>
+<p>ثم صار نظام أحد التجار يكرر بعض السطور، فيظهر الطرد مرتين في فاتورته. طلبت نور منع التكرار، فأضافه عمر في وسط الدالة، ونجح. وبعد يومين سأل تاجر آخر عن طرد أرسله بوزن خاطئ ثم أرسله مصححاً في الكشف نفسه: النظام لا يعرفه.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>ترى خطوة جديدة تدخل وسط دالة فتغيّر نتيجة خطوات لم يلمسها أحد.</li><li>تكتب مرشّحات لها توقيع واحد فوق <code>iter.Seq</code>، وتركّبها في قائمة واحدة، وتختبر كلاً منها وحده.</li><li>تميّز الخطوة التي لا تصلح مرشّحاً، وتقيس ما تدفعه إذا أدخلتها.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في الدالة الواحدة تتشارك الخطوات كل شيء: المتغيرات المحلية، والحلقة، وأوامر <code>continue</code>. مكان السطر جزء من معناه، لكن الكود لا يقول ذلك. من يضيف خطوة يقرأ الدالة كلها ليعرف أين يضعها، ولا يستطيع أن يجرّبها إلا بكشف كامل يمر بما قبلها وما بعدها.</p>
+<p>أسلوب خط المعالجة pipeline يجعل كل خطوة قطعة مستقلة اسمها مرشّح filter: تأخذ قيوداً وتعيد قيوداً. في أول الخط مصدر يقرأ، وفي آخره مصبّ يكتب، وبينهما مرشّحات تحوّل أو ترفض. التوقيع واحد للجميع، فأي مرشّح يُركَّب بعد أي مرشّح، ولا يعرف أحدها جاره. والترتيب الذي كان مخفياً بين السطور يصير قائمة تُقرأ في نظرة.</p>
+<p>لا يختفي الاقتران، بل يجتمع في مكان واحد: نوع القيد <code>Row</code>. كل المرشّحات تعرفه، فحقل جديد فيه قرار يخص الخط كله. ومرشّح يتوقع أن الوزن فُحص قبله يعتمد على الترتيب، والمترجم لا يعرف ذلك، فالترتيب يحتاج اختباره الخاص.</p>
+<p>عرفت الخط من قبل نمطَ تزامن: <a href="../../design-patterns/06/lesson-02.html">مراحل بينها قنوات</a> تعمل معاً، مع <a href="../../phases/02/lesson-20.html">الإلغاء والإغلاق</a>. هنا الفكرة معمارية: كيف تُقسم المعالجة إلى أجزاء، ولا توجد قناة ولا goroutine. وما دام كل مرشّح يمرّر القيد فور وصوله، تسحب <code>iter.Seq</code> القيد الأول عبر المرشّحات كلها إلى أن يُكتب، ثم يُقرأ الثاني.</p>
+<h2 id="example-1">مثال: منع التكرار في وسط الدالة يُضيع طرداً</h2>
+<p>في الكشف <code>p2</code> مكرر كما هو، و<code>p3</code> جاء بوزن صفر ثم جاء مصححاً. نشغّل الدالة، ثم نطبّق تعديل عمر <code>dedup.patch</code>، ونشغّلها على الكشف نفسه.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"encoding/csv"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"strconv"
+	"strings"
+)
+
+var cityNames = map[string]string{"amman": "Amman", "irbid": "Irbid", "arbid": "Irbid", "aqaba": "Aqaba", "akaba": "Aqaba"}
+
+var basePrice = map[string]int{"Amman": 200, "Irbid": 300, "Aqaba": 500}
+
+// Import reads, checks, normalises, prices and writes every parcel of a manifest.
+func Import(in io.Reader, out io.Writer) (written, refused int) {
+	r := csv.NewReader(in)
+	r.Read() // the header: id,city,kg
+	for {
+		rec, err := r.Read()
+		if err == io.EOF {
+			return written, refused
+		}
+		if err != nil {
+			fmt.Fprintf(out, "refused %v\n", err)
+			return written, refused + 1
+		}
+		id := strings.TrimSpace(rec[0])
+		if id == "" {
+			fmt.Fprintln(out, "refused: no id")
+			refused++
+			continue
+		}
+		kg, err := strconv.ParseFloat(rec[2], 64)
+		if err != nil || kg &lt;= 0 {
+			fmt.Fprintf(out, "refused %s: bad weight %q\n", id, rec[2])
+			refused++
+			continue
+		}
+		city, ok := cityNames[strings.ToLower(strings.TrimSpace(rec[1]))]
+		if !ok {
+			fmt.Fprintf(out, "refused %s: unknown city %q\n", id, rec[1])
+			refused++
+			continue
+		}
+		cents := basePrice[city]
+		if kg &gt; 5 {
+			cents += 30 * int(math.Ceil(kg-5))
+		}
+		fmt.Fprintf(out, "%s,%s,%g,%d\n", id, city, kg, cents)
+		written++
+	}
+}
+
+func main() {
+	file, err := os.Open(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	written, refused := Import(file, os.Stdout)
+	fmt.Println("written", written, "refused", refused)
+}
+</code></pre>
+<pre data-file="manifest.csv"><code class="language-text">id,city,kg
+p1,Amman,3
+p2, arbid,7.2
+p2, arbid,7.2
+p3,Aqaba,0
+p3,Aqaba,2
+p4,Akaba,4
+p5,Mars,1
+</code></pre>
+<pre data-file="dedup.patch"><code class="language-text">diff --git a/main.go b/main.go
+--- a/main.go
++++ b/main.go
+@@ -20,2 +20,3 @@ func Import(in io.Reader, out io.Writer) (written, refused int) {
+ 	r.Read() // the header: id,city,kg
++	seen := map[string]bool{}
+ 	for {
+@@ -35,2 +36,8 @@ func Import(in io.Reader, out io.Writer) (written, refused int) {
+ 		}
++		if seen[id] {
++			fmt.Fprintf(out, "refused %s: duplicate\n", id)
++			refused++
++			continue
++		}
++		seen[id] = true
+ 		kg, err := strconv.ParseFloat(rec[2], 64)
+</code></pre>
+<pre class="terminal"><code>$ go run . manifest.csv
+p1,Amman,3,200
+p2,Irbid,7.2,390
+p2,Irbid,7.2,390
+refused p3: bad weight "0"
+p3,Aqaba,2,500
+p4,Aqaba,4,500
+refused p5: unknown city "Mars"
+written 5 refused 2
+$ git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "import in one function"
+$ git apply dedup.patch &amp;&amp; git diff --stat
+ main.go | 7 +++++++
+ 1 file changed, 7 insertions(+)
+$ go run . manifest.csv
+p1,Amman,3,200
+p2,Irbid,7.2,390
+refused p2: duplicate
+refused p3: bad weight "0"
+refused p3: duplicate
+p4,Aqaba,4,500
+refused p5: unknown city "Mars"
+written 3 refused 4
+</code></pre>
+<p>التعديل سبعة أسطر في ملف واحد، وهو رقم جيد. والنسخة الثانية من <code>p2</code> رُفضت كما طُلب. لكن انظر إلى <code>p3</code>: رُفض مرتين، مرة لأن وزنه صفر، ومرة لأنه «مكرر». الطرد الصحيح ضاع.</p>
+<p>وضع عمر الفحص حيث يُقرأ <code>id</code>، وهو المكان الطبيعي لمن يقرأ الدالة من أولها. فسجّل السطر الأول في <code>seen</code> قبل أن يعرف أنه مرفوض. الخطأ في الترتيب، والترتيب هنا لا اسم له ولا اختبار: لتفحص خطوة منع التكرار وحدها عليك أن تكتب كشفاً وزنه صحيح ومدينته معروفة.</p>
+<h2 id="example-2">مثال: خطوة جديدة: ملف وسطر</h2>
+<p>الخطوات نفسها بتوقيع واحد. <code>Read</code> المصدر، و<code>Write</code> المصبّ، والمرشّحات بينهما في قائمة داخل <code>Manifest</code>. ثم نضيف منع التكرار: ملف جديد، وسطر في القائمة بعد <code>City</code>.</p>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"iter"
+	"os"
+)
+
+// Manifest is the whole import. To change its steps, edit this list.
+func Manifest(in io.Reader) iter.Seq[Row] {
+	return Pipe(Read(in),
+		Validate,
+		City,
+		Price,
+	)
+}
+
+func main() {
+	file, err := os.Open(os.Args[1])
+	if err != nil {
+		panic(err)
+	}
+	written, refused := Write(os.Stdout, Manifest(file))
+	fmt.Println("written", written, "refused", refused)
+}
+</code></pre>
+<pre data-file="pipe.go"><code class="language-go">package main
+
+import "iter"
+
+// Row is one line of the manifest. A filter that refuses it writes the reason in Refused.
+type Row struct {
+	ID, City, Weight string
+	Kg               float64
+	Cents            int
+	Refused          string
+}
+
+// Filter is the only shape of a step: rows in, rows out.
+type Filter func(iter.Seq[Row]) iter.Seq[Row]
+
+// Pipe joins the filters in the order they are written.
+func Pipe(rows iter.Seq[Row], filters ...Filter) iter.Seq[Row] {
+	for _, f := range filters {
+		rows = f(rows)
+	}
+	return rows
+}
+
+// Each makes a filter from a step on one row. Refused rows pass by untouched.
+func Each(step func(*Row)) Filter {
+	return func(in iter.Seq[Row]) iter.Seq[Row] {
+		return func(yield func(Row) bool) {
+			for row := range in {
+				if row.Refused == "" {
+					step(&amp;row)
+				}
+				if !yield(row) {
+					return
+				}
+			}
+		}
+	}
+}
+</code></pre>
+<pre data-file="filters.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+)
+
+var Validate = Each(func(r *Row) {
+	kg, err := strconv.ParseFloat(r.Weight, 64)
+	switch {
+	case r.ID == "":
+		r.Refused = "no id"
+	case err != nil || kg &lt;= 0:
+		r.Refused = fmt.Sprintf("bad weight %q", r.Weight)
+	}
+	r.Kg = kg
+})
+
+var cityNames = map[string]string{"amman": "Amman", "irbid": "Irbid", "arbid": "Irbid", "aqaba": "Aqaba", "akaba": "Aqaba"}
+
+var City = Each(func(r *Row) {
+	name, ok := cityNames[strings.ToLower(strings.TrimSpace(r.City))]
+	if !ok {
+		r.Refused = fmt.Sprintf("unknown city %q", r.City)
+		return
+	}
+	r.City = name
+})
+
+var basePrice = map[string]int{"Amman": 200, "Irbid": 300, "Aqaba": 500}
+
+var Price = Each(func(r *Row) {
+	base, ok := basePrice[r.City]
+	if !ok {
+		r.Refused = fmt.Sprintf("no price for %q", r.City)
+		return
+	}
+	r.Cents = base + 30*int(math.Ceil(max(0, r.Kg-5)))
+})
+</code></pre>
+<pre data-file="read.go"><code class="language-go">package main
+
+import (
+	"encoding/csv"
+	"io"
+	"iter"
+	"strings"
+)
+
+// Read is the source: it turns a manifest into rows, one at a time.
+func Read(in io.Reader) iter.Seq[Row] {
+	return func(yield func(Row) bool) {
+		r := csv.NewReader(in)
+		r.Read() // the header: id,city,kg
+		for {
+			rec, err := r.Read()
+			if err == io.EOF {
+				return
+			}
+			if err != nil {
+				yield(Row{Refused: err.Error()})
+				return
+			}
+			if !yield(Row{ID: strings.TrimSpace(rec[0]), City: rec[1], Weight: rec[2]}) {
+				return
+			}
+		}
+	}
+}
+</code></pre>
+<pre data-file="write.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"io"
+	"iter"
+)
+
+// Write is the sink: the loop here pulls every row through the filters.
+func Write(out io.Writer, rows iter.Seq[Row]) (written, refused int) {
+	for r := range rows {
+		if r.Refused != "" {
+			fmt.Fprintf(out, "refused %s: %s\n", r.ID, r.Refused)
+			refused++
+			continue
+		}
+		fmt.Fprintf(out, "%s,%s,%g,%d\n", r.ID, r.City, r.Kg, r.Cents)
+		written++
+	}
+	return written, refused
+}
+</code></pre>
+<pre data-file="dedup.go.txt"><code class="language-text">package main
+
+// Dedup refuses a parcel that already passed in this manifest.
+func Dedup() Filter {
+	seen := map[string]bool{}
+	return Each(func(r *Row) {
+		if seen[r.ID] {
+			r.Refused = "duplicate"
+		}
+		seen[r.ID] = true
+	})
+}
+</code></pre>
+<pre data-file="manifest.csv"><code class="language-text">id,city,kg
+p1,Amman,3
+p2, arbid,7.2
+p2, arbid,7.2
+p3,Aqaba,0
+p3,Aqaba,2
+p4,Akaba,4
+p5,Mars,1
+</code></pre>
+<pre class="terminal"><code>$ go run . manifest.csv | tail -1
+written 5 refused 2
+$ git init -q &amp;&amp; git add . &amp;&amp; git commit -qm "import as a pipeline"
+$ cp dedup.go.txt dedup.go
+$ sed -i 's/^\t\tCity,/&amp;\n\t\tDedup(),/' main.go
+$ git add . &amp;&amp; git diff --cached --stat
+ dedup.go | 12 ++++++++++++
+ main.go  |  1 +
+ 2 files changed, 13 insertions(+)
+$ go run . manifest.csv
+p1,Amman,3,200
+p2,Irbid,7.2,390
+refused p2: duplicate
+refused p3: bad weight "0"
+p3,Aqaba,2,500
+p4,Aqaba,4,500
+refused p5: unknown city "Mars"
+written 4 refused 3
+$ git commit -qm "refuse duplicates"
+</code></pre>
+<p>قبل الإضافة أعطى الخط ما أعطته الدالة: 5 كُتبت و2 رُفضا. وبعدها كُتب <code>p3</code> المصحح ورُفض <code>p2</code> المكرر. جاء هذا من مكان السطر: <code>Dedup</code> بعد <code>Validate</code> و<code>City</code>، فلا يرى إلا ما قُبل، لأن <code>Each</code> تمرّر المرفوض دون أن تستدعي الخطوة.</p>
+<p>قارن الرقمين كما هما. هنا ملفان، وفي الدالة ملف واحد. الذي تحسّن شيء آخر: الملف القائم تغيّر فيه سطر واحد، و<code>filters.go</code> الذي فيه الفحص والتسعير لم يُفتح. والقيد المرفوض لا يخرج من الخط في الوسط، بل يسافر إلى المصبّ ومعه السبب، فلا تحتاج المرشّحات إلى طريق ثانٍ للأخطاء.</p>
+<h2 id="example-3">مثال: كل مرشّح وحده، ثم الترتيب وحده</h2>
+<p>اختبار جدولي يعطي كل مرشّح قيداً أو اثنين، دون ملف ودون بقية الخط. واختبار ثانٍ للترتيب. ننقل <code>Dedup</code> إلى أول القائمة لنرى أيهما يكشف الخطأ. ثم نعدّ ملفات الحقل <code>insured</code> من الكشف إلى السطر المكتوب.</p>
+<pre data-file="filters_test.go"><code class="language-go">package main
+
+import (
+	"io"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestFilters(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		filter   Filter
+		in, want []Row
+	}{
+		{"Validate refuses a zero weight", Validate, []Row{{ID: "p1", Weight: "0"}}, []Row{{ID: "p1", Weight: "0", Refused: `bad weight "0"`}}},
+		{"City knows another spelling", City, []Row{{City: " akaba"}}, []Row{{City: "Aqaba"}}},
+		{"Price counts each started kg", Price, []Row{{City: "Irbid", Kg: 7.2}}, []Row{{City: "Irbid", Kg: 7.2, Cents: 390}}},
+		{"Price skips a refused row", Price, []Row{{City: "Mars", Refused: "x"}}, []Row{{City: "Mars", Refused: "x"}}},
+		{"Dedup refuses the second copy", Dedup(), []Row{{ID: "p1"}, {ID: "p1"}}, []Row{{ID: "p1"}, {ID: "p1", Refused: "duplicate"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := slices.Collect(Pipe(slices.Values(tc.in), tc.filter))
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("got  %+v\nwant %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+// The order of the filters belongs to no filter, so it has its own test.
+func TestCorrectedLineSurvives(t *testing.T) {
+	csv := "id,city,kg\np3,Aqaba,0\np3,Aqaba,2\n"
+	if written, _ := Write(io.Discard, Manifest(strings.NewReader(csv))); written != 1 {
+		t.Errorf("p3 was sent twice, the second line is correct: written %d, want 1", written)
+	}
+}
+</code></pre>
+<pre data-file="insured.patch"><code class="language-text">diff --git a/pipe.go b/pipe.go
+--- a/pipe.go
++++ b/pipe.go
+@@ -9,0 +10 @@ type Row struct {
++	Insured          bool
+diff --git a/read.go b/read.go
+--- a/read.go
++++ b/read.go
+@@ -24 +24 @@ func Read(in io.Reader) iter.Seq[Row] {
+-			if !yield(Row{ID: strings.TrimSpace(rec[0]), City: rec[1], Weight: rec[2]}) {
++			if !yield(Row{ID: strings.TrimSpace(rec[0]), City: rec[1], Weight: rec[2], Insured: len(rec) &gt; 3 &amp;&amp; rec[3] == "yes"}) {
+diff --git a/write.go b/write.go
+--- a/write.go
++++ b/write.go
+@@ -17 +17 @@ func Write(out io.Writer, rows iter.Seq[Row]) (written, refused int) {
+-		fmt.Fprintf(out, "%s,%s,%g,%d\n", r.ID, r.City, r.Kg, r.Cents)
++		fmt.Fprintf(out, "%s,%s,%g,%d,insured=%t\n", r.ID, r.City, r.Kg, r.Cents, r.Insured)
+</code></pre>
+<pre data-file="insured.csv"><code class="language-text">id,city,kg,insured
+p1,Amman,3,yes
+</code></pre>
+<pre class="terminal"><code>$ go test .
+ok  	demo	0.003s
+$ sed -i '/Dedup(),/d; s/^\t\tValidate,/\t\tDedup(),\n&amp;/' main.go
+$ go test .
+--- FAIL: TestCorrectedLineSurvives (0.00s)
+    filters_test.go:35: p3 was sent twice, the second line is correct: written 0, want 1
+FAIL
+FAIL	demo	0.003s
+FAIL
+$ git checkout -q main.go
+$ git apply --unidiff-zero insured.patch &amp;&amp; git diff --stat
+ pipe.go  | 1 +
+ read.go  | 2 +-
+ write.go | 2 +-
+ 3 files changed, 3 insertions(+), 2 deletions(-)
+$ go run . insured.csv
+p1,Amman,3,200,insured=true
+written 1 refused 0
+$ git checkout -q .
+</code></pre>
+<p>في التشغيل الثاني نجح <code>TestFilters</code> كله، ومنه اختبار <code>Dedup</code>، وفشل اختبار الترتيب. المرشّح سليم في المكانين، والخطأ في القائمة. لهذا يحتاج الخط نوعين من الاختبارات: واحد رخيص لكل مرشّح، وواحد قصير لكل ترتيب له سبب. هذا الاختبار كان سيكشف تعديل عمر أيضاً.</p>
+<p>والحقل <code>insured</code> لمس ثلاثة ملفات: نوع القيد، والمصدر الذي يقرؤه، والمصبّ الذي يكتبه. المرشّحات الأربعة لم تتغير، لأن القيد يمر بها وفيه حقل لا يعنيها.</p>
+<h2 id="example-4">مثال: خطوة لا يسعها الخط</h2>
+<p>طلبت نور: كشف رُفض أكثر من نصف أسطره يُرفض كله، لأن التاجر غالباً بدّل بين عمودين. نشغّل الخط كما هو على كشف كهذا، ثم نضيف المرشّح <code>MostlyBad</code> ونعيد.</p>
+<pre data-file="hold.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"iter"
+	"slices"
+)
+
+// MostlyBad refuses the whole manifest when more than half of its rows are refused.
+// It cannot release the first row before it has seen the last one.
+func MostlyBad(in iter.Seq[Row]) iter.Seq[Row] {
+	return func(yield func(Row) bool) {
+		held := slices.Collect(in)
+		fmt.Println("rows held in memory:", len(held))
+		bad := 0
+		for _, r := range held {
+			if r.Refused != "" {
+				bad++
+			}
+		}
+		for _, r := range held {
+			if 2*bad &gt; len(held) &amp;&amp; r.Refused == "" {
+				r.Refused = "most of the manifest is bad"
+			}
+			if !yield(r) {
+				return
+			}
+		}
+	}
+}
+</code></pre>
+<pre data-file="swapped.csv"><code class="language-text">id,city,kg
+p1,Amman,3
+p2,Irbid,4
+p3,7,Irbid
+p4,2,Amman
+p5,9,Aqaba
+</code></pre>
+<pre class="terminal"><code>$ go run . swapped.csv
+p1,Amman,3,200
+p2,Irbid,4,300
+refused p3: bad weight "Irbid"
+refused p4: bad weight "Amman"
+refused p5: bad weight "Aqaba"
+written 2 refused 3
+$ sed -i 's/^\t\tPrice,/&amp;\n\t\tMostlyBad,/' main.go
+$ go run . swapped.csv
+rows held in memory: 5
+refused p1: most of the manifest is bad
+refused p2: most of the manifest is bad
+refused p3: bad weight "Irbid"
+refused p4: bad weight "Amman"
+refused p5: bad weight "Aqaba"
+written 0 refused 5
+$ git checkout -q main.go &amp;&amp; git add . &amp;&amp; git commit -qm "tests, and a filter that holds the rows"
+</code></pre>
+<p>في التشغيل الأول كُتب طردان قبل أن يصل الخط إلى السطر الثالث. حكم السطر الأول يعتمد على السطر الأخير، والخط يسير في اتجاه واحد: ما كُتب كُتب.</p>
+<p>المرشّح <code>MostlyBad</code> يعطي النتيجة الصحيحة وتوقيعه مثل غيره، لكنه سدّ الخط: جمع الكشف كله في الذاكرة قبل أن يمرّر أول قيد. خمسة قيود هنا، وكل الأسطر في كشف حقيقي. هذا ثمن مقبول لكشف بآلاف الأسطر، وغير مقبول لتدفق لا ينتهي. وما دام المصدر ملفاً فهناك بديل: تمرّ عليه مرتين، مرة للعدّ ومرة للكتابة، فتبقى الذاكرة ثابتة ويتضاعف العمل. وخطوة تسأل التاجر وتنتظر جوابه ثم تعيد السطر إلى أول الخط لا يسعها هذا الأسلوب أصلاً: تلك محادثة ذات حالات، لا أنبوب.</p>
+<p>الأمر الأخير يعيد القائمة إلى ما كانت عليه ويحفظ الملفات الجديدة في git، فتبدأ التمارين من خط بلا <code>MostlyBad</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>علامة الدالة الواحدة في المستودع: كل طلب يخص الاستيراد يعدّل الملف نفسه، واختبارها الوحيد كشف كامل يكبر مع كل حالة. وعلامتها في التشغيل سؤال لا جواب له: أين ضاع هذا الطرد؟</p>
+<p>افحص المجموع أولاً: المكتوب زائد المرفوض يساوي عدد أسطر الكشف، <code>tail -n +2 manifest.csv | wc -l</code>. في مثالنا الأول كان المجموع سليماً، 7، والطرد ضائع، فأضف سؤالاً ثانياً: أي طرد رُفض بأنه مكرر ولم تُكتب له نسخة؟ احفظ الناتج في <code>out.txt</code> ثم: <code>comm -23 &lt;(grep ': duplicate$' out.txt | cut -d' ' -f2 | tr -d : | sort -u) &lt;(grep -v '^refused' out.txt | cut -d, -f1 | sort -u)</code>. على كشفنا يطبع هذا الأمر <code>p3</code>، والناتج السليم فارغ.</p>
+<p>ومع المرشّحات تقيس كل خطوة وحدها: عدّاد لكل سبب رفض، مثل <code>manifest_rows_refused_total</code> بوسم <code>filter</code>. قفزة في مرشّح <code>City</code> عند تاجر واحد تعني أن نظامه غيّر كتابة أسماء المدن، وقفزة في <code>Validate</code> تعني غالباً عموداً تبدّل.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>دالة واحدة</td><td>خطوات قليلة لا يُضاف إليها</td><td>كل إضافة في الوسط، والترتيب بلا اسم ولا اختبار</td></tr><tr><td>مرشّحات فوق <code>iter.Seq</code></td><td>خطوات تزيد أو يتغير ترتيبها</td><td>نوع القيد مشترك، وكل المرشّحات تعرفه</td></tr><tr><td>مراحل بينها قنوات</td><td>خطوات تنتظر الشبكة أو القرص</td><td>إلغاء وإغلاق وأخطاء بين goroutines</td></tr><tr><td>وحدات النشر</td><td>1: برنامج الاستيراد، أو جزء من برنامج قائم</td><td>لا تنشر مرشّحاً دون الخط كله</td></tr><tr><td>ملفات يلمسها تغيير واحد في المجال</td><td>3: القيد والمصدر والمصبّ (الحقل <code>insured</code>)</td><td>تغيير معنى حقل قائم يصل إلى كل مرشّح يقرؤه</td></tr><tr><td>كلفة إضافة نوع جديد</td><td>ملف جديد وسطر في القائمة (خطوة منع التكرار)</td><td>مكان السطر قرار يحتاج اختباراً</td></tr><tr><td>ما يسقط مع تعطّل واحد</td><td>الاستيراد الجاري: كل ما بعد القيد الذي أوقفه</td><td>ما كُتب قبله يبقى، فالإعادة تحتاج منع تكرار يعرف ما كتبه التشغيل السابق</td></tr><tr><td>ما يصعّبه الأسلوب</td><td>خطوة تحتاج نتيجة ما بعدها، وكل حوار مع طرف خارجي</td><td>مرشّح يجمع كل القيود في الذاكرة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>مرشّح يرفض القيد بحذفه من الخط بصمت</strong> لا يعرف أحد أين ضاع. اكتب السبب في القيد ودعه يصل إلى المصبّ، فيبقى المجموع مساوياً لأسطر الكشف.</li><li><strong>مرشّح يقرأ متغيراً عاماً كتبه مرشّح قبله</strong> عاد الاقتران من الباب الخلفي، ولا يُختبر وحده. كل ما يحتاجه المرشّح في القيد.</li><li><strong>الاكتفاء باختبار كل مرشّح وحده</strong> نجحت كلها والترتيب خاطئ. اكتب اختباراً لكل ترتيب له سبب، وسمّه بالسبب.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انقل <code>Price</code> قبل <code>City</code> وتوقّع أي الطرود ستُرفض قبل أن تشغّل <code>go run . manifest.csv</code>. ثم اكتب اختباراً لهذا الترتيب يفشل الآن وينجح بعد إعادته.</li><li>اكتب مرشّحاً <code>MaxWeight(kg)</code> يرفض ما هو أثقل من حد تعطيه له، وأضفه. يجب أن يعرض <code>git add . &amp;&amp; git diff --cached --stat</code> ملفاً جديداً وسطراً في <code>main.go</code>.</li><li>اكتب مرشّحاً <code>Count(name)</code> لا يستعمل <code>Each</code>، ويطبع بعد آخر قيد كم مرّ وكم كان مرفوضاً. ضعه بعد <code>Validate</code> ثم بعد <code>City</code>، وتأكد أن مجموعه 7 في المرتين.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متى تختار أسلوب خط المعالجة، ومتى ترفضه؟</summary><div><p>أختاره حين تسير البيانات في اتجاه واحد وتتغير الخطوات أكثر مما يتغير شكل القيد: استيراد ملفات، وتنظيف سجلات، وتحويل صور. أكسب أن كل خطوة تُختبر وحدها وتُضاف بملف وسطر. وأرفضه حين تحتاج خطوة إلى نتيجة خطوة بعدها أو إلى جواب من مستخدم، لأن الحل داخل الخط أن تُجمع القيود كلها في الذاكرة أو يُقرأ المصدر مرتين، فتضيع فائدته.</p></div></details><details class="qa"><summary>قيد معطوب وصل إلى وسط خط معالجة. ماذا تفعل به؟</summary><div><p>لا أوقف الخط ولا أحذف القيد. أكتب فيه سبب الرفض، وتتجاوزه بقية المرشّحات، ويفصله المصبّ إلى تقرير يراه صاحب الملف. هكذا يبقى المكتوب زائد المرفوض مساوياً للمقروء. الثمن أن كل مرشّح يجب أن يحترم علامة الرفض، فأضعها في مكان واحد مثل الدالة <code>Each</code>. وأوقف الخط حين يتعطل المصدر نفسه.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/iter">Go: الحزمة iter</a></li><li><a href="https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/">Mark Richards, Neal Ford: Fundamentals of Software Architecture، الطبعة 2</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-architecture/03/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"نُقل \u003ccode>Dedup\u003c/code> إلى أول القائمة فنجح اختباره وفشل اختبار الترتيب. ماذا يعني ذلك؟","options":["أن المرشّح سليم، والخطأ في مكانه من القائمة","أن اختبار الترتيب يقرأ الكشف من ملف تغيّر","أن \u003ccode>Validate\u003c/code> يغيّر رقم الطرد قبل أن يمرّره إلى ما بعده","أن \u003ccode>Dedup\u003c/code> يحتفظ بحالة من تشغيل سابق لم يمسحها أحد"],"answer":0,"why":"المرشّح يرفض ما رآه من قبل في أي مكان، لكنه في الأول يرى سطوراً لم تُفحص بعد فيحسبها مقبولة."},{"q":"أضفنا الحقل \u003ccode>insured\u003c/code> ولم يتغير أي مرشّح. ما الذي جعل ذلك ممكناً؟","options":["أن المرشّحات تنسخ القيد إلى قيد جديد حقلاً بعد حقل وترتّبه","أن الحقل منطقي، والحقول النصية تحتاج مرشّحاً يفحصها","أن \u003ccode>iter.Seq\u003c/code> تضيف الحقول الجديدة عند المصدر وحدها","أن المرشّح يمرّر القيد كله ولا يقرأ منه إلا ما يعنيه"],"answer":3,"why":"القيد يسافر كقيمة واحدة، فالحقل الجديد يمر بمن لا يعرفه حتى يصل إلى من يكتبه."},{"q":"كشف فيه عشرون ألف سطر، وفي آخر الخط المرشّح \u003ccode>MostlyBad\u003c/code>. ما الذي تغيّر؟","options":["صار كل مرشّح قبله يعمل مرتين على القيد نفسه","لا يُكتب أول قيد إلا بعد قراءة الكشف كله في الذاكرة","توقف رفض السطور المفردة وبقي رفض الكشف كله","صارت القيود تُكتب بعكس ترتيبها في الكشف"],"answer":1,"why":"المرشّح يحتاج السطر الأخير ليحكم على الأول، فيجمع القيود كلها ثم يبدأ بتمريرها."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-architecture/03/lesson-01.html">السابق · الطبقات: مغلقة ومفتوحة ونمط البالوعة sinkhole</a><a href="../../software-architecture/03/lesson-03.html">التالي · النواة الصغيرة microkernel: نواة ثابتة وإضافات</a></nav></main>
+</div></div>
+</body></html>
