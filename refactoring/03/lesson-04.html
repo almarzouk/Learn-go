@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مُنشئ يبني اعتمادياته: parameterize constructor والتوقيع القديم باقٍ · مسار إعادة الهيكلة والكود القديم · الأكاديمية</title>
+<meta name="description" content="أرادت لينا أن تثبّت ما تقوله البوابة حين تكون اللوحة غير واضحة. كتبت اختباراً أول سطر فيه gate.New() ، فانتظر أكثر من نصف ثانية ثم فشل: connection ref">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../refactoring/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="refactoring">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Refactoring and Legacy Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="36" data-lesson="refactoring/03/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الفواصل وفك الاعتماديات</a></nav>
+<h1>مُنشئ يبني اعتمادياته: parameterize constructor والتوقيع القديم باقٍ</h1><p class="term" lang="en" dir="ltr">Parameterize constructor</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: اختبار ينتظر خدمة الكاميرات</a></li><li><a href="#example-2">مثال: أربعة عشر استدعاءً ولا اختبار لواحد منها</a></li><li><a href="#example-3">مثال: المترجم يكتب الواجهة، والمُنشئ ينقسم</a></li><li><a href="#example-4">مثال: بوابة كاملة في الاختبار، والبرنامج كما كان</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-3">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>أرادت لينا أن تثبّت ما تقوله البوابة حين تكون اللوحة غير واضحة. كتبت اختباراً أول سطر فيه <code>gate.New()</code>، فانتظر أكثر من نصف ثانية ثم فشل: <code>connection refused</code>. المُنشئ يتصل بخدمة الكاميرات، ويقرأ ملف التعرفة من مسار ثابت، ويسأل البيئة عن رقم المرآب، وكل ذلك قبل أن تحصل على بوابة تسألها.</p>
+<p>تعرف من درس <a href="../../dependency-injection/02/lesson-01.html">الحقن عبر المُنشئ</a> أين نريد أن نصل: أن تدخل الأجزاء جاهزة من الخارج. ورأيت في <a href="../../dependency-injection/08/lesson-07.html">مشروع فك التشابك</a> الطريق إلى ذلك حين تملك أن تغيّر التواقيع. هنا لا تملك ذلك: <code>New()</code> يُستدعى في 14 موضعاً من خمس حزم، ولا اختبار لأي منها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تقسم مُنشئاً يجلب ما يحتاجه إلى جلب وبناء، وتوقيعه القديم باقٍ.</li><li>تستخرج واجهة من الاستعمال بمساعدة المترجم، لا من قائمة دوال النوع.</li><li>تثبت أن المستدعين لم يُلمسوا وأن البرنامج بقي كما كان.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في المُنشئ عملان ملتصقان. الأول جلب: اتصال بالشبكة، وقراءة ملف، وسؤال البيئة. والثاني بناء: قيمة افتراضية للرقم، ثم تجميع البوابة. الاختبار يحتاج الثاني ولا يريد الأول، ولا يستطيع أن يأخذ أحدهما وحده.</p>
+<p>الحركة التي يسميها Michael Feathers parameterize constructor تفصلهما. تكتب مُنشئاً ثانياً <code>NewWith</code> يأخذ الأجزاء جاهزة، وتنقل إليه جسم القديم كله ما عدا أسطر الجلب. ويبقى <code>New()</code> بالاسم والتوقيع نفسيهما: يجلب الأجزاء الثلاثة ثم يستدعي <code>NewWith</code>. لم يُنسخ الجسم، نُقل، فالقاعدة في مكان واحد. والمستدعون لا يعرفون أن شيئاً حدث.</p>
+<p>يبقى نوع الجزء الثالث. الحقل <code>plates</code> من النوع <code>*lpr.Client</code>، وهذا نوع لا يُبنى إلا باتصال. نريد واجهة، والسؤال أي دوال فيها. للعميل 11 دالة، ونسخها كلها يعني بديلاً من 11 دالة في كل اختبار. لذلك لا تنظر إلى العميل، انظر إلى من يستعمله: أعلن الواجهة فارغة، واجعل الحقل من نوعها، واتركها للمترجم. كل دالة تستدعيها البوابة ستظهر خطأً في البناء، والأخطاء هي قائمة الدوال. هذه إحدى صور الاتكاء على المترجم lean on the compiler، وثمرتها الواجهة الصغيرة التي يكتبها <a href="../../clean-code/06/lesson-04.html">المستهلك</a>.</p>
+<p>وكل سطر في الطريق إما منقول كما هو وإما يفحصه المترجم. لا شرط جديد ولا حساب. هذا ما يجعلها حركة مقبولة في كود بلا شبكة.</p>
+<h2 id="example-1">مثال: اختبار ينتظر خدمة الكاميرات</h2>
+<p>البوابة ومُنشئها كما هما، وعميل الكاميرات الذي تستعمله: 11 دالة، و<code>Dial</code> يحاول ثلاث مرات. حساب المبلغ هنا للوقفة العادية وحدها، وتركنا المشترك والغرامة جانباً. الاختبار يطلب أبسط شيء: بوابة، ثم جوابها عن وقفة من 130 دقيقة.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="gate/gate.go"><code class="language-go">// Package gate lets out the car that stands at the barrier.
+package gate
+
+import (
+	"fmt"
+	"os"
+
+	"demo/fee"
+	"demo/lpr"
+)
+
+type Gate struct {
+	id     string
+	tariff fee.Tariff
+	plates *lpr.Client
+}
+
+func New() (*Gate, error) {
+	plates, err := lpr.Dial("127.0.0.1:8001")
+	if err != nil {
+		return nil, fmt.Errorf("gate: %w", err)
+	}
+	tariff, err := fee.LoadTariff("data/tariff.json")
+	if err != nil {
+		return nil, fmt.Errorf("gate: %w", err)
+	}
+	id := os.Getenv("GARAGE_ID")
+	if id == "" {
+		id = "G-7"
+	}
+	return &amp;Gate{id: id, tariff: tariff, plates: plates}, nil
+}
+
+// Exit reads the plate and says what the car pays.
+func (g *Gate) Exit(minutes int) (string, error) {
+	plate, err := g.plates.Read("exit")
+	if err != nil {
+		return "", fmt.Errorf("gate %s: %w", g.id, err)
+	}
+	sure, err := g.plates.Sure("exit")
+	if err != nil {
+		return "", fmt.Errorf("gate %s: %w", g.id, err)
+	}
+	if !sure {
+		return "gate " + g.id + ": plate not clear, call the guard", nil
+	}
+	cents := g.tariff.Stay(minutes)
+	return fmt.Sprintf("gate %s: %s pays %d.%02d", g.id, plate, cents/100, cents%100), nil
+}
+</code></pre>
+<pre data-file="lpr/client.go"><code class="language-go">// Package lpr talks to the service that reads the plates from the cameras.
+package lpr
+
+import (
+	"bufio"
+	"fmt"
+	"net"
+	"strings"
+	"time"
+)
+
+type Client struct {
+	conn  net.Conn
+	lines *bufio.Scanner
+}
+
+// Dial tries three times, because the camera service starts slowly.
+func Dial(addr string) (*Client, error) {
+	conn, err := net.Dial("tcp", addr)
+	for i := 0; err != nil &amp;&amp; i &lt; 2; i++ {
+		time.Sleep(300 * time.Millisecond)
+		conn, err = net.Dial("tcp", addr)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &amp;Client{conn, bufio.NewScanner(conn)}, nil
+}
+
+func (c *Client) ask(question ...string) (string, error) {
+	fmt.Fprintln(c.conn, strings.Join(question, " "))
+	c.lines.Scan()
+	return c.lines.Text(), c.lines.Err()
+}
+
+func (c *Client) Read(lane string) (string, error) { return c.ask("read", lane) }
+func (c *Client) Sure(lane string) (bool, error) {
+	s, err := c.ask("sure", lane)
+	return s == "yes", err
+}
+func (c *Client) Lanes() (string, error)               { return c.ask("lanes") }
+func (c *Client) Snapshot(lane string) (string, error) { return c.ask("snapshot", lane) }
+func (c *Client) Light(lane, level string) error       { _, err := c.ask("light", lane, level); return err }
+func (c *Client) Calibrate(lane string) error          { _, err := c.ask("calibrate", lane); return err }
+func (c *Client) Version() (string, error)             { return c.ask("version") }
+func (c *Client) Stats() (string, error)               { return c.ask("stats") }
+func (c *Client) Ping() error                          { _, err := c.ask("ping"); return err }
+func (c *Client) Reboot() error                        { _, err := c.ask("reboot"); return err }
+func (c *Client) Close() error                         { return c.conn.Close() }
+</code></pre>
+<pre data-file="fee/tariff.go"><code class="language-go">// Package fee computes what a car pays at the exit, in cents.
+package fee
+
+import (
+	"encoding/json"
+	"os"
+)
+
+// Tariff holds the prices of one garage.
+type Tariff struct{ Rate, Cap int }
+
+func LoadTariff(path string) (Tariff, error) {
+	var t Tariff
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return t, err
+	}
+	return t, json.Unmarshal(data, &amp;t)
+}
+
+// Stay is the price of an ordinary stay.
+func (t Tariff) Stay(minutes int) int {
+	if minutes &lt;= 15 {
+		return 0
+	}
+	return minutes/1440*t.Cap + min((minutes%1440+59)/60*t.Rate, t.Cap)
+}
+</code></pre>
+<pre data-file="data/tariff.json"><code class="language-json">{"Rate": 300, "Cap": 1800}
+</code></pre>
+<pre data-file="gate/gate_test.go"><code class="language-go">package gate
+
+import "testing"
+
+func TestExit(t *testing.T) {
+	g, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := g.Exit(130); got != "gate G-7: 12-34567 pays 9.00" {
+		t.Error(got)
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test ./gate
+--- FAIL: TestExit (0.60s)
+    gate_test.go:8: gate: dial tcp 127.0.0.1:8001: connect: connection refused
+FAIL
+FAIL	demo/gate	0.606s
+FAIL
+</code></pre>
+<p>لم يصل الاختبار إلى <code>Exit</code>. فشل بعد المحاولات الثلاث لأن الخدمة لا تعمل على جهاز المطوّر. ولو شغّلتها لتوقف عند الذي بعدها: المسار <code>data/tariff.json</code> نسبي، و<code>go test</code> يشغّل الاختبار من مجلد الحزمة <code>gate</code> لا من جذر المشروع.</p>
+<p>ولاحظ أن البوابة نفسها ليس فيها ما يمنع الاختبار. <code>Exit</code> تسأل سؤالين وتحسب وتكتب سطراً. المشكلة كلها في الباب الذي تدخل منه.</p>
+<h2 id="example-2">مثال: أربعة عشر استدعاءً ولا اختبار لواحد منها</h2>
+<p>قبل أن نغيّر <code>New</code> نعدّ من يستدعيها. الأمر <code>gopls references</code> يعطي كل موضع، ونجمعها بحسب المجلد. الملفات الأربعة القصيرة هي المستدعون في بقية الحزم، و<code>cmd/plates</code> خدمة صغيرة تقوم مقام الكاميرات: نشغّلها، ونحفظ ناتج البرنامج مرجعاً.</p>
+<pre data-file="cmd/garage/main.go"><code class="language-go">// Command garage lets out one car: garage MINUTES.
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"strconv"
+
+	"demo/gate"
+)
+
+func main() {
+	g, err := gate.New()
+	if err != nil {
+		log.Fatal(err)
+	}
+	minutes, _ := strconv.Atoi(os.Args[1])
+	line, err := g.Exit(minutes)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(line)
+}
+</code></pre>
+<pre data-file="report/daily.go"><code class="language-go">package report
+
+import "demo/gate"
+
+func Opening() error { _, err := gate.New(); return err }
+func Closing() error { _, err := gate.New(); return err }
+func Monthly() error { _, err := gate.New(); return err }
+</code></pre>
+<pre data-file="subscribers/cards.go"><code class="language-go">package subscribers
+
+import "demo/gate"
+
+func Add() error   { _, err := gate.New(); return err }
+func Renew() error { _, err := gate.New(); return err }
+func Block() error { _, err := gate.New(); return err }
+func Test() error  { _, err := gate.New(); return err }
+</code></pre>
+<pre data-file="ticket/desk.go"><code class="language-go">package ticket
+
+import "demo/gate"
+
+func Find() error    { _, err := gate.New(); return err }
+func Move() error    { _, err := gate.New(); return err }
+func Lost() error    { _, err := gate.New(); return err }
+func Reprint() error { _, err := gate.New(); return err }
+</code></pre>
+<pre data-file="cmd/night/main.go"><code class="language-go">// Command night checks the gate before and after the nightly backup.
+package main
+
+import (
+	"fmt"
+
+	"demo/gate"
+)
+
+func main() {
+	_, before := gate.New()
+	_, after := gate.New()
+	fmt.Println("before:", before, "after:", after)
+}
+</code></pre>
+<pre data-file="cmd/plates/main.go"><code class="language-go">// Command plates stands in for the camera service on a developer's machine.
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"log"
+	"net"
+	"strings"
+)
+
+func main() {
+	l, err := net.Listen("tcp", "127.0.0.1:8001")
+	if err != nil {
+		log.Fatal(err)
+	}
+	for {
+		conn, err := l.Accept()
+		if err != nil {
+			log.Fatal(err)
+		}
+		for lines := bufio.NewScanner(conn); lines.Scan(); {
+			if strings.HasPrefix(lines.Text(), "read") {
+				fmt.Fprintln(conn, "12-34567")
+			} else {
+				fmt.Fprintln(conn, "yes")
+			}
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ gopls references demo/gate.New | grep -v _test | xargs dirname | sort | uniq -c
+      1 ~/work/cmd/garage
+      2 ~/work/cmd/night
+      3 ~/work/report
+      4 ~/work/subscribers
+      4 ~/work/ticket
+$ go build -o plates ./cmd/plates
+$ ./plates &gt; plates.log 2&gt;&amp;1 &amp;
+$ go run ./cmd/garage 130 | tee golden.txt
+gate G-7: 12-34567 pays 9.00
+$ kill %1
+</code></pre>
+<p>اجمع العمود الأول: 14 استدعاءً في خمس حزم. لو أضفنا معاملات إلى <code>New</code> لتعدّلت المواضع الأربعة عشر في اللقطة نفسها، وفي كل منها قرار: من أين يأتي الاتصال، ومن يغلقه. المترجم يتأكد أن الأنواع صحيحة، ولا يتأكد أن إضافة بطاقة مشترك ما زالت تعمل، ولا اختبار يقول ذلك.</p>
+<p>والبرنامج يعمل حين تكون الخدمة موجودة: <code>12-34567 pays 9.00</code>. هذا السطر هو ما يجب ألا يتغير.</p>
+<h2 id="example-3">مثال: المترجم يكتب الواجهة، والمُنشئ ينقسم</h2>
+<p>خطوتان. التعديل <code>empty.patch</code> يعلن <code>PlateReader</code> فارغة ويضعها مكان النوع، ونبني لنقرأ الأخطاء. ثم نلغيه، ونطبّق <code>newwith.patch</code> وفيه الواجهة بالدالتين اللتين طلبهما المترجم، والمُنشئ الثاني.</p>
+<pre data-file="empty.patch"><code class="language-text">--- a/gate/gate.go
++++ b/gate/gate.go
+@@ -11,2 +11,4 @@
+ 
++type PlateReader interface{}
++
+ type Gate struct {
+@@ -14,3 +16,3 @@
+ 	tariff fee.Tariff
+-	plates *lpr.Client
++	plates PlateReader
+ }
+</code></pre>
+<pre data-file="newwith.patch"><code class="language-text">--- a/gate/gate.go
++++ b/gate/gate.go
+@@ -11,2 +11,8 @@
+ 
++// PlateReader is what the gate asks of the cameras.
++type PlateReader interface {
++	Read(lane string) (string, error)
++	Sure(lane string) (bool, error)
++}
++
+ type Gate struct {
+@@ -14,3 +20,3 @@
+ 	tariff fee.Tariff
+-	plates *lpr.Client
++	plates PlateReader
+ }
+@@ -26,3 +32,7 @@
+ 	}
+-	id := os.Getenv("GARAGE_ID")
++	return NewWith(tariff, os.Getenv("GARAGE_ID"), plates), nil
++}
++
++// NewWith builds a gate from parts that are already open.
++func NewWith(tariff fee.Tariff, id string, plates PlateReader) *Gate {
+ 	if id == "" {
+@@ -30,3 +40,3 @@
+ 	}
+-	return &amp;Gate{id: id, tariff: tariff, plates: plates}, nil
++	return &amp;Gate{id: id, tariff: tariff, plates: plates}
+ }
+</code></pre>
+<pre class="terminal"><code>$ git init -q &amp;&amp; git add .
+$ git apply empty.patch
+$ go build ./gate
+# demo/gate
+gate/gate.go:38:25: g.plates.Read undefined (type PlateReader has no field or method Read)
+gate/gate.go:42:24: g.plates.Sure undefined (type PlateReader has no field or method Sure)
+$ git apply -R empty.patch
+$ git apply newwith.patch
+$ go vet ./... &amp;&amp; git diff --stat
+ gate/gate.go | 16 +++++++++++++---
+ 1 file changed, 13 insertions(+), 3 deletions(-)
+</code></pre>
+<p>خطآن، إذن دالتان: <code>Read</code> و<code>Sure</code>. التسع الباقية لا تعني البوابة، ولن يكتبها أحد في بديل. والتوقيعان منسوخان من العميل كما هما، فهو يحقق الواجهة دون أن يعرف بها.</p>
+<p>اقرأ التعديل سطراً سطراً. ثلاثة أسطر حُذفت: نوع الحقل، وقراءة البيئة التي انتقلت إلى الاستدعاء، والسطر الأخير الذي فقد <code>nil</code>. وشرط الرقم الفارغ لم يتحرك من مكانه: كتبنا فوقه بداية دالة جديدة، فصار داخلها. الأمر <code>go vet ./...</code> بنى المستدعين الأربعة عشر بلا تعديل، والملف الوحيد الذي تغيّر هو <code>gate.go</code>.</p>
+<h2 id="example-4">مثال: بوابة كاملة في الاختبار، والبرنامج كما كان</h2>
+<p>البديل <code>camera</code> ستة أسطر، والاختبار يبني بوابة في كل صف بلا شبكة ولا ملف. ثم نشغّل البرنامج من بابه القديم <code>New()</code> ونقارنه بالمرجع. وفي الآخر كسر متعمد: تعديل يجعل البوابة تنادي الحارس حين لا توجد لوحة أصلاً، لا حين تكون غير مؤكدة.</p>
+<pre data-file="gate/gate_test.go"><code class="language-go">package gate
+
+import (
+	"testing"
+
+	"demo/fee"
+)
+
+type camera struct {
+	plate string
+	sure  bool
+}
+
+func (c camera) Read(string) (string, error) { return c.plate, nil }
+func (c camera) Sure(string) (bool, error)   { return c.sure, nil }
+
+func TestExit(t *testing.T) {
+	tariff := fee.Tariff{Rate: 300, Cap: 1800}
+	tests := []struct {
+		id      string
+		sure    bool
+		minutes int
+		want    string
+	}{
+		{"G-9", true, 10, "gate G-9: 12-34567 pays 0.00"},
+		{"G-9", true, 130, "gate G-9: 12-34567 pays 9.00"},
+		{"", true, 480, "gate G-7: 12-34567 pays 18.00"},
+		{"G-9", false, 130, "gate G-9: plate not clear, call the guard"},
+	}
+	for _, tc := range tests {
+		g := NewWith(tariff, tc.id, camera{"12-34567", tc.sure})
+		if got, err := g.Exit(tc.minutes); got != tc.want || err != nil {
+			t.Errorf("got %q, %v, want %q", got, err, tc.want)
+		}
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go test -v ./gate | grep -e '--- '
+--- PASS: TestExit (0.00s)
+$ ./plates &gt; plates.log 2&gt;&amp;1 &amp;
+$ go run ./cmd/garage 130 | diff golden.txt - &amp;&amp; echo same output
+same output
+$ sed -i 's/if !sure/if !sure \&amp;\&amp; plate == ""/' gate/gate.go
+$ go run ./cmd/garage 130 | diff golden.txt - &amp;&amp; echo same output
+same output
+$ go test ./gate
+--- FAIL: TestExit (0.00s)
+    gate_test.go:33: got "gate G-9: 12-34567 pays 9.00", &lt;nil&gt;, want "gate G-9: plate not clear, call the guard"
+FAIL
+FAIL	demo/gate	0.004s
+FAIL
+$ sed -i 's/if !sure &amp;&amp; plate == ""/if !sure/' gate/gate.go
+$ kill %1
+</code></pre>
+<p>الصف الثالث يمر بالرقم الفارغ، فالقاعدة «G-7 إن لم يُذكر رقم» صارت مثبّتة لأنها انتقلت إلى <code>NewWith</code>. ولو بقيت في <code>New</code> لبقيت بلا اختبار.</p>
+<p>والناتج عبر <code>New()</code> هو نفسه، فالباب القديم يعمل. ثم يأتي الكسر: يمر على المرجع لأن خدمة الكاميرات عندنا تجيب دائماً بأنها متأكدة، ويفشل في الصف الرابع. سيارة لوحتها غير واضحة قد تُحاسب على تذكرة غيرها. هذه حالة لا تستطيع أن تطلبها من كاميرا حقيقية متى شئت، وتطلبها من البديل بكلمة <code>false</code>.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>علامة أولى في التشغيل لا في الاختبار: جزء يفشل بسبب شيء لا يستعمله. في كود الدرس يفتح التقرير الشهري بوابة كاملة، فإن كانت الكاميرات مطفأة للصيانة فشل التقرير برسالة <code>connection refused</code>، والتقرير لا يقرأ لوحة واحدة.</p>
+<p>ولتجد المُنشئات التي تجلب، ابحث في أجسامها: <code>grep -rnA15 '^func New' --include='*.go' . | grep -E 'Dial|ReadFile|LoadTariff|Getenv'</code>. ضع في النمط أسماء ما يفتح الملفات والاتصالات عندكم. ثم انظر في الاختبارات: <code>grep -rn 't.Skip' --include='*_test.go' .</code> يعرض اختبارات تُتخطى لأن خدمة غير موجودة، وهذه اختبارات كُتبت ثم استسلم أصحابها عند المُنشئ. والعلامة الثالثة زمن: في ناتج <code>go test -v</code> اختبار يأخذ أكثر من نصف ثانية قبل أن يفحص شيئاً ينتظر غالباً مهلة أو اتصالاً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مُنشئ ثانٍ يأخذ الأجزاء، والقديم يستدعيه</td><td>مستدعون كثيرون بلا اختبار</td><td>مُنشئان معاً حتى ينتقل المستدعون إلى <a href="../../dependency-injection/03/lesson-02.html">جذر التركيب</a>، و<code>New</code> ما زال يتصل ولا يختبره أحد</td></tr><tr><td>تغيير توقيع <code>New</code> مباشرة</td><td>مستدعيان أو ثلاثة، أو مستدعون لهم اختبارات</td><td>تعديل كل المستدعين في لقطة واحدة</td></tr><tr><td>خدمة مزيفة على المنفذ أثناء الاختبار</td><td>تريد أن تختبر العميل والبروتوكول نفسه</td><td>منفذ ثابت تتنازعه الاختبارات، وكل حالة جديدة تحتاج تعديلاً في الخدمة المزيفة</td></tr><tr><td>ترك المُنشئ واختبار البرنامج كله من خارجه</td><td>تغيير واحد صغير لن تعود بعده إلى هذا الملف</td><td>الحالات النادرة، كاللوحة غير الواضحة، تبقى بلا اختبار</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>نسخ جسم <code>New</code> إلى <code>NewWith</code> وترك الأصل</strong> صار للرقم الافتراضي مكانان، ويتغير أحدهما بعد سنة وحده. انقل الجسم واجعل القديم يستدعي الجديد.</li><li><strong>استخراج واجهة بكل دوال العميل</strong> البديل يكتب 11 دالة لتُستعمل اثنتان، وكل دالة جديدة في العميل تكسره. ابدأ بواجهة فارغة وأضف ما يطلبه المترجم.</li><li><strong>جعل <code>New</code> تقبل <code>nil</code> أو متغيراً يقول «نحن في اختبار»</strong> كود الإنتاج صار يعرف الاختبارات، وفيه فرع لا يعمل إلا فيها. الاختبار له باب مستقل هو <code>NewWith</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انقل إلى <code>NewWith</code> الاستدعاء الذي يُخرج السيارة في <code>cmd/garage</code>: اجعل <code>main</code> تتصل وتقرأ التعرفة والبيئة بنفسها. يجب أن ينزل عدد مواضع <code>New</code> من 14 إلى 13، وأن يبقى الناتج مطابقاً لـ <code>golden.txt</code> والخدمة تعمل.</li><li>أضف إلى <code>Exit</code> قبل حساب المبلغ استدعاء <code>g.plates.Light("exit", "green")</code>. ابنِ قبل أن تعدّل الواجهة واقرأ الخطأ، ثم أضف السطر إلى <code>PlateReader</code> وابنِ الاختبار. كم سطراً احتاج البديل؟</li><li>أضف إلى <code>camera</code> حقلاً <code>err</code> تعيده <code>Read</code>، وصفاً يتحقق أن الخطأ يخرج وفيه رقم البوابة: <code>gate G-9: camera off</code>.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>مُنشئ يتصل بقاعدة بيانات وله عشرات المستدعين بلا اختبارات. كيف تجعل النوع قابلاً للاختبار؟</summary><div><p>أضيف مُنشئاً ثانياً يأخذ الأجزاء جاهزة وأنقل إليه الجسم ما عدا أسطر الجلب، ويبقى القديم بتوقيعه يجلب ثم يستدعي الجديد. الاختبارات تدخل من الجديد والمستدعون من القديم، فلا أعدّل موضعاً واحداً منهم. الثمن مُنشئان معاً لمدة، فأنقل المستدعين إلى الجديد واحداً واحداً وأحذف القديم حين يخلو.</p></div></details><details class="qa"><summary>كيف تقرر أي دوال تدخل في الواجهة التي تستخرجها من نوع كبير؟</summary><div><p>من الاستعمال لا من النوع. أعلنها فارغة وأضعها مكان النوع، فيعطيني المترجم خطأ لكل دالة يستدعيها المستهلك، وأضيف هذه وحدها. تخرج غالباً بدالتين أو ثلاث من عشر، فيكون البديل في الاختبار أسطراً قليلة. وإن خرجت القائمة طويلة فهذا خبر عن المستهلك: هو يفعل أكثر من شيء.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://www.oreilly.com/library/view/working-effectively-with/0131177052/">Michael Feathers: Working Effectively with Legacy Code</a></li><li><a href="https://go.dev/gopls/command-line">gopls: الأوامر من الطرفية</a></li><li><a href="https://go.dev/doc/effective_go#interfaces">Go: الواجهات في Effective Go</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="refactoring/03/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا بقي الشرط الذي يضع \u003ccode>G-7\u003c/code> داخل \u003ccode>NewWith\u003c/code> ولم يبقَ في \u003ccode>New\u003c/code>؟","options":["لأن \u003ccode>New\u003c/code> لا تستطيع أن تقرأ متغيرات البيئة بعد الآن","لأن المترجم يرفض شرطاً قبل استدعاء مُنشئ آخر","لأن المستدعين القدامى لا يمررون رقماً للمرآب","لأنه بناء لا جلب، وفي \u003ccode>NewWith\u003c/code> يصل إليه الاختبار"],"answer":3,"why":"القسمة بين جلب وبناء، وكل ما ليس جلباً ينتقل إلى حيث يختبره أحد."},{"q":"ماذا عرفنا من بناء الحزمة والواجهة \u003ccode>PlateReader\u003c/code> فارغة؟","options":["عدد الاختبارات التي ستفشل إن تغيّر نوع الحقل","أسماء الدوال التي تستدعيها البوابة فعلاً من العميل","أسماء الدوال التي تنقص العميل حتى يحقق الواجهة كلها","عدد المواضع التي تستدعي \u003ccode>New\u003c/code> في بقية الحزم"],"answer":1,"why":"كل استدعاء على واجهة فارغة خطأ يسمّي الدالة، فالأخطاء هي قائمة ما يستعمله المستهلك."},{"q":"غيّر زميل توقيع \u003ccode>New\u003c/code> مباشرة والبناء نجح في الحزم الخمس. ما الذي لا يزال مجهولاً؟","options":["هل ما زالت المواضع الأربعة عشر تفعل ما كانت تفعله","هل تحقق \u003ccode>lpr.Client\u003c/code> الواجهة التي تطلبها البوابة","هل بقي موضع في المستودع يستدعي \u003ccode>New\u003c/code> بتوقيعها القديم","هل تطابق أنواع المعاملات في كل استدعاء جديد"],"answer":0,"why":"المترجم يفحص الأشكال، والسلوك في 14 موضعاً بلا اختبار لا يفحصه أحد."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../refactoring/03/lesson-03.html">السابق · دالة مغلِّفة wrap: سلوك يضاف حول القديم لا داخله</a><a href="../../refactoring/03/lesson-05.html">التالي · المتغير العام في كود كبير: setter للاختبار ثم نسخة افتراضية</a></nav></main>
+</div></div>
+</body></html>

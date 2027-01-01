@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاقتران الزمني temporal coupling: ملفان يتغيران معاً بلا استيراد بينهما · مسار إعادة الهيكلة والكود القديم · الأكاديمية</title>
+<meta name="description" content="أضافت نور سعر الجمعة بنداً جديداً في fee/tariff.go . بُني البرنامج، ونجحت الاختبارات، ودُمج التعديل. وفي أول الشهر أعادت البلدية الملف الذي يكتبه repo">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../refactoring/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="refactoring">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Refactoring and Legacy Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="36" data-lesson="refactoring/05/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">قاعدة كود كبيرة: أين تبدأ</a></nav>
+<h1>الاقتران الزمني temporal coupling: ملفان يتغيران معاً بلا استيراد بينهما</h1><p class="term" lang="en" dir="ltr">Temporal coupling</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: بند جديد، وملف لا يعرف عنه</a></li><li><a href="#example-2">مثال: اسأل التاريخ: من يتغير مع من</a></li><li><a href="#example-3">مثال: حارس رخيص، ثم إزالة السبب</a></li><li><a href="#example-4">مثال: طرف واحد يكفي الآن</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>أضافت نور سعر الجمعة بنداً جديداً في <code>fee/tariff.go</code>. بُني البرنامج، ونجحت الاختبارات، ودُمج التعديل. وفي أول الشهر أعادت البلدية الملف الذي يكتبه <code>report/export.go</code>: مجموع الأعمدة لا يساوي الإجمالي. في الملف قائمة أعمدة مكتوبة باليد، ولم يضف أحد إليها عموداً. وهذه المرة الرابعة.</p>
+<p>لا يستورد أي من الملفين الآخر، فلا يرى المترجم علاقة بينهما. هذا ليس <a href="../../dependency-injection/01/lesson-03.html">الاقتران</a> الذي تراه في أسطر <code>import</code>. العلاقة ظاهرة في مكان واحد: في تاريخ git يتغير الملفان معاً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تستخرج من تاريخ git أزواج الملفات التي تتغير معاً، وتقرأ نسبة كل طرف.</li><li>تحرس زوجاً مفاجئاً باختبار عقد يفشل حين يتغير طرف وينسى الآخر.</li><li>تزيل السبب بأن يقرأ أحد الطرفين من الآخر، وتتأكد أن الاعتماد صار ظاهراً.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الاقتران الذي تعرفه يُكتب في الكود: استيراد، أو استدعاء، أو نوع مشترك. وهناك اقتران لا يُكتب: معلومة واحدة حُفظت في مكانين، مثل أسماء البنود في التعرفة وأسماء الأعمدة في التصدير. المترجم يقارن الأنواع ولا يقارن المعاني، فالقائمتان عنده نصوص لا صلة بينها. ومن يعرف الصلة إنسان، ينساها حين ينشغل أو يغادر.</p>
+<p>لكن كل من تذكّرها ترك أثراً: لقطة فيها الملفان معاً. يسميه Adam Tornhill الاقتران الزمني temporal coupling، وتجده أيضاً باسم change coupling. ولا تخلطه بمعنى آخر للاسم نفسه، وهو دالتان يجب استدعاؤهما بترتيب معيّن.</p>
+<p>والحساب عدّ بسيط. لكل لقطة خذ مجموعة ملفاتها كما يعرضها [<code>git log</code>](../../git/01/lesson-05.html)، وزد واحداً لكل زوج فيها. ثم اقسم على عدد تغييرات كل طرف وحده. النسبتان مختلفتان، وكل منهما تجيب عن سؤال: حين تغيّر الأول، كم مرة احتاج الثاني؟ وحين تغيّر الثاني، كم مرة كان الأول هو السبب؟</p>
+<p>أكثر الأزواج متوقعة: ملف واختباره، وأمر في <code>main</code> والدالة التي يستدعيها. ابحث عن الزوج الذي لا تستطيع أن تفسره من الكود.</p>
+<h2 id="example-1">مثال: بند جديد، وملف لا يعرف عنه</h2>
+<p>الحزمة <code>report</code> هنا فيها ملف التصدير وحده. البرنامج يكتب ملف يناير كأن كل بند في التعرفة بيع عشر مرات. نشغّله، ثم نضيف بند الجمعة، ونفحص بـ <code>go vet</code>، ونشغّله ثانية. الأمر الأخير يسأل: على أي حزم المشروع تعتمد <code>report</code>؟</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="fee/tariff.go"><code class="language-go">package fee
+
+// Band is one line of the tariff that the city approved, in cents.
+type Band struct {
+	Name  string
+	Cents int
+}
+
+var Tariff = []Band{
+	{"hour", 300},
+	{"day", 1800},
+	{"lost", 2500},
+}
+</code></pre>
+<pre data-file="report/export.go"><code class="language-go">// Package report writes the monthly files for the municipality.
+package report
+
+import (
+	"fmt"
+	"io"
+	"strings"
+)
+
+var columns = []string{"hour", "day", "lost"}
+
+// Export writes the income of one month, a column per band, and the total.
+func Export(w io.Writer, month string, income map[string]int) {
+	row, total := month, 0
+	for _, name := range columns {
+		row += fmt.Sprintf(";%d", income[name])
+	}
+	for _, cents := range income {
+		total += cents
+	}
+	fmt.Fprintf(w, "month;%s;total\n%s;%d\n", strings.Join(columns, ";"), row, total)
+}
+</code></pre>
+<pre data-file="cmd/garage/main.go"><code class="language-go">package main
+
+import (
+	"os"
+
+	"demo/fee"
+	"demo/report"
+)
+
+func main() {
+	income := map[string]int{}
+	for _, band := range fee.Tariff {
+		income[band.Name] = 10 * band.Cents // ten of each in January
+	}
+	report.Export(os.Stdout, "2027-01", income)
+}
+</code></pre>
+<pre data-file="friday.patch"><code class="language-text">--- a/fee/tariff.go
++++ b/fee/tariff.go
+@@ -10,4 +10,5 @@
+ 	{"hour", 300},
+ 	{"day", 1800},
+ 	{"lost", 2500},
++	{"friday", 200},
+ }
+</code></pre>
+<pre class="terminal"><code>$ go run ./cmd/garage
+month;hour;day;lost;total
+2027-01;3000;18000;25000;46000
+$ git apply friday.patch
+$ go vet ./...
+$ go run ./cmd/garage
+month;hour;day;lost;total
+2027-01;3000;18000;25000;48000
+$ go list -deps ./report | grep '^demo'
+demo/report
+</code></pre>
+<p>ارتفع الإجمالي إلى 48000 سنت، والأعمدة ما زالت ثلاثة ومجموعها 46000. دخل الجمعة، 20.00، داخل في الإجمالي ولا عمود له، ولم يشتكِ أحد: <code>go vet</code> صامت، والبرنامج خرج بنجاح.</p>
+<p>والسطر الأخير يقول لماذا: <code>report</code> لا تعتمد إلا على نفسها. من يقرأ <code>tariff.go</code> لن يجد فيه إشارة إلى ملف التصدير، ومن يبحث عن مستدعي <code>Tariff</code> سيجد <code>main</code> وحدها.</p>
+<h2 id="example-2">مثال: اسأل التاريخ: من يتغير مع من</h2>
+<p>في المجلد <code>past</code> نبني تاريخ المستودع المولّد نفسه الذي استخدمناه في <a href="lesson-02.html">درس البقع الساخنة</a>، بالملف <code>history.py</code> المعروض هناك كاملاً، فالأرقام تتكرر عندك كما هي. الأمر الثاني يبحث عن مرات النسيان السابقة. ثم يعدّ <code>pairs.py</code> الأزواج منذ التاريخ الذي تعطيه. ملفات الاختبار خارج العدّ.</p>
+<pre data-file="pairs.py"><code class="language-python">import collections
+import itertools
+import subprocess
+import sys
+
+since = sys.argv[1]
+LIMIT = 6  # a bigger commit says nothing about a pair; about 30 in a real repository
+log = subprocess.run(["git", "log", f"--since={since}", "--format=%x00", "--name-only"], capture_output=True, text=True).stdout
+changes, together = collections.Counter(), collections.Counter()
+for part in log.split("\0"):
+    files = sorted({name for name in part.split() if not name.endswith("_test.go")})
+    if len(files) &lt;= LIMIT:
+        changes.update(files)
+        together.update(itertools.combinations(files, 2))
+for (a, b), times in together.most_common(5):
+    print(f"{times:3}  {times / changes[a]:4.0%} of {a:20} {times / changes[b]:4.0%} of {b}")
+</code></pre>
+<pre class="terminal"><code>$ mkdir past &amp;&amp; cd past &amp;&amp; python ../history.py
+$ git log --grep='forgot export' --date=short --format='%ad  %an  %s'
+2026-07-13  Sara  fix: forgot export
+2026-04-02  Sara  fix: forgot export
+2026-02-01  Sara  fix: forgot export
+$ python ../pairs.py 2025-01-01
+ 12   80% of fee/tariff.go         71% of report/export.go
+  4   15% of cmd/garage/main.go    13% of report/monthly.go
+  4   13% of report/monthly.go     20% of ticket/ticket.go
+  3   12% of cmd/garage/main.go    10% of fee/fee.go
+</code></pre>
+<p>الزوج الأول بعيد عن البقية: 12 لقطة مشتركة، والثاني أربع. تغيّر <code>fee/tariff.go</code> في 15 لقطة، ومسّت 12 منها <code>report/export.go</code> أيضاً، أي 80%. والثلاث الباقية جاءت بعد كل منها بيومين لقطة <code>fix: forgot export</code>. فالعلاقة أقوى مما طُبع: التعرفة لم تتغير في هذا التاريخ مرة واحدة دون أن يحتاج التصدير تعديلاً.</p>
+<p>الأزواج الأخرى مفهومة. الأمر في <code>main</code> يستدعي الكشف، والكشف يقرأ حقول التذكرة: علاقة مكتوبة في الكود، ونسبتها منخفضة. والحد <code>LIMIT</code> يُسقط اللقطة الأولى التي أنشأت كل الملفات، وكانت ستضيف واحداً إلى كل زوج في المستودع.</p>
+<h2 id="example-3">مثال: حارس رخيص، ثم إزالة السبب</h2>
+<p>الحارس أولاً: اختبار عقد contract test يضع 100 سنت في كل بند من التعرفة ويطلب أن يساوي مجموع الأعمدة الإجمالي. نشغّله وبند الجمعة موجود والتصدير لم يُصلح. ثم يجعل <code>columns.patch</code> التصدير يقرأ الأعمدة من <code>fee.Tariff</code>.</p>
+<pre data-file="report/export_test.go"><code class="language-go">package report
+
+import (
+	"strconv"
+	"strings"
+	"testing"
+
+	"demo/fee"
+)
+
+func TestColumnsAddUpToTheTotal(t *testing.T) {
+	income := map[string]int{}
+	for _, band := range fee.Tariff {
+		income[band.Name] = 100
+	}
+	var out strings.Builder
+	Export(&amp;out, "2027-01", income)
+	header, row, _ := strings.Cut(strings.TrimSpace(out.String()), "\n")
+	cells, sum := strings.Split(row, ";"), 0
+	for _, cell := range cells[1 : len(cells)-1] {
+		cents, _ := strconv.Atoi(cell)
+		sum += cents
+	}
+	if total := cells[len(cells)-1]; strconv.Itoa(sum) != total {
+		t.Errorf("columns add up to %d, total says %s: %s", sum, total, header)
+	}
+}
+</code></pre>
+<pre data-file="columns.patch"><code class="language-text">--- a/report/export.go
++++ b/report/export.go
+@@ -5,18 +5,18 @@
+ 	"fmt"
+ 	"io"
+-	"strings"
+-)
+ 
+-var columns = []string{"hour", "day", "lost"}
++	"demo/fee"
++)
+ 
+ // Export writes the income of one month, a column per band, and the total.
+ func Export(w io.Writer, month string, income map[string]int) {
+-	row, total := month, 0
+-	for _, name := range columns {
+-		row += fmt.Sprintf(";%d", income[name])
++	header, row, total := "month", month, 0
++	for _, band := range fee.Tariff {
++		header += ";" + band.Name
++		row += fmt.Sprintf(";%d", income[band.Name])
+ 	}
+ 	for _, cents := range income {
+ 		total += cents
+ 	}
+-	fmt.Fprintf(w, "month;%s;total\n%s;%d\n", strings.Join(columns, ";"), row, total)
++	fmt.Fprintf(w, "%s;total\n%s;%d\n", header, row, total)
+ }
+</code></pre>
+<pre class="terminal"><code>$ go test ./report
+--- FAIL: TestColumnsAddUpToTheTotal (0.00s)
+    export_test.go:25: columns add up to 300, total says 400: month;hour;day;lost;total
+FAIL
+FAIL	demo/report	0.002s
+FAIL
+$ git apply columns.patch
+$ go test ./report
+ok  	demo/report	0.002s
+$ go run ./cmd/garage
+month;hour;day;lost;friday;total
+2027-01;3000;18000;25000;2000;48000
+$ go list -deps ./report | grep '^demo'
+demo/fee
+demo/report
+</code></pre>
+<p>فشل الاختبار قبل الإصلاح وذكر الرقمين: 300 في الأعمدة و400 في الإجمالي. كان يكفي وحده لمنع ما حدث، وثمنه عشرون سطراً. وهو الحل حين لا تستطيع تغيير أحد الطرفين، كملف يكتبه فريق آخر.</p>
+<p>ثم الإصلاح: اختفت القائمة المكتوبة باليد، وصار للأعمدة مصدر واحد. لم يختفِ الاقتران، بل انتقل إلى مكان يُرى: <code>go list</code> تعرض الآن <code>demo/fee</code> بين اعتماديات <code>report</code>. من يغيّر اسم حقل في <code>Band</code> بعد اليوم يوقفه المترجم عند ملف التصدير.</p>
+<h2 id="example-4">مثال: طرف واحد يكفي الآن</h2>
+<p>ثلاثة فحوص. نغيّر اسم بند في <code>tariff.go</code> وحده ونشغّل الاختبار. ثم نعيد القائمة القديمة لنرى أن الحارس ما زال يعمل، ونرجع عنها. ثم نمدّ التاريخ ستة أشهر بالسكربت <code>later.py</code>، وهو محاكاة لعمل الفريق بعد الإصلاح: خمس تعرفات جديدة لا يمس أي منها ملف التصدير.</p>
+<pre data-file="later.py"><code class="language-python">"""Six months after the repair: a new tariff needs one file, and nobody has to remember the export."""
+import history
+
+history.NEXT.clear()
+history.work([
+    (1, "Lina", "refactor: export reads the tariff", "report/export.go"),
+    (5, "Noor", "feat: new tariff", "fee/tariff.go"),
+    (6, "Sara", "feat: monthly statement", "report/monthly.go"),
+    (2, "Sara", "feat: ticket field in the statement", "ticket/ticket.go report/monthly.go"),
+    (3, "Lina", "feat: report command", "report/monthly.go cmd/garage/main.go"),
+    (6, "Lina", "fix: wrong fee at the exit", "fee/fee.go"),
+    (5, "Lina", "refactor: flags", "cmd/garage/main.go"),
+], day=690)
+</code></pre>
+<pre class="terminal"><code>$ sed -i 's/"lost"/"lost_ticket"/' fee/tariff.go
+$ go test ./report
+ok  	demo/report	0.002s
+$ go run ./cmd/garage | head -n 1
+month;hour;day;lost_ticket;friday;total
+$ git apply -R columns.patch &amp;&amp; go test ./report
+--- FAIL: TestColumnsAddUpToTheTotal (0.00s)
+    export_test.go:25: columns add up to 200, total says 400: month;hour;day;lost;total
+FAIL
+FAIL	demo/report	0.002s
+FAIL
+$ git apply columns.patch &amp;&amp; go test ./report
+ok  	demo/report	0.002s
+$ cd past &amp;&amp; python ../later.py
+$ git log --since=2026-11-25 --oneline -- fee/tariff.go | wc -l
+5
+$ python ../pairs.py 2026-11-25
+  3   38% of cmd/garage/main.go    27% of report/monthly.go
+  2   18% of report/monthly.go    100% of ticket/ticket.go
+</code></pre>
+<p>تغيّر اسم البند في ملف واحد، وتبعه عنوان العمود، والاختبار أخضر. ومع القائمة القديمة يفشل الاختبار ثانية: 200 مقابل 400، لأن بندين الآن بلا عمود: <code>lost_ticket</code> الذي تغيّر اسمه، و<code>friday</code>. فالحارس يبقى مفيداً بعد الإصلاح، إن عاد أحد إلى كتابة الأعمدة بيده.</p>
+<p>وفي الأشهر الستة التالية تغيّرت التعرفة خمس مرات، والزوج غاب عن القائمة. هذا الجزء محاكاة نكتبها نحن، فلا تعدّه برهاناً. البرهان في الاختبار و<code>go list</code>. فائدته أن تعرف ما تنتظره في مستودعك: أعد التحليل بعد ثلاثة أشهر على المدة التي تلي الإصلاح وحدها، فإن بقي الزوج في الصدارة فأنت لم تجد السبب كله.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>يظهر الاقتران الخفي في المراجعة قبل أن يظهر في الأعطال: جملة «هل عدّلت ملف التصدير أيضاً؟» تتكرر من الشخص نفسه. وفي التاريخ لقطات إصلاح تأتي بعد الميزة بيوم أو يومين، وعنوانها فيه كلمة مثل forgot أو missing. ابحث عنها: <code>git log -i --grep=forgot --oneline</code>.</p>
+<p>شغّل <code>pairs.py</code> على مستودعك بمدة سنة وحدّ 30 ملفاً للقطة. تجاهل الأزواج داخل الحزمة نفسها في القراءة الأولى، وابحث عن ملفين في حزمتين بعيدتين بنسبة فوق النصف. ولا تكتفِ بالكود: ملف ترحيل وملف إعدادات، أو مخطط JSON ووثيقته، أزواج شائعة لا تراها أداة تقرأ الاستيراد.</p>
+<p>وإن لم تستطع الإصلاح الآن فضع تذكيراً في CI: إذا ظهر <code>fee/tariff.go</code> في <code>git diff --name-only main...HEAD</code> ولم يظهر <code>report/export.go</code> فاكتب تحذيراً في طلب الدمج. اجعله تحذيراً لا منعاً، فبعض التعديلات تمس طرفاً واحداً عن حق.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>مصدر واحد يقرأ منه الطرفان</td><td>الملفان في المستودع نفسه، والمعلومة واحدة فعلاً</td><td>اعتماد جديد بين حزمتين، وكل تغيير في التعرفة يظهر في التصدير فوراً</td></tr><tr><td>اختبار عقد بين الطرفين</td><td>طرف لا تملكه، أو صيغة ثبّتتها جهة خارجية</td><td>يكشف النسيان ولا يمنع العمل المكرر في ملفين</td></tr><tr><td>تجميع اللقطات برقم التذكرة أو بمدة زمنية</td><td>فريق يقسم المهمة الواحدة على لقطات كثيرة</td><td>أزواج كاذبة بين مهمتين حدثتا في الوقت نفسه</td></tr><tr><td>تركه كما هو مع تحذير في CI</td><td>زوج يتغير مرة في السنة</td><td>يبقى الاعتماد على من يقرأ التحذير</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>اعتبار كل زوج مرتفع مشكلة</strong> ملف واختباره يجب أن يتغيرا معاً. المشكلة زوج لا تفسره من الكود، أو زوج في حزمتين لا علاقة بينهما.</li><li><strong>قراءة نسبة واحدة</strong> 100% من ملف تغيّر مرتين لا تعني شيئاً. اقرأ العدد مع النسبتين، وابدأ بالأزواج التي تكررت كثيراً.</li><li><strong>ترك لقطات التنسيق وإعادة التسمية الكبيرة في الحساب</strong> لقطة من 400 ملف تضيف نحو 80 ألف زوج. أسقط ما تجاوز حداً مثل 30 ملفاً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل <code>LIMIT = 100</code> وشغّل <code>pairs.py</code> داخل <code>past</code> منذ <code>2025-01-01</code>. يظهر زوج جديد اجتمع مرة واحدة. من أي لقطة جاء؟</li><li>اجمع كل لقطتين بينهما يومان أو أقل في مجموعة واحدة: أضف <code>%ct</code> بعد <code>%x00</code>، واستخدم <code>--reverse</code> و<code>--until=2026-11-25</code>. يجب أن يصير الزوج الأول 15 من 15 لـ <code>fee/tariff.go</code>.</li><li>أعد كتابة الأعمدة في <code>export.go</code> قائمةً ثابتة تطابق التعرفة الحالية بنداً ببند. الاختبار ينجح. أضف الآن بنداً إلى <code>tariff.go</code> وشغّله. ماذا تقول لزميل يرى أن النجاح الأول كافٍ؟</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تكتشف أن ملفين مرتبطان ولا يستورد أحدهما الآخر؟</summary><div><p>من تاريخ git: أعدّ لكل زوج من الملفات كم لقطة جمعتهما، وأقسمه على عدد تغييرات كل منهما. زوج في حزمتين بعيدتين بنسبة عالية يعني غالباً معلومة واحدة محفوظة في مكانين. أستثني اللقطات الضخمة وأزواج الاختبارات، وأتذكر أن الحساب يفترض لقطة واحدة لكل مهمة. بعدها أحرس الزوج باختبار عقد، ثم أجعل أحد الطرفين يقرأ من الآخر.</p></div></details><details class="qa"><summary>وجدت الزوج. لماذا لا تكتفي باختبار يحرسه؟</summary><div><p>الاختبار يكشف النسيان قبل الدمج، وكل تغيير ما زال يحتاج تعديلين متطابقين. إزالة السبب تجعل المعلومة في مكان واحد، ويصير الاعتماد مكتوباً يراه المترجم. أكتفي بالاختبار حين لا أملك أحد الطرفين، أو حين يكون الاعتماد الجديد بين الحزمتين أسوأ من تعديلين في السنة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pragprog.com/titles/atcrime2/your-code-as-a-crime-scene-second-edition/">Adam Tornhill: Your Code as a Crime Scene، الطبعة 2</a></li><li><a href="https://git-scm.com/docs/git-log">Git: الأمر git log</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="refactoring/05/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"تغيّر \u003ccode>fee/tariff.go\u003c/code> في 15 لقطة، وفي 12 منها \u003ccode>report/export.go\u003c/code> أيضاً. ماذا يعني ذلك؟","options":["أن من يغيّر التعرفة احتاج التصدير معها في 80% من المرات","أن الملفين كتبهما الشخص نفسه في أغلب هذه اللقطات","أن التصدير كان السبب في 80% من تعديلات التعرفة وحدها","أن \u003ccode>report/export.go\u003c/code> يستورد الحزمة \u003ccode>fee\u003c/code> استيراداً مباشراً"],"answer":0,"why":"النسبة تصف ما حدث في اللقطات، ولا تقول شيئاً عن الاستيراد أو عن المؤلف."},{"q":"لماذا نُسقط اللقطات التي تمس ملفات كثيرة جداً؟","options":["لأنها تقرن كل ملف بكل ملف بلا سبب مشترك","لأن حسابها أبطأ من أن ينتهي في مستودع كبير","لأنها تأتي من فرع آخر ولا تخص الفرع الرئيسي","لأن \u003ccode>git log --name-only\u003c/code> لا يعرض كل ملفاتها"],"answer":0,"why":"لقطة تنسيق واحدة على مئات الملفات تضيف واحداً إلى كل زوج بينها."},{"q":"بعد الإصلاح صار \u003ccode>report\u003c/code> يستورد \u003ccode>fee\u003c/code>. هل زاد الاقتران؟","options":["نعم، ولذلك كان اختبار العقد وحده هو الحل الصحيح","نعم، فقد كانت الحزمتان مستقلتين قبل الإصلاح","لا، كان موجوداً وصار مكتوباً يراه المترجم","لا، فالاستيراد لا يُعدّ اقتراناً إلا بين مستودعين"],"answer":2,"why":"تغيير التعرفة كان يلزم التصدير قبل الاستيراد أيضاً، والفرق أن أحداً لم يكن ينبّهك."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../refactoring/05/lesson-02.html">السابق · البقع الساخنة hotspots: معدل التغيير مضروباً في التعقيد</a><a href="../../refactoring/05/lesson-04.html">التالي · خريطة المعرفة: كود يعرفه شخص واحد</a></nav></main>
+</div></div>
+</body></html>

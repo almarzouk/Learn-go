@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التفريع بالتجريد branch by abstraction: استبدل المحرك على الفرع الرئيسي · مسار إعادة الهيكلة والكود القديم · الأكاديمية</title>
+<meta name="description" content="قررت لينا أن تستبدل الشروط المتداخلة في Fee بجدول فيه صف لكل يوم، وقدّرت العمل بثلاثة أسابيع. فتحت فرعاً وعملت عليه بهدوء. وفي الأثناء وصلت إلى main خ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../refactoring/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="refactoring">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Refactoring and Legacy Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="36" data-lesson="refactoring/04/lesson-02.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تغييرات كبيرة والنظام يعمل</a></nav>
+<h1>التفريع بالتجريد branch by abstraction: استبدل المحرك على الفرع الرئيسي</h1><p class="term" lang="en" dir="ltr">Branch by abstraction</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ستة أسطر تضيع في دمج واحد</a></li><li><a href="#example-2">مثال: الواجهة أولاً، والمستدعون يمرون بها</a></li><li><a href="#example-3">مثال: المحرك الجديد ينمو بجانب القديم</a></li><li><a href="#example-4">مثال: احذف القديم والمفتاح، وافحص كل لقطة</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>قررت لينا أن تستبدل الشروط المتداخلة في <code>Fee</code> بجدول فيه صف لكل يوم، وقدّرت العمل بثلاثة أسابيع. فتحت فرعاً وعملت عليه بهدوء. وفي الأثناء وصلت إلى <code>main</code> خمسة إصلاحات صغيرة من عمر في الدالة نفسها، منها سعر الجمعة الذي طلبته نور. يوم الدمج توقف Git عند تعارض يبلغ الدالة كلها، فأبقت لينا نسختها لأنها الأحدث والأوضح، وعاد سعر الجمعة إلى 3.00.</p>
+<p>تعرف من <a href="../../git/06/lesson-01.html">الفروع القصيرة</a> لماذا يؤلم الفرع الطويل. السؤال هنا عملي: كيف تستبدل قلب النظام في ثلاثة أسابيع دون فرع أصلاً، والنظام يُنشر كل يوم؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تعدّ ما يضيع حين يُحل تعارض كبير بإبقاء أحد الجانبين.</li><li>تضع واجهة بين المستدعين والمحرك القديم، وينمو المحرك الجديد خلفها على <code>main</code>.</li><li>تقلب التحويل بإعداد بعد أن يتفق المحركان على كل وقفة، ثم تحذف القديم والمفتاح.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الفرع الطويل يعزل العمل عن بقية الفريق، وهذا عيبه. لينا تعيد كتابة أسطر يعدّلها غيرها في الأيام نفسها، ولا يعرف أي طرف بالآخر حتى يوم الدمج. ولو دمجت لينا <code>main</code> في فرعها كل يوم لصغر كل تعارض، لكن عمر يبقى لا يرى عملها، ولا يُنشر منه شيء. و<a href="../../git/03/lesson-04.html">حل التعارض</a> يفترض أن تفهم ما أراده كل جانب. مع إعادة كتابة كاملة لا يوجد سطر يقابل سطراً، فيختار الناس جانباً، ويضيع ما في الجانب الآخر بلا رسالة.</p>
+<p>التفريع بالتجريد branch by abstraction يضع الفرعين داخل الكود بدل Git. نشر Paul Hammant هذا الاسم، وينسبه إلى Stacy Curl. والخطوات كلها على <code>main</code>. تكتب واجهة تقول ما يحتاجه المستدعون من المحرك، ولا شيء أكثر. ثم تجعل القديم ينفّذها والمستدعين يمرون بها، فلا يعرف أحد منهم أي محرك خلفها. ثم ينمو الجديد في ملف بجانب القديم ولا يستخدمه أحد. ثم إعداد واحد يختار بينهما.</p>
+<p>ما الذي يمنع ضياع إصلاحات عمر هنا؟ أمران. الملف القديم باقٍ في مكانه، فالإصلاح ينزل عليه بلا تعارض. واختبار تفاضلي كالذي كتبته في <a href="../01/lesson-05.html">المرحلة الأولى</a> يقارن المحركين عبر الواجهة، فكل إصلاح لم يصل إلى الجديد يظهر فرقاً باسمه.</p>
+<p>والإعداد الذي يختار المحرك <a href="../../devops/05/lesson-04.html">علم ميزة</a> من نوع الإطلاق: يولد ليموت. حذفه مع المحرك القديم آخر خطوة في العمل، وليس مهمة لوقت لاحق.</p>
+<h2 id="example-1">مثال: ستة أسطر تضيع في دمج واحد</h2>
+<p>البرنامج <code>main.go</code> يطبع ما تدفعه 24 وقفة ومجموعها، وناتجه هو المرجع <code>golden.txt</code>. السكربت <code>fix.sh</code> فيه ما يصل من عمر إلى <code>main</code> في الأسابيع الثلاثة، ويطبع كم سطراً تبدّل من المرجع مع كل إصلاح. والسكربت <code>rewrite.sh</code> هو فرع لينا: ست لقطات على الدالة نفسها، كل واحدة تطابق المرجع الذي بدأت منه.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="fee/fee.go"><code class="language-go">// Package fee computes what a car pays at the exit, in cents.
+package fee
+
+import "time"
+
+func Fee(minutes int, lost bool, subscriber bool, day time.Weekday) int {
+	rate := 300
+	fee := 0
+	if subscriber {
+		if day != time.Friday &amp;&amp; day != time.Saturday {
+			return 0
+		}
+	}
+	if lost {
+		fee = rate*8 + 100
+	} else {
+		if minutes &gt; 15 {
+			days := minutes / 1440
+			fee = (minutes%1440 + 59) / 60 * rate
+			if fee &gt; 1800 {
+				fee = 1800
+			}
+			fee = fee + days*1800
+		}
+	}
+	return fee
+}
+</code></pre>
+<pre data-file="ticket/ticket.go"><code class="language-go">// Package ticket holds the data of one stay.
+package ticket
+
+import "time"
+
+type Ticket struct {
+	Minutes          int
+	Lost, Subscriber bool
+	Day              time.Weekday
+}
+</code></pre>
+<pre data-file="gate/gate.go"><code class="language-go">package gate
+
+import (
+	"demo/fee"
+	"demo/ticket"
+)
+
+func Pays(t ticket.Ticket) int {
+	return fee.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
+}
+</code></pre>
+<pre data-file="report/monthly.go"><code class="language-go">package report
+
+import (
+	"demo/fee"
+	"demo/ticket"
+)
+
+func Income(month []ticket.Ticket) int {
+	sum := 0
+	for _, t := range month {
+		sum += fee.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
+	}
+	return sum
+}
+</code></pre>
+<pre data-file="main.go"><code class="language-go">package main
+
+import (
+	"fmt"
+	"time"
+
+	"demo/gate"
+	"demo/report"
+	"demo/ticket"
+)
+
+func main() {
+	var month []ticket.Ticket
+	for _, day := range []time.Weekday{time.Thursday, time.Friday} {
+		for _, lost := range []bool{false, true} {
+			for _, minutes := range []int{10, 45, 130, 300, 480, 900} {
+				month = append(month, ticket.Ticket{Minutes: minutes, Lost: lost, Day: day})
+			}
+		}
+	}
+	for _, t := range month {
+		fmt.Printf("%.3s lost=%t %d min = %d\n", t.Day, t.Lost, t.Minutes, gate.Pays(t))
+	}
+	fmt.Println("income", report.Income(month))
+}
+</code></pre>
+<pre data-file="fix.sh"><code class="language-bash"># fix.sh N: the five small changes that reach main during these three weeks
+f=fee/fee.go
+case $1 in
+1) title="Friday rate: 200 per hour"
+   sed -i 's/^\t\tif minutes &gt; 15 {/&amp;\n\t\t\tif day == time.Friday {\n\t\t\t\trate = 200\n\t\t\t}/' $f ;;
+2) title="A clock that ran ahead is not a negative stay"
+   sed -i 's/^\tfee := 0/&amp;\n\tminutes = max(minutes, 0)/' $f
+   sed -i 's/{10, 45/{-1500, 10, 45/' main.go ;;
+3) title="Write the fine as a number"
+   sed -i 's/rate\*8 + 100/2500/' $f ;;
+4) title="Name the cap of a day"
+   sed -i 's/1800/dayCap/g; s/^func Fee/const dayCap = 1800\n\n&amp;/' $f ;;
+5) title="Say which days are working days"
+   sed -i 's/^\tif subscriber {/\t\/\/ working days are Sunday to Thursday\n&amp;/' $f ;;
+esac
+go run . &gt; now.txt &amp;&amp; lines=$(diff golden.txt now.txt | grep -c '^&gt;')
+mv now.txt golden.txt
+git commit -q -a -m "$title" --author "Omar &lt;omar@example.com&gt;" &amp;&amp; echo "$title: $lines golden lines"
+</code></pre>
+<pre data-file="rewrite.sh"><code class="language-bash"># rewrite.sh: Lina's branch, six commits on the same function
+f=fee/fee.go
+step() { go run . | diff golden.txt - &amp;&amp; git add fee &amp;&amp; git commit -q -m "$1"; }
+git apply week.patch
+step "The week as a table"
+sed -i 's/day != time.Friday &amp;&amp; day != time.Saturday/week[day].workday/' $f
+step "Ask the table about working days"
+sed -i 's/rate\*8 + 100/week[day].lost/' $f
+step "Take the fine from the table"
+sed -i 's/rate := 300/rate := week[day].hour/; s/minutes &gt; 15/minutes &gt; week[day].free/' $f
+step "Take the rate and the free minutes from the table"
+sed -i 's/1800/week[day].cap/' $f
+step "Take the cap from the table"
+git apply unnest.patch
+step "Return early instead of nesting"
+</code></pre>
+<pre data-file="week.patch"><code class="language-text">--- /dev/null
++++ b/fee/week.go
+@@ -0,0 +1,19 @@
++package fee
++
++import "time"
++
++// rule is one day of the tariff: minutes, then cents.
++type rule struct {
++	free, hour, cap, lost int
++	workday               bool
++}
++
++var week = [7]rule{
++	time.Sunday:    {15, 300, 1800, 2500, true},
++	time.Monday:    {15, 300, 1800, 2500, true},
++	time.Tuesday:   {15, 300, 1800, 2500, true},
++	time.Wednesday: {15, 300, 1800, 2500, true},
++	time.Thursday:  {15, 300, 1800, 2500, true},
++	time.Friday:    {15, 300, 1800, 2500, false},
++	time.Saturday:  {15, 300, 1800, 2500, false},
++}
+</code></pre>
+<pre data-file="unnest.patch"><code class="language-text">--- a/fee/fee.go
++++ b/fee/fee.go
+@@ -6,22 +6,14 @@
+ func Fee(minutes int, lost bool, subscriber bool, day time.Weekday) int {
+-	rate := week[day].hour
+-	fee := 0
+-	if subscriber {
+-		if week[day].workday {
+-			return 0
+-		}
++	r := week[day]
++	if subscriber &amp;&amp; r.workday {
++		return 0
+ 	}
+ 	if lost {
+-		fee = week[day].lost
+-	} else {
+-		if minutes &gt; week[day].free {
+-			days := minutes / 1440
+-			fee = (minutes%1440 + 59) / 60 * rate
+-			if fee &gt; week[day].cap {
+-				fee = week[day].cap
+-			}
+-			fee = fee + days*week[day].cap
+-		}
++		return r.lost
++	}
++	days, rest := minutes/1440, minutes%1440
++	if days == 0 &amp;&amp; rest &lt;= r.free {
++		return 0
+ 	}
+-	return fee
++	return days*r.cap + min((rest+59)/60*r.hour, r.cap)
+ }
+</code></pre>
+<pre class="terminal"><code>$ go run . &gt; golden.txt &amp;&amp; tail -1 golden.txt
+income 42600
+$ git init -q -b main &amp;&amp; git add . &amp;&amp; git commit -q -m "Fee as it runs today" &amp;&amp; git tag start
+$ git switch -q -c rewrite &amp;&amp; bash rewrite.sh
+$ git switch -q main
+$ for n in 1 2 3 4 5; do bash fix.sh $n; done
+Friday rate: 200 per hour: 5 golden lines
+A clock that ran ahead is not a negative stay: 5 golden lines
+Write the fine as a number: 0 golden lines
+Name the cap of a day: 0 golden lines
+Say which days are working days: 0 golden lines
+$ git rev-list --left-right --count main...rewrite
+5	6
+$ git merge rewrite | tail -1
+Automatic merge failed; fix conflicts and then commit the result.
+$ git diff --name-only --diff-filter=U
+fee/fee.go
+$ sed -n '/^&lt;&lt;&lt;&lt;&lt;&lt;&lt;/,/^&gt;&gt;&gt;&gt;&gt;&gt;&gt;/p' fee/fee.go | wc -l
+32
+$ git checkout -q --theirs fee/fee.go &amp;&amp; go build ./... &amp;&amp; git commit -q -a -m "Merge the rewrite, keep its side"
+$ go run . | diff -y --suppress-common-lines -W 78 golden.txt -
+Thu lost=false -1500 min = 0	      |	Thu lost=false -1500 min = -1800
+Fri lost=false -1500 min = 0	      |	Fri lost=false -1500 min = -1800
+Fri lost=false 45 min = 200	      |	Fri lost=false 45 min = 300
+Fri lost=false 130 min = 600	      |	Fri lost=false 130 min = 900
+Fri lost=false 300 min = 1000	      |	Fri lost=false 300 min = 1500
+Fri lost=false 480 min = 1600	      |	Fri lost=false 480 min = 1800
+income 46500			      |	income 44000
+</code></pre>
+<p>خمس لقطات في جهة وست في الأخرى، وكل واحدة خضراء وحدها. والتعارض واحد طوله 32 سطراً، أي الدالة كلها تقريباً. اختارت لينا نسخة فرعها بالأمر <code>git checkout --theirs</code>، وبُني الكود، وسُجّل الدمج.</p>
+<p>واقرأ الآن ما اختلف عن المرجع. الأسطر الأربعة ليوم الجمعة عادت إلى سعر 3.00. والسطران الأولان أغرب: وقفة سالبة، أي سيارة ساعة دخولها متقدمة على ساعة الخروج، صارت تعطي السائق 18.00. القاعدة القديمة تجيب عنها بصفر لأن السالب أقل من 15، ولا يقول الكود ذلك. كتب عمر الحد صريحاً في أول الدالة وأضاف الحالة إلى المرجع، وفرع لينا لا يعرف الاثنين. والسطر الأخير مجموع الشهر وقد نقص. لم يكتب أحد خطأ. ضاع إصلاحان لأن الدمج طُلب منه أن يختار بين عملين كان يجب أن يجتمعا.</p>
+<h2 id="example-2">مثال: الواجهة أولاً، والمستدعون يمرون بها</h2>
+<p>نعود إلى البداية ونعمل على الفرع <code>trunk</code>، ويمثّل <code>main</code> في فريق لا يفتح فروعاً طويلة. الواجهة <code>Engine</code> فيها الدالة الواحدة التي يستخدمها الآخرون، و<code>Nested</code> ينفّذها باستدعاء القاعدة القديمة كما هي. ثم نأخذ أول إصلاحين لعمر من <code>main</code> بالأمر <a href="../../git/03/lesson-06.html">git cherry-pick</a>، وهو دمج ثلاثي للقطة واحدة فيتوقف إن تعارضت. آخر لقطة في <code>main</code> هي الدمج، فالإصلاحات الخمسة من <code>main~5</code> إلى <code>main~1</code>.</p>
+<pre data-file="fee/engine.go"><code class="language-go">package fee
+
+import "time"
+
+// Engine is all that gate and report need from a fee rule.
+type Engine interface {
+	Fee(minutes int, lost, subscriber bool, day time.Weekday) int
+}
+
+// Nested is the old rule in fee.go.
+type Nested struct{}
+
+func (Nested) Fee(minutes int, lost, subscriber bool, day time.Weekday) int {
+	return Fee(minutes, lost, subscriber, day)
+}
+</code></pre>
+<pre data-file="callers.patch"><code class="language-text">--- a/gate/gate.go
++++ b/gate/gate.go
+@@ -6,5 +6,5 @@
+ )
+ 
+-func Pays(t ticket.Ticket) int {
+-	return fee.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
++func Pays(e fee.Engine, t ticket.Ticket) int {
++	return e.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
+ }
+--- a/report/monthly.go
++++ b/report/monthly.go
+@@ -6,8 +6,8 @@
+ )
+ 
+-func Income(month []ticket.Ticket) int {
++func Income(e fee.Engine, month []ticket.Ticket) int {
+ 	sum := 0
+ 	for _, t := range month {
+-		sum += fee.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
++		sum += e.Fee(t.Minutes, t.Lost, t.Subscriber, t.Day)
+ 	}
+ 	return sum
+--- a/main.go
++++ b/main.go
+@@ -5,4 +5,5 @@
+ 	"time"
+ 
++	"demo/fee"
+ 	"demo/gate"
+ 	"demo/report"
+@@ -11,4 +12,5 @@
+ 
+ func main() {
++	engine := fee.Nested{}
+ 	var month []ticket.Ticket
+ 	for _, day := range []time.Weekday{time.Thursday, time.Friday} {
+@@ -20,6 +22,6 @@
+ 	}
+ 	for _, t := range month {
+-		fmt.Printf("%.3s lost=%t %d min = %d\n", t.Day, t.Lost, t.Minutes, gate.Pays(t))
++		fmt.Printf("%.3s lost=%t %d min = %d\n", t.Day, t.Lost, t.Minutes, gate.Pays(engine, t))
+ 	}
+-	fmt.Println("income", report.Income(month))
++	fmt.Println("income", report.Income(engine, month))
+ }
+</code></pre>
+<pre class="terminal"><code>$ git switch -q -c trunk start
+$ git add fee/engine.go &amp;&amp; git commit -q -m "Engine: what the callers need"
+$ git apply callers.patch &amp;&amp; go run . | diff golden.txt - &amp;&amp; git commit -q -a -m "Callers go through Engine"
+$ git grep -n 'fee\.Fee(' -- '*.go' || echo "no caller names the old rule"
+no caller names the old rule
+$ for c in main~5 main~4; do git cherry-pick $c &gt; /dev/null &amp;&amp; git log -1 --format='%an: %s'; done
+Omar: Friday rate: 200 per hour
+Omar: A clock that ran ahead is not a negative stay
+</code></pre>
+<p>لقطتان، ولم يتبدل سطر في الناتج. القاعدة القديمة لم يمسّها أحد: ما زالت في <code>fee.go</code> بالشكل الذي يعرفه عمر، ولهذا نزل إصلاحاه عليها دون تعارض. والبوابة والتقرير لا يذكران <code>fee.Fee</code> بعد الآن. المكان الوحيد الذي يعرف أي محرك يعمل هو <code>main.go</code>.</p>
+<p>انظر إلى حجم الواجهة: دالة واحدة. لو وصفت كل ما يستطيعه الكود القديم لألزمت المحرك الجديد بما لا يحتاجه أحد.</p>
+<h2 id="example-3">مثال: المحرك الجديد ينمو بجانب القديم</h2>
+<p>المحرك <code>Tariff</code> يقرأ صفاً من جدول الأسبوع في <code>week.patch</code>، وهو حساب فرع لينا نفسه. يدخل <code>trunk</code> من أول يوم ولا يستخدمه أحد. الاختبار يسأل المحركين عن كل وقفة من سالب 1500 إلى 3000 دقيقة، ويطبع أول فرق وعدد الفروق. ثم <code>switch.patch</code> يقرأ الإعداد <code>FEE_ENGINE</code>.</p>
+<pre data-file="fee/tariff.go"><code class="language-go">package fee
+
+import "time"
+
+// Tariff is the new rule: it reads one row of the week.
+type Tariff struct{}
+
+func (Tariff) Fee(minutes int, lost, subscriber bool, day time.Weekday) int {
+	r := week[day]
+	if subscriber &amp;&amp; r.workday {
+		return 0
+	}
+	if lost {
+		return r.lost
+	}
+	days, rest := minutes/1440, minutes%1440
+	if days == 0 &amp;&amp; rest &lt;= r.free {
+		return 0
+	}
+	return days*r.cap + min((rest+59)/60*r.hour, r.cap)
+}
+</code></pre>
+<pre data-file="fee/compare_test.go"><code class="language-go">package fee
+
+import (
+	"testing"
+	"time"
+)
+
+func TestEnginesAgree(t *testing.T) {
+	var old, now Engine = Nested{}, Tariff{}
+	stays, differ := 0, 0
+	for minutes := -1500; minutes &lt;= 3000; minutes++ {
+		for day := time.Sunday; day &lt;= time.Saturday; day++ {
+			for n := range 4 {
+				lost, sub := n&amp;1 == 1, n&amp;2 == 2
+				a, b := old.Fee(minutes, lost, sub, day), now.Fee(minutes, lost, sub, day)
+				stays++
+				if a == b {
+					continue
+				}
+				if differ++; differ == 1 {
+					t.Errorf("%.3s lost=%t sub=%t %d min: old=%d new=%d", day, lost, sub, minutes, a, b)
+				}
+			}
+		}
+	}
+	if differ &gt; 0 {
+		t.Errorf("%d of %d stays differ", differ, stays)
+	}
+}
+</code></pre>
+<pre data-file="switch.patch"><code class="language-text">--- a/fee/engine.go
++++ b/fee/engine.go
+@@ -14,2 +14,10 @@
+ 	return Fee(minutes, lost, subscriber, day)
+ }
++
++// Choose reads the setting FEE_ENGINE of a garage.
++func Choose(name string) Engine {
++	if name == "tariff" {
++		return Tariff{}
++	}
++	return Nested{}
++}
+--- a/main.go
++++ b/main.go
+@@ -3,4 +3,5 @@
+ import (
+ 	"fmt"
++	"os"
+ 	"time"
+ 
+@@ -12,5 +13,5 @@
+ 
+ func main() {
+-	engine := fee.Nested{}
++	engine := fee.Choose(os.Getenv("FEE_ENGINE"))
+ 	var month []ticket.Ticket
+ 	for _, day := range []time.Weekday{time.Thursday, time.Friday} {
+</code></pre>
+<pre class="terminal"><code>$ git apply week.patch &amp;&amp; git add fee/week.go fee/tariff.go &amp;&amp; git commit -q -m "Tariff engine, used by nobody"
+$ for c in main~3 main~2 main~1; do git cherry-pick $c &gt; /dev/null &amp;&amp; git log -1 --format='%an: %s'; done
+Omar: Write the fine as a number
+Omar: Name the cap of a day
+Omar: Say which days are working days
+$ go test ./fee
+--- FAIL: TestEnginesAgree (0.00s)
+    compare_test.go:21: Sun lost=false sub=false -1500 min: old=0 new=-1800
+    compare_test.go:27: 2679 of 126028 stays differ
+FAIL
+FAIL	demo/fee	0.003s
+FAIL
+$ sed -i 's/^\tr := week\[day\]/\tminutes = max(minutes, 0)\n&amp;/' fee/tariff.go
+$ go test ./fee
+--- FAIL: TestEnginesAgree (0.00s)
+    compare_test.go:21: Fri lost=false sub=false 16 min: old=200 new=300
+    compare_test.go:27: 2130 of 126028 stays differ
+FAIL
+FAIL	demo/fee	0.003s
+FAIL
+$ sed -i '/Friday/s/300/200/' fee/week.go
+$ go test ./fee &amp;&amp; git add fee &amp;&amp; git commit -q -m "Both engines agree on 126028 stays"
+ok  	demo/fee	0.002s
+$ git apply switch.patch &amp;&amp; go run . | diff golden.txt - &amp;&amp; git commit -q -a -m "FEE_ENGINE chooses, nested by default"
+$ FEE_ENGINE=tariff go run . | diff golden.txt - &amp;&amp; echo "tariff prints golden.txt"
+tariff prints golden.txt
+$ sed -i 's/name == "tariff"/name != "nested"/' fee/engine.go
+$ go run . | diff golden.txt - &amp;&amp; git commit -q -a -m "Tariff by default"
+</code></pre>
+<p>الإصلاحات الثلاثة الباقية نزلت على الملف القديم كذلك، والجديد ينمو بجانبه. في مشروع حقيقي يأتي المحرك في عشرين لقطة لا في واحدة، والصورة نفسها: كل لقطة تُنشر لأن أحداً لا يستدعيه بعد.</p>
+<p>والاختبار وجد الإصلاحين اللذين أضاعهما الدمج. الأول الوقفة السالبة، فأضفنا الحد نفسه إلى المحرك الجديد. والثاني سعر الجمعة، وهو في الجدول رقم واحد يتبدّل. في المثال الأول كان هذان الفرقان خسارة صامتة، وهنا كانا رسالتين حمراوين قبل أن يعمل المحرك الجديد في أي مرآب.</p>
+<p>ثم ثلاث خطوات قصيرة: إعداد قيمته المعتادة هي القديم، ثم تجربة الجديد بالإعداد دون تغيير كود، ثم قلب القيمة المعتادة. من يريد الرجوع الآن يضبط <code>FEE_ENGINE=nested</code> على جهاز مرآبه.</p>
+<h2 id="example-4">مثال: احذف القديم والمفتاح، وافحص كل لقطة</h2>
+<p>آخر لقطة تحذف <code>fee.go</code> والمقارنة والمفتاح. ثم يمر <code>check.sh</code> على لقطات كل فرع: يبني، ويشغّل الاختبارات، ويقارن الناتج بالمرجع المسجّل مع اللقطة نفسها، ويعلّم اللقطات التي بدّلت المرجع. نشغّله على <code>trunk</code>، ثم على آخر لقطتين في <code>main</code> من المثال الأول.</p>
+<pre data-file="check.sh"><code class="language-bash">#!/bin/bash
+# check.sh BRANCH: does every commit since start build, pass its tests, and print its own golden.txt?
+for c in $(git rev-list --reverse --first-parent start.."$1"); do
+  git checkout -q "$c"
+  if ! go test ./... &gt; /dev/null 2&gt;&amp;1; then verdict="RED: build or test"
+  elif ! go run . | diff -q golden.txt - &gt; /dev/null; then verdict="RED: another output"
+  else verdict="green"; fi
+  git diff --quiet HEAD~1 -- golden.txt || verdict="$verdict, new golden.txt"
+  printf '%-48s %s\n' "$(git log -1 --format=%s)" "$verdict"
+done
+git checkout -q "$1"
+</code></pre>
+<pre data-file="clean.patch"><code class="language-text">--- a/fee/engine.go
++++ b/fee/engine.go
+@@ -7,17 +7,2 @@
+ 	Fee(minutes int, lost, subscriber bool, day time.Weekday) int
+ }
+-
+-// Nested is the old rule in fee.go.
+-type Nested struct{}
+-
+-func (Nested) Fee(minutes int, lost, subscriber bool, day time.Weekday) int {
+-	return Fee(minutes, lost, subscriber, day)
+-}
+-
+-// Choose reads the setting FEE_ENGINE of a garage.
+-func Choose(name string) Engine {
+-	if name != "nested" {
+-		return Tariff{}
+-	}
+-	return Nested{}
+-}
+--- a/main.go
++++ b/main.go
+@@ -3,5 +3,4 @@
+ import (
+ 	"fmt"
+-	"os"
+ 	"time"
+ 
+@@ -13,5 +12,5 @@
+ 
+ func main() {
+-	engine := fee.Choose(os.Getenv("FEE_ENGINE"))
++	engine := fee.Tariff{}
+ 	var month []ticket.Ticket
+ 	for _, day := range []time.Weekday{time.Thursday, time.Friday} {
+</code></pre>
+<pre class="terminal"><code>$ git rm -q fee/fee.go fee/compare_test.go &amp;&amp; git apply clean.patch
+$ go run . | diff golden.txt - &amp;&amp; git commit -q -a -m "Delete the nested engine and the switch"
+$ git show --shortstat --format=%s
+Delete the nested engine and the switch
+
+ 4 files changed, 1 insertion(+), 80 deletions(-)
+$ bash check.sh trunk
+Engine: what the callers need                    green
+Callers go through Engine                        green
+Friday rate: 200 per hour                        green, new golden.txt
+A clock that ran ahead is not a negative stay    green, new golden.txt
+Tariff engine, used by nobody                    green
+Write the fine as a number                       green
+Name the cap of a day                            green
+Say which days are working days                  green
+Both engines agree on 126028 stays               green
+FEE_ENGINE chooses, nested by default            green
+Tariff by default                                green
+Delete the nested engine and the switch          green
+$ bash check.sh main | tail -2
+Say which days are working days                  green
+Merge the rewrite, keep its side                 RED: another output
+</code></pre>
+<p>اثنتا عشرة لقطة خضراء، وأي واحدة منها تصلح للنشر. اثنتان فقط بدّلتا المرجع، وهما لعمر: سعر الجمعة غيّر أجوبة بقبعة الميزة، والوقفة السالبة أضافت صفوفاً جديدة ولم تغيّر جواباً قديماً. وكل ما فعلته لينا، الواجهة والمحرك والمفتاح والحذف، بقبعة إعادة الهيكلة: لا سطر من الناتج تبدّل بسببه. واللقطة الأخيرة تضيف سطراً وتحذف 80.</p>
+<p>والفرع <code>main</code> يبيّن أن الفحص يرى الخطأ: لقطة الدمج حمراء والتي قبلها خضراء.</p>
+<p>بقيت الواجهة <code>Engine</code> وخلفها محرك واحد. هل تستحق البقاء؟ نجيب عن هذا في <a href="lesson-06.html">آخر دروس المرحلة</a> حين نحذف ما لم يعد له عمل.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>يبدأ الأمر بجملة في اجتماع: «لا أحد يلمس حساب الرسوم هذا الشهر، لينا تعيد كتابته». قس ما يحدث بعدها بالأمر <code>git rev-list --left-right --count main...rewrite</code>: في مثالنا طبع 5 و6، أي خمس لقطات لا يعرفها الفرع. حين يكبر الرقم الأول كل أسبوع والفرع يلمس الملفات نفسها، فالدمج القادم سيُحل باختيار جانب. وبعد دمج كهذا لا تبحث في السجل عن خطأ. اسأل البيانات: متوسط ما تدفعه سيارة يوم الجمعة قبل النشر وبعده.</p>
+<p>وللطريقة الأخرى مرضها: العمل الذي يقف بعد قلب القيمة المعتادة. يبقى محركان ومفتاح، ويصلح المهندس التالي واحداً منهما. اسأل عن عمر المفتاح: <code>git log --reverse --format='%cs %s' -S'func Choose' -- fee/engine.go</code> يطبع تاريخ اللقطة التي أضافته. واجعل البرنامج يكتب عند بدئه اسم المحرك الذي اختاره، فيعرف الفريق من سجل كل مرآب هل بقي من يعمل بالقديم. حين لا يبقى أحد أسابيع، فالحذف مهمة هذا الأسبوع.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>التفريع بالتجريد على <code>main</code></td><td>استبدال يأخذ أسابيع لجزء له مستدعون كثيرون، والنظام يُنشر باستمرار</td><td>محركان ومفتاح في الكود لفترة، وكل إصلاح يُكتب مرتين، وتجريد قد لا يستحق البقاء</td></tr><tr><td>فرع قصير يُدمج خلال يوم أو يومين</td><td>الجزء صغير، أو لا يعدّله غيرك</td><td>إن طال صار فرعاً طويلاً، فضع له موعداً ثم قسّمه</td></tr><tr><td><a href="lesson-01.html">التغيير المتوازي</a> للدالة وحدها</td><td>يتغير توقيع دالة، لا محرك كامل</td><td>المستدعون يعرفون الاسمين، وكل واحد يُنقل على حدة</td></tr><tr><td>إعادة كتابة وتبديل ليلة واحدة</td><td>نظام صغير يُوقف ساعات، وله مرجع ذهبي يغطيه</td><td>كل الفروق تظهر في الليلة نفسها، والتراجع يعيد القديم كله</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>واجهة تصف كل دوال المحرك القديم</strong> تُلزم الجديد بأشياء لا يستخدمها أحد. ابدأ من المستدعين: ما الذي يطلبونه فعلاً؟ في مثالنا دالة واحدة.</li><li><strong>كتابة اختبارات للمحرك الجديد وحده والتحويل حين تخضر</strong> هي تفحص ما فهمه كاتبها. قارن المحركين عبر الواجهة على كل الوقفات، فالقديم يعرف سعر الجمعة وإن نسيته أنت.</li><li><strong>إعلان الانتهاء يوم قلب القيمة المعتادة</strong> بقي محرك لا يعمل ومفتاح يستطيع أن يعيده. العمل ينتهي بلقطة الحذف، فاكتبها في الخطة من أول يوم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>على فرع من <code>main~1</code> نفّذ <code>git merge rewrite</code> وحلّ التعارض بيدك دون أن تفقد شيئاً: نسخة الفرع، ثم أضف إليها ما فات من إصلاحات عمر. يجب ألا يطبع <code>go run . | diff golden.txt -</code> سطراً. كم إصلاحاً احتجت أن تعيد كتابته؟</li><li>على فرع من <code>trunk~3</code>، وفيه المحركان متفقان، اجعل <code>dayCap</code> في <code>fee.go</code> تساوي 1900 وشغّل <code>go test ./fee</code>. يجب أن يسمّي أول فرق وقفة 361 دقيقة. ماذا على من يصلح المحرك القديم أن يفعل في اللقطة نفسها؟</li><li>على فرع من <code>trunk~1</code> بدّل سعر الجمعة في <code>week.go</code> إلى 250. قارن ناتج <code>go run .</code> بالمرجع، ثم كرر المقارنة مع <code>FEE_ENGINE=nested</code>. يجب أن ترى في الأولى أربعة صفوف وسطر المجموع، وألا ترى في الثانية شيئاً.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>عليك أن تستبدل وحدة في قلب النظام، والعمل يأخذ شهراً، والفريق ينشر يومياً. كيف تنظّم ذلك دون فرع طويل؟</summary><div><p>أضع واجهة تصف ما يطلبه المستدعون من الوحدة القديمة، وأمرّرهم بها على <code>main</code>، ثم أبني الجديدة خلفها بلقطات صغيرة لا يستخدمها أحد. أقارن الاثنتين على المدخلات نفسها، وأحوّل بإعداد موقعاً بعد موقع، ثم أحذف القديمة والإعداد. الثمن فترة فيها تنفيذان وإصلاح يُكتب مرتين، وفي المقابل كل لقطة تُنشر ولا يتجمّد عمل أحد.</p></div></details><details class="qa"><summary>ما الفرق بين التفريع بالتجريد وعلم الميزة feature flag؟</summary><div><p>علم الميزة شرط يختار سلوكاً وقت التشغيل، والتفريع بالتجريد طريقة لاستبدال جزء كامل: واجهة، وتنفيذان خلفها، ثم حذف أحدهما. يستخدم الثاني الأول في خطوة التحويل. وإن لم يوجد مكان واحد يمر به المستدعون تكرر الشرط عند كل منهم، ففي «موقف» كان سيظهر في البوابة والتقرير معاً، أما مع الواجهة فالاختيار في <code>main.go</code> وحده.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://martinfowler.com/bliki/BranchByAbstraction.html">Martin Fowler: Branch By Abstraction</a></li><li><a href="https://trunkbaseddevelopment.com/branch-by-abstraction/">Paul Hammant: Branch by Abstraction</a></li><li><a href="https://git-scm.com/docs/git-cherry-pick">Git: توثيق git cherry-pick</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="refactoring/04/lesson-02.html"></div><script type="application/json" id="quiz-data">[{"q":"لماذا ضاع سعر الجمعة في المثال الأول مع أن \u003ccode>main\u003c/code> كان يحويه؟","options":["لأن التعارض حُلّ بأخذ نسخة الفرع كاملة","لأن Git يفضّل الفرع الذي فيه لقطات أكثر","لأن جدول الأسبوع لا يتسع لسعر يخص يوماً","لأن عمر سجّل الإصلاح بعد أن بدأ الدمج"],"answer":0,"why":"نسخة الفرع كُتبت قبل الإصلاح ولا تعرفه، وأخذها كاملة يمحو ما أضافه الجانب الآخر."},{"q":"نزلت إصلاحات عمر الخمسة على \u003ccode>trunk\u003c/code> دون تعارض. ما السبب؟","options":["أن \u003ccode>git cherry-pick\u003c/code> يتجاوز الأسطر المتعارضة","أن عمر كتبها من جديد على المحرك \u003ccode>Tariff\u003c/code>","أن الواجهة \u003ccode>Engine\u003c/code> تجمع التعديلات من الجهتين","أن القاعدة القديمة بقيت في ملفها والجديدة في غيره"],"answer":3,"why":"لم يعدّل أحد الأسطر التي يصلحها عمر، فالمحرك الجديد كُتب في ملف آخر."},{"q":"المحركان متفقان والإعداد يختار \u003ccode>Tariff\u003c/code> في كل مرآب منذ شهر. ماذا بقي؟","options":["حذف المحرك القديم والمقارنة والإعداد في لقطة","إبقاء القديم مع مقارنة تعمل كل ليلة للاطمئنان","نقل الشرط من \u003ccode>main.go\u003c/code> إلى البوابة والتقرير","كتابة إصلاحات الجمعة في المحرك القديم أيضاً"],"answer":0,"why":"ما لا يعمل في أي مكان كود ميت، والإعداد الباقي طريق للرجوع إليه بالخطأ."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../refactoring/04/lesson-01.html">السابق · التغيير المتوازي parallel change: وسّع ثم رحّل ثم قلّص</a><a href="../../refactoring/04/lesson-03.html">التالي · التينة الخانقة strangler fig: واجهة تنقل المسارات واحداً واحداً</a></nav></main>
+</div></div>
+</body></html>

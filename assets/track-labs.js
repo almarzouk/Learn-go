@@ -70,7 +70,8 @@
     {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
     {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
-    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.'], ['software-architecture', 'C4', 'معمارية البرمجيات', 'قرارات يصعب التراجع عنها: كيف تقيسها وتختار بينها وتحرس ما اخترت.']]}
+    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.'], ['software-architecture', 'C4', 'معمارية البرمجيات', 'قرارات يصعب التراجع عنها: كيف تقيسها وتختار بينها وتحرس ما اخترت.']]},
+    {id: 'library2', label: '', x: 392, y: 756, lx: 366, ly: 838, tracks: [['refactoring', 'LEGACY', 'إعادة الهيكلة والكود القديم', 'تغيير الكود القديم بأمان، خطوة خطوة.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -84,8 +85,8 @@
   const at = (id, lift = 34) => ({x: hub[id].x, y: hub[id].y - lift});
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
-    view: [44, 4, 700, 742],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم ثلاثة مسارات في مكتبة المهندس.',
+    view: [44, 4, 700, 874],
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم أربعة مسارات في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -542,6 +543,22 @@
   await scene.set({x: {cls: 'bad'}, c: {cls: 'bad'}, chk: {text: 'FAIL', cls: 'bad', pulse: true}}, 0); await wait(1800);
   });
   /* books:software-architecture:scene:end */
+  /* books:refactoring:scene:begin */
+  /* Refactoring: one edit at the top of a legacy function. The single case checked by hand turns green,
+   then a whole row that nobody asked to change turns red. */
+  const rfmSix = [0, 1, 2, 3, 4, 5];
+  const rfmCell = (i, row) => ({kind: 'box', x: 60 + i * 48, y: 118 + row * 36, w: 40, h: 24, text: '', size: 'small', shadow: false});
+  S['refactoring'] = mini({
+  f: {kind: 'box', x: 180, y: 52, w: 150, h: 38, text: 'rate := 300', shadow: false},
+  ...Object.fromEntries(rfmSix.flatMap(i => [['a' + i, rfmCell(i, 0)], ['b' + i, rfmCell(i, 1)]]))
+  }, async scene => {
+  await wait(600);
+  await scene.set({f: {text: 'rate = 200', cls: 'on', pulse: true}}, 0); await wait(900);
+  await scene.set({a2: {cls: 'ok', pulse: true}}, 0); await wait(1000);
+  await scene.set(Object.fromEntries(rfmSix.map(i => ['b' + i, {cls: 'bad'}])), 0); await wait(300);
+  await scene.set({b2: {pulse: true}}, 0); await wait(1700);
+  });
+  /* books:refactoring:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1859,4 +1876,77 @@
   ]
   });
   /* books:software-architecture:lab:end */
+  /* books:refactoring:lab:begin */
+  /* Refactoring: a one-line edit at the top of a legacy fee rule passes the one case checked by hand and silently changes
+   six other answers. Recording what the code answers today (a characterization test) names them at once, and the edit
+   moves to where it belongs. Program and output copied from a real run (Go 1.27.5). */
+  const rfcSix = [0, 1, 2, 3, 4, 5];
+  const rfcPaid = ['0', '300', '900', '1500', '1800', '1800'], rfcFri = ['0', '200', '600', '1000', '1600', '1800'];
+  const rfcOld = ['// oldFee(minutes, lost, day)', 'rate := 300', 'if lost {', '\treturn rate*8 + 100', '}', 'if minutes <= 15 {', '\treturn 0', '}', 'hours := (minutes + 59) / 60', 'return min(hours*rate, 1800)'];
+  const rfcEdit = ['// editFee: the first edit', 'rate := 300', 'if day == "Fri" {', '\trate = 200', '}', 'if lost {', '\treturn rate*8 + 100', '}'];
+  const rfcNet = ['// main: record, then compare', 'golden := snapshot(oldFee)', 'compare("first edit",', '\tgolden, editFee)'];
+  const rfcFix = ['// fixedFee: the second edit', 'rate := 300', 'if lost {', '\treturn rate*8 + 100', '}', '// ...', 'if day == "Fri" {', '\trate = 200', '}'];
+  const rfcOut1 = ['quick check, Fri 130 min: 600'];
+  const rfcOut2 = ['first edit:','  NOT ASKED Fri lost  10 min: 2500 -> 1700','  NOT ASKED Fri lost  45 min: 2500 -> 1700','  NOT ASKED Fri lost 130 min: 2500 -> 1700','  NOT ASKED Fri lost 300 min: 2500 -> 1700','  NOT ASKED Fri lost 480 min: 2500 -> 1700','  NOT ASKED Fri lost 900 min: 2500 -> 1700','  24 rows: 4 as asked, 6 nobody asked for'];
+  const rfcOut3 = ['second edit:','  24 rows: 4 as asked, 0 nobody asked for'];
+  /* The table: 4 rows (day and ticket) x 6 durations. Cell c<row><col>. */
+  const rfcRows = ['Thu paid', 'Thu lost', 'Fri paid', 'Fri lost'], rfcMin = ['10', '45', '130', '300', '480', '900'];
+  const rfcX = i => 150 + i * 49, rfcY = r => 250 + r * 28;
+  const rfcRow = (r, vals, more) => Object.fromEntries(rfcSix.map(i => ['c' + r + i, {...(vals ? {text: vals[i]} : {}), ...more}]));
+  const rfcAll = more => Object.assign({}, ...[0, 1, 2, 3].map(r => rfcRow(r, null, more)), ...rfcRows.map((_, r) => ({['r' + r]: more})), ...rfcSix.map(i => ({['m' + i]: more})));
+  const rfcLost = Array(6).fill('2500'), rfcLow = Array(6).fill('1700');
+  /* The four cells of the Friday row that the request really changes. */
+  const rfcAsked = more => Object.fromEntries([1, 2, 3, 4].map(i => ['c2' + i, {text: rfcFri[i], ...more}]));
+  L['refactoring'] = std({
+  title: 'عدّل وادعُ',
+  items: {
+  fn: {kind: 'box', x: 122, y: 128, w: 204, h: 84, title: 'oldFee(minutes, lost, day)', text: 'rate := 300\nlost: rate*8 + 100\nelse: hours * rate', shadow: false},
+  ask: {kind: 'token', x: 338, y: 78, w: 168, r: 13, text: 'Fri: 200 per hour'},
+  quick: {kind: 'token', x: 338, y: 128, w: 168, r: 13, text: 'Fri 130 min = ?', hide: true},
+  snap: {kind: 'token', x: 338, y: 178, w: 168, r: 13, text: 'snapshot: 24 rows', cls: 'teal', hide: true},
+  ...Object.fromEntries(rfcRows.map((t, r) => ['r' + r, {kind: 'text', x: 72, y: rfcY(r) + 4, text: t, tcls: 't-mono', hide: true}])),
+  ...Object.fromEntries(rfcMin.map((t, i) => ['m' + i, {kind: 'text', x: rfcX(i), y: 228, text: t, tcls: 't-muted', hide: true}])),
+  ...Object.fromEntries([0, 1, 2, 3].flatMap(r => rfcSix.map(i => ['c' + r + i, {kind: 'box', x: rfcX(i), y: rfcY(r), w: 44, h: 22, text: r % 2 ? '2500' : rfcPaid[i], size: 'small', shadow: false, hide: true}]))),
+  sum: {kind: 'text', x: 225, y: 392, text: '', tcls: 't-big'},
+  src: src(rfcOld, 'main.go · oldFee', 20),
+  out: {kind: 'code', x: 452, y: 236, w: 292, lines: rfcOut1, title: 'go run main.go', hl: 0, hide: true},
+  net: {kind: 'code', x: 452, y: 150, w: 292, lines: rfcOut2, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out', 'net'],
+  steps: [
+  {title: 'طلب صغير على كود قديم', learn: 'دالة تعمل وليس لها اختبار', body: '<p>«موقف» برنامج مرآب سيارات كتبه أناس غادروا. الدالة <code>oldFee</code> تحسب الأجرة بالسنت: أول 15 دقيقة مجانية، ثم 300 عن كل ساعة بدأت، وبحد أعلى 1800 في اليوم. والتذكرة المفقودة غرامتها 2500. تطلب نور مديرة المرآب: «اجعلوا ساعة الجمعة بـ200». والدالة ليس لها أي اختبار.</p>', insight: 'انظر كيف تُحسب الغرامة: <code>rate*8 + 100</code>. لا أحد ممن كتبوا هذا السطر موجود ليُسأل عنه.', caption: ['rate := 300', 'متغير واحد في أعلى الدالة، وكل الحساب يمر به.'], frames: [
+    {set: {ask: {pulse: true}}, ms: 0, wait: 800},
+    {set: {fn: {pulse: true}, src: {hl: 2}}, ms: 0, wait: 800},
+    {set: {src: {hl: 4}}, ms: 0, wait: 800},
+    {set: {fn: {cls: 'on'}, src: {hl: 10}, sum: {text: 'تعديل سطر، في دالة بلا اختبار'}}, ms: 0}
+  ]},
+  {title: 'عدّل وادعُ', tag: 'حركة', learn: 'فحص يدوي لحالة واحدة', body: '<p>تضيف لينا شرطاً في أعلى الدالة: إن كان اليوم الجمعة فالسعر 200. ثم تجرّب بيدها حالة واحدة: 130 دقيقة يوم الجمعة. الناتج 600، أي ثلاث ساعات بسعر 200، كما طُلب. تبدو المهمة منتهية، ولينا على وشك أن ترسل التعديل.</p>', insight: 'لهذا الأسلوب اسم: عدّل وادعُ edit and pray. تعدّل بعناية، وتجرّب ما خطر لك، وتدعو ألا ينكسر شيء لم تجرّبه.', caption: ['quick check: 600', 'حالة واحدة جُرّبت ونجحت.'], frames: [
+    {set: {fn: {cls: ''}, sum: {text: ''}, ask: {x: 122, y: 100}}, ms: 700, wait: 100},
+    {set: {ask: {hide: true}, fn: {text: 'rate := 300, Fri 200\nlost: rate*8 + 100\nelse: hours * rate', cls: 'on', pulse: true}, src: {lines: rfcEdit, title: 'main.go · editFee', hl: 3}}, ms: 0, wait: 900},
+    {set: {quick: {hide: false, pulse: true}, src: {hl: 4}}, ms: 0, wait: 900},
+    {set: {quick: {text: 'Fri 130 min = 600', cls: 'ok', pulse: true}, out: {hide: false, hl: 1}, sum: {text: 'النتيجة كما طُلب. هل انتهينا؟'}}, ms: 0}
+  ]},
+  {title: 'ما لم يطلبه أحد', tag: 'تحذير', tagClass: 'warn', learn: 'تعديل يغيّر أكثر مما طُلب', body: '<p>لنشغّل الدالة قبل التعديل وبعده على 24 حالة: يومان، وتذكرة مدفوعة أو مفقودة، وست مُدد. أربع خانات تغيّرت كما طُلب. وست خانات لم يطلب تغييرها أحد: غرامة التذكرة المفقودة يوم الجمعة نزلت من 2500 إلى 1700، لأن الكود يحسبها من المتغير نفسه.</p>', insight: 'فحص لينا لم يكن خاطئاً، لكنه سأل عن خانة واحدة من 24. تغيّر ربع الجدول دون أن يراه أحد، وأول من سيلاحظه محاسب المرآب بعد أسابيع.', caption: ['2500 -> 1700', 'غرامة الجمعة تغيّرت، ولم يطلب ذلك أحد.'], frames: [
+    {set: {sum: {text: ''}, out: {hide: true}, quick: {pulse: false}, fn: {cls: ''}, ...rfcAll({hide: false})}, ms: 0, wait: 1100},
+    {set: {...rfcAsked({cls: 'ok'}), c22: {text: '600', cls: 'ok', pulse: true}}, ms: 0, wait: 1100, caption: ['4 as asked', 'أربع خانات تغيّرت كما طلبت نور.']},
+    {set: {...rfcRow(3, rfcLow, {cls: 'bad'}), src: {hl: 7}}, ms: 0, wait: 500},
+    {set: {c32: {pulse: true}, fn: {cls: 'bad', pulse: true}, sum: {text: 'نجح الفحص، وتغيّر ربع الجدول'}}, ms: 0, caption: ['2500 -> 1700', 'غرامة الجمعة تغيّرت، ولم يطلب ذلك أحد.']}
+  ]},
+  {title: 'الشبكة قبل التعديل', tag: 'حركة', learn: 'اختبار التوصيف characterization test', body: '<p>نعيد المحاولة بترتيب آخر. قبل أي تعديل نشغّل الدالة القديمة على الحالات كلها ونحفظ ما تجيب به، صواباً كان أو خطأ. هذا اختبار توصيف characterization test: لا يقول ما يجب أن يفعله الكود، بل يسجّل ما يفعله الآن. ثم نكرر تعديل لينا ونقارن بما حُفظ، فتظهر الصفوف الستة بأسمائها فور التشغيل.</p>', insight: 'الشبكة لا تعرف ما المطلوب. هي تعرض كل فرق، وقارئ الفروق يحكم: هذه الأربعة طُلبت، وهذه الستة لم تُطلب.', caption: ['snapshot(oldFee)', 'نسجّل ما يجيب به الكود اليوم قبل أن نلمسه.'], frames: [
+    {set: {sum: {text: ''}, quick: {hide: true}, fn: {cls: '', text: 'rate := 300\nlost: rate*8 + 100\nelse: hours * rate'}, ...rfcRow(2, rfcPaid, {cls: ''}), ...rfcRow(3, rfcLost, {cls: ''}), src: {lines: rfcNet, title: 'main.go · main', hl: 2}}, ms: 0, wait: 900},
+    {set: {snap: {hide: false, pulse: true}, ...rfcRow(0, null, {cls: 'teal'}), ...rfcRow(1, null, {cls: 'teal'}), ...rfcRow(2, null, {cls: 'teal'}), ...rfcRow(3, null, {cls: 'teal'})}, ms: 0, wait: 1200},
+    {set: {fn: {text: 'rate := 300, Fri 200\nlost: rate*8 + 100\nelse: hours * rate', cls: 'on', pulse: true}, src: {hl: 3}}, ms: 0, wait: 900, caption: ['compare', 'التعديل نفسه مرة أخرى، ثم مقارنة بما سُجّل.']},
+    {set: {...rfcAsked({cls: 'ok'}), ...rfcRow(3, rfcLow, {cls: 'bad'}), net: {hide: false, hl: 2}}, ms: 0, wait: 900},
+    {set: {c30: {pulse: true}, c35: {pulse: true}, net: {hl: 8}, sum: {text: 'الصفوف الستة ظهرت بأسمائها'}}, ms: 0, caption: ['NOT ASKED Fri lost', 'المقارنة تسمّي كل صف تغيّر دون طلب.']}
+  ]},
+  {title: 'التعديل في مكانه', tag: 'نتيجة', tagClass: 'ok', learn: 'غطِّ أولاً ثم عدّل', body: '<p>صرنا نعرف أين يوضع الشرط: بعد فرع التذكرة المفقودة، حيث تُحسب الساعات. المقارنة نفسها تطبع الآن: 24 صفاً، أربعة تغيّرت كما طُلب، وصفر لم يطلبه أحد. والغرامة 2500 في كل الأيام. والشبكة تبقى في المشروع، فمن يعدّل بعد لينا يبدأ ومعه 24 جواباً محفوظاً.</p>', insight: 'هذا ترتيب العمل في الكود القديم: سجّل ما يفعله الكود الآن، ثم عدّل. دروس المسار كلها تبني على هذه الخطوة.', caption: ['4 as asked, 0 nobody asked for', 'التعديل نفسه، وهذه المرة فوق شبكة.'], frames: [
+    {set: {sum: {text: ''}, net: {hide: true}, fn: {cls: '', text: 'rate := 300\nlost: rate*8 + 100\nFri hours: rate 200'}, src: {lines: rfcFix, title: 'main.go · fixedFee', hl: 3}}, ms: 0, wait: 900},
+    {set: {fn: {cls: 'on', pulse: true}, src: {hl: 7}}, ms: 0, wait: 900},
+    {set: {...rfcRow(3, rfcLost, {cls: 'ok'}), c32: {text: '2500', cls: 'ok', pulse: true}}, ms: 0, wait: 900},
+    {set: {snap: {cls: 'ok'}, fn: {cls: 'ok'}, out: {hide: false, lines: rfcOut3, hl: 2}, sum: {text: 'أربعة كما طُلب، ولا شيء غيرها'}}, ms: 0}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد بالمكتبة القياسية. فيه الدالة القديمة والتعديلان، والدالة <code>snapshot</code> التي تسجّل أجوبة 24 حالة، والدالة <code>compare</code> التي تقارن أي تعديل بما سُجّل.</p>', insight: 'غيّر الحد الأعلى في <code>fixedFee</code> من 1800 إلى 2000 وشغّل: يظهر صفّان من يوم الخميس تحت <code>NOT ASKED</code>، ولم تجرّب أنت شيئاً بيدك.', language: 'go', file: 'main.go', command: 'go run main.go', output: "quick check, Fri 130 min: 600\nfirst edit:\n  NOT ASKED Fri lost  10 min: 2500 -> 1700\n  NOT ASKED Fri lost  45 min: 2500 -> 1700\n  NOT ASKED Fri lost 130 min: 2500 -> 1700\n  NOT ASKED Fri lost 300 min: 2500 -> 1700\n  NOT ASKED Fri lost 480 min: 2500 -> 1700\n  NOT ASKED Fri lost 900 min: 2500 -> 1700\n  24 rows: 4 as asked, 6 nobody asked for\nsecond edit:\n  24 rows: 4 as asked, 0 nobody asked for", code: "// Edit and pray, then the same edit with a net under it.\n// One file, standard library only.\npackage main\n\nimport \"fmt\"\n\n// oldFee is the legacy rule. Nobody wrote a test for it.\nfunc oldFee(minutes int, lost bool, day string) int {\n\trate := 300\n\tif lost {\n\t\treturn rate*8 + 100\n\t}\n\tif minutes <= 15 {\n\t\treturn 0\n\t}\n\thours := (minutes + 59) / 60\n\treturn min(hours*rate, 1800)\n}\n\n// editFee is Lina's first edit: 200 per hour on Friday.\nfunc editFee(minutes int, lost bool, day string) int {\n\trate := 300\n\tif day == \"Fri\" {\n\t\trate = 200\n\t}\n\tif lost {\n\t\treturn rate*8 + 100\n\t}\n\tif minutes <= 15 {\n\t\treturn 0\n\t}\n\thours := (minutes + 59) / 60\n\treturn min(hours*rate, 1800)\n}\n\n// fixedFee sets the Friday rate where hours are charged.\nfunc fixedFee(minutes int, lost bool, day string) int {\n\trate := 300\n\tif lost {\n\t\treturn rate*8 + 100\n\t}\n\tif minutes <= 15 {\n\t\treturn 0\n\t}\n\tif day == \"Fri\" {\n\t\trate = 200\n\t}\n\thours := (minutes + 59) / 60\n\treturn min(hours*rate, 1800)\n}\n\ntype row struct {\n\tminutes int\n\tlost    bool\n\tday     string\n}\n\nvar durations = []int{10, 45, 130, 300, 480, 900}\n\n// table is 2 days x paid or lost x 6 durations: 24 rows.\nfunc table() []row {\n\tvar rows []row\n\tfor _, day := range []string{\"Thu\", \"Fri\"} {\n\t\tfor _, lost := range []bool{false, true} {\n\t\t\tfor _, m := range durations {\n\t\t\t\trows = append(rows, row{m, lost, day})\n\t\t\t}\n\t\t}\n\t}\n\treturn rows\n}\n\ntype fee func(minutes int, lost bool, day string) int\n\n// snapshot records what a rule answers for every row.\nfunc snapshot(f fee) []int {\n\tvar out []int\n\tfor _, r := range table() {\n\t\tout = append(out, f(r.minutes, r.lost, r.day))\n\t}\n\treturn out\n}\n\n// compare checks a new rule against the recorded answers.\n// The request was about parked hours on Friday: a change\n// on any other row is a change nobody asked for.\nfunc compare(name string, golden []int, next fee) {\n\tfmt.Println(name + \":\")\n\tasked, notAsked := 0, 0\n\tafter := snapshot(next)\n\tfor i, r := range table() {\n\t\tkind := \"paid\"\n\t\tif r.lost {\n\t\t\tkind = \"lost\"\n\t\t}\n\t\tswitch {\n\t\tcase golden[i] == after[i]:\n\t\tcase r.day == \"Fri\" && !r.lost:\n\t\t\tasked++\n\t\tdefault:\n\t\t\tnotAsked++\n\t\t\tfmt.Printf(\"  NOT ASKED %s %s %3d min: %d -> %d\\n\",\n\t\t\t\tr.day, kind, r.minutes, golden[i], after[i])\n\t\t}\n\t}\n\tfmt.Printf(\"  %d rows: %d as asked, %d nobody asked for\\n\",\n\t\tlen(golden), asked, notAsked)\n}\n\nfunc main() {\n\tfmt.Println(\"quick check, Fri 130 min:\",\n\t\teditFee(130, false, \"Fri\"))\n\n\t// The net: the answers of today, recorded before the edit.\n\tgolden := snapshot(oldFee)\n\tcompare(\"first edit\", golden, editFee)\n\tcompare(\"second edit\", golden, fixedFee)\n}"}
+  ]
+  });
+  /* books:refactoring:lab:end */
 })();

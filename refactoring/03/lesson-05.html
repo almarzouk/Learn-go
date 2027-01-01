@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المتغير العام في كود كبير: setter للاختبار ثم نسخة افتراضية · مسار إعادة الهيكلة والكود القديم · الأكاديمية</title>
+<meta name="description" content="كتبت لينا ثلاثة اختبارات لحزمة البوابة ونجحت كلها. ثم شغّلها خط الفحص بترتيب مخلوط، ففشل أحدها ولم يتغير فيه حرف. كل اختبار وحده صحيح، لكن الثلاثة تكت">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../refactoring/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="refactoring">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Refactoring and Legacy Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="36" data-lesson="refactoring/03/lesson-05.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الفواصل وفك الاعتماديات</a></nav>
+<h1>المتغير العام في كود كبير: setter للاختبار ثم نسخة افتراضية</h1><p class="term" lang="en" dir="ltr">Package globals, step by step</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: أخضر بالترتيب المكتوب، أحمر بغيره</a></li><li><a href="#example-2">مثال: الخطوة الأولى: ضابط للاختبار يبدّل الحالة ويعيدها</a></li><li><a href="#example-3">مثال: الخطوة الثانية: المتغير له ملف واحد</a></li><li><a href="#example-4">مثال: الخطوتان الثالثة والرابعة: نوع يملك الحالة، ومستدعٍ ينتقل</a></li><li><a href="#example-5">مثال: خمسون ترتيباً، ومرآبان في وقت واحد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-5">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كتبت لينا ثلاثة اختبارات لحزمة البوابة ونجحت كلها. ثم شغّلها خط الفحص بترتيب مخلوط، ففشل أحدها ولم يتغير فيه حرف. كل اختبار وحده صحيح، لكن الثلاثة تكتب في متغيرين عامين: خريطة السيارات <code>Open</code> والإعداد <code>Cfg</code>.</p>
+<p>في درس <a href="../../clean-code/06/lesson-06.html">الحالة العامة</a> صار المتغير العام حقلاً في نوع، في خطوة واحدة. كان هناك متغير واحد ودالتان. هنا إحدى عشرة دالة و13 استدعاءً في ثلاث حزم، فالخطوة الواحدة تعني تعديلها كلها في لقطة لا تستطيع أن تقرأها. نسلك الطريق نفسه، مقسوماً إلى خطوات تدمج كلاً منها وحدها.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تجعل اختبارات تشترك في متغير عام مستقلة اليوم، دون تعديل سطر في كود الإنتاج.</li><li>تجمع كل قراءة وكتابة للمتغير في ملف واحد، ثم تنقله إلى نوع يملكه.</li><li>تُبقي الدوال القديمة مفوِّضات من سطر واحد حتى ينتقل آخر مستدعٍ.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>المتغير العام يربط كل من يلمسه. الاختبار الذي يملأ المرآب يترك السيارات للذي بعده، والذي يجعل السعة 2 يتركها 2. والترتيب المكتوب في الملف يخفي ذلك، لأن الاختبار الذي يحتاج مرآباً فارغاً جاء أولاً. الخيار <code>-shuffle</code> يخلط الترتيب ويطبع بذرته، والبذرة نفسها تعيد الترتيب نفسه.</p>
+<p>العلاج الكامل تعرفه: نوع يملك الحالة، وكل مستخدم يأخذ نسخته. والعائق حجم الخطوة. لذلك نفصل ثلاثة أسئلة تختلط عادة: كيف تستقل الاختبارات؟ وأين يُلمس المتغير؟ ومن يملك الحالة؟ ولكل سؤال خطوة تنتهي ببناء أخضر.</p>
+<p>الأولى ضابط للاختبار يضع حالة جديدة ويعيد القديمة، ويسميه Michael Feathers static setter. والثانية تغليف المراجع encapsulate global references: كل قراءة وكتابة تمر بدالتين، فيصير للمتغير ملف واحد. ليس هذا <a href="../02/lesson-05.html">تغليف المجموعة</a> بعد، فهناك نوع يملك الخريطة ويحرس قاعدتها، وهنا لا مالك لها حتى الآن. والثالثة نوع <code>Garage</code> يحمل الحالة ودواله، وتبقى الدوال القديمة أسطراً تفوّض إلى نسخة افتراضية. هذا الشكل تعرفه من المكتبة القياسية: <code>http.Get</code> سطر يستدعي <code>http.DefaultClient</code>. والرابعة ينتقل فيها المستدعون إلى نسخة تُحقن، واحداً واحداً، وكل دالة مفوِّضة تخلو من مستدعيها تُحذف.</p>
+<p>الترتيب مهم. الخطوة الأولى لا تلمس كود الإنتاج وتعطيك شبكة، وما بعدها يعمل فوق هذه الشبكة. ولو بدأت بالثالثة لنقلت إحدى عشرة دالة واختباراتك لا تقول لك شيئاً موثوقاً.</p>
+<h2 id="example-1">مثال: أخضر بالترتيب المكتوب، أحمر بغيره</h2>
+<p>الحزمة <code>gate</code> كما ورثناها: متغيران عامان، وتسع دوال تلمس <code>Open</code>. حزمتان وبرنامج تستدعيها، والبرنامج يلعب يوماً قصيراً نحفظ ناتجه مرجعاً. والسكربت <code>orders.sh</code> يشغّل الاختبارات الثلاثة بخمسين بذرة ويعدّ الترتيبات التي تفشل. ثم نعدّ حجم المشكلة: مراجع المتغير، واستدعاءات دوال الحزمة من خارجها.</p>
+<p class="aside">أنشئ مجلداً جديداً للمثال، ونفّذ فيه <code>go mod init demo</code> مرة واحدة قبل أول أمر.</p>
+<pre data-file="gate/gate.go"><code class="language-go">// Package gate knows the cars that are inside now.
+package gate
+
+import (
+	"errors"
+	"maps"
+	"os"
+	"slices"
+	"strconv"
+)
+
+type Ticket struct {
+	Number string
+	Lost   bool
+}
+
+type Config struct{ Capacity int }
+
+var Open = map[string]Ticket{}
+var Cfg = load()
+
+func load() Config {
+	n, err := strconv.Atoi(os.Getenv("GARAGE_CAPACITY"))
+	if err != nil {
+		n = 100
+	}
+	return Config{Capacity: n}
+}
+
+func Enter(plate, number string) error {
+	if Full() {
+		return errors.New("garage full")
+	}
+	Open[plate] = Ticket{Number: number}
+	return nil
+}
+
+func Leave(plate string)         { delete(Open, plate) }
+func Count() int                 { return len(Open) }
+func Full() bool                 { return Count() &gt;= Cfg.Capacity }
+func Free() int                  { return Cfg.Capacity - Count() }
+func Find(plate string) Ticket   { return Open[plate] }
+func Number(plate string) string { return Open[plate].Number }
+func Plates() []string           { return slices.Sorted(maps.Keys(Open)) }
+
+func MarkLost(plate string) {
+	t := Find(plate)
+	t.Lost = true
+	Open[plate] = t
+}
+
+func Lost() int {
+	n := 0
+	for _, t := range Open {
+		if t.Lost {
+			n++
+		}
+	}
+	return n
+}
+
+// Clear starts a new day and returns how many cars were still inside.
+func Clear() int {
+	n := Count()
+	Open = map[string]Ticket{}
+	return n
+}
+</code></pre>
+<pre data-file="gate/gate_test.go"><code class="language-go">package gate
+
+import "testing"
+
+func TestOpensWith100Free(t *testing.T) {
+	if Free() != 100 {
+		t.Errorf("%d free, want 100", Free())
+	}
+}
+
+func TestEnterCounts(t *testing.T) {
+	Enter("12-34567", "4127")
+	if Count() != 1 {
+		t.Errorf("%d cars inside, want 1", Count())
+	}
+}
+
+func TestFullGarageRefuses(t *testing.T) {
+	Cfg.Capacity = 2
+	Enter("12-34567", "4127")
+	Enter("45-70112", "4128")
+	if err := Enter("30-11876", "4129"); err == nil {
+		t.Error("car 3 entered a garage of 2")
+	}
+}
+</code></pre>
+<pre data-file="orders.sh"><code class="language-bash"># runs the gate tests in 50 orders and counts the orders that fail
+go test -c -o gate.test ./gate
+for seed in $(seq 50); do ./gate.test -test.shuffle=$seed &gt; /dev/null || echo fail; done | grep -c fail || true
+</code></pre>
+<pre data-file="report/evening.go"><code class="language-go">package report
+
+import (
+	"fmt"
+
+	"demo/gate"
+)
+
+func Evening() string {
+	out := fmt.Sprintf("inside %d, free %d, lost tickets %d\n", gate.Count(), gate.Free(), gate.Lost())
+	for _, plate := range gate.Plates() {
+		out += fmt.Sprintf("ticket %s plate %s\n", gate.Number(plate), plate)
+	}
+	return out
+}
+</code></pre>
+<pre data-file="screen/screen.go"><code class="language-go">package screen
+
+import (
+	"fmt"
+
+	"demo/gate"
+)
+
+func Line() string {
+	if gate.Full() {
+		return "FULL"
+	}
+	return fmt.Sprintf("%d free", gate.Free())
+}
+</code></pre>
+<pre data-file="cmd/garage/main.go"><code class="language-go">// Command garage plays one short day.
+package main
+
+import (
+	"fmt"
+
+	"demo/gate"
+	"demo/report"
+	"demo/screen"
+)
+
+func main() {
+	gate.Enter("12-34567", "4127")
+	gate.Enter("45-70112", "4128")
+	gate.Enter("30-11876", "4129")
+	fmt.Println(screen.Line())
+	gate.MarkLost("45-70112")
+	gate.Leave("12-34567")
+	fmt.Print(report.Evening())
+	fmt.Println("left overnight:", gate.Clear())
+	fmt.Println(screen.Line())
+}
+</code></pre>
+<pre class="terminal"><code>$ go test ./gate
+ok  	demo/gate	0.002s
+$ go test -shuffle=1 ./gate
+-test.shuffle 1
+--- FAIL: TestEnterCounts (0.00s)
+    gate_test.go:14: 2 cars inside, want 1
+FAIL
+FAIL	demo/gate	0.003s
+FAIL
+$ go test -shuffle=2 ./gate
+-test.shuffle 2
+--- FAIL: TestOpensWith100Free (0.00s)
+    gate_test.go:7: 0 free, want 100
+FAIL
+FAIL	demo/gate	0.003s
+FAIL
+$ sh orders.sh
+40
+$ gopls references demo/gate.Open | wc -l
+9
+$ grep -roh 'gate\.[A-Z][A-Za-z]*(' report screen cmd | wc -l
+13
+$ go run ./cmd/garage | tee golden.txt
+97 free
+inside 2, free 98, lost tickets 1
+ticket 4129 plate 30-11876
+ticket 4128 plate 45-70112
+left overnight: 2
+100 free
+</code></pre>
+<p>الترتيب المكتوب ينجح، وأربعون ترتيباً من خمسين تفشل. والبذرتان أسقطتا اختبارين مختلفين برسالتين مختلفتين: سيارتان بدل واحدة، ثم لا مكان خالياً بدل مئة. الاختبار الذي تراه أحمر هو الضحية، والسبب في اختبار آخر عمل قبله. لهذا تضيع ساعات في قراءة <code>TestOpensWith100Free</code> وليس فيه خطأ.</p>
+<p>والعددان الأخيران هما سبب التقسيم: 9 مراجع داخل الحزمة، و13 استدعاءً خارجها. لو حوّلنا <code>Open</code> إلى حقل الآن لتغيّر توقيع الدوال الإحدى عشرة والاستدعاءات كلها معاً.</p>
+<h2 id="example-2">مثال: الخطوة الأولى: ضابط للاختبار يبدّل الحالة ويعيدها</h2>
+<p>الدالة <code>fresh</code> تحفظ الحالتين، وتضع مرآباً فارغاً بسعة يختارها الاختبار، وتعيد القديم بعده بـ <code>t.Cleanup</code>. والأمر <code>sed</code> يضيفها إلى الاختبارين اللذين يغيّران الحالة، ونعرض ما تبدّل فيهما. الاختبار الأول لا يحتاجها، لأنه يسأل عن حال البرنامج عند بدئه.</p>
+<pre data-file="gate/fresh_test.go"><code class="language-go">package gate
+
+import "testing"
+
+// fresh gives one test an empty garage and puts the old state back.
+func fresh(t *testing.T, capacity int) {
+	t.Helper()
+	oldOpen, oldCfg := Open, Cfg
+	t.Cleanup(func() { Open, Cfg = oldOpen, oldCfg })
+	Open, Cfg = map[string]Ticket{}, Config{Capacity: capacity}
+}
+</code></pre>
+<pre class="terminal"><code>$ git init -q &amp;&amp; git add .
+$ sed -i 's/^func TestEnterCounts.*/&amp;\n\tfresh(t, 100)/; s/Cfg.Capacity = 2/fresh(t, 2)/' gate/gate_test.go
+$ git diff -U0 | grep '^[-+]'
+--- a/gate/gate_test.go
++++ b/gate/gate_test.go
++	fresh(t, 100)
+-	Cfg.Capacity = 2
++	fresh(t, 2)
+$ go test -shuffle=2 ./gate
+ok  	demo/gate	0.002s
+$ go test -shuffle=on -count=5 ./gate
+ok  	demo/gate	0.003s
+$ sh orders.sh
+0
+$ git diff --stat -- gate/gate.go
+</code></pre>
+<p>صفر من خمسين، والأمر الأخير لا يطبع شيئاً: لم يتغير سطر في <code>gate.go</code>. الضابط هنا في ملف اختبار لأن الاختبارات في الحزمة نفسها. ولو كانت اختبارات <code>report</code> تحتاجه لوضعناه في دالة مصدّرة في <code>gate</code>، واسمها يقول إنها للاختبار.</p>
+<p>انتبه إلى معنى <code>-count=5</code> مع <code>-shuffle=on</code>: الترتيب يُخلط مرة واحدة ثم يتكرر خمس مرات. هذا يكشف حالة تبقى من جولة إلى التي بعدها، ولا يجرّب خمسة ترتيبات. من أجل ذلك كتبنا <code>orders.sh</code>.</p>
+<h2 id="example-3">مثال: الخطوة الثانية: المتغير له ملف واحد</h2>
+<p>الملف الجديد <code>state.go</code> فيه المتغير ودالتان حوله. التبديل في <code>gate.go</code> تقوم به الأداة <code>gofmt -r</code> من <a href="../02/lesson-07.html">درس إعادة التسمية</a>، وهي تعمل على شجرة الصياغة، فلا تمس كلمة في تعليق ولا الاسم في سطر الإعلان. لكنها لا تعرف الأنواع: لو كان في الملف متغير محلي اسمه <code>Open</code> لبدّلته كذلك. يبقى سطران نعدّلهما بـ <code>sed</code>: إعلان قديم يُحذف، وإسناد <code>inside() = ...</code> لا يقبله المترجم فيصير <code>reset()</code>.</p>
+<pre data-file="gate/state.go"><code class="language-go">package gate
+
+// Open is touched in this file only.
+var Open = map[string]Ticket{}
+
+func inside() map[string]Ticket { return Open }
+func reset()                    { Open = map[string]Ticket{} }
+</code></pre>
+<pre class="terminal"><code>$ gofmt -r 'Open -&gt; inside()' -w gate/gate.go
+$ sed -i '/^var Open/d; s/inside() = map.*/reset()/' gate/gate.go
+$ git diff -U0 -- gate/gate.go | grep '^+'
++++ b/gate/gate.go
++	inside()[plate] = Ticket{Number: number}
++func Leave(plate string)         { delete(inside(), plate) }
++func Count() int                 { return len(inside()) }
++func Find(plate string) Ticket   { return inside()[plate] }
++func Number(plate string) string { return inside()[plate].Number }
++func Plates() []string           { return slices.Sorted(maps.Keys(inside())) }
++	inside()[plate] = t
++	for _, t := range inside() {
++	reset()
+$ go vet ./... &amp;&amp; git diff --numstat -- gate/gate.go
+9	10	gate/gate.go
+$ gopls references demo/gate.Open | grep -v _test | wc -l
+2
+$ go test -shuffle=on -count=5 ./gate
+ok  	demo/gate	0.002s
+$ go run ./cmd/garage | diff golden.txt - &amp;&amp; echo same day
+same day
+</code></pre>
+<p>تسعة أسطر تبدّلت وسطر حُذف، ولم يتحرك شيء من مكانه. ونزل عدد مراجع <code>Open</code> من 9 إلى 2، وكلاهما في ملف واحد من سبعة أسطر. من يسأل الآن «من يكتب في هذه الخريطة؟» يبدأ من دالتين.</p>
+<p>والشبكة خضراء واليوم القصير كما هو. هذه الخطوة تُدمج وحدها، وتستطيع أن تتوقف بعدها شهراً.</p>
+<h2 id="example-4">مثال: الخطوتان الثالثة والرابعة: نوع يملك الحالة، ومستدعٍ ينتقل</h2>
+<p>الملف <code>garage.go</code> فيه النوع ودواله: الأجسام نفسها، وصار <code>inside()</code> حقلاً اسمه <code>open</code>. والملف <code>gate.go</code> صار أسطر تفويض إلى <code>Default</code>. وفي الاختبار تغيّر جسم <code>fresh</code> وحده. ثم ينتقل أول مستدعٍ: الشاشة تأخذ <code>*gate.Garage</code> معاملاً. نعدّ بعدها مستدعي ثلاث دوال مفوِّضة، ونحذف ما خلا منها.</p>
+<pre data-file="gate/garage.go"><code class="language-go">// Package gate knows the cars that are inside now.
+package gate
+
+import (
+	"errors"
+	"maps"
+	"os"
+	"slices"
+	"strconv"
+)
+
+type Ticket struct {
+	Number string
+	Lost   bool
+}
+
+type Config struct{ Capacity int }
+
+// Garage owns the cars that are inside one garage.
+type Garage struct {
+	cfg  Config
+	open map[string]Ticket
+}
+
+func New(cfg Config) *Garage { return &amp;Garage{cfg, map[string]Ticket{}} }
+
+func load() Config {
+	n, err := strconv.Atoi(os.Getenv("GARAGE_CAPACITY"))
+	if err != nil {
+		n = 100
+	}
+	return Config{Capacity: n}
+}
+
+func (g *Garage) Enter(plate, number string) error {
+	if g.Full() {
+		return errors.New("garage full")
+	}
+	g.open[plate] = Ticket{Number: number}
+	return nil
+}
+
+func (g *Garage) Leave(plate string)         { delete(g.open, plate) }
+func (g *Garage) Count() int                 { return len(g.open) }
+func (g *Garage) Full() bool                 { return g.Count() &gt;= g.cfg.Capacity }
+func (g *Garage) Free() int                  { return g.cfg.Capacity - g.Count() }
+func (g *Garage) Find(plate string) Ticket   { return g.open[plate] }
+func (g *Garage) Number(plate string) string { return g.open[plate].Number }
+func (g *Garage) Plates() []string           { return slices.Sorted(maps.Keys(g.open)) }
+
+func (g *Garage) MarkLost(plate string) {
+	t := g.Find(plate)
+	t.Lost = true
+	g.open[plate] = t
+}
+
+func (g *Garage) Lost() int {
+	n := 0
+	for _, t := range g.open {
+		if t.Lost {
+			n++
+		}
+	}
+	return n
+}
+
+// Clear starts a new day and returns how many cars were still inside.
+func (g *Garage) Clear() int {
+	n := g.Count()
+	g.open = map[string]Ticket{}
+	return n
+}
+</code></pre>
+<pre data-file="gate/gate.go"><code class="language-go">package gate
+
+// Default is the garage behind the package functions, until the last caller is gone.
+var Default = New(load())
+
+func Enter(plate, number string) error { return Default.Enter(plate, number) }
+func Leave(plate string)               { Default.Leave(plate) }
+func Count() int                       { return Default.Count() }
+func Full() bool                       { return Default.Full() }
+func Free() int                        { return Default.Free() }
+func Find(plate string) Ticket         { return Default.Find(plate) }
+func Number(plate string) string       { return Default.Number(plate) }
+func Plates() []string                 { return Default.Plates() }
+func MarkLost(plate string)            { Default.MarkLost(plate) }
+func Lost() int                        { return Default.Lost() }
+func Clear() int                       { return Default.Clear() }
+</code></pre>
+<pre data-file="gate/fresh_test.go"><code class="language-go">package gate
+
+import "testing"
+
+// fresh gives one test an empty garage and puts the old state back.
+func fresh(t *testing.T, capacity int) {
+	t.Helper()
+	old := Default
+	t.Cleanup(func() { Default = old })
+	Default = New(Config{Capacity: capacity})
+}
+</code></pre>
+<pre data-file="screen/screen.go"><code class="language-go">package screen
+
+import (
+	"fmt"
+
+	"demo/gate"
+)
+
+func Line(g *gate.Garage) string {
+	if g.Full() {
+		return "FULL"
+	}
+	return fmt.Sprintf("%d free", g.Free())
+}
+</code></pre>
+<pre class="terminal"><code>$ rm gate/state.go
+$ sed -i 's/screen.Line()/screen.Line(gate.Default)/' cmd/garage/main.go
+$ go vet ./... &amp;&amp; go test -shuffle=on -count=5 ./gate
+ok  	demo/gate	0.002s
+$ go run ./cmd/garage | diff golden.txt - &amp;&amp; echo same day
+same day
+$ grep -ow Open gate/*.go | wc -l
+0
+$ for f in Full Free Find; do echo "$f: $(gopls references demo/gate.$f | wc -l)"; done
+Full: 0
+Free: 3
+Find: 0
+$ sed -i '/^func Full/d; /^func Find/d' gate/gate.go
+$ go vet ./... &amp;&amp; go run ./cmd/garage | diff golden.txt - &amp;&amp; echo same day
+same day
+</code></pre>
+<p>الاختبارات الثلاثة لم يتغير فيها حرف، لأنها تصل إلى الحالة عبر <code>fresh</code> لا عبر المتغير. و<code>Open</code> صار غير موجود: صفر. والمستدعون الذين لم ينتقلوا، <code>report</code> والبرنامج، لا يعرفون أن شيئاً حدث.</p>
+<p>الدالة <code>Full</code> كانت الشاشة آخر من يستدعيها، و<code>Find</code> لم يكن يستدعيها أحد من الخارج أصلاً، فحُذفتا والبناء نجح. و<code>Free</code> ما زال لها مستدعون، فبقيت. هكذا ينتهي العمل: كل مستدعٍ ينتقل يُفرغ دوالاً، وحين تفرغ كلها تُحذف <code>Default</code> معها، وينشئ <code>main</code> مرآبه ويمرره.</p>
+<h2 id="example-5">مثال: خمسون ترتيباً، ومرآبان في وقت واحد</h2>
+<p>ثلاثة أسئلة: هل صمدت الخمسون؟ وماذا كسبنا فوق ما أعطاه الضابط؟ اختبار يبني مرآبين بسعتين مختلفتين ويعملان متوازيين مع كاشف السباق. ثم نأخذ نسخة من المجلد ونحذف منها إعادة الحالة في <code>fresh</code>، لنتأكد أن العدّ يشعر بذلك.</p>
+<pre data-file="gate/garage_test.go"><code class="language-go">package gate
+
+import (
+	"strconv"
+	"testing"
+)
+
+func TestTwoGarages(t *testing.T) {
+	for _, capacity := range []int{1, 2} {
+		t.Run(strconv.Itoa(capacity)+" places", func(t *testing.T) {
+			t.Parallel()
+			g := New(Config{Capacity: capacity})
+			g.Enter("12-34567", "4127")
+			if g.Full() != (capacity == 1) {
+				t.Errorf("capacity %d, full %t", capacity, g.Full())
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ sh orders.sh
+0
+$ go test -race -run TwoGarages ./gate
+ok  	demo/gate	1.010s
+$ cp -r . ../broken &amp;&amp; cd ../broken
+$ sed -i '/old := /d; /t.Cleanup/d' gate/fresh_test.go
+$ sh orders.sh
+31
+</code></pre>
+<p>مرآبان في برنامج واحد، بلا <code>fresh</code> وبلا ترتيب، وكاشف السباق صامت. هذا لم يكن ممكناً مع المتغير العام بأي ضابط، لأن الضابط يبدّل حالة واحدة يشترك فيها الجميع.</p>
+<p>والنسخة المكسورة تفشل في 31 ترتيباً من خمسين. الاختبار الذي يبدأ بـ <code>fresh</code> لا يتضرر، والذي يقرأ الحالة الأصلية يجد مرآب غيره. الضابط بلا إعادة نصف ضابط.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>في خط الفحص يظهر هذا اختباراً يفشل أحياناً ويُعاد تشغيله. اجعل الأمر فيه <code>go test -shuffle=on ./...</code>، فهو يطبع سطر <code>-test.shuffle</code> ومعه البذرة عند الفشل. خذ الرقم وشغّل <code>go test -shuffle=&lt;seed&gt; ./gate</code> على جهازك، ويعود الفشل نفسه كل مرة ما دامت الاختبارات هي نفسها.</p>
+<p>ولتعرف أين الخطر قبل أن يظهر، اعرض المتغيرات العامة التي تبدأ بقيمة: <code>grep -rnE '^var [A-Za-z]+ += ' --include='*.go' .</code>. على كود الدرس القديم يعطي سطرين، <code>Open</code> و<code>Cfg</code>. ثم اسأل عن كل منها كم موضعاً يكتب فيه. متغير يُكتب مرة عند البدء ولا يُكتب بعدها، كجدول ثابت، لا يستحق هذا العمل.</p>
+<p>وفي التشغيل للمتغير نفسه وجه آخر: طلبان في وقت واحد يكتبان في الخريطة، فيتوقف البرنامج كله بالرسالة <code>fatal error: concurrent map writes</code>. النوع <code>Garage</code> لا يمنع هذا وحده، لكنه يعطي القفل مكاناً واحداً يوضع فيه.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>ضابط للاختبار ثم توقف</td><td>كود لا تنوي تغييره قريباً، واختباراته تتعثر بالترتيب</td><td>المتغير كما كان، والاختبارات لا تعمل متوازية</td></tr><tr><td>نسخة افتراضية ودوال مفوِّضة</td><td>مستدعون كثيرون لا ينتقلون معاً</td><td>ما زالت حالة عامة بشكل أفضل، وكل مفوِّضة سطر يُصان حتى يُحذف</td></tr><tr><td>نقل المستدعين كلهم إلى نسخة تُحقن من <a href="../../dependency-injection/03/lesson-02.html">جذر التركيب</a></td><td>تحتاج أكثر من نسخة في البرنامج، أو اختبارات متوازية</td><td>معامل جديد في كل دالة على الطريق من <code>main</code></td></tr><tr><td>البقاء على النسخة الافتراضية نهائياً</td><td>برنامج فيه مرآب واحد فعلاً، والحالة لا تتغير من دوال كثيرة</td><td>من يقرأ توقيع الدالة لا يرى ما تلمسه، كما في <a href="../../design-patterns/02/lesson-07.html">Singleton</a></td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>إصلاح الاختبار الأحمر بنقله إلى أعلى الملف</strong> الترتيب المكتوب عاد أخضر، والتداخل باقٍ ينتظر بذرة أخرى. أصلح من يترك الحالة وراءه لا من يجدها.</li><li><strong>تحويل المتغير إلى حقل في اللقطة نفسها مع المستدعين كلهم</strong> الفرق مئات الأسطر، ومن يراجعه يبحث عن خطأ بين أسطر منقولة. افصل: ضابط، ثم تغليف المراجع، ثم النوع، ثم المستدعون.</li><li><strong>ترك الدوال المفوِّضة دون متابعة</strong> بعد سنة نصف الكود على النسخة الافتراضية ونصفه على نسخة محقونة، وكل منهما يرى مرآباً. عدّ مستدعي كل مفوِّضة واحذف ما خلا منها في اللقطة نفسها.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انقل التقرير: <code>Evening</code> تأخذ <code>*gate.Garage</code>، و<code>main</code> تمرر <code>gate.Default</code>. يجب أن يبقى الناتج مطابقاً لـ <code>golden.txt</code>. أي ثلاث دوال مفوِّضة خلت تماماً من المراجع، وأي اثنتين بقي لهما مستدعٍ في الاختبارات وحدها؟</li><li>استدعِ <code>MarkLost</code> للوحة ليست في المرآب، واكتب ما يحدث لـ <code>Count</code> في اختبار توصيف يبدأ بـ <code>fresh</code>. ستجد سلوكاً غريباً. ثبّته كما هو ولا تصلحه في لقطة من لقطات هذا الدرس، واشرح لماذا.</li><li>أضف أول سطرين في الاختبارين اللذين يستدعيان <code>fresh</code>: <code>t.Parallel()</code> ثم <code>time.Sleep(10 * time.Millisecond)</code> حتى يتداخلا. شغّل <code>go test -race ./gate</code> على جهاز له أكثر من نواة، ويجب أن ترى <code>DATA RACE</code>. أعد كتابة اختبار المرآب الممتلئ بـ <code>New</code> بدل <code>fresh</code>، وأبقِ التوازي فيه وحده، حتى يصمت الكاشف.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>متغير عام تستخدمه عشرات الدوال، واختباراته تفشل بحسب الترتيب. كيف تعالجه دون لقطة ضخمة؟</summary><div><p>أبدأ بضابط للاختبار يبدّل الحالة ويعيدها بـ <code>t.Cleanup</code>، فتستقل الاختبارات اليوم. ثم أمرر كل قراءة وكتابة عبر دالتين في ملف واحد، ثم أنقل الحالة إلى نوع وأترك الدوال القديمة تفوّض إلى نسخة افتراضية. بعدها ينتقل المستدعون واحداً واحداً، وأحذف كل مفوِّضة تخلو. أستطيع أن أتوقف بعد أي خطوة والبناء أخضر.</p></div></details><details class="qa"><summary>ما رأيك في نمط النسخة الافتراضية كما في <code>http.DefaultClient</code>؟</summary><div><p>مفيد حين يكون للأغلب نسخة واحدة معقولة، ويبقى النوع متاحاً لمن يريد غيرها. وهو محطة جيدة في كود قديم لأنه يحفظ التواقيع. عيبه أنه حالة عامة: من يغيّرها يغيّرها للجميع، ولا يظهر ذلك في توقيع أحد. لذلك لا أجعل المكتبات التي أكتبها تعتمد عليه في الداخل، وأمرر النسخة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://pkg.go.dev/cmd/go#hdr-Testing_flags">Go: خيارات الاختبار، ومنها -shuffle</a></li><li><a href="https://pkg.go.dev/net/http#pkg-variables">Go: المتغير http.DefaultClient</a></li><li><a href="https://www.oreilly.com/library/view/working-effectively-with/0131177052/">Michael Feathers: Working Effectively with Legacy Code</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="refactoring/03/lesson-05.html"></div><script type="application/json" id="quiz-data">[{"q":"فشل \u003ccode>TestOpensWith100Free\u003c/code> مع البذرة 2. أين تبحث عن السبب؟","options":["في جسم هذا الاختبار، فهو الذي أعطى رقماً خاطئاً","في الأداة نفسها، لأن الخلط يكسر اختبارات سليمة","في اختبار عمل قبله وترك الحالة العامة على ما هي","في الدالة \u003ccode>Free\u003c/code>، لأنها حسبت المكان الخالي خطأ"],"answer":2,"why":"الاختبار الفاشل يقرأ حالة كتبها غيره، والبذرة تحدد من سبقه."},{"q":"ما الذي أعطته الخطوة الثانية، وكل الاختبارات كانت خضراء قبلها؟","options":["صارت الاختبارات مستقلة بعضها عن بعض لأول مرة","صار كل مستدعٍ خارجي يملك خريطة سيارات خاصة به وحده","صارت الدوال القديمة تفوّض إلى نسخة افتراضية","صار للمتغير ملف واحد يقرؤه من يريد نقله بعدها"],"answer":3,"why":"تغليف المراجع لا يغيّر سلوكاً ولا يعطي استقلالاً، لكنه يجعل الخطوة الثالثة تعديلاً في مكان واحد."},{"q":"لماذا احتاج اختبار المرآبين المتوازيين إلى النوع \u003ccode>Garage\u003c/code> ولم يكفه \u003ccode>fresh\u003c/code>؟","options":["لأن \u003ccode>fresh\u003c/code> يبدّل حالة واحدة يراها الاختباران معاً","لأن \u003ccode>t.Cleanup\u003c/code> لا يعمل داخل اختبار يستدعي \u003ccode>t.Parallel\u003c/code>","لأن كاشف السباق يرفض كل اختبار فيه متغير عام","لأن \u003ccode>fresh\u003c/code> لا يستطيع أن يضع سعة أصغر من مئة"],"answer":0,"why":"الضابط يجعل الاختبارات متتابعة بلا أثر بينها، والنوع يعطي كلاً منها حالته في الوقت نفسه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../refactoring/03/lesson-04.html">السابق · مُنشئ يبني اعتمادياته: parameterize constructor والتوقيع القديم باقٍ</a><a href="../../refactoring/03/lesson-06.html">التالي · الفواصل في Python: monkeypatch وأين تضع الرقعة</a></nav></main>
+</div></div>
+</body></html>
