@@ -70,7 +70,7 @@
     {id: 'stack', label: '+ · لغات وأطر', x: 392, y: 492, lx: 366, ly: 574, tracks: [['typescript', 'TS', 'لغة TypeScript', 'JavaScript مع أنواع يفحصها المترجم قبل التشغيل.'], ['python', 'Py', 'لغة Python', 'لغة سهلة القراءة للواجهات والبيانات والأتمتة.'], ['fastapi', 'FastAPI', 'إطار FastAPI', 'واجهات Python سريعة: تحقق ووثائق من تلميحات الأنواع.']]},
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
     {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
-    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.']]}
+    {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.'], ['software-architecture', 'C4', 'معمارية البرمجيات', 'قرارات يصعب التراجع عنها: كيف تقيسها وتختار بينها وتحرس ما اخترت.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -85,7 +85,7 @@
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
     view: [44, 4, 700, 742],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم مساران في مكتبة المهندس.',
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم ثلاثة مسارات في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -523,6 +523,25 @@
   await scene.set({a: {cls: 'on', pulse: true}, b: {cls: 'teal', pulse: true}, k: {hide: false}}, 0); await wait(1700);
   });
   /* books:domain-driven-design:scene:end */
+  /* books:software-architecture:scene:begin */
+  /* Software architecture: the drawing allows three arrows. A fourth one, domain -> store, slips into the code,
+   and the check that reads the imports turns from ok to FAIL. */
+  const sarmBox = (x, y, text) => ({kind: 'box', x, y, w: 86, h: 34, text, size: 'small', shadow: false});
+  S['software-architecture'] = mini({
+  e1: {kind: 'edge', from: 'a', to: 'b'},
+  e2: {kind: 'edge', from: 'b', to: 'c'},
+  e3: {kind: 'edge', from: 'b', to: 'd'},
+  x: {kind: 'edge', from: 'c', to: 'd', cls: 'muted', hide: true},
+  a: sarmBox(58, 62, 'httpapi'), b: sarmBox(180, 62, 'app'), c: sarmBox(302, 62, 'domain'), d: sarmBox(241, 152, 'store'),
+  chk: {kind: 'token', x: 84, y: 152, w: 104, r: 12, text: 'ok', cls: 'ok'}
+  }, async scene => {
+  await wait(700);
+  await scene.set({c: {pulse: true}}, 0); await wait(500);
+  await scene.set({x: {hide: false}}, 0); await wait(1000);
+  await scene.set({chk: {pulse: true}}, 0); await wait(400);
+  await scene.set({x: {cls: 'bad'}, c: {cls: 'bad'}, chk: {text: 'FAIL', cls: 'bad', pulse: true}}, 0); await wait(1800);
+  });
+  /* books:software-architecture:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -1773,4 +1792,71 @@
   ]
   });
   /* books:domain-driven-design:lab:end */
+  /* books:software-architecture:lab:begin */
+  /* Software architecture: the drawing on the wall has three import arrows; a shortcut adds a fourth, domain -> store, that no
+   drawing shows. A rule checked against the parsed imports finds it, and an interface turns the arrow around.
+   Program, its output and the compiler message copied from real runs (Go 1.27.5). */
+  const sarParcel = ['// domain/parcel.go', 'package domain', '', '// imports nothing of ours', 'type Parcel struct {', '\tID     string', '\tCity   string', '\tWeight int // kg', '}'];
+  const sarCount = ['// domain/count.go', 'package domain', '', 'import "demo/store"', '', 'func CountToday() (int, error) {', '\treturn store.CountParcels()', '}'];
+  const sarStore = ['// store/db.go, weeks later', 'package store', '', 'func CountParcels(', '\tctx context.Context,', '\tday time.Time,', ') (int, error) {'];
+  const sarRules = ['// main.go: the rule table', 'type rule struct{ from, to string }', '', 'var rules = []rule{', '\t{"domain", "store"},', '\t{"domain", "httpapi"},', '}'];
+  const sarFixed = ['// domain/count.go', 'package domain', '', 'type ParcelCounter interface {', '\tCountToday() (int, error)', '}', '', '// store implements it, app wires it'];
+  const sarOut1 = ['drifted:','  app -> domain','  app -> store','  domain -> store','  httpapi -> app','  FAIL domain/count.go imports demo/store','       rule: domain must not import store'];
+  const sarOut2 = ['fixed:','  app -> domain','  app -> store','  httpapi -> app','  store -> domain','  ok: 2 rules, 0 violations'];
+  const sarBox = (x, y, text) => ({kind: 'box', x, y, w: 112, h: 48, text, shadow: false});
+  L['software-architecture'] = std({
+  title: 'سهم لا يظهر في الرسم',
+  items: {
+  wall: {kind: 'text', x: 100, y: 66, text: 'في الرسم: 3 أسهم', tcls: 't-muted'},
+  real: {kind: 'text', x: 100, y: 92, text: 'في الكود: 3 أسهم', tcls: 't-muted'},
+  e1: {kind: 'edge', from: 'api', to: 'app'},
+  e2: {kind: 'edge', from: 'app', to: 'dom'},
+  e3: {kind: 'edge', from: 'app', to: 'st'},
+  drift: {kind: 'edge', from: 'dom', to: 'st', cls: 'muted', hide: true},
+  impl: {kind: 'edge', from: 'st', to: 'dom', cls: 'flow teal', hide: true},
+  api: sarBox(80, 160, 'httpapi'), app: sarBox(225, 160, 'app'), dom: sarBox(370, 160, 'domain'),
+  st: sarBox(298, 300, 'store'),
+  ce: {kind: 'text', x: 370, y: 116, text: 'Ce = 0', tcls: 't-mono'},
+  rule: {kind: 'token', x: 108, y: 262, w: 170, r: 13, text: 'deny domain -> store', hide: true},
+  res: {kind: 'token', x: 108, y: 312, w: 190, r: 13, text: '', hide: true},
+  sum: {kind: 'text', x: 225, y: 392, text: '', tcls: 't-big'},
+  src: src(sarParcel, 'domain/parcel.go', 20),
+  out: {kind: 'code', x: 452, y: 216, w: 292, lines: sarOut1, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+  {title: 'الرسم على الحائط', learn: 'السهم بين حزمتين هو استيراد', body: '<p>«واصل» شركة توصيل طرود، ونظامها أربع حزم Go. رسمت لينا المعمارية على الحائط، وكل سهم فيه يعني <code>import</code>: <code>httpapi</code> تستورد <code>app</code>، و<code>app</code> تستورد <code>domain</code> و<code>store</code>. أما <code>domain</code>، وفيها قواعد العمل، فلا تستورد أياً من حزم النظام.</p>', insight: 'الرقم <code>Ce</code> هو الاقتران الصادر efferent coupling: عدد حزم النظام التي تستوردها الحزمة. هو عند <code>domain</code> صفر، فلا يكسرها تغيير في غيرها.', caption: ['import', 'ثلاثة أسهم، وحزمة القواعد لا تعتمد على أحد.'], frames: [
+    {set: {api: {pulse: true}, e1: {cls: 'flow'}}, ms: 0, wait: 600},
+    {set: {app: {pulse: true}, e2: {cls: 'flow'}}, ms: 0, wait: 600},
+    {set: {e3: {cls: 'flow'}, st: {pulse: true}}, ms: 0, wait: 700},
+    {set: {dom: {cls: 'on', pulse: true}, src: {hl: 4}, sum: {text: 'domain لا تستورد شيئاً من النظام'}}, ms: 0}
+  ]},
+  {title: 'اختصار قبل الموعد', tag: 'حركة', learn: 'سهم جديد في الكود وحده', body: '<p>يحتاج عمر عدد طرود اليوم في قاعدة داخل <code>domain</code>، والتسليم غداً. الدالة جاهزة في <code>store</code>، فيضيف سطراً واحداً إلى <code>domain/count.go</code>: <code>import "demo/store"</code>. البناء ينجح والاختبارات خضراء، والرسم على الحائط لم يلمسه أحد.</p>', insight: 'لا شيء ينبّه إلى ما حدث. الرسم يتغير حين يتذكره أحد، والكود يتغير كل يوم.', caption: ['import "demo/store"', 'سطر واحد أضاف سهماً لا يراه الرسم.'], frames: [
+    {set: {e1: {cls: ''}, e2: {cls: ''}, e3: {cls: ''}, dom: {cls: ''}, sum: {text: ''}, src: {lines: sarCount, title: 'domain/count.go', hl: 0}}, ms: 0, wait: 600},
+    {set: {dom: {pulse: true}, src: {hl: 4}}, ms: 0, wait: 700},
+    {set: {drift: {hide: false}, real: {text: 'في الكود: 4 أسهم', tcls: 't-accent'}}, ms: 0, wait: 800},
+    {set: {ce: {text: 'Ce = 1'}, src: {hl: 7}, sum: {text: 'الرسم يقول 3، والكود يقول 4'}}, ms: 0}
+  ]},
+  {title: 'تعديل بعيد يكسر القواعد', tag: 'تحذير', tagClass: 'warn', learn: 'الرسم والكود يختلفان', body: '<p>بعد أسابيع تغيّر سارة توقيع <code>store.CountParcels</code> ليأخذ السياق واليوم. بحسب الرسم لا يمس هذا التعديل إلا <code>app</code>. لكن البناء يفشل في <code>domain</code>، والمترجم يقول: <code>not enough arguments in call to store.CountParcels</code>. وتبيّن معه أن كل اختبار يمر بالدالة <code>CountToday</code> يحتاج قاعدة بيانات، لأنه يستدعي <code>store</code>.</p>', insight: 'حين يختلف الرسم والكود فالكود هو الصادق. قرار يُتخذ بالنظر إلى رسم قديم يُبنى على معلومة خاطئة.', caption: ['go build ./...', 'تعديل في store كسر domain، والرسم لا يفسّر السبب.'], frames: [
+    {set: {sum: {text: ''}, st: {cls: 'warn', pulse: true}, src: {lines: sarStore, title: 'store/db.go', hl: 4}}, ms: 0, wait: 900},
+    {set: {drift: {cls: 'bad'}, src: {hl: 5}}, ms: 0, wait: 700},
+    {set: {dom: {cls: 'bad', pulse: true}, res: {hide: false, text: 'go build: domain fails', cls: 'bad'}, sum: {text: 'السهم الخفي له ثمن'}}, ms: 0}
+  ]},
+  {title: 'قاعدة تقرأ الكود', tag: 'حركة', learn: 'دالة الملاءمة fitness function', body: '<p>الرسم لا يحرس نفسه. نكتب القاعدة بياناً: <code>domain</code> لا تستورد <code>store</code>. ثم نكتب برنامجاً صغيراً يقرأ الاستيرادات الحقيقية من الملفات بالحزمة <code>go/parser</code> ويقارنها بجدول القواعد. هذا الفحص يسمى دالة ملاءمة fitness function: فحص آلي لصفة في المعمارية، يفشل حين تُخالَف.</p>', insight: 'الفحص يذكر اسم الملف والقاعدة. لو كان يعمل مع الاختبارات يوم أضاف عمر السطر لظهر الخطأ في اليوم نفسه، لا بعد أسابيع.', caption: ['FAIL domain/count.go', 'القاعدة وجدت السهم وسمّت الملف الذي أدخله.'], frames: [
+    {set: {st: {cls: ''}, res: {hide: true}, sum: {text: ''}, dom: {cls: ''}, src: {lines: sarRules, title: 'main.go', hl: 4}}, ms: 0, wait: 500},
+    {set: {rule: {hide: false, pulse: true}, src: {hl: 5}}, ms: 0, wait: 900},
+    {set: {rule: {x: 348, y: 232}}, ms: 800, wait: 200},
+    {set: {rule: {cls: 'bad', pulse: true}, dom: {cls: 'bad'}, out: {hide: false, hl: 4}}, ms: 0, wait: 900},
+    {set: {res: {hide: false, text: 'FAIL domain/count.go', cls: 'bad'}, out: {hl: 6}, sum: {text: 'الفحص يقرأ الكود، لا الرسم'}}, ms: 0}
+  ]},
+  {title: 'السهم ينقلب', tag: 'نتيجة', tagClass: 'ok', learn: 'واجهة في domain تعكس الاعتماد', body: '<p>تبقى الحاجة قائمة: <code>domain</code> تريد عدد الطرود. فتعلن هي واجهة صغيرة بما تحتاجه، <code>ParcelCounter</code>، وتنفذها <code>store</code>، وتربط <code>app</code> بينهما عند التشغيل. اختفى الاستيراد من <code>domain</code>، وظهر سهم جديد اتجاهه من <code>store</code> إلى <code>domain</code>. الفحص يطبع <code>ok</code>، ولينا تضيف السهم الجديد إلى الرسم.</p>', insight: 'عاد <code>Ce</code> عند <code>domain</code> إلى صفر. تغيير توقيع في <code>store</code> لا يصل الآن إلى القواعد، والفحص يمنع رجوع السهم القديم.', caption: ['ok: 2 rules, 0 violations', 'الرسم والكود متفقان، وفحص يحرس الاتفاق.'], frames: [
+    {set: {sum: {text: ''}, res: {hide: true}, out: {hide: true}, rule: {x: 108, y: 262, cls: ''}, drift: {cls: 'bad'}, src: {lines: sarFixed, title: 'domain/count.go', hl: 4}}, ms: 500, wait: 500},
+    {set: {drift: {hide: true}, dom: {cls: '', pulse: true}, ce: {text: 'Ce = 0'}, src: {hl: 5}}, ms: 0, wait: 800},
+    {set: {impl: {hide: false}, st: {pulse: true}, src: {hl: 8}, wall: {text: 'في الرسم: 4 أسهم'}, real: {tcls: 't-muted'}}, ms: 0, wait: 900},
+    {set: {dom: {cls: 'ok'}, rule: {cls: 'ok'}, res: {hide: false, text: 'ok: 0 violations', cls: 'ok'}, out: {hide: false, lines: sarOut2, hl: 6}, sum: {text: 'الاعتماد يتجه الآن نحو القواعد'}}, ms: 0}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد بالمكتبة القياسية. يحمل ملفات الحزم الأربع نصوصاً، فيقرأ استيراداتها بالحزمة <code>go/parser</code> ويطبع الأسهم ثم نتيجة القواعد، مرة للكود بعد الاختصار ومرة بعد الإصلاح.</p>', insight: 'أضف القاعدة <code>{"app", "httpapi"}</code> إلى الجدول، ثم أضف <code>import "demo/httpapi"</code> إلى نص <code>app/app.go</code> وشغّل: يظهر في المرتين سطر <code>FAIL</code> جديد باسم الملف.', language: 'go', file: 'main.go', command: 'go run main.go', output: "drifted:\n  app -> domain\n  app -> store\n  domain -> store\n  httpapi -> app\n  FAIL domain/count.go imports demo/store\n       rule: domain must not import store\nfixed:\n  app -> domain\n  app -> store\n  httpapi -> app\n  store -> domain\n  ok: 2 rules, 0 violations", code: "// A fitness function: import rules checked against the code.\n// One file, standard library only.\npackage main\n\nimport (\n\t\"fmt\"\n\t\"go/parser\"\n\t\"go/token\"\n\t\"maps\"\n\t\"path\"\n\t\"slices\"\n\t\"strconv\"\n\t\"strings\"\n)\n\n// The code after the shortcut. File name -> source; only the\n// package line and the imports matter here.\nvar drifted = map[string]string{\n\t\"httpapi/api.go\": `package httpapi\nimport \"demo/app\"`,\n\t\"app/app.go\": `package app\nimport \"demo/domain\"\nimport \"demo/store\"`,\n\t\"domain/parcel.go\": `package domain`,\n\t\"domain/count.go\": `package domain\nimport \"demo/store\"`,\n\t\"store/db.go\": `package store\nimport \"database/sql\"`,\n}\n\n// The architecture as data: from must not import to.\ntype rule struct{ from, to string }\n\nvar rules = []rule{\n\t{\"domain\", \"store\"},\n\t{\"domain\", \"httpapi\"},\n}\n\ntype edge struct{ file, from, to string }\n\n// imports parses every file and returns the arrows between\n// the packages of our module.\nfunc imports(files map[string]string) []edge {\n\tvar edges []edge\n\tfset := token.NewFileSet()\n\tfor _, name := range slices.Sorted(maps.Keys(files)) {\n\t\tf, err := parser.ParseFile(fset, name, files[name],\n\t\t\tparser.ImportsOnly)\n\t\tif err != nil {\n\t\t\tpanic(err)\n\t\t}\n\t\tfrom := path.Dir(name)\n\t\tfor _, spec := range f.Imports {\n\t\t\timp, _ := strconv.Unquote(spec.Path.Value)\n\t\t\tto, ours := strings.CutPrefix(imp, \"demo/\")\n\t\t\tif ours {\n\t\t\t\tedges = append(edges, edge{name, from, to})\n\t\t\t}\n\t\t}\n\t}\n\treturn edges\n}\n\nfunc check(title string, files map[string]string) {\n\tfmt.Println(title + \":\")\n\tedges := imports(files)\n\tfor _, e := range edges {\n\t\tfmt.Printf(\"  %s -> %s\\n\", e.from, e.to)\n\t}\n\tviolations := 0\n\tfor _, e := range edges {\n\t\tif slices.Contains(rules, rule{e.from, e.to}) {\n\t\t\tviolations++\n\t\t\tfmt.Printf(\"  FAIL %s imports demo/%s\\n\",\n\t\t\t\te.file, e.to)\n\t\t\tfmt.Printf(\"       rule: %s must not import %s\\n\",\n\t\t\t\te.from, e.to)\n\t\t}\n\t}\n\tif violations == 0 {\n\t\tfmt.Printf(\"  ok: %d rules, 0 violations\\n\",\n\t\t\tlen(rules))\n\t}\n}\n\nfunc main() {\n\tcheck(\"drifted\", drifted)\n\n\t// The fix changes two files: domain drops its import,\n\t// and store imports domain to implement its interface.\n\tfixed := maps.Clone(drifted)\n\tfixed[\"domain/count.go\"] = `package domain`\n\tfixed[\"store/db.go\"] = `package store\nimport \"database/sql\"\nimport \"demo/domain\"`\n\tcheck(\"fixed\", fixed)\n}"}
+  ]
+  });
+  /* books:software-architecture:lab:end */
 })();
