@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الفواصل في Python: monkeypatch وأين تضع الرقعة · مسار إعادة الهيكلة والكود القديم · الأكاديمية</title>
+<meta name="description" content="في المرآب سكربت Python قديم يعمل كل ليلة: يحسب كم على السيارات التي ما زالت في الداخل، ويرسل سطراً إلى جهاز المكتب. أرادت لينا أن تثبّته قبل أن تلمسه.">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../refactoring/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="refactoring">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Refactoring and Legacy Code</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="36" data-lesson="refactoring/03/lesson-06.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">الفواصل وفك الاعتماديات</a></nav>
+<h1>الفواصل في Python: monkeypatch وأين تضع الرقعة</h1><p class="term" lang="en" dir="ltr">Where to patch in Python</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: رقعتان، ولم تصب أي منهما</a></li><li><a href="#example-2">مثال: الرقعة حيث يُبحث عن الاسم</a></li><li><a href="#example-3">مثال: بلا ملف ولا شبكة، والأصل يعود</a></li><li><a href="#example-4">مثال: معامل بقيمة افتراضية لا يعرف شكل الاستيراد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في المرآب سكربت Python قديم يعمل كل ليلة: يحسب كم على السيارات التي ما زالت في الداخل، ويرسل سطراً إلى جهاز المكتب. أرادت لينا أن تثبّته قبل أن تلمسه. الفكرة في Python تبدو أسهل من Go، فكل اسم يمكن تبديله أثناء التشغيل، و<a href="../../python/06/lesson-05.html">pytest</a> فيه <code>monkeypatch</code> لهذا الغرض بعينه. كتبت رقعتين، واحدة للسعر وواحدة للساعة، ولم تصب أي منهما.</p>
+<p>الأولى لم تقل شيئاً: الدالة الحقيقية عملت كأن الرقعة غير موجودة. والثانية رفضتها اللغة. السؤال في هذا الدرس ليس كيف تبدّل، بل أين تضع الرقعة. وما تضعه مكان الأصل تعرف أنواعه من <a href="../../dependency-injection/08/lesson-01.html">بدائل الاختبار</a>.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحدّد الاسم الذي يبحث عنه الكود فعلاً، وتضع الرقعة عليه لا على مصدره.</li><li>تفتح فاصلاً للساعة ولاتصال الشبكة في سكربت لم يُكتب للاختبار.</li><li>تختار بين رقعة ومعامل بقيمة افتراضية، وتعرف ما الذي يكسر كلاً منهما.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>السطر <code>from tariff import load_rate</code> ليس إشارة دائمة إلى ما في <code>tariff</code>. هو إسناد يحدث مرة واحدة عند الاستيراد: يأخذ الدالة من <a href="../../python/05/lesson-01.html">الوحدة</a> <code>tariff</code> ويضعها تحت اسم جديد في الوحدة <code>night</code>. بعده يوجد اسمان للدالة نفسها، وكل منهما يتغير وحده. والكود داخل <code>night</code> يبحث عن <code>load_rate</code> في أسماء <code>night</code>. فمن يبدّل الاسم في <code>tariff</code> يبدّل اسماً لا يسأل عنه أحد هناك.</p>
+<p>ومن هنا القاعدة: ضع الرقعة حيث يُبحث عن الاسم، لا حيث عُرّف. إن كان الكود يقول <code>load_rate()</code> فالبحث في الوحدة التي فيها هذا السطر. وإن كان يقول <code>tariff.load_rate()</code> فالبحث في <code>tariff</code> كل مرة، والرقعة هناك. بلغة <a href="lesson-01.html">أول دروس المرحلة</a> كل بحث عن اسم في Python فاصل، ونقطة التمكين هي الاختبار.</p>
+<p>ولبعض الأسماء باب مغلق. النوع <code>datetime.datetime</code> في CPython مكتوب بلغة C وغير قابل للتعديل، فلا تستطيع أن تضع له <code>now</code> أخرى. عندها تفتح أنت فاصلاً قريباً: دالة <code>now()</code> في الوحدة، يستدعيها الكود بدل النوع، والرقعة على اسمها.</p>
+<p>ويبقى ما يفعله الكائن بنفسه، مثل دالة ترسل إلى الجهاز عبر الشبكة. الكود يستدعيها <code>self.send(...)</code>، فالبحث يبدأ من صنف الكائن. يكفي أن يُنشئ الاختبار كائناً من صنف يرث الأصل ويعيد تعريف <code>send</code> وحدها. يسمي Michael Feathers ذلك subclass and override method، وبقية الصنف تعمل كما هي.</p>
+<h2 id="example-1">مثال: رقعتان، ولم تصب أي منهما</h2>
+<p>السكربت <code>night.py</code> والوحدة <code>tariff.py</code> كما ورثناهما، وملف السعر لا يوجد إلا على جهاز البوابة. في <code>test_wrong_place.py</code> رقعتا لينا: الأولى على <code>tariff.load_rate</code> حيث عُرّفت الدالة، والثانية على <code>datetime.datetime</code>. ثم سطر يبدّل الاسم في <code>tariff</code> ويسأل <code>night</code> عمّا عنده.</p>
+<pre data-file="night.py"><code class="language-python">"""The night report: what the cars still inside owe."""
+import datetime
+import socket
+
+from tariff import load_rate
+
+
+class NightReport:
+    def __init__(self, cars):
+        self.cars = cars  # plate -&gt; entry time
+
+    def owed(self, entry):
+        stay = datetime.datetime.now() - entry
+        minutes = int(stay.total_seconds()) // 60
+        if minutes &lt;= 15:
+            return 0
+        hours = (minutes % 1440 + 59) // 60
+        return minutes // 1440 * 1800 + min(hours * load_rate(), 1800)
+
+    def send(self, line):
+        with socket.create_connection(("10.0.0.5", 9100), timeout=2) as terminal:
+            terminal.sendall(line.encode())
+
+    def run(self):
+        total = sum(self.owed(entry) for entry in self.cars.values())
+        self.send(f"{len(self.cars)} cars inside owe {total / 100:.2f}")
+</code></pre>
+<pre data-file="tariff.py"><code class="language-python">"""The tariff file lives on the gate machine."""
+import json
+
+
+def load_rate():
+    print("the real load_rate ran")
+    with open("/etc/garage/tariff.json") as f:
+        return json.load(f)["rate"]
+</code></pre>
+<pre data-file="test_wrong_place.py"><code class="language-python">import datetime
+
+import night
+import tariff
+
+
+def test_patch_where_it_is_defined(monkeypatch):
+    monkeypatch.setattr(tariff, "load_rate", lambda: 300)
+    entry = datetime.datetime.now() - datetime.timedelta(minutes=130)
+    assert night.NightReport({}).owed(entry) == 900
+
+
+def test_patch_the_clock_type(monkeypatch):
+    ten = datetime.datetime(2027, 1, 3, 22, 0)
+    monkeypatch.setattr(datetime.datetime, "now", lambda: ten)
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --tb=line
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+E   FileNotFoundError: [Errno 2] No such file or directory: '/etc/garage/tariff.json'
+----------------------------- Captured stdout call -----------------------------
+the real load_rate ran
+~/work/tariff.py:7: FileNotFoundError: [Errno 2] No such file or directory: '/etc/garage/tariff.json'
+E   TypeError: cannot set 'now' attribute of immutable type 'datetime.datetime'
+~/work/test_wrong_place.py:15: TypeError: cannot set 'now' attribute of immutable type 'datetime.datetime'
+=========================== short test summary info ============================
+FAILED test_wrong_place.py::test_patch_where_it_is_defined - FileNotFoundErro...
+FAILED test_wrong_place.py::test_patch_the_clock_type - TypeError: cannot set...
+2 failed in 0.01s
+$ python -c "import night, tariff; tariff.load_rate = None; print('night still has', night.load_rate.__name__)"
+night still has load_rate
+</code></pre>
+<p>في الاختبار الأول طُبع <code>the real load_rate ran</code>، ثم فشل فتح الملف. الرقعة وُضعت فعلاً، على اسم لا يستخدمه <code>night</code>. والسطر الأخير يؤكد ذلك: صار <code>tariff.load_rate</code> يساوي <code>None</code>، وما زال <code>night</code> يحمل الدالة.</p>
+<p>والاختبار الثاني لم يصل إلى الكود أصلاً. الخطأ <code>cannot set 'now' attribute of immutable type</code> يأتي من اللغة: هذا النوع لا يقبل التعديل، لا من <code>monkeypatch</code> ولا من غيره.</p>
+<h2 id="example-2">مثال: الرقعة حيث يُبحث عن الاسم</h2>
+<p>التعديل <code>clock.patch</code> هو كل ما يدخل السكربت: دالة <code>now()</code> واستدعاؤها. وفي الاختبار ثلاث رقع في أماكنها: السعر والساعة على أسماء <code>night</code>، والإرسال بالصنف <code>SilentReport</code>. والأداة <code>monkeypatch</code> تعيد كل ما بدّلته بعد كل اختبار.</p>
+<pre data-file="test_night.py"><code class="language-python">import datetime
+
+import pytest
+
+import night
+
+
+class SilentReport(night.NightReport):
+    def send(self, line):
+        self.sent = line
+
+
+@pytest.fixture
+def report(monkeypatch):
+    at = datetime.datetime(2027, 1, 3, 22, 0)
+    monkeypatch.setattr(night, "load_rate", lambda: 300)
+    monkeypatch.setattr(night, "now", lambda: at)
+    return SilentReport(
+        {
+            "12-34567": at - datetime.timedelta(minutes=130),
+            "45-70112": at - datetime.timedelta(minutes=480),
+            "30-11876": at - datetime.timedelta(minutes=10),
+        }
+    )
+
+
+@pytest.mark.parametrize("minutes, cents", [(15, 0), (16, 300), (130, 900), (1441, 2100)])
+def test_owed(report, minutes, cents):
+    assert report.owed(night.now() - datetime.timedelta(minutes=minutes)) == cents
+
+
+def test_run_sends_one_line(report):
+    report.run()
+    assert report.sent == "3 cars inside owe 27.00"
+</code></pre>
+<pre data-file="clock.patch"><code class="language-text">--- a/night.py
++++ b/night.py
+@@ -6,2 +6,6 @@
+ 
++def now():
++    return datetime.datetime.now()
++
++
+ class NightReport:
+@@ -11,3 +15,3 @@
+     def owed(self, entry):
+-        stay = datetime.datetime.now() - entry
++        stay = now() - entry
+         minutes = int(stay.total_seconds()) // 60
+</code></pre>
+<pre class="terminal"><code>$ git init -q &amp;&amp; git add .
+$ git apply clock.patch
+$ git diff --numstat
+5	1	night.py
+$ rm test_wrong_place.py
+$ pytest -q
+.....                                                                    [100%]
+5 passed in 0.01s
+</code></pre>
+<p>خمسة أسطر أُضيفت وواحد حُذف في كود بلا شبكة، وأربعة مبالغ وسطر الإرسال صارت مثبّتة. الساعة الآن العاشرة مساءً من يوم نختاره، فالوقفات محسوبة منه، والنتيجة نفسها في أي يوم تشغّل فيه الاختبار.</p>
+<p>ثلاث سيارات: 130 دقيقة بـ 9.00، و480 بـ 18.00، و10 دقائق بلا شيء. المجموع <code>27.00</code>، وهو ما وُضع في <code>sent</code> بدل أن يذهب إلى الشبكة. والصنف <code>SilentReport</code> لا يعيد كتابة <code>run</code>: المجموع ونص السطر من الكود القديم نفسه.</p>
+<h2 id="example-3">مثال: بلا ملف ولا شبكة، والأصل يعود</h2>
+<p>نتأكد من ثلاثة أشياء. أن الاختبارات لا تحتاج ملف السعر ولا الشبكة: الأمر <code>unshare -rn</code> في Linux يشغّلها في مساحة أسماء شبكية فارغة. إن منعه نظامك فشغّله بـ <code>sudo unshare -n</code>، وعلى غير Linux يكفي أن تقطع الاتصال. وأن الأصل يعود بعد الرقعة. ثم نغيّر شكل الاستيراد في السكربت دون أن يتغير سلوكه.</p>
+<pre data-file="test_restore.py"><code class="language-python">import pytest
+
+import night
+import tariff
+
+
+def test_the_original_is_back():
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(night, "load_rate", lambda: 300)
+        assert night.load_rate() == 300
+    assert night.load_rate is tariff.load_rate
+</code></pre>
+<pre class="terminal"><code>$ ls /etc/garage
+ls: cannot access '/etc/garage': No such file or directory
+$ unshare -rn pytest -q
+......                                                                   [100%]
+6 passed in 0.01s
+$ sed -i 's/^from tariff import load_rate/import tariff/; s/ load_rate()/ tariff.load_rate()/' night.py
+$ pytest -q --tb=line test_night.py | tail -n 8
+E   AttributeError: &lt;module 'night' from '~/work/night.py'&gt; has no attribute 'load_rate'
+=========================== short test summary info ============================
+ERROR test_night.py::test_owed[15-0] - AttributeError: &lt;module 'night' from '...
+ERROR test_night.py::test_owed[16-300] - AttributeError: &lt;module 'night' from...
+ERROR test_night.py::test_owed[130-900] - AttributeError: &lt;module 'night' fro...
+ERROR test_night.py::test_owed[1441-2100] - AttributeError: &lt;module 'night' f...
+ERROR test_night.py::test_run_sends_one_line - AttributeError: &lt;module 'night...
+5 errors in 0.01s
+</code></pre>
+<p>ستة اختبارات خضراء بلا ملف ولا شبكة. والاختبار الجديد يضع رقعة داخل كتلة <code>with</code>، ثم يتحقق بعدها أن <code>night.load_rate</code> و<code>tariff.load_rate</code> عادا دالة واحدة.</p>
+<p>ثم الوجه الآخر. صار السكربت يكتب <code>import tariff</code> ويستدعي <code>tariff.load_rate()</code>، والسلوك هو نفسه حرفاً بحرف، والاختبارات الخمسة انكسرت. الرقعة تعرف اسماً داخل الوحدة، فصار ذلك الاسم جزءاً مما تختبره. ومن حسن الحظ أن <code>setattr</code> يرفض اسماً غير موجود ويقول لك ذلك صراحة.</p>
+<h2 id="example-4">مثال: معامل بقيمة افتراضية لا يعرف شكل الاستيراد</h2>
+<p>السكربت باقٍ على شكل الاستيراد الجديد. التعديل <code>params.patch</code> يجعل السعر والساعة معاملين في المُنشئ، وقيمتهما الافتراضية تعني «خذ الأصل»، فمن يكتب <code>NightReport(cars)</code> لا يتغير عليه شيء. نشغّل الاختبار مع الشكل الجديد للاستيراد، ثم نعيد الشكل القديم ونشغّله ثانية.</p>
+<pre data-file="params.patch"><code class="language-text">--- a/night.py
++++ b/night.py
+@@ -11,14 +11,16 @@
+ 
+ class NightReport:
+-    def __init__(self, cars):
++    def __init__(self, cars, rate=None, clock=None):
+         self.cars = cars  # plate -&gt; entry time
++        self.rate = rate or tariff.load_rate
++        self.clock = clock or now
+ 
+     def owed(self, entry):
+-        stay = now() - entry
++        stay = self.clock() - entry
+         minutes = int(stay.total_seconds()) // 60
+         if minutes &lt;= 15:
+             return 0
+         hours = (minutes % 1440 + 59) // 60
+-        return minutes // 1440 * 1800 + min(hours * tariff.load_rate(), 1800)
++        return minutes // 1440 * 1800 + min(hours * self.rate(), 1800)
+ 
+     def send(self, line):
+</code></pre>
+<pre data-file="test_params.py"><code class="language-python">import datetime
+
+import night
+
+
+def test_owed_with_given_rate_and_clock():
+    at = datetime.datetime(2027, 1, 3, 22, 0)
+    report = night.NightReport({}, rate=lambda: 300, clock=lambda: at)
+    assert report.owed(at - datetime.timedelta(minutes=130)) == 900
+</code></pre>
+<pre class="terminal"><code>$ git add . &amp;&amp; git apply params.patch
+$ git diff --numstat
+5	3	night.py
+$ pytest -q test_params.py
+.                                                                        [100%]
+1 passed in 0.01s
+$ sed -i 's/^import tariff/from tariff import load_rate/; s/tariff.load_rate/load_rate/' night.py
+$ pytest -q test_params.py
+.                                                                        [100%]
+1 passed in 0.01s
+</code></pre>
+<p>الاختبار أخضر مع الشكلين، لأنه لا يعرف من <code>night</code> إلا المُنشئ والدالة <code>owed</code>. هذا فاصل يراه من يقرأ التوقيع، لا من يقرأ الاختبار وحده.</p>
+<p>لاحظ أن القيمة الافتراضية <code>None</code> وليست <code>load_rate</code> نفسها. القيم الافتراضية في Python تُحسب مرة واحدة عند تعريف الدالة، فلو كتبت <code>rate=load_rate</code> لالتصق الأصل بالتوقيع، ولم تعد الرقعة على <code>night.load_rate</code> تصل إليه. ومع <code>None</code> يُبحث عن الاسم عند كل إنشاء.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>أخطر صورة لهذه المشكلة ليست الاختبار الأحمر بل الأخضر. على جهاز البوابة يوجد ملف السعر وفيه 300، فينجح اختبار لينا الأول والرقعة لم تصب: القيمة المزيفة تساوي الحقيقية. ثم يتغير السعر في الملف يوماً فتحمرّ الاختبارات ولم يلمس الكود أحد. اجعل القيمة المزيفة مختلفة عن الحقيقية، مثل 700، فلا ينجح الاختبار إلا إن وصلت.</p>
+<p>ولتعرف الاختبارات التي تلمس العالم وأصحابها لا يعلمون، شغّلها حيث لا عالم: مجلد نظيف و<code>unshare -rn pytest -q</code>. ما يفشل برسالة <code>OSError: [Errno 101] Network is unreachable</code> أو <code>FileNotFoundError</code> رقعته في غير مكانها أو ليست له رقعة. اجعل هذا التشغيل مهمة في خط الفحص، فالاختبار الذي يتصل بجهاز حقيقي يبطئ الخط ويحمرّ حين ينقطع الجهاز.</p>
+<p>وعند المراجعة انظر إلى السطرين معاً: سطر الاستيراد في الكود وسطر <code>setattr</code> في الاختبار. إن كان الأول <code>from tariff import load_rate</code> والثاني على <code>tariff</code>، فالرقعة في الفراغ.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>رقعة بـ <code>monkeypatch</code> على اسم في الوحدة</td><td>كود لا تريد أن تلمسه الآن، وأول شبكة حوله</td><td>الاختبار يعرف كيف تستورد الوحدة أسماءها، فينكسر إن تغيّر الشكل والسلوك هو نفسه</td></tr><tr><td>دالة <code>now()</code> في الوحدة ورقعة عليها</td><td>اسم لا تقبل اللغة تبديله، مثل ساعة <code>datetime</code></td><td>سطور قليلة في كود بلا شبكة، ثم كل ثمن الرقعة السابقة</td></tr><tr><td>صنف يرث ويعيد تعريف دالة</td><td>الأثر الخارجي داخل دالة مستقلة في صنف</td><td>الاختبار يعتمد على اسم تلك الدالة، ولا يختبر ما فيها</td></tr><tr><td>معامل بقيمة افتراضية</td><td>الكود بين يديك وسيعيش ويتغير</td><td>تعديل في التوقيع، ومعاملات تكثر إن فعلت ذلك لكل شيء</td></tr><tr><td><code>unittest.mock.patch</code> بدل <code>monkeypatch</code></td><td>مشروع بلا pytest، أو تحتاج تسجيل الاستدعاءات</td><td>الآلية هي نفسها، وقاعدة المكان نفسها، والمسار نص لا يراه محرر الكود دائماً</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>وضع الرقعة على الوحدة التي عُرّفت فيها الدالة</strong> هذا صحيح حين يكتب الكود <code>tariff.load_rate()</code> وحده. ومع <code>from tariff import load_rate</code> ضعها على الوحدة التي استوردت الاسم.</li><li><strong>قيمة مزيفة تساوي الحقيقية</strong> ينجح الاختبار وإن لم تصب الرقعة. اختر قيمة لا تأتي من الواقع، أو تحقق مرة أن الاختبار يفشل بدون الرقعة.</li><li><strong>معامل مكتوب <code>rate=load_rate</code> في التوقيع</strong> القيمة تُحسب عند تعريف الدالة، والرقعة بعدها لا تصل إليها. اكتب <code>rate=None</code> وخذ الأصل داخل الجسم.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>انسخ <code>test_wrong_place.py</code> من المثال الأول إلى المجلد، واجعل <code>tariff.load_rate</code> تعيد 300 دون فتح الملف. سينجح الاختبار الأول والرقعة لم تصب، ويبقى الثاني أحمر كما كان. غيّر القيمة المزيفة إلى 700 والمتوقع إلى 1800، ويجب أن يفشل برسالة <code>assert 900 == 1800</code>. اشرح من أين جاء 900، ثم احذف الملف.</li><li>اختبر الدالة <code>send</code> الحقيقية بلا شبكة: ضع رقعة على <code>create_connection</code> تعيد كائناً يعمل مع <code>with</code> ويجمع ما يُرسل إليه. يجب أن يرسل <code>NightReport({}).run()</code> النص <code>b"0 cars inside owe 0.00"</code>. على أي وحدة وضعت الرقعة، ولماذا؟</li><li>أضف <code>send=None</code> إلى مُنشئ <code>NightReport</code> بالطريقة نفسها، واكتب اختبار <code>run</code> بلا <code>SilentReport</code>. يجب أن ينجح <code>unshare -rn pytest -q</code> كله.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كتبت <code>patch("tariff.load_rate")</code> والدالة الحقيقية ما زالت تعمل. لماذا؟</summary><div><p>لأن الكود المختبَر استوردها بالشكل <code>from tariff import load_rate</code>، فصار في وحدته اسم خاص به يشير إلى الدالة الأصلية. الرقعة بدّلت الاسم في <code>tariff</code>، والكود يبحث عنه في وحدته هو. أضع الرقعة على <code>night.load_rate</code>، حيث يُبحث عن الاسم. وأتأكد بقيمة مزيفة مختلفة عن الحقيقية، حتى لا ينجح الاختبار صدفة.</p></div></details><details class="qa"><summary>متى تفضّل تمرير الاعتمادية معاملاً على تبديلها برقعة؟</summary><div><p>حين أملك الكود وسيتغير. الرقعة تربط الاختبار بطريقة الاستيراد، فإعادة هيكلة لا تغيّر السلوك تكسره، والمعامل يظهر في التوقيع ولا يهمه ذلك. أبدأ بالرقعة في كود قديم لأنها لا تعدّل شيئاً وتعطيني أول شبكة، ثم أنقل ما يتكرر تبديله، كالساعة، إلى معامل بقيمة افتراضية.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.pytest.org/en/stable/how-to/monkeypatch.html">pytest: كيف تستخدم monkeypatch</a></li><li><a href="https://docs.python.org/3/library/unittest.mock.html#where-to-patch">Python: أين تضع الرقعة، unittest.mock</a></li><li><a href="https://www.oreilly.com/library/view/working-effectively-with/0131177052/">Michael Feathers: Working Effectively with Legacy Code</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="refactoring/03/lesson-06.html"></div><script type="application/json" id="quiz-data">[{"q":"في \u003ccode>night.py\u003c/code> السطر \u003ccode>from tariff import load_rate\u003c/code>. أين تضع الرقعة؟","options":["على ملف السعر نفسه قبل أن تُستورد الوحدة","على \u003ccode>night.load_rate\u003c/code> لأن الكود يبحث عنه هناك","على \u003ccode>tariff.load_rate\u003c/code> لأن الدالة معرّفة هناك","على الاسمين معاً، لأن أحدهما يتبع الآخر دائماً"],"answer":1,"why":"الاستيراد بهذا الشكل يصنع اسماً مستقلاً في \u003ccode>night\u003c/code>، وهو الذي يُقرأ عند الاستدعاء."},{"q":"لماذا انكسرت اختبارات الرقعة بعد تغيير شكل الاستيراد؟","options":["لأن الاسم الذي تبدّله لم يعد موجوداً في \u003ccode>night\u003c/code>","لأن السكربت صار يحسب السعر بطريقة مختلفة","لأن \u003ccode>monkeypatch\u003c/code> لا يعمل مع الشكل \u003ccode>import tariff\u003c/code>","لأن الأصل لم يعد إلى مكانه بعد الاختبار السابق"],"answer":0,"why":"السلوك هو نفسه، والرقعة كانت على اسم أزاله الشكل الجديد من الوحدة."},{"q":"ماذا تكسب من \u003ccode>SilentReport\u003c/code> مقارنة بكتابة صنف مزيف كامل؟","options":["أن الإرسال إلى الجهاز يُختبر دون شبكة حقيقية","أن الاختبار لا يعتمد على أي اسم داخل الصنف","أن \u003ccode>monkeypatch\u003c/code> يعيد الصنف الأصلي بعد الاختبار","أن \u003ccode>run\u003c/code> و\u003ccode>owed\u003c/code> الحقيقيتين تعملان تحت الاختبار"],"answer":3,"why":"أُعيد تعريف الإرسال وحده، وكل ما حوله كود الإنتاج نفسه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../refactoring/03/lesson-05.html">السابق · المتغير العام في كود كبير: setter للاختبار ثم نسخة افتراضية</a><a href="../../refactoring/04/lesson-01.html">التالي · التغيير المتوازي parallel change: وسّع ثم رحّل ثم قلّص</a></nav></main>
+</div></div>
+</body></html>
