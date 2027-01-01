@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إجهاد التنبيهات: قياسه ثم تنظيف القواعد · مسار هندسة الموثوقية SRE · الأكاديمية</title>
+<meta name="description" content="في اجتماع نهاية الربع قال عمر إن المناوبة مرهقة. وسألت نور: مرهقة بأي مقدار؟ لم يكن عند أحد رقم. القواعد الجديدة من درس قواعد الاحتراق تعمل، والقواعد ">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../sre/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="sre">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Site Reliability Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="sre/02/lesson-07.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تنبيهات تستحق الإيقاظ</a></nav>
+<h1>إجهاد التنبيهات: قياسه ثم تنظيف القواعد</h1><p class="term" lang="en" dir="ltr">Measuring alert fatigue</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ماذا يقول سجل ربع سنة</a></li><li><a href="#example-2">مثال: ثلاثة أسئلة لكل قاعدة</a></li><li><a href="#example-3">مثال: فاحص يقف في طريق القاعدة التالية</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-2">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>في اجتماع نهاية الربع قال عمر إن <a href="../03/lesson-01.html">المناوبة</a> مرهقة. وسألت نور: مرهقة بأي مقدار؟ لم يكن عند أحد رقم. القواعد الجديدة من <a href="lesson-04.html">درس قواعد الاحتراق</a> تعمل، والقواعد القديمة على المعالج والقرص بقيت إلى جانبها، لأن أحداً لم يجرؤ على حذفها.</p>
+<p>إجهاد التنبيهات alert fatigue أن يتعلم الناس تجاهل الهاتف، فيتأخر الرد على الصادق والكاذب معاً. ذكره درس <a href="../../devops/08/lesson-05.html">تنبيهات مفيدة وSLO</a> في جملة. هنا تقيسه من سجل النداءات، ثم تنظف القواعد بثلاثة أسئلة، وتضع برنامجاً يمنع عودة الفوضى.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تستخرج من سجل النداءات أربعة أرقام لكل قاعدة: العدد، ونصيب الليل، ونصيب ما أدى إلى فعل، وزمن الرد.</li><li>تقرر بثلاثة أسئلة أين تذهب كل قاعدة: نداء، أو تذكرة عمل، أو لوحة.</li><li>تكتب فاحصاً يرفض نداءً بلا صاحب أو بلا دليل تشغيل أو مبنياً على سبب بلا مبرر.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>الإنسان يقدّر صدق التنبيه من تجربته معه. إذا جاء <code>CpuHigh</code> أربعين مرة ولم يحتج مرة إلى فعل، فالأربعون علّمته أن الحادية والأربعين مثلها. هذا تعلّم معقول، وليس إهمالاً. والمشكلة أن الهاتف واحد، والنغمة واحدة، فينتقل ما تعلّمه إلى القاعدة الصادقة.</p>
+<p>لهذا لا يكفي عدد النداءات. عشرون نداءً في أسبوع عطل حقيقي حمل ثقيل ومفهوم. الرقم الذي يكشف الضجيج هو نصيب النداءات التي أدت إلى فعل: هل أعاد أحد نسخة، أو خفف حملاً، أو اتصل بأحد؟ نداء لا يُفعل بعده شيء كان يجب أن يكون شيئاً آخر. وزمن الرد رقم ثانٍ يكشف الأثر: إذا طال شهراً بعد شهر فالناس تتعلم التجاهل.</p>
+<p>والتنظيف قرار لكل قاعدة، بثلاثة أسئلة. هل يجب أن يحدث الآن؟ وهل هناك ما يفعله إنسان؟ وهل يشعر به مستخدم، أو سيشعر به حتماً خلال ساعات؟ ثلاث إجابات بنعم: نداء. إن كان هناك ما يُفعل دون عجلة: تذكرة عمل. وإن لم يكن هناك ما يُفعل فلا ترسله إلى أحد: احذفه، أو اتركه رسماً على لوحة.</p>
+<p>كم نداءً يُحتمل؟ كتاب Google في هندسة الموثوقية يقترح حداً أعلى: حادثان في نوبة من 12 ساعة، لأن الحادث الواحد مع إصلاحه وكتابة ما تعلّمه الفريق يأخذ عندهم نحو ست ساعات. هو رقمهم لفرقهم. خذه سؤالاً تقيس به، واتفقوا على رقمكم.</p>
+<h2 id="example-1">مثال: ماذا يقول سجل ربع سنة</h2>
+<p>البرنامج <code>make_log.py</code> يولّد سجلاً ببذرة ثابتة من جدول مكتوب في أوله: عدد نداءات كل قاعدة ونصيب الليل ونصيب الفعل. وفيه فرض صريح: الرد يتأخر مع الأيام. والبرنامج <code>report.py</code> يقرأ السجل كما سيقرأ سجلك، ولا يعرف الجدول.</p>
+<pre data-file="report.py"><code class="language-python">import csv
+from statistics import median
+
+WEEKS = 92 / 7
+
+
+def read(path="pages.csv"):
+    with open(path) as file:
+        return list(csv.DictReader(file))
+
+
+def share(pages, test):
+    return sum(map(test, pages)) / len(pages) if pages else 0.0
+
+
+def acted(page):
+    return page["action_taken"] == "yes"
+
+
+def at_night(page):
+    return page["at"][11:13] &lt; "06"
+
+
+def ack(pages):
+    return median(int(page["acknowledged_after_min"]) for page in pages)
+
+
+def summary(pages):
+    return f"{len(pages)} pages, {len(pages) / WEEKS:.1f} a week, {share(pages, acted):.0%} led to an action"
+
+
+if __name__ == "__main__":
+    log = read()
+    by_alert = {}
+    for page in log:
+        by_alert.setdefault(page["alert"], []).append(page)
+    print(f"{'alert':26}{'pages':&gt;5}{'at night':&gt;10}{'led to action':&gt;15}{'median ack':&gt;12}")
+    for alert, pages in sorted(by_alert.items(), key=lambda item: -len(item[1])):
+        print(f"{alert:26}{len(pages):5}{share(pages, at_night):10.0%}{share(pages, acted):15.0%}{ack(pages):8.0f} min")
+    print("\nall rules:", summary(log))
+    for month, name in (("07", "July"), ("08", "August"), ("09", "September")):
+        print(f"{name}: median ack {ack([p for p in log if p['at'][5:7] == month]):.0f} min")
+</code></pre>
+<pre data-file="make_log.py"><code class="language-python">"""Writes pages.csv: one quarter of Maqadi's pages. Generated from the profile below, not recorded."""
+import csv
+import random
+from datetime import datetime, timedelta
+
+PROFILE = {  # alert: (pages in the quarter, share between 00:00 and 06:00, share that led to an action)
+    "CpuHigh": (66, 0.95, 0.02),
+    "ReplicationLagHigh": (57, 0.95, 0.05),
+    "DiskIoHigh": (48, 0.95, 0.00),
+    "MemoryHigh": (18, 0.25, 0.10),
+    "DiskAbove70": (15, 0.25, 0.25),
+    "BookingBudgetBurnFast": (6, 0.25, 1.00),
+    "TicketsOldestPendingHigh": (5, 0.25, 0.90),
+    "BookingBudgetBurnMedium": (4, 0.25, 1.00),
+    "MaqadiMetricsAbsent": (3, 0.25, 0.70),
+    "DiskFullIn4h": (2, 0.25, 1.00),
+    "DatabaseDown": (1, 0.25, 1.00),
+}
+START, DAYS = datetime(2026, 7, 1), 92
+rng = random.Random(5)
+rows = []
+for alert, (pages, night, action) in PROFILE.items():
+    for _ in range(pages):
+        day = rng.randrange(DAYS)
+        hour = rng.uniform(0, 6) if rng.random() &lt; night else rng.uniform(6, 24)
+        slower = 1 + 3 * day / DAYS  # an assumption: people answer a noisy pager later and later
+        rows.append([
+            (START + timedelta(days=day, hours=hour)).isoformat(timespec="minutes"), alert,
+            round(rng.uniform(2, 6) * slower), "yes" if rng.random() &lt; action else "no",
+        ])
+with open("pages.csv", "w", newline="") as out:
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["at", "alert", "acknowledged_after_min", "action_taken"])
+    writer.writerows(sorted(rows))
+</code></pre>
+<pre class="terminal"><code>$ python make_log.py
+$ head -4 pages.csv
+at,alert,acknowledged_after_min,action_taken
+2026-07-01T00:56,DiskIoHigh,2,no
+2026-07-01T01:17,CpuHigh,6,no
+2026-07-01T03:55,ReplicationLagHigh,5,no
+$ python report.py
+alert                     pages  at night  led to action  median ack
+CpuHigh                      66       94%             6%       9 min
+ReplicationLagHigh           57       89%             7%       7 min
+DiskIoHigh                   48       98%             0%      10 min
+MemoryHigh                   18       56%            17%       9 min
+DiskAbove70                  15       33%            27%       8 min
+BookingBudgetBurnFast         6        0%           100%       7 min
+TicketsOldestPendingHigh      5       20%           100%      12 min
+BookingBudgetBurnMedium       4       25%           100%       5 min
+MaqadiMetricsAbsent           3        0%           100%       8 min
+DiskFullIn4h                  2       50%           100%      11 min
+DatabaseDown                  1        0%           100%      13 min
+
+all rules: 225 pages, 17.1 a week, 16% led to an action
+July: median ack 6 min
+August: median ack 10 min
+September: median ack 14 min
+</code></pre>
+<p>ثلاث قواعد أرسلت 171 نداءً من 225، أي ثلاثة أرباعها، ومعظمها بين منتصف الليل والسادسة. وأدى إلى فعل 8 منها. والقواعد الست الصادقة في أسفل الجدول أرسلت 21 نداءً، وكل واحد منها احتاج إلى إنسان.</p>
+<p>ثم انظر إلى السطور الثلاثة الأخيرة: زمن الرد الوسيط في سبتمبر أكثر من ضعف ما كان في يوليو. هذا التأخر وضعناه نحن في البيانات، فلا تأخذ منه دليلاً على سلوك الناس. خذ التقرير: هو الذي يكشف التأخر في سجلك إن كان موجوداً. ولا تستعمل زمن الرد لمحاسبة شخص، فالرقم يصف القواعد.</p>
+<h2 id="example-2">مثال: ثلاثة أسئلة لكل قاعدة</h2>
+<p>الإجابات في جدول <code>ANSWERS</code> كتبها الفريق معاً، والدالة <code>decide</code> تحولها إلى قرار. ثم نعيد قراءة السجل القديم: ماذا كان سيصل إلى الهاتف لو كانت القرارات سارية، وماذا كنا سنؤخر؟</p>
+<pre data-file="decide.py"><code class="language-python">from report import acted, read, summary
+
+ANSWERS = {  # alert: (must it happen now?, can a person act?, does a user feel it, or surely will within hours?)
+    "CpuHigh": (False, False, False),
+    "ReplicationLagHigh": (False, True, False),
+    "DiskIoHigh": (False, False, False),
+    "MemoryHigh": (False, True, False),
+    "DiskAbove70": (False, True, False),
+    "BookingBudgetBurnFast": (True, True, True),
+    "BookingBudgetBurnMedium": (True, True, True),
+    "TicketsOldestPendingHigh": (True, True, True),
+    "MaqadiMetricsAbsent": (True, True, True),
+    "DiskFullIn4h": (True, True, True),
+    "DatabaseDown": (True, True, True),
+}
+
+
+def decide(urgent, actionable, felt):
+    if not actionable:
+        return "dashboard"  # nobody can do anything with it: show it, send it to nobody
+    return "page" if urgent and felt else "ticket"
+
+
+def replay(log, where):
+    """The pages of the old log whose rule now goes to `where`."""
+    return [page for page in log if decide(*ANSWERS[page["alert"]]) == where]
+
+
+if __name__ == "__main__":
+    log = read()
+    for alert, answers in ANSWERS.items():
+        print(f"{alert:26}{decide(*answers)}")
+    print("\nbefore:", summary(log))
+    print("after: ", summary(replay(log, "page")))
+    for where in ("ticket", "dashboard"):
+        moved = replay(log, where)
+        print(f"moved to {where}: {len(moved)} pages, {sum(map(acted, moved))} of them had led to an action")
+</code></pre>
+<pre data-file="test_decide.py"><code class="language-python">from itertools import product
+
+from decide import ANSWERS, decide, replay
+from report import WEEKS, acted, read, share
+
+
+def test_only_three_yes_answers_page():
+    pages = [answers for answers in product([True, False], repeat=3) if decide(*answers) == "page"]
+    assert pages == [(True, True, True)]
+
+
+def test_every_rule_in_the_log_has_an_answer():
+    assert {page["alert"] for page in read()} &lt;= set(ANSWERS)
+
+
+def test_the_pager_after_the_cleanup():
+    pages = replay(read(), "page")
+    assert share(pages, acted) &gt;= 0.8
+    assert len(pages) / WEEKS &lt;= 2
+</code></pre>
+<pre class="terminal"><code>$ python decide.py
+CpuHigh                   dashboard
+ReplicationLagHigh        ticket
+DiskIoHigh                dashboard
+MemoryHigh                ticket
+DiskAbove70               ticket
+BookingBudgetBurnFast     page
+BookingBudgetBurnMedium   page
+TicketsOldestPendingHigh  page
+MaqadiMetricsAbsent       page
+DiskFullIn4h              page
+DatabaseDown              page
+
+before: 225 pages, 17.1 a week, 16% led to an action
+after:  21 pages, 1.6 a week, 100% led to an action
+moved to ticket: 90 pages, 11 of them had led to an action
+moved to dashboard: 114 pages, 4 of them had led to an action
+$ pytest -q test_decide.py
+...                                                                      [100%]
+3 passed in 0.01s
+</code></pre>
+<p>من 17 نداءً في الأسبوع إلى أقل من اثنين، وكلها احتاجت إلى إنسان. الانخفاض نفسه ليس اكتشافاً، فقد حذفنا القواعد المزعجة فقلّ العدد. السؤال الأهم ما الذي خسرناه، وجوابه في السطرين الأخيرين.</p>
+<p>انتقل 90 نداءً إلى قائمة الفريق، و11 منها كانت قد أدت إلى فعل، فستُعالج في النهار. و114 لن تصل إلى أحد، و4 منها أدت إلى فعل. اقرأ هذه الأربعة قبل أن تحذف القاعدة. إن كان خلف واحد منها ضرر شعر به مستخدم فقاعدة العَرَض هي التي يجب أن تمسكه، وغيابها هو ما تصلحه.</p>
+<p>والاختباران الأولان يحرسان القرار: لا نداء إلا بثلاث إجابات بنعم، ولا قاعدة في السجل بلا إجابة. والثالث يحرس النتيجة على هذا السجل.</p>
+<h2 id="example-3">مثال: فاحص يقف في طريق القاعدة التالية</h2>
+<p>الفاحص يقرأ ملف القواعد ويطبق ما اتفق عليه الفريق: مستوى معروف، وصاحب، ورابط دليل تشغيل، ومبرر مكتوب لكل نداء على مقياس سبب. نجرّبه على الملف القديم ثم على الملف النظيف.</p>
+<pre data-file="lint.py"><code class="language-python">import re
+import sys
+
+import yaml
+
+CAUSES = ("node_", "process_", "go_", "pg_", "container_")  # metrics about machines, not about users
+
+
+def problems(path):
+    with open(path) as file:
+        groups = yaml.safe_load(file)["groups"]
+    for rule in (rule for group in groups for rule in group["rules"] if "alert" in rule):
+        name, labels, notes = rule["alert"], rule.get("labels", {}), rule.get("annotations", {})
+        if labels.get("severity") not in ("page", "ticket"):
+            yield f"{name}: severity must be page or ticket"
+        if labels.get("severity") != "page":
+            continue
+        if not labels.get("owner"):
+            yield f"{name}: a page without an owner"
+        if not notes.get("runbook_url"):
+            yield f"{name}: a page without a runbook_url"
+        cause = next((word for word in re.findall(r"\w+", rule["expr"]) if word.startswith(CAUSES)), None)
+        if cause and not notes.get("page_reason"):
+            yield f"{name}: pages on the cause {cause} without a page_reason"
+
+
+found = list(problems(sys.argv[1]))
+for problem in found:
+    print(problem)
+print(f"{sys.argv[1]}: {len(found)} problem(s)")
+sys.exit(bool(found))
+</code></pre>
+<pre data-file="old.yml"><code class="language-yaml">groups:
+  - name: booking
+    rules:
+      - alert: CpuHigh
+        expr: 1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) &gt; 0.80
+        labels: { severity: page }
+      - alert: ReplicationLagHigh
+        expr: pg_replication_lag_seconds &gt; 30
+        labels: { severity: page, owner: booking-team }
+      - alert: DiskIoHigh
+        expr: rate(node_disk_io_time_seconds_total[5m]) &gt; 0.90
+        labels: { severity: critical }
+      - alert: BookingBudgetBurnFast
+        expr: service:maqadi_http_requests:error_ratio_rate1h &gt; 14.4 * 0.001
+        labels: { severity: page, owner: booking-team }
+        annotations: { runbook_url: https://runbooks.example.com/BookingBudgetBurnFast }
+      - alert: DatabaseDown
+        expr: pg_up == 0
+        labels: { severity: page, owner: booking-team }
+        annotations: { runbook_url: https://runbooks.example.com/DatabaseDown }
+</code></pre>
+<pre data-file="clean.yml"><code class="language-yaml">groups:
+  - name: booking
+    rules: # CpuHigh and DiskIoHigh are gone: both stay as panels on the dashboard
+      - alert: ReplicationLagHigh
+        expr: pg_replication_lag_seconds &gt; 30
+        labels: { severity: ticket, owner: booking-team }
+      - alert: BookingBudgetBurnFast
+        expr: |
+          service:maqadi_http_requests:error_ratio_rate1h &gt; 14.4 * 0.001
+            and service:maqadi_http_requests:error_ratio_rate5m &gt; 14.4 * 0.001
+        labels: { severity: page, owner: booking-team }
+        annotations: { runbook_url: https://runbooks.example.com/BookingBudgetBurnFast }
+      - alert: DatabaseDown
+        expr: pg_up == 0
+        labels: { severity: page, owner: booking-team }
+        annotations:
+          runbook_url: https://runbooks.example.com/DatabaseDown
+          page_reason: "every hold and every checkout needs the database"
+</code></pre>
+<pre class="terminal"><code>$ promtool check rules old.yml
+Checking old.yml
+  SUCCESS: 5 rules found
+$ python lint.py old.yml
+CpuHigh: a page without an owner
+CpuHigh: a page without a runbook_url
+CpuHigh: pages on the cause node_cpu_seconds_total without a page_reason
+ReplicationLagHigh: a page without a runbook_url
+ReplicationLagHigh: pages on the cause pg_replication_lag_seconds without a page_reason
+DiskIoHigh: severity must be page or ticket
+DatabaseDown: pages on the cause pg_up without a page_reason
+old.yml: 7 problem(s)
+$ python lint.py clean.yml
+clean.yml: 0 problem(s)
+</code></pre>
+<p>الملف القديم سليم عند <code>promtool</code>، وفيه سبع مخالفات لاتفاق الفريق. منها <code>severity: critical</code>: كلمة لا يعرفها التوجيه الذي كتبته في <a href="lesson-06.html">الدرس السابق</a>، فيذهب نداؤها إلى القائمة بصمت.</p>
+<p>وفي الملف النظيف بقي <code>DatabaseDown</code> نداءً على سبب، ومعه سطر يبرر ذلك. الفاحص لا يحكم على المبرر، ويكتفي بأن يسأل عنه. والقائمة <code>CAUSES</code> تقريب بأول الاسم، فزد عليها بادئات المقاييس عندكم.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>أصعب ما في هذا التقرير عمود «أدى إلى فعل»، لأن أدوات المناوبة تسجل وقت النداء ووقت الإقرار وحدها، ولا تعرف ما حدث بعدهما ما لم يكتبه أحد. اطلب من المناوب كلمة واحدة عند إغلاق كل نداء: فعلتُ شيئاً، أو لم أفعل. ومن هذه الكلمة يُبنى القرار كله بعد شهر.</p>
+<p>وإلى أن تجمعها، يعطيك Prometheus ترتيباً تقريبياً: <code>topk(5, sum by (alertname) (count_over_time(ALERTS{alertstate="firing", severity="page"}[30d])))</code>. الناتج عدد دورات التقييم التي كان فيها التنبيه منطلقاً، وليس عدد النداءات. قاعدة في أعلى القائمة منطلقة أياماً دون أن يصلحها أحد، وهذا وحده جواب.</p>
+<p>اجعل التقرير موعداً ثابتاً، مثل ربع ساعة في أول كل شهر: أول ثلاث قواعد في الجدول، وقرار لكل واحدة. وضع <code>lint.py</code> في خط الأنابيب بجانب <code>promtool</code>. وصفحة دليل التشغيل التي يشير إليها الرابط تحتاج العناية نفسها التي تعطيها <a href="../../core-concepts/08/lesson-02.html">توثيق المشروع</a>، وستكتب واحدة في <a href="../03/lesson-03.html">المرحلة القادمة</a>.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>حذف القاعدة</td><td>لا فعل ممكن بعدها، وقاعدة العَرَض تغطي الضرر</td><td>قد تفقد إنذاراً نادراً، فاقرأ المرات التي أدت إلى فعل أولاً</td></tr><tr><td>تحويلها إلى تذكرة عمل</td><td>عمل حقيقي ينتظر النهار</td><td>قائمة تكبر إن لم يكن لها صاحب يفرغها كل أسبوع</td></tr><tr><td>رفع العتبة أو إطالة النافذة</td><td>القاعدة صحيحة وحساسيتها زائدة</td><td>تعديل بالتخمين ما لم تُعد تشغيلها على بيانات ماضية</td></tr><tr><td>ترك كل شيء كما هو</td><td>لا يوجد من يملك القواعد</td><td>زمن الرد على العطل الحقيقي يطول دون أن يقيسه أحد</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الاحتفاظ بقاعدة لأنها «نفعت مرة»</strong> احسب الثمن معها: <code>CpuHigh</code> نفعت 4 مرات من 66. اسأل أي قاعدة على العَرَض كانت ستمسك تلك المرات.</li><li><strong>قياس المناوبة بعدد النداءات وحده</strong> يساوي بين أسبوع عطل حقيقي وأسبوع ضجيج. أضف نصيب ما أدى إلى فعل.</li><li><strong>تنظيف القواعد مرة واحدة</strong> كل حادث يضيف قاعدة بعده. الفاحص يمنع الناقص، والتقرير الشهري يكشف المزعج.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>غيّر إجابة <code>CpuHigh</code> في <code>ANSWERS</code> إلى ثلاث <code>True</code> وشغّل <code>pytest</code>. أي اختبار يفشل، وبأي رقم؟</li><li>أضف إلى <code>report.py</code> عموداً فيه أعلى عدد نداءات في ليلة واحدة لكل قاعدة، بين منتصف الليل والسادسة. تحقق من الناتج بعدّ أسطر تلك الليلة في <code>pages.csv</code>.</li><li>أضف إلى <code>lint.py</code> شرطاً: رابط <code>runbook_url</code> ينتهي باسم التنبيه. اكتب ملف قواعد يخالفه، وتأكد أن الفاحص يخرج برمز 1.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تثبت لمديرك أن الفريق يعاني إجهاد التنبيهات؟</summary><div><p>أستخرج من سجل النداءات لكل قاعدة: العدد، ونصيب الليل، ونصيب ما أدى إلى فعل، وزمن الرد شهراً بشهر. إذا كانت ثلاث قواعد ترسل ثلاثة أرباع النداءات ولا يُفعل بعدها شيء، وزمن الرد يطول، فهذا هو الإجهاد بأرقام. ثم أعرض قراراً لكل قاعدة وأثره على السجل نفسه. حدود الدليل أن عمود الفعل يعتمد على صدق من يملؤه.</p></div></details><details class="qa"><summary>كيف تقرر أن قاعدة ما يجب أن تكون نداءً؟</summary><div><p>بثلاثة أسئلة: هل يجب أن يحدث الآن، وهل هناك ما يفعله إنسان، وهل يتضرر مستخدم أو سيتضرر حتماً خلال ساعات. ثلاث إجابات بنعم نداء، وما يحتمل الصباح تذكرة عمل، وما لا فعل له لوحة أو حذف. مثاله قرص يمتلئ خلال أربع ساعات نداء، وقرص ثابت عند 75% تذكرة عمل. وأطلب لكل نداء صاحباً ودليل تشغيل قبل أن يدخل الملف.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://sre.google/sre-book/table-of-contents/">Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy: Site Reliability Engineering</a></li><li><a href="https://prometheus.io/docs/practices/alerting/">Prometheus: ممارسات التنبيه</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="sre/02/lesson-07.html"></div><script type="application/json" id="quiz-data">[{"q":"قاعدة أرسلت 48 نداءً في ربع سنة ولم يؤد واحد منها إلى فعل. ما القرار الأول؟","options":["توجيهها إلى مناوب ثانٍ ليخف الحمل عن الأول","إخراجها من الهاتف ومن القائمة إلى اللوحة","رفع عتبتها حتى ينزل عددها إلى النصف","تحويلها إلى تذكرة عمل يراها الفريق نهاراً"],"answer":1,"why":"ما لا فعل له لا يُرسل إلى إنسان في أي وقت. تذكرة عمل بلا عمل تنقل الضجيج من الليل إلى النهار."},{"q":"لماذا يضر الضجيج بالقواعد الصادقة أيضاً؟","options":["لأن الهاتف واحد، والناس تبطئ في الرد عليه كله","لأن القواعد الكثيرة تبطئ حساب نسب الفشل","لأن Alertmanager يؤخر الإشعارات حين يكثر عددها","لأن التجميع يضم الصادق إلى الكاذب في رسالة"],"answer":0,"why":"التجاهل يُتعلم من مصدر واحد هو الهاتف، فينتقل من القاعدة الكاذبة إلى كل ما يصل بعدها."},{"q":"بعد التنظيف نزل العدد من 225 إلى 21. ما الذي يجب فحصه قبل الاحتفال؟","options":["هل بين ما حُذف نداء أدى إلى فعل لا بديل له","هل صار زمن الرد أقل من دقيقة في كل شهر","هل ما زالت قواعد التسجيل تُحسب كل دقيقة","هل بقي في الملف تنبيه واحد على كل مورد"],"answer":0,"why":"العدد ينزل مع أي حذف، حتى الحذف الخاطئ. الخسارة تُقاس بما كان نافعاً ولم تعد قاعدة أخرى تمسكه."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../sre/02/lesson-06.html">السابق · من القاعدة إلى الهاتف: التجميع والتوجيه والتثبيط في Alertmanager</a><a href="../../sre/03/lesson-01.html">التالي · جدول المناوبة: كم شخصاً يكفي</a></nav></main>
+</div></div>
+</body></html>

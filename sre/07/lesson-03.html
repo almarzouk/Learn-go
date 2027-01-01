@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحليل الكناري: كم طلباً يكفي للحكم · مسار هندسة الموثوقية SRE · الأكاديمية</title>
+<meta name="description" content="الإصدار v2 يفشل في 2% من الطلبات، والمستقر v1 يفشل في 0.1%. أعطى عمر v2 حصة صغيرة، ومرّ عليه ثلاثون طلباً بلا خطأ واحد، فرفعه إلى الجميع. بعد ساعة كان">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../sre/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="sre">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Site Reliability Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="sre/07/lesson-03.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">السعة والتغيير الآمن</a></nav>
+<h1>تحليل الكناري: كم طلباً يكفي للحكم</h1><p class="term" lang="en" dir="ltr">Canary analysis with numbers</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ثلاثون طلباً بلا خطأ</a></li><li><a href="#example-2">مثال: كم طلباً، ثم الحكم</a></li><li><a href="#example-3">مثال: الكناري بلا عيب، والأسطول القديم يرفضه</a></li><li><a href="#example-4">مثال: كم مرة يخطئ الحكم</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-4">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>الإصدار v2 يفشل في 2% من الطلبات، والمستقر v1 يفشل في 0.1%. أعطى عمر v2 حصة صغيرة، ومرّ عليه ثلاثون طلباً بلا خطأ واحد، فرفعه إلى الجميع. بعد ساعة كانت ميزانية يوم كامل تقريباً قد ذهبت. سأل عمر: كيف نجح الكناري؟</p>
+<p>لم ينجح، بل لم يُسأل بعد. عرفت في <a href="../../devops/05/lesson-02.html">أزرق/أخضر وكناري</a> كيف تقسم الطلبات بين إصدارين وتقرأ أخطاء كل منهما. بقي السؤال الذي تركه ذلك الدرس: كم طلباً يكفي لتحكم، وأي فرق بين الرقمين يعني شيئاً؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تحسب احتمال أن يمر إصدار معطوب من عيّنة صغيرة بلا أي خطأ.</li><li>تحدد قبل النشر كم طلباً يحتاج الكناري لتكشف العيب الذي يهمك.</li><li>تكتب حكماً بثلاثة أجوبة، وتقيس كم مرة يخطئ هو نفسه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل طلب إلى v2 ينجح باحتمال 0.98. واحتمال أن ينجح ثلاثون متتالية هو 0.98 مرفوعاً إلى القوة 30، أي 0.545. في أكثر من نصف المرات يبدو الإصدار المعطوب سليماً تماماً. عدم رؤية خطأ في عيّنة صغيرة يقول إن العيب ليس كبيراً جداً، ولا يقول إنه غير موجود.</p>
+<p>للحكم سؤالان، لكل منهما وقت. <strong>قبل النشر</strong>: ما أصغر عيب أريد كشفه، وكم طلباً يلزم له؟ كلما صغر العيب احتجت طلبات أكثر بكثير: الفرق بين 1% و0.1% يظهر في مئات، والفرق بين 0.2% و0.1% يحتاج عشرات الآلاف. <strong>وبعد الطلبات</strong>: هل الفرق الذي رأيته أكبر مما تصنعه المصادفة؟ نفترض أن الإصدارين متساويان، ونسأل: كم مرة يظهر بينهما فرق بهذا الحجم أو أكبر؟ هذه النسبة اسمها القيمة الاحتمالية p-value. إن كانت أقل من 1% عددناهما مختلفين، وقبلنا أن نظلم بذلك إصداراً سليماً من كل مئة. هذا الاختبار اسمه اختبار النسبتين، وهو من طرف واحد لأن ما يهمنا أن يكون الكناري أسوأ، لا أن يكون أفضل.</p>
+<p>والجواب ثلاثة لا اثنان: ينجح، ويفشل، و<strong>لا نعرف بعد</strong>. الثالث هو الذي ينقص أغلب الفرق، فتأخذ مكانه كلمة «سليم».</p>
+<p>وبمن تقارن؟ لا بالأسطول القديم كله. عملية بدأت قبل دقيقة كاشها cache فارغ واتصالاتها لم تُفتح، فتبطئ وتفشل أكثر ولو كان كودها هو نفسه. الخط الذي تقارن به baseline يجب أن يكون نسخاً جديدة من v1، بدأت مع الكناري وأخذت حصة مثل حصته. عندها يبقى فرق واحد بين الطرفين: الكود.</p>
+<h2 id="example-1">مثال: ثلاثون طلباً بلا خطأ</h2>
+<p>محاكاة ببذرة ثابتة: كل طلب يفشل وحده باحتمال واحد لا يتغير. نشر الليلة أولاً، ثم 2,000 نشر للإصدار المعطوب نفسه، ثم جدول يُحسب بالمعادلة.</p>
+<pre data-file="gut.py"><code class="language-python">import random
+
+rnd = random.Random(1)
+
+
+def canary(requests, error_rate):
+    """One release: how many of the canary's requests failed."""
+    return rnd.binomialvariate(requests, error_rate)
+
+
+print(f"tonight: {canary(30, 0.02)} of 30 requests failed, and the release goes on\n")
+
+clean = sum(canary(30, 0.02) == 0 for _ in range(2000))
+print(f"2,000 releases of the same broken version: {clean / 2000:.0%} of them show no failure in 30 requests\n")
+
+print("chance of seeing no failure at all")
+print("true rate   30 requests  300 requests  3000 requests")
+for rate in (0.02, 0.01, 0.003):
+    chances = [(1 - rate) ** n for n in (30, 300, 3000)]
+    print(f"{rate:9.1%} {chances[0]:13.1%} {chances[1]:13.1%} {chances[2]:14.1%}")
+</code></pre>
+<pre class="terminal"><code>$ python gut.py
+tonight: 0 of 30 requests failed, and the release goes on
+
+2,000 releases of the same broken version: 55% of them show no failure in 30 requests
+
+chance of seeing no failure at all
+true rate   30 requests  300 requests  3000 requests
+     2.0%         54.5%          0.2%           0.0%
+     1.0%         74.0%          4.9%           0.0%
+     0.3%         91.4%         40.6%           0.0%
+</code></pre>
+<p>نشر الليلة بلا خطأ، وليس هذا حظاً نادراً: في نحو 55% من 2,000 نشر حدث الشيء نفسه، والمعادلة تقول 54.5%. من يحكم على هذا الإصدار بثلاثين طلباً لا يبتعد كثيراً عن رمي قطعة نقود.</p>
+<p>اقرأ الجدول بالأعمدة. عند 300 طلب ينكشف عيب 2% دائماً تقريباً، لكن عيباً بنسبة 0.3% ينجو في 41% من المرات. وهذا العيب الصغير ليس صغيراً على الميزانية: هدف 99.9% يسمح بنسبة 0.1%، فإصدار يفشل في 0.3% من طلباته يحرق الميزانية بثلاثة أضعاف سرعتها.</p>
+<h2 id="example-2">مثال: كم طلباً، ثم الحكم</h2>
+<p>الملف <code>judge.py</code> فيه ثلاث دوال: <code>needed</code> تُسأل قبل النشر، و<code>p_value</code> و<code>judge</code> بعده. والملف <code>release.py</code> يطبع العدد اللازم لأربعة عيوب، ثم يحكم على أربعة مواقف.</p>
+<pre data-file="judge.py"><code class="language-python">import math
+from statistics import NormalDist
+
+NORMAL = NormalDist()
+ALPHA = 0.01  # we accept to reject one good version in a hundred
+POWER = 0.95  # and want to catch the bad one 95 times in a hundred
+
+
+def p_value(bad_canary, n_canary, bad_base, n_base):
+    """How often would two equal versions show a gap this big, or bigger, against the canary?"""
+    pooled = (bad_canary + bad_base) / (n_canary + n_base)
+    if pooled in (0, 1):
+        return 1.0  # no failures at all, or nothing but failures: no gap to speak of
+    error = math.sqrt(pooled * (1 - pooled) * (1 / n_canary + 1 / n_base))
+    return 1 - NORMAL.cdf((bad_canary / n_canary - bad_base / n_base) / error)
+
+
+def needed(base, worse, share):
+    """Canary requests needed to catch an error rate of `worse`. Decided before the release."""
+    r = (1 - share) / share  # baseline requests for each canary request
+    mean = (worse + r * base) / (1 + r)
+    a = NORMAL.inv_cdf(1 - ALPHA) * math.sqrt(mean * (1 - mean) * (1 + 1 / r))
+    b = NORMAL.inv_cdf(POWER) * math.sqrt(worse * (1 - worse) + base * (1 - base) / r)
+    return math.ceil(((a + b) / (worse - base)) ** 2)
+
+
+def judge(bad_canary, n_canary, bad_base, n_base, need):
+    p = p_value(bad_canary, n_canary, bad_base, n_base)
+    if bad_canary &gt;= 5 and p &lt; ALPHA / 10:
+        return "fail"  # a fault this loud does not need the full count
+    if n_canary &lt; need:
+        return "wait"
+    return "fail" if p &lt; ALPHA else "pass"
+</code></pre>
+<pre data-file="release.py"><code class="language-python">from judge import judge, needed, p_value
+
+BASE, SHARE = 0.001, 0.10  # the stable version fails 0.1%, the canary gets 10% of the traffic
+
+print("to catch   canary requests   at 1,000 a minute   at 100 a second")
+for worse in (0.02, 0.01, 0.003, 0.002):
+    n = needed(BASE, worse, SHARE)
+    print(f"{worse:8.1%} {n:17,} {n / (1000 * SHARE):15.0f} min {n / (6000 * SHARE):13.1f} min")
+
+need = needed(BASE, 0.01, SHARE)
+print(f"\nwe want to catch 1%: nothing passes before {need} canary requests")
+for bad, n, bad_base, n_base in [(0, 30, 0, 270), (9, 30, 0, 270), (2, 1000, 9, 9000), (6, 1000, 9, 9000)]:
+    p = p_value(bad, n, bad_base, n_base)
+    print(f"canary {bad} of {n:4}, stable {bad_base} of {n_base:4}:  p = {p:.3f}  {judge(bad, n, bad_base, n_base, need)}")
+</code></pre>
+<pre class="terminal"><code>$ python release.py
+to catch   canary requests   at 1,000 a minute   at 100 a second
+    2.0%               365               4 min           0.6 min
+    1.0%               910               9 min           1.5 min
+    0.3%             7,789              78 min          13.0 min
+    0.2%            24,583             246 min          41.0 min
+
+we want to catch 1%: nothing passes before 910 canary requests
+canary 0 of   30, stable 0 of  270:  p = 1.000  wait
+canary 9 of   30, stable 0 of  270:  p = 0.000  fail
+canary 2 of 1000, stable 9 of 9000:  p = 0.183  pass
+canary 6 of 1000, stable 9 of 9000:  p = 0.000  fail
+</code></pre>
+<p>العدد محسوب ليمسك الحكم العيب في 95 من كل مئة نشر، وهو يقبل أن يرفض إصداراً سليماً واحداً من كل مئة.</p>
+<p>اقرأ الجدول من عموده الثالث. مسار الحجز يخدم 1,000 طلب في الدقيقة في مساء عادي، وللكناري عُشرها. عيب بنسبة 1% يحتاج 910 طلبات، أي تسع دقائق. وعيب بنسبة 0.2% يحتاج أربع ساعات. والعمود الأخير لخدمة تستقبل 100 طلب في الثانية، أي ستة أضعاف. وفي الليل أربعون طلباً في الساعة، يأخذ الكناري أربعة منها. لو بقيت الحركة كذلك لاحتاج عيب 1% إلى أكثر من تسعة أيام.</p>
+<p>إذن تختار أنت: أي عيب يستحق الانتظار؟ اخترنا 1%، وما دونه نتركه للتنبيه البطيء على الميزانية بعد النشر. هذا قرار يُكتب، لا رقم يخرج من معادلة.</p>
+<p>ثم المواقف الأربعة. صفر من ثلاثين: انتظر، وهو جواب السؤال الذي بدأ به الدرس. وتسعة من ثلاثين: فشل الآن، لأن فرقاً بهذا الحجم لا ينتظر اكتمال العدد. واثنان من ألف مقابل تسعة من تسعة آلاف: النسبة ضعف نسبة المستقر، ومع ذلك نجح، لأن الاختبار يقدّر أن إصدارين متساويين يعطيان فرقاً كهذا أو أكبر في 18% من المرات. وستة من ألف: فشل.</p>
+<h2 id="example-3">مثال: الكناري بلا عيب، والأسطول القديم يرفضه</h2>
+<p>الكناري هنا يعمل بكود v1 نفسه، فلا عيب فيه. الدالة <code>fresh</code> تحاكي عملية جديدة: احتمال الفشل يبدأ عند 2.1% والكاش فارغ، وينزل مع الطلبات إلى 0.1%. نحكم عليه 500 مرة، مرة أمام الأسطول القديم ومرة أمام عمليات جديدة من v1.</p>
+<pre data-file="warmup.py"><code class="language-python">import math
+import random
+
+from judge import judge, needed, p_value
+
+rnd = random.Random(11)
+
+
+def fresh(requests):
+    """A process that just started: its cache is empty, and some early requests time out."""
+    return sum(rnd.random() &lt; 0.001 + 0.02 * math.exp(-i / 300) for i in range(requests))
+
+
+def warm(requests):
+    return rnd.binomialvariate(requests, 0.001)
+
+
+need = needed(0.001, 0.01, 0.10)
+verdicts = {"the old fleet, 27,000 requests": [], "3,000 requests on new processes of v1": []}
+for _ in range(500):
+    canary = fresh(3000)  # the canary runs the same code as the stable version
+    for name, bad, n in zip(verdicts, (warm(27000), fresh(3000)), (27000, 3000)):
+        verdicts[name].append(judge(canary, 3000, bad, n, need))
+print("500 releases of a canary with no fault at all, compared with")
+for name, seen in verdicts.items():
+    print(f"  {name:38} rejected {seen.count('fail') / 5:3.0f}%")
+</code></pre>
+<pre class="terminal"><code>$ python warmup.py
+500 releases of a canary with no fault at all, compared with
+  the old fleet, 27,000 requests         rejected  68%
+  3,000 requests on new processes of v1  rejected   1%
+</code></pre>
+<p>رُفض كناري سليم في 68% من المرات حين قورن بأسطول دافئ، وفي نحو 1% حين قورن بعمليات من عمره. الحكم لم يخطئ في الحالة الأولى: الفرق موجود حقاً، لكنه فرق العمر لا فرق الكود.</p>
+<p>شكل التسخين هنا فرضناه نحن: رقم البداية وسرعة النزول من اختيارنا، وعندك غيرهما. والذي لا يتغير هو أن تقارن متماثلين. ولهذا ثمن: خط المقارنة صار 3,000 طلب بدل 27,000، فصار الحكم أضعف أمام العيوب الصغيرة.</p>
+<h2 id="example-4">مثال: كم مرة يخطئ الحكم</h2>
+<p>نختبر الحكم كما يُختبر أي كود: 2,000 نشر لكل نسبة حقيقية، كل منها 3,000 طلب للكناري. ثم نكسر قاعدته مرتين: نسأله عشر مرات أثناء النشر، ونعيد النشر حتى ينجح. والاختبار يشغّل بعد ذلك حكم المثال الأول بالمتغير <code>JUDGE</code>.</p>
+<pre data-file="rates.py"><code class="language-python">import random
+
+from judge import judge, needed
+
+rnd = random.Random(7)
+NEED = needed(0.001, 0.01, 0.10)
+
+
+def release(rate, n=3000):
+    return judge(rnd.binomialvariate(n, rate), n, rnd.binomialvariate(9 * n, 0.001), 9 * n, NEED)
+
+
+def rejected(rate, releases=2000):
+    return sum(release(rate) == "fail" for _ in range(releases)) / releases
+
+
+def peeking(rate, looks=10, step=300, releases=2000):
+    """Ask after every 300 canary requests, and stop at the first `fail`."""
+    hits = 0
+    for _ in range(releases):
+        bad = base = 0
+        for look in range(1, looks + 1):
+            bad += rnd.binomialvariate(step, rate)
+            base += rnd.binomialvariate(9 * step, 0.001)
+            if judge(bad, look * step, base, 9 * look * step, 0) == "fail":
+                hits += 1
+                break
+    return hits / releases
+
+
+def retrying(rate, tries=5, releases=2000):
+    """Deploy the same version again until the judge lets it pass."""
+    return sum(any(release(rate) == "pass" for _ in range(tries)) for _ in range(releases)) / releases
+
+
+if __name__ == "__main__":
+    for rate in (0.001, 0.003, 0.01):
+        print(f"true rate {rate:.1%}: rejected in {rejected(rate):4.0%} of 2,000 releases")
+    print(f"\nequal version, asked 10 times on the way: rejected in {peeking(0.001):.0%}")
+    print(f"0.3% version, tried up to 5 times:        passes in {retrying(0.003):.0%}")
+</code></pre>
+<pre data-file="test_judge.py"><code class="language-python">import os
+import random
+
+from judge import judge
+from rates import NEED, release
+
+rnd = random.Random(3)
+
+
+def gut(rate):
+    """The judge of the first example: no failure in 30 requests, so it is good."""
+    return "pass" if rnd.binomialvariate(30, rate) == 0 else "fail"
+
+
+VERDICT = gut if os.environ.get("JUDGE") == "gut" else release
+
+
+def rejected(rate, releases=2000):
+    return sum(VERDICT(rate) == "fail" for _ in range(releases)) / releases
+
+
+def test_an_equal_version_passes():
+    assert rejected(0.001) &lt; 0.05
+
+
+def test_a_broken_version_is_caught():
+    share = rejected(0.01)
+    assert share &gt; 0.95, f"a version that fails 1% was caught in {share:.0%} of the releases"
+
+
+def test_silence_is_not_a_pass():
+    assert judge(0, 30, 0, 270, NEED) == "wait"
+
+
+def test_a_loud_fault_does_not_wait():
+    assert judge(9, 30, 0, 270, NEED) == "fail"
+</code></pre>
+<pre class="terminal"><code>$ python rates.py
+true rate 0.1%: rejected in   2% of 2,000 releases
+true rate 0.3%: rejected in  67% of 2,000 releases
+true rate 1.0%: rejected in 100% of 2,000 releases
+
+equal version, asked 10 times on the way: rejected in 11%
+0.3% version, tried up to 5 times:        passes in 86%
+$ pytest -q
+....                                                                     [100%]
+4 passed in 0.02s
+$ JUDGE=gut pytest -q --tb=line | grep -E 'was caught|failed'
+E   AssertionError: a version that fails 1% was caught in 27% of the releases
+~/work/test_judge.py:28: AssertionError: a version that fails 1% was caught in 27% of the releases
+1 failed, 3 passed in 0.01s
+</code></pre>
+<p>للحكم نسبة خطأ، والآن تعرفها. إصدار يفشل 1% يُرفض دائماً تقريباً. وإصدار سليم يُرفض في 2% من المرات، وقد طلبنا 1%: الحساب يقرّب عدد الأخطاء بمنحنى أملس، والأخطاء عند 0.1% قليلة، فلا يطابقه تماماً. وإصدار يفشل 0.3% ينجو في ثلث المرات، لأن 3,000 طلب أقل مما يلزم له.</p>
+<p>والسطران الأخيران أهم ما في الناتج. سؤال الحكم عشر مرات على الطريق رفع رفض الإصدار السليم من 2% إلى 11%، لأن كل سؤال فرصة جديدة للمصادفة. وإعادة نشر الإصدار المعطوب حتى ينجح أنجحته في 86% من المرات. من يعيد الكناري «لأن النتيجة كانت غريبة» لا يتحقق منها، بل يعطي المصادفة فرصة ثانية.</p>
+<p>وحكم المثال الأول أمسك إصداراً يفشل 1% في 27% من المرات، فسقط الاختبار.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>العلامة في الإنتاج نشر نجح فيه الكناري بعد خمس دقائق، ثم تنبيه <code>BookingBudgetBurnSlow</code> في اليوم التالي. لا شيء بينهما يستحق نداءً: النسبة 0.3%، والميزانية تذوب بهدوء. وعندما يُسأل الفريق «كم طلباً مرّ على الكناري؟» لا يعرف أحد.</p>
+<p>اجعل هذا الرقم ظاهراً بجانب القرار. ضع تسمية <code>version</code> على كل نسخة من إعداد الكشط في Prometheus، ثم اسأل استعلامين: <code>sum by (version) (increase(maqadi_http_requests_total[10m]))</code> يعطي عدد الطلبات لكل إصدار، والآخر يعطي أخطاءه: <code>sum by (version) (increase(maqadi_http_requests_total{code=~"5..|429"}[10m]))</code>. إصدار بلا أي خطأ لا يظهر في الثاني أصلاً، فاعتبر غيابه صفراً، ولا تعتبر غيابه من الأول كذلك: لا طلبات تعني لا حكم.</p>
+<p>واعرف ما يفترضه الحساب: كل طلب يفشل وحده. في الواقع تأتي الأخطاء مجتمعة، فمزود الدفع يتعطل دقيقة ويصيب الإصدارين معاً، وعميل واحد يعيد طلبه المرفوض عشر مرات. فاعتبر p قريبة من الحد علامة شك، لا حكماً.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>انتظار العدد المحسوب ثم حكم واحد</td><td>خدمة حركتها تكفي في دقائق أو ساعات</td><td>نشر أبطأ، وعيوب أصغر من الحد الذي اخترته تمر</td></tr><tr><td>رفع حصة الكناري</td><td>الحركة قليلة والوقت ضيق</td><td>عدد أكبر من المستخدمين يصيبهم العيب إن وُجد</td></tr><tr><td>خط مقارنة جديد من v1</td><td>خدمة تسخن ببطء، فكاشها يغيّر أرقامها</td><td>نسخ إضافية أثناء النشر، وحكم أضعف لأن الطلبات أقل</td></tr><tr><td>مسبار يرسل رحلات شراء ثابتة</td><td>خدمة قليلة الطلبات، كما في <a href="../02/lesson-05.html">درسها</a></td><td>يكشف ما يمشيه المسبار وحده، لا ما يفعله الناس</td></tr><tr><td>نشر بلا كناري ومراقبة الميزانية بعده</td><td>تغيير صغير خلفه رجوع سريع وعلم ميزة</td><td>العيب يصيب الجميع حتى يُكتشف</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>«لا أخطاء في الكناري، إذن هو سليم»</strong> اسأل أولاً كم طلباً مرّ. صفر من ثلاثين يتفق مع إصدار يفشل 2%.</li><li><strong>فتح لوحة الكناري كل دقيقة والتوقف عند أول رقم يعجبك</strong> كل نظرة فرصة للمصادفة. حدد العدد قبل النشر واحكم مرة واحدة، واستثنِ العطل الصارخ.</li><li><strong>قراءة p = 0.18 على أنها «احتمال أن يكون الإصدار سليماً 18%»</strong> هي احتمال فرق بهذا الحجم لو كان الإصداران متساويين، ولا تقول كم يرجح أن يكونا كذلك.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>اجعل <code>SHARE</code> في <code>release.py</code> تساوي 0.05 ثم 0.50، وقارن العدد والدقائق. لماذا يزيد العدد مع 0.50 وينقص الوقت؟</li><li>في <code>rates.py</code> غيّر <code>n=3000</code> في <code>release</code> إلى 7800، وهو العدد اللازم لعيب 0.3%. يجب أن ترتفع نسبة رفضه إلى نحو 95%.</li><li>أضف إلى <code>judge</code> حكماً على نسبة الطلبات الأبطأ من 300 جزء من الألف من الثانية بالطريقة نفسها، فهي نسبة أيضاً. اكتب اختباراً: 40 بطيئاً من 1,000 مقابل 90 من 9,000 يجب أن يفشل.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>مرّ على الكناري 50 طلباً بلا خطأ. هل تكمل النشر؟</summary><div><p>لا، لأن إصداراً يفشل في 2% من الطلبات يمر من خمسين طلباً بلا خطأ في 36% من المرات. أحدد قبل النشر أصغر عيب أريد كشفه وأحسب العدد اللازم له، ثم أقارن النسبتين باختبار مرة واحدة حين يكتمل. الثمن وقت أطول، وأقلله بحصة أكبر أو بقبول أن العيوب الأصغر يكشفها تنبيه الميزانية لاحقاً.</p></div></details><details class="qa"><summary>لماذا لا تقارن الكناري بالأسطول القديم مباشرة؟</summary><div><p>لأن بينهما فرقين: الكود والعمر. العملية الجديدة كاشها فارغ واتصالاتها لم تُفتح، فتفشل وتبطئ أكثر في دقائقها الأولى ولو كان كودها مطابقاً. أشغّل مع الكناري نسخاً جديدة من الإصدار القديم بالحصة نفسها وأقارن بها. الثمن موارد إضافية وعيّنة أصغر في جهة المقارنة.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://sre.google/workbook/canarying-releases/">Google SRE Workbook: Canarying Releases</a></li><li><a href="https://docs.python.org/3/library/statistics.html#normaldist-objects">Python: NormalDist</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="sre/07/lesson-03.html"></div><script type="application/json" id="quiz-data">[{"q":"إصدار يفشل في 2% من الطلبات مرّ عليه 30 طلباً. ماذا يعني أن تراه بلا أي خطأ؟","options":["أن نسبة فشله الحقيقية أقل من نسبة المستقر","أن العيب أُصلح بعد أن سخن كاش العملية","أن العيّنة أصغر من أن تفرّق بينه وبين السليم","أن العيب لا يظهر إلا حين يصير الحمل أعلى من هذا"],"answer":2,"why":"احتمال هذا المشهد مع إصدار يفشل 2% هو 54.5%، فهو لا يكاد يقول شيئاً عنه."},{"q":"رفض الحكم الكناري فأعاد الفريق نشر الكود نفسه حتى نجح في المرة الثالثة. ما المشكلة؟","options":["كل إعادة تبدأ بكاش فارغ، فينجح الكناري أسهل مما يجب","كل إعادة ترفع عدد الطلبات، فيصير الحكم أشد مما يجب","كل إعادة تعطي الإصدار المعطوب فرصة جديدة لينجو بالمصادفة","كل إعادة تغيّر خط المقارنة، فتصير القيمة الاحتمالية صفراً"],"answer":2,"why":"إصدار يفشل 0.3% ينجو في ثلث المرات، وخمس محاولات ترفع نجاته إلى 86%."},{"q":"الكناري وv1 بالكود نفسه، والحكم رفض الكناري في أغلب المرات. ما أول ما تفحصه؟","options":["هل كان خط المقارنة من عمليات أقدم من الكناري","هل كان عدد طلبات الكناري أقل من العدد المحسوب","هل كان حد الرفض في الحكم أشد من واحد بالمئة","هل كانت حصة الكناري أقل من عُشر الطلبات كلها"],"answer":0,"why":"عملية جديدة أمام أسطول دافئ تُظهر فرق العمر، والحكم يراه فرقاً حقيقياً وهو محق."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../sre/07/lesson-02.html">السابق · الهامش: خدمة تحتمل فقد نسخة في الذروة</a><a href="../../sre/07/lesson-04.html">التالي · تراجع آلي حين تحترق الميزانية</a></nav></main>
+</div></div>
+</body></html>

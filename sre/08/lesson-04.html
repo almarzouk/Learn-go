@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المشروع: يوم تمرين من النداء إلى المراجعة · مسار هندسة الموثوقية SRE · الأكاديمية</title>
+<meta name="description" content="كل قطعة في المشروع مُختبرة وحدها: المقاييس، والقواعد، والمفاتيح، والأدلة. ولم يرَ أحد تنبيهاً يخرج من Prometheus ويصل إلى هاتف، ثم إنساناً يفتح الدليل">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../sre/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="sre">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Site Reliability Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="sre/08/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">مشروع: خدمة التذاكر تصير جاهزة للإنتاج</a></nav>
+<h1>المشروع: يوم تمرين من النداء إلى المراجعة</h1><p class="term" lang="en" dir="ltr">Project: a game day</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: النداء وصل، وأول أمر في الدليل ميت</a></li><li><a href="#example-2">مثال: من النداء إلى الإغلاق</a></li><li><a href="#example-3">مثال: الخط الزمني ومسودة المراجعة من الملفات</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>كل قطعة في المشروع مُختبرة وحدها: المقاييس، والقواعد، والمفاتيح، والأدلة. ولم يرَ أحد تنبيهاً يخرج من Prometheus ويصل إلى هاتف، ثم إنساناً يفتح الدليل وينفذ أول أمر فيه. كثير من الأعطال يقع بين القطع، حيث لا ينظر أي من هذه الاختبارات.</p>
+<p>في هذا الدرس يوم تمرين game day: تشغّل النظام كله على جهازك، وتُسقط مزود البريد عن قصد، وتمشي من النداء إلى مسودة المراجعة. تعرف <a href="../../distributed-systems/08/lesson-08.html">هندسة الفوضى</a> التي تختبر النظام، وتعرف <a href="../../devops/08/lesson-06.html">مراجعة الأعطال دون لوم</a>. هنا يُختبر ما بينهما: الناس وأوراقهم.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تشغّل العامل وPrometheus وAlertmanager معاً، وتحقن عطلاً، وتنتظر شروطاً لا مدداً ثابتة.</li><li>تكتشف في التمرين ما لا يكتشفه أي اختبار من الدروس السابقة.</li><li>تبني من ملفات التمرين خطاً زمنياً ومسودة مراجعة، وتفحصها ببرنامج.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>كل اختبار كتبته حتى الآن يفترض شيئاً عن جاره. اختبار القواعد يكتب أسماء السلاسل بيده، ويفترض أن العامل يعرضها بالاسم نفسه. وتمرين الدليل جرى على منفذ، ويفترض أن العامل ما زال عليه. ولا أحد يفحص هذه الفروض لأنها ليست في ملف واحد. يوم التمرين يشغّل السلسلة كلها مرة، فينكسر كل فرض خاطئ في وقت اخترته أنت.</p>
+<p>وله قواعد تجعله آمناً ومفيداً. العطل معروف ومكتوب قبل البدء، وطريق إيقافه معروف. والأوامر هي أوامر الدليل نفسها، لا أوامر يعرفها من كتبه. وشخص واحد، الميسّر facilitator، يلعب دور العالم الخارجي: يتصل باسم مشترٍ غاضب في موعد محدد، فعل الفريق ما فعل. وكل شيء يُكتب في <a href="../04/lesson-02.html">سجل الحادث</a> كما لو كان حقيقياً، لأن السجل هو ما ستقرؤه بعدها.</p>
+<p>وهناك تمرين أخف بلا عطل: يروي أحدهم حادثاً قديماً خطوة خطوة، ويقول زميل جديد ماذا كان سيفعل. يسميه كتاب Google في هندسة الموثوقية Wheel of Misfortune. يدرّب القرار، ولا يكشف منفذاً تغيّر.</p>
+<p>وبعد التمرين تبقى أربعة مصادر: سجل العامل، وما وصل إلى الهاتف، وما وصل إلى الدعم، وسجل الحادث. الساعة واحدة هنا لأن الجهاز واحد، وفي الإنتاج تحتاج <a href="../05/lesson-01.html">قارئاً لكل مصدر</a>. والبرنامج يملأ ما يُحسب: اللحظات والأزمنة والأعداد. ويترك العوامل المساهمة فارغة، لأنها تحتاج من يسأل الناس ماذا كانوا يرون.</p>
+<h2 id="example-1">مثال: النداء وصل، وأول أمر في الدليل ميت</h2>
+<p>خمس عمليات حقيقية على المنافذ 8001 إلى 8005: العامل، وPrometheus، وAlertmanager، والمزود، ومستقبِل مكان الهاتف. السكربت يقوم بدور الفريق بأوامر الدليل نفسها. العامل والمزود والأدلة من <a href="lesson-03.html">الدرس الثالث</a>، والقواعد من <a href="lesson-02.html">الثاني</a>، وسجل الحادث من المرحلة الرابعة. وفي <code>alertmanager.yml</code> قاعدة التثبيط التي طلبها جدول السيناريوهات. ومنذ يومين نُقل العامل من المنفذ 8000 إلى 8001، لأن <code>booking</code> يستعمل الأول على الخادم نفسه.</p>
+<p class="aside">يستخدم المثال مكتبة خارجية، ثبّتها في مجلد المثال:</p><pre class="terminal"><code>$ go get github.com/prometheus/client_golang@v1.25.0
+</code></pre>
+<pre data-file="gameday.sh"><code class="language-bash">#!/bin/bash
+# gameday.sh: one practice incident from the fault to the close. Seconds stand in for the minutes of production.
+rm -rf run &amp;&amp; mkdir run &amp;&amp; : &gt; run/pages.jsonl
+# the real rules with one change: two minutes of waiting become three seconds
+sed 's/_pending_seconds) &gt; 120/_pending_seconds) &gt; 3/; s/for: 1m/for: 1s/' rules/tickets.yml &gt; run/rules.yml
+
+start() { "$@" &gt; "run/$(basename "$1").log" 2&gt;&amp;1 &amp; pids+=" $!"; }
+trap 'kill $pids $customer; wait 2&gt; /dev/null' EXIT
+wait_for() { # a condition, never a fixed time
+  for _ in {1..200}; do eval "$2" &amp;&amp; return; sleep 0.2; done
+  echo "gave up waiting for $1"; exit 1
+}
+ask() { curl -sf 127.0.0.1:8002/api/v1/query --data-urlencode "query=$1" | jq -r '.data.result[0].value[1] // empty'; }
+log() { ./incident run/incident.jsonl "$@"; }
+
+go build -o . ./cmd/... || exit 1
+start ./provider
+wait_for "the provider" 'curl -sf 127.0.0.1:8004/counts &gt; /dev/null' # or the first ticket is refused before the fault
+ADDR=127.0.0.1:8001 EVERY=500ms start ./tickets
+start python pager.py
+start alertmanager --config.file=alertmanager.yml --storage.path=run/am --web.listen-address=127.0.0.1:8003 --cluster.listen-address=
+start prometheus --config.file=prometheus.yml --storage.tsdb.path=run/tsdb --web.listen-address=127.0.0.1:8002
+late='service:maqadi_tickets:error_ratio_rate6h{slo="freshness"}'
+wait_for "the recorded freshness" '[ "$(ask "$late")" = 0 ]' # empty for ever: the rules do not fit the real series
+echo "share of late tickets before the fault: $(ask "$late")"
+
+echo "== the fault: the main provider refuses everything"
+curl -s -X POST '127.0.0.1:8004/down?name=main&amp;to=yes'
+# the facilitator plays a buyer who calls support, 15 seconds after the fault whatever the team does
+(sleep 15; printf '{"at":"%s","text":"customer report: I paid and no ticket came"}\n' "$(date -u +%FT%T.%3NZ)" &gt; run/support.jsonl) &gt; /dev/null 2&gt;&amp;1 &amp;
+customer=$!
+wait_for "a page" 'grep -q /page run/pages.jsonl'
+alert=$(jq -r 'select(.to == "/page").alert' run/pages.jsonl | head -1)
+echo "== paged: $alert"
+
+book=runbooks/$alert.md
+python drill.py "$book" &gt; run/drill.log; found=$?
+cat run/drill.log
+[ $found = 0 ] || { echo "== the drill stops: nobody can follow this runbook"; exit 1; }
+number=$(sed -n 's/^branch taken: mitigation //p' run/drill.log)
+step=$(grep "^$number\. .*: \`curl" "$book")
+
+log sara open "SEV2: buying works, no ticket leaves"
+log sara assign -role operations -to karim
+title=${step%%: \`*}
+log sara decide "mitigation $number: ${title#*. }"
+decision=$(jq -s 'map(select(.kind == "decide")) | last.n' run/incident.jsonl)
+command=$(sed 's/^[^`]*`\(.*\)`$/\1/' &lt;&lt;&lt; "$step")
+bash -c "$command" &amp;&amp; log karim act -decision "$decision" "$command"
+log sara update "Your ticket may come late. You can still buy, and every paid seat is yours. Next update in 30 minutes."
+wait_for "the queue to catch up" '[ "$(ask "max(maqadi_tickets_oldest_pending_seconds) &lt; 2")" ]'
+wait $customer; customer=
+log sara update "It is fixed. Your ticket is in your mail. This is the last update."
+log sara close "the oldest booking waits less than two seconds"
+</code></pre>
+<pre data-file="prometheus.yml"><code class="language-yaml">global: { scrape_interval: 1s, evaluation_interval: 1s }
+rule_files: [run/rules.yml]
+alerting:
+  alertmanagers:
+    - static_configs: [{ targets: ["127.0.0.1:8003"] }]
+scrape_configs:
+  - job_name: tickets
+    static_configs: [{ targets: ["127.0.0.1:8001"] }]
+</code></pre>
+<pre data-file="alertmanager.yml"><code class="language-yaml">route:
+  receiver: queue
+  group_by: [alertname, service]
+  group_wait: 1s # production: 30s
+  group_interval: 10s # production: 5m
+  repeat_interval: 4h
+  routes:
+    - { matchers: [severity="page"], receiver: pager }
+receivers:
+  - name: pager
+    webhook_configs: [{ url: "http://127.0.0.1:8005/page", send_resolved: false }]
+  - name: queue
+    webhook_configs: [{ url: "http://127.0.0.1:8005/ticket", send_resolved: false }]
+inhibit_rules: # a broken release fires both: one call is enough
+  - source_matchers: [alertname="TicketsBudgetBurnFast"]
+    target_matchers: [alertname="TicketsBudgetBurnMedium"]
+    equal: [service]
+</code></pre>
+<pre data-file="pager.py"><code class="language-python">"""Stands in for the phone and for the work queue: one line in pages.jsonl for each notification."""
+import json
+import sys
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        first = body["alerts"][0]
+        line = {
+            "at": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+            "to": self.path, "alert": first["labels"]["alertname"], "alerts": len(body["alerts"]),
+            "runbook_url": first["annotations"]["runbook_url"],
+        }
+        with open("run/pages.jsonl", "a") as out:
+            print(json.dumps(line), file=out)
+        self.send_response(200)
+        self.end_headers()
+
+    def log_message(self, *args):
+        pass
+
+
+HTTPServer(("127.0.0.1", 8005), Handler).serve_forever()
+</code></pre>
+<pre data-file="cmd/incident/main.go"><code class="language-go">// incident FILE WHO KIND [-role R] [-to PERSON] [-decision N] TEXT: one more line in the incident log.
+package main
+
+import (
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+	"time"
+
+	"demo/internal/incident"
+)
+
+func main() {
+	path, e := os.Args[1], incident.Entry{Who: os.Args[2], Kind: os.Args[3]}
+	set := flag.NewFlagSet("incident", flag.ExitOnError)
+	set.StringVar(&amp;e.Role, "role", "", "")
+	set.StringVar(&amp;e.To, "to", "", "")
+	set.IntVar(&amp;e.Decision, "decision", 0, "")
+	set.Parse(os.Args[4:])
+	e.At, e.Text = time.Now().UTC().Format("2006-01-02T15:04:05.000Z"), set.Arg(0)
+
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o644)
+	if err != nil {
+		fail(err)
+	}
+	out := &amp;later{}
+	log := incident.New(out)
+	for old := json.NewDecoder(file); old.More(); { // the rules need to know who commands now
+		var entry incident.Entry
+		if err := old.Decode(&amp;entry); err != nil {
+			fail(err)
+		}
+		if err := log.Add(entry); err != nil {
+			fail(err)
+		}
+	}
+	out.to = file
+	if err := log.Add(e); err != nil {
+		fail(fmt.Errorf("refused: %w", err))
+	}
+	fmt.Println("log:", strings.Join(strings.Fields(strings.Join([]string{e.Who, e.Kind, e.Role, e.To, e.Text}, " ")), " "))
+}
+
+// later throws away what the replay writes, and then writes to the file.
+type later struct{ to io.Writer }
+
+func (l *later) Write(p []byte) (int, error) {
+	if l.to == nil {
+		return len(p), nil
+	}
+	return l.to.Write(p)
+}
+
+func fail(err error) {
+	fmt.Fprintln(os.Stderr, err)
+	os.Exit(1)
+}
+</code></pre>
+<pre class="terminal"><code>$ bash gameday.sh
+share of late tickets before the fault: 0
+== the fault: the main provider refuses everything
+== paged: TicketsOldestPendingHigh
+check 1: curl -sSf localhost:8000/admin/status
+  saw: curl: (7) Failed to connect to localhost port 8000 after 0 ms: Couldn't connect to server
+  BROKEN: the command itself does not work
+== the drill stops: nobody can follow this runbook
+</code></pre>
+<p>السطر الأول نجاح لم نطلبه صراحة. طلب السكربت من Prometheus نسبة الحداثة وحصل على رقم، أي أن <code>le="120.0"</code> في القواعد يطابق ما يعرضه العامل فعلاً. لو كان فيها <code>120</code> لانتظر ثم قال إنه يئس. هذا هو الفرض الذي لم يستطع اختبار القواعد أن يفحصه.</p>
+<p>ثم وقع العطل، ووصل النداء. والأمر الأول في الدليل لا يجد أحداً على المنفذ 8000. كل اختبارات المشروع خضراء، و<code>last_tested</code> في الدليل عمره أسبوع. من نقل المنفذ عدّل الإعداد ونشر، ولم يكن في طريقه ما يذكّره بالأدلة.</p>
+<p>لو حدث هذا في الثالثة فجراً لبدأ المناوب يبحث عن المنفذ، والناس ينتظرون. حدث في تمرين، فالخسارة دقيقة.</p>
+<h2 id="example-2">مثال: من النداء إلى الإغلاق</h2>
+<p>نصحح المنفذ في الأدلة الأربعة، ونعيد التمرين كاملاً. الميسّر يتصل باسم مشترٍ بعد 15 ثانية من العطل.</p>
+<pre class="terminal"><code>$ sed -i 's/localhost:8000/localhost:8001/' runbooks/*.md
+$ bash gameday.sh
+share of late tickets before the fault: 0
+== the fault: the main provider refuses everything
+== paged: TicketsOldestPendingHigh
+check 1: curl -sSf localhost:8001/admin/status
+  saw: paused=no provider=main mail=refusing rate=8 waiting=12 oldest=6s
+  the runbook says: mitigation 1
+branch taken: mitigation 1
+log: sara open SEV2: buying works, no ticket leaves
+log: sara assign operations karim
+log: sara decide mitigation 1: Send through the second provider
+paused=no provider=backup mail=refusing rate=8 waiting=12 oldest=6s
+log: karim act curl -sSf -X POST 'localhost:8001/admin/set?name=provider&amp;to=backup'
+log: sara update Your ticket may come late. You can still buy, and every paid seat is yours. Next update in 30 minutes.
+log: sara update It is fixed. Your ticket is in your mail. This is the last update.
+log: sara close the oldest booking waits less than two seconds
+</code></pre>
+<p>اقرأ السطور التي تبدأ بـ <code>log:</code> كأنها ليلة حقيقية. سارة أعلنت الحادث: الشراء يعمل وكل المشترين ينتظرون تذاكرهم، فهو <code>SEV2</code> على <a href="../04/lesson-01.html">مقياس الخطورة</a>. ثم أعطت كريماً التنفيذ، وقررت، ونفّذ هو بأمر يحمل رقم قرارها. ثم تحديث يقول للمشتري ماذا يستطيع ومتى الخبر التالي، كما في <a href="../04/lesson-04.html">تحديثات الحالة</a>.</p>
+<p>والسكربت لم يكتب أمر التحويل بنفسه. أخذه من الدليل حرفاً بحرف، فلو كان فيه خطأ لفشل التمرين. ولاحظ أن الحادث لم يُغلق عند التحويل، بل حين لحق العامل بالطابور وصار أقدم حجز ينتظر أقل من ثانيتين.</p>
+<p>والثواني هنا تمثّل دقائق الإنتاج، فلا تأخذ منها زمناً. الذي يُنقل إلى الإنتاج هو الترتيب والأوامر.</p>
+<h2 id="example-3">مثال: الخط الزمني ومسودة المراجعة من الملفات</h2>
+<p>البرنامج <code>cmd/review</code> يقرأ الملفات الأربعة في <code>run</code>، ويرتبها، ويسأل: هل جاء النداء قبل أول عميل، وهل رنّ الهاتف مرة واحدة، وهل ضاع حجز؟ ثم يكتب المسودة. والاختبار يأخذ ملفات تمرينك ويغيّر فيها شيئاً واحداً كل مرة، ليثبت أن كل سؤال يستطيع أن يفشل.</p>
+<pre data-file="cmd/review/review.go"><code class="language-go">package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"demo/internal/incident"
+)
+
+const limit = 3 // seconds: the promise of the drill, two minutes in production
+
+type Event struct {
+	At                         time.Time
+	Source, Role, Text, Moment string
+}
+
+// Drill is what the files of one incident say together.
+type Drill struct {
+	Events                                              []Event
+	Began, Detected, Acked, Mitigated, Closed, Customer time.Time
+	Pages, Late, Lost                                   int
+}
+
+func read[T any](dir, name string) (lines []T, err error) {
+	file, err := os.Open(filepath.Join(dir, name))
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	for d := json.NewDecoder(file); ; {
+		var line T
+		if err := d.Decode(&amp;line); errors.Is(err, io.EOF) {
+			return lines, nil
+		} else if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		lines = append(lines, line)
+	}
+}
+
+func Load(dir string) (d Drill, err error) {
+	service, err1 := read[struct {
+		Time    time.Time
+		Msg     string
+		Booking int
+		Delay   float64 `json:"delay_s"`
+	}](dir, "tickets.log")
+	pages, err2 := read[struct {
+		At        time.Time
+		To, Alert string
+	}](dir, "pages.jsonl")
+	support, err3 := read[struct {
+		At   time.Time
+		Text string
+	}](dir, "support.jsonl")
+	entries, err4 := read[incident.Entry](dir, "incident.jsonl")
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
+		return d, err
+	}
+	add := func(at time.Time, source, role, text, moment string) time.Time {
+		d.Events = append(d.Events, Event{at, source, role, text, moment})
+		return at
+	}
+
+	waiting := map[int]bool{} // refused at least once and not sent yet
+	refused := false
+	for _, l := range service {
+		switch l.Msg {
+		case "try again":
+			if d.Began.IsZero() {
+				d.Began = add(l.Time, "service", "buyers", "the first ticket is refused", "BEGAN")
+			}
+			waiting[l.Booking], refused, d.Mitigated = true, true, time.Time{}
+		case "ticket sent":
+			if refused &amp;&amp; d.Mitigated.IsZero() {
+				d.Mitigated = l.Time // the first ticket after the last refusal
+			}
+			if l.Delay &gt; limit {
+				d.Late++
+			}
+			delete(waiting, l.Booking)
+		}
+	}
+	d.Lost = len(waiting)
+	add(d.Mitigated, "service", "buyers", "tickets leave again", "MITIGATED")
+
+	for _, p := range pages {
+		if p.To == "/page" {
+			if d.Pages++; d.Pages == 1 {
+				d.Detected = add(p.At, "pager", "on call", "page "+p.Alert, "DETECTED")
+			}
+		}
+	}
+	for i, s := range support {
+		if at := add(s.At, "support", "support", s.Text, ""); i == 0 {
+			d.Customer = at
+		}
+	}
+	role := map[string]string{} // the review speaks of roles, not of people
+	for _, e := range entries {
+		at, err := time.Parse(time.RFC3339, e.At)
+		if err != nil {
+			return d, err
+		}
+		text, moment := strings.Join(strings.Fields(e.Kind+" "+e.Role+" "+e.Text), " "), ""
+		switch e.Kind {
+		case "open":
+			role[e.Who], moment, d.Acked = "commander", "ACKED", at
+		case "assign":
+			role[e.To] = e.Role
+		case "close":
+			moment, d.Closed = "CLOSED", at
+		}
+		add(at, "log", role[e.Who], text, moment)
+	}
+	slices.SortStableFunc(d.Events, func(a, b Event) int { return a.At.Compare(b.At) })
+	return d, nil
+}
+
+// Problems are the questions that a program can answer about a drill.
+func (d Drill) Problems() (found []string) {
+	order := []time.Time{d.Began, d.Detected, d.Acked, d.Mitigated, d.Closed}
+	if slices.ContainsFunc(order, time.Time.IsZero) || !slices.IsSortedFunc(order, time.Time.Compare) {
+		found = append(found, "the five moments are not all there, or out of order")
+	}
+	if !d.Customer.IsZero() &amp;&amp; !d.Detected.Before(d.Customer) {
+		found = append(found, "a customer knew before the pager")
+	}
+	if d.Pages != 1 {
+		found = append(found, fmt.Sprintf("one incident, %d notifications to the phone", d.Pages))
+	}
+	if d.Lost &gt; 0 {
+		found = append(found, fmt.Sprintf("%d bookings without a ticket", d.Lost))
+	}
+	return found
+}
+</code></pre>
+<pre data-file="cmd/review/main.go"><code class="language-go">// review DIR: the timeline of a drill, what was wrong with it, and the skeleton of its review in DIR/review.md.
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+func main() {
+	d, err := Load(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	var timeline strings.Builder
+	for i, e := range d.Events {
+		fmt.Fprintf(&amp;timeline, "%2d. %-9s  %-7s  %-10s  %s\n", i+1, e.Moment, e.Source, e.Role, e.Text)
+	}
+	fmt.Print(timeline.String())
+	problems := d.Problems()
+	fmt.Printf("\n%d problem(s) %s\n", len(problems), strings.Join(problems, "; "))
+
+	since := func(a, b time.Time) string { return b.Sub(a).Round(time.Second).String() }
+	text := fmt.Sprintf(`# Game day: the mail provider refuses everything
+
+%d tickets left later than promised, %d bookings have no ticket, %d page.
+
+- time to detect: %s
+- time to acknowledge: %s
+- time to mitigate: %s
+- time to recover: %s
+
+## Timeline
+
+~~~
+%s~~~
+
+## Contributing factors
+
+A person writes this part: each factor with "Had it been different:", and then an Action or a Decision.
+
+## Where we were lucky
+
+A person writes this part.
+`, d.Late, d.Lost, d.Pages, since(d.Began, d.Detected), since(d.Detected, d.Acked), since(d.Acked, d.Mitigated), since(d.Began, d.Mitigated), timeline.String())
+	if err := os.WriteFile(filepath.Join(os.Args[1], "review.md"), []byte(text), 0o644); err != nil {
+		log.Fatal(err)
+	}
+	if len(problems) &gt; 0 {
+		os.Exit(1)
+	}
+}
+</code></pre>
+<pre data-file="cmd/review/review_test.go"><code class="language-go">package main
+
+import (
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// The files of the last drill, each time with one thing changed.
+func TestProblems(t *testing.T) {
+	refused := regexp.MustCompile(`"try again","booking":(\d+)`)
+	for _, c := range []struct {
+		name, file string
+		change     func(string) string
+		want       string // empty: nothing to complain about
+	}{
+		{"as it was", "", nil, ""},
+		{"the customer calls first", "support.jsonl", func(s string) string {
+			return regexp.MustCompile(`"at":"\d+`).ReplaceAllString(s, `"at":"2000`)
+		}, "a customer knew before the pager"},
+		{"paged twice", "pages.jsonl", func(s string) string { return s + s }, "2 notifications"},
+		{"never paged", "pages.jsonl", func(string) string { return "" }, "not all there"},
+		{"one ticket never leaves", "tickets.log", func(s string) string {
+			booking := refused.FindStringSubmatch(s)[1]
+			return regexp.MustCompile(`.*"ticket sent","booking":`+booking+`,.*\n`).ReplaceAllString(s, "")
+		}, "1 bookings without a ticket"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.CopyFS(dir, os.DirFS("../../run")); err != nil {
+				t.Fatal(err)
+			}
+			if c.change != nil {
+				data, err := os.ReadFile(dir + "/" + c.file)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(dir+"/"+c.file, []byte(c.change(string(data))), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			d, err := Load(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := strings.Join(d.Problems(), "; ")
+			if c.want == "" &amp;&amp; found != "" || !strings.Contains(found, c.want) {
+				t.Errorf("found %q, want %q", found, c.want)
+			}
+		})
+	}
+}
+</code></pre>
+<pre class="terminal"><code>$ go run ./cmd/review run
+ 1. BEGAN      service  buyers      the first ticket is refused
+ 2. DETECTED   pager    on call     page TicketsOldestPendingHigh
+ 3. ACKED      log      commander   open SEV2: buying works, no ticket leaves
+ 4.            log      commander   assign operations
+ 5.            log      commander   decide mitigation 1: Send through the second provider
+ 6.            log      operations  act curl -sSf -X POST 'localhost:8001/admin/set?name=provider&amp;to=backup'
+ 7.            log      commander   update Your ticket may come late. You can still buy, and every paid seat is yours. Next update in 30 minutes.
+ 8. MITIGATED  service  buyers      tickets leave again
+ 9.            support  support     customer report: I paid and no ticket came
+10.            log      commander   update It is fixed. Your ticket is in your mail. This is the last update.
+11. CLOSED     log      commander   close the oldest booking waits less than two seconds
+
+0 problem(s)
+$ go test -v ./cmd/review | grep -e '---' -e ok
+--- PASS: TestProblems (0.01s)
+    --- PASS: TestProblems/as_it_was (0.00s)
+    --- PASS: TestProblems/the_customer_calls_first (0.00s)
+    --- PASS: TestProblems/paged_twice (0.00s)
+    --- PASS: TestProblems/never_paged (0.00s)
+    --- PASS: TestProblems/one_ticket_never_leaves (0.00s)
+ok  	demo/cmd/review	0.009s
+$ sed '/^## Timeline/,/^## Contributing/{/^## Contributing/!d}' run/review.md
+# Game day: the mail provider refuses everything
+
+28 tickets left later than promised, 0 bookings have no ticket, 1 page.
+
+- time to detect: 3s
+- time to acknowledge: 0s
+- time to mitigate: 0s
+- time to recover: 3s
+
+## Contributing factors
+
+A person writes this part: each factor with "Had it been different:", and then an Action or a Decision.
+
+## Where we were lucky
+
+A person writes this part.
+</code></pre>
+<p>الترتيب هو الناتج المهم: بدأ الأثر، ثم كُشف، ثم استُلم، ثم خُفف، ثم أُغلق، ومكالمة المشتري بعد النداء. لو سبقت المكالمة النداء لكان عندك تنبيه أبطأ من المشترين، وهذه أول مشكلة تصلحها. والثواني الخمس عشرة رقم وضعه الميسّر: اجعله في تمرينك المدة التي يصبرها المشتري قبل أن يتصل. والأدوار في العمود الثالث بدل الأسماء، كما في المراجعات.</p>
+<p>ونداء واحد للحادث كله، مع أن عشرات الحجوزات تأخرت. التجميع والقواعد غير المتداخلة عملا معاً، وكان كل منهما مختبراً وحده.</p>
+<p>وفي المسودة أزمنة محسوبة وقسمان ينتظران إنساناً. زمن الاستلام هنا قريب من الصفر لأن السكربت لا ينام. في تمرين مع أشخاص هو الرقم الذي ستتعلم منه. اكتب العوامل المساهمة بالطريقة التي تعرفها من <a href="../05/lesson-02.html">المرحلة الخامسة</a>، وابدأ بعامل المثال الأول: تغيير منفذ لا يمر بالأدلة. وعمله جاهز: <code>drill.py</code> على كل دليل كل ليلة، أمام البيئة التجريبية.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>اختر للتمرين الأول عطلاً صغيراً ومعروفاً، وساعة هادئة في يوم عمل، وبيئة تجريبية فيها التنبيهات نفسها. أخبر من سيتأثر، ومنهم رنا. واكتب قبل البدء سطراً واحداً: «نوقف التمرين إذا...»، ومن له أن يقول ذلك. ساعة واحدة تكفي، ونصفها للحديث بعده.</p>
+<p>وما تبحث عنه ليس هل نجح الفريق. اجمع ثلاثة أشياء: كل مرة سأل فيها أحد «أين أجد هذا؟»، وكل أمر لم يعمل كما كُتب، وكل خطوة عرفها شخص واحد. كل واحد منها <a href="../05/lesson-03.html">بند عمل</a> له صاحب وموعد. تمرين لم يُخرج بنداً غالباً كان أسهل مما يجب.</p>
+<p>وتأكد أن التنبيهات في البيئة التجريبية تصل إلى مكان يراه أحد. اسأل Alertmanager نفسه: المقياس <code>alertmanager_notifications_total{integration="webhook"}</code> يزيد مع كل إشعار يحاول إرساله، و<code>alertmanager_notifications_failed_total</code> مع كل إشعار لم يصل رغم الإعادات. تنبيه منطلق في Prometheus ولم يزد الأول بعد دقائق له غالباً أحد سببين. إما أنه لم يصل إلى Alertmanager، فيزيد <code>prometheus_notifications_errors_total</code> عند Prometheus. أو وصل ومنعه كتم أو تثبيط، أو ذهب إلى مستقبِل آخر.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>تمرين كامل بعطل حقيقي على بيئة تجريبية</td><td>الأدلة والتنبيهات جاهزة ولم تُجرَّب معاً</td><td>ساعات من وقت الفريق، وبيئة تشبه الإنتاج وتبقى حية</td></tr><tr><td>رواية حادث قديم حول طاولة</td><td>مناوب جديد، أو فريق لم يتمرّن قط</td><td>لا تكشف أمراً ميتاً ولا منفذاً تغيّر</td></tr><tr><td>سكربت كهذا كل أسبوع في خط الأنابيب</td><td>السلسلة تتغير كثيراً</td><td>يختبر الأدوات لا الناس، ويحتاج من يقرأ فشله</td></tr><tr><td>عطل محدود في الإنتاج نفسه</td><td>فريق تمرّن مرات، وعنده زر إيقاف وميزانية باقية</td><td>مستخدمون حقيقيون يدفعون من الميزانية</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>تمرين يقوده من كتب الدليل</strong> يعرف الأمر الصحيح فيصلحه دون أن ينتبه. أعط الدليل لمن لم يقرأه، واكتب أين توقف.</li><li><strong>انتظار مدة ثابتة في السكربت مثل <code>sleep 10</code></strong> ينجح على جهازك ويفشل على جهاز مزدحم. انتظر شرطاً، واجعل لكل انتظار نهاية واسماً.</li><li><strong>تصحيح الدليل أثناء التمرين ونسيان السبب</strong> المنفذ التالي سيتغير أيضاً. البند هو فحص يمنع التكرار، لا سطر <code>sed</code>.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في سطر <code>sed</code> داخل <code>gameday.sh</code> غيّر الثلاث ثوانٍ إلى 30، وأعد التمرين ثم <code>cmd/review</code>. أي مشكلة يطبع، وماذا تقول عن عتبة التنبيه؟</li><li>أسقط المزود الثاني أيضاً قبل العطل: <code>curl -s -X POST '127.0.0.1:8004/down?name=backup&amp;to=yes'</code>. وبعد أمر التحويل أضف <code>sleep 2</code> ثم <code>python drill.py "$book"</code> ثم <code>exit</code>. يجب أن ينتهي الناتج بسطر <code>branch taken: escalate, both providers refuse</code>.</li><li>خطط ليوم تمرين في فريقك على ورقة واحدة: عطل واحد، والتنبيه الذي يجب أن يصل، والدليل، وشرط الإيقاف، ومن يلعب دور العميل. نفّذه، وعُد ببندي عمل على الأقل.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كل اختباراتك خضراء. ما الذي يضيفه يوم تمرين؟</summary><div><p>يفحص ما بين القطع: هل الاسم في القاعدة هو ما تعرضه الخدمة، وهل يصل النداء إلى هاتف، وهل أول أمر في الدليل يعمل اليوم. في مثال عندي كانت الأدلة مُجرَّبة، ثم تغيّر منفذ، فلم يكشفه إلا التمرين. والثمن ساعات من الفريق وبيئة تجريبية حية، فأجعله كل ربع، وأضع الجزء الآلي منه في خط الأنابيب.</p></div></details><details class="qa"><summary>كيف تحكم أن تمرين الحادث كان ناجحاً؟</summary><div><p>لا بسرعة الحل. أنظر إلى الترتيب: النداء قبل أول عميل، وإشعار واحد للحادث، وقرار قبل كل عمل، ولا بيانات ضاعت. ثم إلى ما خرج منه: أوامر لم تعمل وأسئلة لم يعرف أحد جوابها، وهي بنود عمل بأصحابها. تمرين مرّ بلا أي بند أعيده بعطل أصعب أو بأشخاص لم يشاركوا.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://sre.google/sre-book/accelerating-sre-on-call/">Betsy Beyer, Chris Jones, Jennifer Petoff, Niall Richard Murphy: Site Reliability Engineering</a></li><li><a href="https://prometheus.io/docs/alerting/latest/configuration/">Prometheus: إعداد Alertmanager</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="sre/08/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"اختبار القواعد ينجح، والعامل يعرض اسماً مختلفاً بحرف لأحد المقاييس. أين يظهر ذلك؟","options":["في \u003ccode>promtool check rules\u003c/code> قبل النشر","في اختبار القواعد حين يكبر الزمن الوهمي","في فحص هيكل الدليل بالملف \u003ccode>lint.py\u003c/code>","حين يسأل التمرين Prometheus الحقيقي"],"answer":3,"why":"الاختبار يكتب السلاسل بيده، فلا يعرف ما يعرضه العامل. تشغيل الاثنين معاً هو أول لقاء بينهما."},{"q":"في التمرين اتصل المشتري قبل أن يصل النداء. ما أول ما تراجعه؟","options":["عتبة التنبيه ومدة \u003ccode>for\u003c/code> ومدة التجميع","عدد الأشخاص في جدول هذا الأسبوع","ترتيب خطوات التخفيف داخل الدليل","صياغة التحديث الذي نُشر للمستخدمين"],"answer":0,"why":"المكالمة سبقت الكشف، والكشف تحدده هذه المدد الثلاث. ما بقي يأتي بعد أن يعرف الفريق."},{"q":"لماذا يترك \u003ccode>cmd/review\u003c/code> قسم العوامل المساهمة فارغاً؟","options":["لأن الأزمنة يجب أن تُعتمد قبل كتابته","لأن التمرين ليس حادثاً فلا عوامل له","لأن سجل الحادث لا يكتب أسماء الأشخاص","لأن الملفات تقول متى، ولا تقول لماذا"],"answer":3,"why":"ما رآه الناس وما ظنوه ليس في أي ملف من الأربعة، فيُسألون عنه ويكتبه إنسان."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../sre/08/lesson-03.html">السابق · المشروع: التخفيف جاهز قبل الحادث</a><a href="../../sre/08/lesson-05.html">التالي · المشروع: مراجعة الجاهزية للإنتاج</a></nav></main>
+</div></div>
+</body></html>

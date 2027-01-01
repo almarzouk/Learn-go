@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قواعد الاحتراق في Prometheus: قواعد تسجيل وتنبيهات تُختبر · مسار هندسة الموثوقية SRE · الأكاديمية</title>
+<meta name="description" content="اختار الفريق في الدرس السابق ثلاثة معدلات احتراق بنافذتين لكل معدل. كتب عمر ملف القواعد، وقال promtool check rules إنه سليم، فنُشر. بعد أسبوع توقفت ال">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../sre/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="sre">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Site Reliability Engineering</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="42" data-lesson="sre/02/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">تنبيهات تستحق الإيقاظ</a></nav>
+<h1>قواعد الاحتراق في Prometheus: قواعد تسجيل وتنبيهات تُختبر</h1><p class="term" lang="en" dir="ltr">Burn-rate rules tested with promtool</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: ملف سليم الصياغة لا ينطلق منه شيء</a></li><li><a href="#example-2">مثال: قواعد تسجيل، وثلاثة تنبيهات، وتنبيه للغياب</a></li><li><a href="#example-3">مثال: حوادث الشهر الثلاثة أمام القواعد</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>اختار الفريق في <a href="lesson-03.html">الدرس السابق</a> ثلاثة معدلات احتراق بنافذتين لكل معدل. كتب عمر ملف القواعد، وقال <code>promtool check rules</code> إنه سليم، فنُشر. بعد أسبوع توقفت الخدمة عشر دقائق ولم يرنّ شيء. كانت في الملف ثلاثة أخطاء، وكلها صحيحة الصياغة.</p>
+<p>قاعدة التنبيه كود لا يعمل إلا ليلة العطل، فأول تشغيل حقيقي لها هو أسوأ وقت لتكتشف خطأها. درس <a href="../../devops/08/lesson-05.html">تنبيهات مفيدة وSLO</a> أراك اختباراً لقاعدة واحدة. هنا تكتب المجموعة كاملة، وتبدأ من الأخطاء الثلاثة التي تجعل قاعدة معقولة لا تنطلق أبداً.</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تكشف باختبار ثلاثة أخطاء لا تراها <code>promtool check rules</code>.</li><li>تكتب قواعد تسجيل لنسبة الفشل على خمس نوافذ، وتبني عليها ثلاثة تنبيهات وتنبيه غياب.</li><li>تحوّل حوادث الشهر إلى سلاسل إدخال، وتثبت أي تنبيه ينطلق في كل حادث ومتى.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>قاعدة التسجيل recording rule تحسب تعبيراً كل دورة وتحفظ ناتجه سلسلة جديدة. فائدتها هنا مزدوجة: نافذة ثلاثة أيام تُحسب مرة واحدة ولا يعيد حسابها كل تنبيه ولوحة، والتنبيه يصير مقارنة مقروءة. واسمها ثلاثة أجزاء بحسب عرف Prometheus: المستوى، ثم المقياس، ثم العمليات. الاسم <code>service:maqadi_http_requests:error_ratio_rate5m</code> يقول: على مستوى الخدمة، من هذا المقياس، نسبة الفشل على خمس دقائق.</p>
+<p>القسمة في PromQL ليست قسمة رقمين. هي قسمة قائمتين من السلاسل، ويبحث Prometheus لكل سلسلة في اليسار عن سلسلة في اليمين لها الوسوم نفسها تماماً. إذا جمعت اليسار حسب <code>code</code> واليمين دون وسوم فلا يوجد زوج متطابق، والناتج قائمة فارغة. ليست خطأ ولا صفراً. والمقارنة على قائمة فارغة لا تنطلق. لهذا تجمع الطرفين على الوسوم نفسها.</p>
+<p>والقائمة الفارغة هي أيضاً ما يحدث حين تسقط الخدمة كلها: لا أحد يرد على Prometheus، فلا توجد أرقام، فلا توجد نسبة. التنبيه على النسبة يصمت حين يكون العطل أكبر ما يمكن. الدالة <code>absent</code> تسأل السؤال المعاكس: تعيد سلسلة حين لا تجد شيئاً.</p>
+<p>ولا ينتظر الاختبار ساعات. يصنع <code>promtool</code> زمناً وهمياً، وتكتب له السلاسل بصيغة قصيرة: <code>0+1000x60</code> تعني ابدأ من 0 وزد 1000 ستين مرة، و<code>0x60</code> تعني كرر القيمة، و<code>_x30</code> تعني ثلاثين قراءة مفقودة. بين كل قيمتين مدة <code>interval</code>. و<code>eval_time</code> هي اللحظة من هذا الزمن التي تسأل فيها: أي تنبيه منطلق الآن؟ وكل تنبيه متوقع تكتب وسومه وحواشيه كاملة.</p>
+<h2 id="example-1">مثال: ملف سليم الصياغة لا ينطلق منه شيء</h2>
+<p>القاعدة الأولى تنتظر ساعة، والثانية تقسم طرفين بوسوم مختلفة، ولا قاعدة ثالثة تسأل هل توجد بيانات. والاختبار يطعم الملف عطلاً من عشر دقائق، ثم خدمة توقفت عن الرد.</p>
+<pre data-file="rules.yml"><code class="language-yaml">groups:
+  - name: booking-slo
+    rules:
+      - alert: BookingBudgetBurnFast
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[5m]))
+            / sum(rate(maqadi_http_requests_total[5m])) &gt; 14.4 * 0.001
+        for: 1h
+        labels: { severity: page, owner: booking-team, service: booking }
+        annotations:
+          summary: "budget spent 14.4 times too fast"
+          runbook_url: https://runbooks.example.com/BookingBudgetBurnFast
+      - alert: BookingBudgetBurnMedium
+        expr: |
+          sum by (code) (rate(maqadi_http_requests_total{code=~"5..|429"}[30m]))
+            / sum(rate(maqadi_http_requests_total[30m])) &gt; 6 * 0.001
+        labels: { severity: page, owner: booking-team, service: booking }
+        annotations:
+          summary: "budget spent 6 times too fast"
+          runbook_url: https://runbooks.example.com/BookingBudgetBurnMedium
+</code></pre>
+<pre data-file="rules_test.yml"><code class="language-yaml">rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: an outage of ten minutes
+    interval: 1m
+    input_series: # one hour of 1,000 good requests a minute, ten minutes of failures, one good hour
+      - { series: 'maqadi_http_requests_total{code="200"}', values: "0+1000x60 60000x9 61000+1000x60" }
+      - { series: 'maqadi_http_requests_total{code="503"}', values: "0x60 1000+1000x9 10000x60" }
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: BookingBudgetBurnFast
+        exp_alerts:
+          - exp_labels: { severity: page, owner: booking-team, service: booking }
+            exp_annotations:
+              summary: "budget spent 14.4 times too fast"
+              runbook_url: https://runbooks.example.com/BookingBudgetBurnFast
+      - eval_time: 65m
+        alertname: BookingBudgetBurnMedium
+        exp_alerts:
+          - exp_labels: { severity: page, owner: booking-team, service: booking }
+            exp_annotations:
+              summary: "budget spent 6 times too fast"
+              runbook_url: https://runbooks.example.com/BookingBudgetBurnMedium
+  - name: the service stops answering Prometheus
+    interval: 1m
+    input_series: # half an hour of data, then 30 missing samples
+      - { series: 'maqadi_http_requests_total{code="200"}', values: "0+1000x30 _x30" }
+      - { series: 'maqadi_http_requests_total{code="503"}', values: "0x30 _x30" }
+    alert_rule_test:
+      - { eval_time: 50m, alertname: BookingBudgetBurnFast, exp_alerts: [] } # nothing to divide: silence
+      - eval_time: 50m
+        alertname: MaqadiMetricsAbsent
+        exp_alerts:
+          - exp_labels: { severity: page, owner: booking-team, service: booking }
+            exp_annotations:
+              summary: "no request metrics from booking: it may be down"
+              runbook_url: https://runbooks.example.com/MaqadiMetricsAbsent
+</code></pre>
+<pre class="terminal"><code>$ promtool check rules rules.yml
+Checking rules.yml
+  SUCCESS: 2 rules found
+$ promtool test rules rules_test.yml
+Processing test file: rules_test.yml
+  FAILED:
+    name: an outage of ten minutes,
+    alertname: BookingBudgetBurnFast, time: 1h5m,
+        exp:[
+            0:
+              Labels:{alertname="BookingBudgetBurnFast", owner="booking-team", service="booking", severity="page"}
+              Annotations:{runbook_url="https://runbooks.example.com/BookingBudgetBurnFast", summary="budget spent 14.4 times too fast"}
+            ],
+        got:[]
+
+    name: an outage of ten minutes,
+    alertname: BookingBudgetBurnMedium, time: 1h5m,
+        exp:[
+            0:
+              Labels:{alertname="BookingBudgetBurnMedium", owner="booking-team", service="booking", severity="page"}
+              Annotations:{runbook_url="https://runbooks.example.com/BookingBudgetBurnMedium", summary="budget spent 6 times too fast"}
+            ],
+        got:[]
+
+    name: the service stops answering Prometheus,
+    alertname: MaqadiMetricsAbsent, time: 50m,
+        exp:[
+            0:
+              Labels:{alertname="MaqadiMetricsAbsent", owner="booking-team", service="booking", severity="page"}
+              Annotations:{runbook_url="https://runbooks.example.com/MaqadiMetricsAbsent", summary="no request metrics from booking: it may be down"}
+            ],
+        got:[]
+</code></pre>
+<p>الأمر الأول يقول SUCCESS لأنه يفحص الصياغة وحدها. والثاني يعرض ثلاث حالات، في كل منها ما توقعناه تحت <code>exp</code> وما وجده تحت <code>got</code>، وهو فارغ في الثلاث.</p>
+<p>الأولى سببها <code>for: 1h</code>: نسبة الدقائق الخمس تجاوزت العتبة نحو ربع ساعة ثم نزلت، والقاعدة تشترط ساعة متصلة. ولو كانت النافذة ساعة أيضاً لانطلق النداء بعد نحو خمسين دقيقة من زوال العطل. والثانية سببها الوسوم: اليسار فيه <code>code="503"</code> واليمين بلا وسوم، فلم تجد القسمة زوجاً. والثالثة سببها قاعدة لم تُكتب. والسطر الذي يتوقع صمت <code>BookingBudgetBurnFast</code> عند الدقيقة 50 نجح، وهذا أسوأ ما في الناتج: خدمة لا ترد، وتنبيه نسبة الفشل يقول إن كل شيء هادئ.</p>
+<h2 id="example-2">مثال: قواعد تسجيل، وثلاثة تنبيهات، وتنبيه للغياب</h2>
+<p>خمس قواعد تسجيل بالصيغة نفسها، وكل تنبيه يقارن نافذة طويلة وأخرى قصيرة. كل تنبيه يحمل <code>severity</code> و<code>owner</code> ورابط دليل تشغيل. وملف الاختبار هو نفسه دون تغيير.</p>
+<pre data-file="rules.yml"><code class="language-yaml">groups:
+  - name: booking-slo
+    rules:
+      - record: service:maqadi_http_requests:error_ratio_rate5m
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[5m]))
+            / sum(rate(maqadi_http_requests_total[5m]))
+      - record: service:maqadi_http_requests:error_ratio_rate30m
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[30m]))
+            / sum(rate(maqadi_http_requests_total[30m]))
+      - record: service:maqadi_http_requests:error_ratio_rate1h
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[1h]))
+            / sum(rate(maqadi_http_requests_total[1h]))
+      - record: service:maqadi_http_requests:error_ratio_rate6h
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[6h]))
+            / sum(rate(maqadi_http_requests_total[6h]))
+      - record: service:maqadi_http_requests:error_ratio_rate3d
+        expr: |
+          sum(rate(maqadi_http_requests_total{code=~"5..|429"}[3d]))
+            / sum(rate(maqadi_http_requests_total[3d]))
+      - alert: BookingBudgetBurnFast
+        expr: |
+          service:maqadi_http_requests:error_ratio_rate1h &gt; 14.4 * 0.001
+            and service:maqadi_http_requests:error_ratio_rate5m &gt; 14.4 * 0.001
+        labels: { severity: page, owner: booking-team, service: booking }
+        annotations:
+          summary: "budget spent 14.4 times too fast"
+          runbook_url: https://runbooks.example.com/BookingBudgetBurnFast
+      - alert: BookingBudgetBurnMedium
+        expr: |
+          service:maqadi_http_requests:error_ratio_rate6h &gt; 6 * 0.001
+            and service:maqadi_http_requests:error_ratio_rate30m &gt; 6 * 0.001
+        labels: { severity: page, owner: booking-team, service: booking }
+        annotations:
+          summary: "budget spent 6 times too fast"
+          runbook_url: https://runbooks.example.com/BookingBudgetBurnMedium
+      - alert: BookingBudgetBurnSlow
+        expr: |
+          service:maqadi_http_requests:error_ratio_rate3d &gt; 1 * 0.001
+            and service:maqadi_http_requests:error_ratio_rate6h &gt; 1 * 0.001
+        labels: { severity: ticket, owner: booking-team, service: booking }
+        annotations:
+          summary: "at this rate the budget ends before the 28 days do"
+          runbook_url: https://runbooks.example.com/BookingBudgetBurnSlow
+      - alert: MaqadiMetricsAbsent
+        expr: absent(maqadi_http_requests_total)
+        for: 5m
+        labels: { severity: page, owner: booking-team, service: booking }
+        annotations:
+          summary: "no request metrics from booking: it may be down"
+          runbook_url: https://runbooks.example.com/MaqadiMetricsAbsent
+</code></pre>
+<pre class="terminal"><code>$ promtool check rules rules.yml
+Checking rules.yml
+  SUCCESS: 9 rules found
+$ promtool test rules rules_test.yml
+Processing test file: rules_test.yml
+  SUCCESS
+</code></pre>
+<p>الاختبار نفسه الذي فشل ثلاث مرات ينجح الآن. الطرفان في كل قسمة مجموعان بلا وسوم، و<code>for</code> اختفت من تنبيهات الاحتراق لأن النافذة الطويلة تقوم بعملها، والغياب له قاعدة. أما <code>for: 5m</code> في <code>MaqadiMetricsAbsent</code> فتحتمل إعادة تشغيل قصيرة.</p>
+<p>الفشل هنا <code>code=~"5..|429"</code>، لأن رفض الطلب عند الازدحام خطؤنا وليس خطأ المستخدم، كما عرّفنا المؤشر في <a href="../01/lesson-01.html">المرحلة الأولى</a>. والرقم <code>0.001</code> هو ما يسمح به الهدف 99.9%. إذا تغيّر الهدف فابحث عنه في القواعد الثلاث معاً.</p>
+<h2 id="example-3">مثال: حوادث الشهر الثلاثة أمام القواعد</h2>
+<p>ملف اختبار ثانٍ يحوّل حوادث الدرس السابق إلى سلاسل: هزة يجب أن تمر بصمت، وعطل نداؤه منطلق في الدقيقة الثانية وساكت بعد الإصلاح بست دقائق، واحتراق بطيء يفتح تذكرة عمل ولا ينادي أحداً.</p>
+<pre data-file="month_test.yml"><code class="language-yaml">rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - name: blip, two minutes at 5%
+    interval: 1m
+    input_series:
+      - { series: 'maqadi_http_requests_total{code="200"}', values: "0+1000x360 360950 361900 362900+1000x60" }
+      - { series: 'maqadi_http_requests_total{code="503"}', values: "0x360 50 100 100x60" }
+    alert_rule_test:
+      - { eval_time: 362m, alertname: BookingBudgetBurnFast, exp_alerts: [] }
+      - { eval_time: 362m, alertname: BookingBudgetBurnMedium, exp_alerts: [] }
+      - { eval_time: 362m, alertname: BookingBudgetBurnSlow, exp_alerts: [] }
+  - name: outage, ten minutes at 100%
+    interval: 1m
+    input_series:
+      - { series: 'maqadi_http_requests_total{code="200"}', values: "0+1000x360 360000x9 361000+1000x60" }
+      - { series: 'maqadi_http_requests_total{code="503"}', values: "0x360 1000+1000x9 10000x60" }
+    alert_rule_test:
+      - eval_time: 362m # the second minute of the outage
+        alertname: BookingBudgetBurnFast
+        exp_alerts:
+          - exp_labels: { severity: page, owner: booking-team, service: booking }
+            exp_annotations:
+              summary: "budget spent 14.4 times too fast"
+              runbook_url: https://runbooks.example.com/BookingBudgetBurnFast
+      - { eval_time: 376m, alertname: BookingBudgetBurnFast, exp_alerts: [] } # six minutes after the fix
+  - name: slow burn, 0.5% for hours after three good days
+    interval: 1m
+    input_series:
+      - { series: 'maqadi_http_requests_total{code="200"}', values: "0+1000x4320 4320995+995x900" }
+      - { series: 'maqadi_http_requests_total{code="503"}', values: "0x4320 5+5x900" }
+    alert_rule_test:
+      - { eval_time: 3d10h, alertname: BookingBudgetBurnSlow, exp_alerts: [] }
+      - eval_time: 3d15h
+        alertname: BookingBudgetBurnSlow
+        exp_alerts:
+          - exp_labels: { severity: ticket, owner: booking-team, service: booking }
+            exp_annotations:
+              summary: "at this rate the budget ends before the 28 days do"
+              runbook_url: https://runbooks.example.com/BookingBudgetBurnSlow
+      - { eval_time: 3d15h, alertname: BookingBudgetBurnFast, exp_alerts: [] }
+      - { eval_time: 3d15h, alertname: BookingBudgetBurnMedium, exp_alerts: [] }
+</code></pre>
+<pre class="terminal"><code>$ promtool test rules month_test.yml
+Processing test file: month_test.yml
+  SUCCESS
+</code></pre>
+<p>نجحت الحالات الثلاث على القواعد نفسها. الحالة الأخيرة تمتد ثلاثة أيام ونصفاً من الزمن الوهمي وتنتهي في ثوانٍ، لأن <code>promtool</code> يقيّم القواعد نحو 5,000 مرة بلا انتظار. وسبقت الاحتراق ثلاثة أيام سليمة عن قصد: <code>rate</code> تحسب على ما وجدته من بيانات، فبعد ساعة من أول قراءة تكون نافذة الأيام الثلاثة ساعة واحدة في الواقع، وتنطلق أسرع مما تتوقع.</p>
+<p>لاحظ توقيت الاحتراق البطيء: صامت بعد 10 ساعات، ومنطلق بعد 15. في إعادة التشغيل السابقة انطلق بعد 12 ساعة، لأن خلفية الأخطاء هناك كانت تنفق معه. هنا الخلفية صفر، فالوقت المحسوب أقرب إلى 14.4 ساعة: 72 ساعة مقسومة على معدل 5. اختر <code>eval_time</code> بعيدة عن الحد، ولا تكتب اختباراً يعتمد على الدقيقة الأخيرة.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>القاعدة التي لا تستطيع أن تنطلق لا تبدو معطلة. صفحة <code>/api/v1/rules</code> تعرض لها <code>"health": "ok"</code> و<code>"state": "inactive"</code>، والمقياس <code>prometheus_rule_evaluation_failures_total</code> يبقى صفراً، لأن التعبير يُحسب بلا خطأ ويعيد قائمة فارغة. اسأل بدلاً من ذلك عن الناتج: اكتب اسم قاعدة التسجيل في صفحة الاستعلام. إن لم يظهر لها رقم والخدمة تعمل فكل تنبيه فوقها ميت. والمقياس <code>prometheus_rule_group_last_evaluation_samples</code> يعطي عدد السلاسل التي أنتجتها المجموعة في آخر دورة.</p>
+<p>ضع <code>promtool check rules</code> و<code>promtool test rules</code> في خط الأنابيب لكل تغيير في ملف القواعد. ثم جرّب المسار كله مرة كل فترة بتنبيه حقيقي على بيئة تجريبية، لأن الاختبار لا يرى إن كان الملف محمّلاً في Prometheus أصلاً.</p>
+<p>وهناك فراغ آخر يظهر مع أول خطأ. العداد بوسم <code>code="503"</code> لا يوجد قبل أول رد 503، وحين يولد بقيمة 2000 لا ترى <code>rate</code> أنه زاد. اعرض السلاسل المتوقعة بقيمة صفر عند بدء الخدمة، وفي <code>client_golang</code> يكفي أن تستدعي <code>WithLabelValues("/hold", "503")</code> مرة.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>قواعد تسجيل لكل نافذة</td><td>تنبيهات ولوحات تقرأ النسبة نفسها</td><td>سلاسل إضافية، وتأخر دورة تقييم إذا كان التنبيه في مجموعة أخرى</td></tr><tr><td>التعبير كاملاً داخل التنبيه</td><td>قاعدة واحدة بنافذة قصيرة</td><td>تكرار، ونافذة ثلاثة أيام يُعاد حسابها في كل مكان</td></tr><tr><td>توليد القواعد من ملف هدف بأداة مثل Sloth أو Pyrra</td><td>عشرات الخدمات بأهداف متشابهة</td><td>أداة أخرى تُحدَّث، وقواعد لا يقرؤها أحد قبل العطل</td></tr><tr><td><code>up == 0</code> بدل <code>absent</code></td><td>الهدف ما زال في إعدادات القراءة ولا يرد</td><td>لا ينطلق إذا حُذف الهدف نفسه من الإعدادات</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>الثقة بـ <code>promtool check rules</code> وحدها</strong> تفحص الصياغة. قاعدة تقسم وسوماً مختلفة تمر منها ولا تنطلق أبداً. اكتب لكل نداء حالة ينطلق فيها.</li><li><strong>اختبار الانطلاق دون اختبار الصمت</strong> قاعدة تنطلق دائماً تنجح أيضاً. أضف الهزة التي يجب أن تمر، واللحظة التي يجب أن يسكت فيها.</li><li><strong>جمع طرف حسب <code>route</code> وطرف بلا وسوم</strong> الناتج فارغ بلا رسالة. اكتب الجمع نفسه في الطرفين، أو استعمل <code>on</code> و<code>group_left</code> وأنت تقصد ذلك.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>في الملف الأول اجعل القاعدة الثانية <code>sum by (code)</code> في الطرفين، وشغّل الاختبار. ينطلق التنبيه بوسم زائد وقيمة 1: اشرح لماذا، ولماذا هذا أسوأ من الصمت.</li><li>أضف إلى <code>month_test.yml</code> حالة: أربع ساعات بنسبة 1% بعد ثلاثة أيام سليمة. أي تنبيه من الثلاثة ينطلق قبل نهايتها؟ أثبته بحالة تنجح.</li><li>اكتب حالة تثبت أن 429 يُعد فشلاً: سلسلة <code>code="429"</code> بنسبة 5% ساعة كاملة. ثم احذف <code>|429</code> من القواعد وتأكد أن الحالة تفشل.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تختبر قاعدة تنبيه قبل أن تحتاج إليها؟</summary><div><p>بـ <code>promtool test rules</code>: أكتب سلاسل إدخال تمثل حادثاً معروفاً، وأحدد لحظة تقييم والتنبيه المتوقع بوسومه. أكتب لكل قاعدة ثلاث لحظات على الأقل: حادث تنطلق فيه، وهزة تصمت عنها، ولحظة بعد الإصلاح يجب أن تسكت فيها. الاختبار يعمل في ثوانٍ بزمن وهمي، لكنه لا يثبت أن الملف محمّل ولا أن الإشعار يصل، فأجرّب المسار كاملاً على حدة.</p></div></details><details class="qa"><summary>توقفت الخدمة تماماً ولم ينطلق تنبيه نسبة الأخطاء. لماذا، وما الذي ينقص؟</summary><div><p>النسبة تُحسب من عدادات الخدمة. حين لا ترد الخدمة على Prometheus لا توجد قراءات جديدة، فتصير القسمة قائمة فارغة، والمقارنة على الفراغ لا تنطلق. ينقص تنبيه على الغياب: <code>absent(maqadi_http_requests_total)</code> أو <code>up == 0</code>. ولو كان القياس عند الوكيل أمام الخدمة لظهرت الطلبات الفاشلة هناك رغم سقوطها.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/">Prometheus: اختبار القواعد بـ promtool</a></li><li><a href="https://prometheus.io/docs/practices/rules/">Prometheus: تسمية قواعد التسجيل</a></li><li><a href="https://prometheus.io/docs/prometheus/latest/querying/operators/#vector-matching">Prometheus: مطابقة السلاسل في العمليات</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="sre/02/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"قاعدة تقسم \u003ccode>sum by (code) (...)\u003c/code> على \u003ccode>sum(...)\u003c/code>. ماذا يعيد Prometheus؟","options":["قائمة فارغة، فلا تنطلق القاعدة أبداً","خطأ في التحميل يوقف ملف القواعد كله","نسبة صحيحة لكل رمز حالة على حدة","صفراً، لأن الوسوم المختلفة تُهمل في القسمة"],"answer":0,"why":"القسمة تطابق السلاسل بكل وسومها. لا سلسلة في اليمين تحمل \u003ccode>code\u003c/code>، فلا زوج ولا ناتج ولا رسالة خطأ."},{"q":"السلسلة \u003ccode>0+50x10 500x5 _x20\u003c/code> بفاصل دقيقة. ماذا يحدث في الدقيقة 20؟","options":["لا توجد قراءة، كأن الخدمة لا ترد على أحد","العداد ثابت عند 500 والخدمة بلا طلبات","العداد عاد إلى الصفر بعد إعادة التشغيل","العداد ما زال يزيد بمقدار 50 كل دقيقة"],"answer":0,"why":"الجزء الأول ينتهي في الدقيقة 10، والثاني في الدقيقة 16، وبعدها \u003ccode>_\u003c/code> تعني قراءات مفقودة."},{"q":"لماذا حذفنا \u003ccode>for: 1h\u003c/code> من \u003ccode>BookingBudgetBurnFast\u003c/code>؟","options":["لأن نافذة الساعة تقيس الخطورة بلا انتظار","لأن \u003ccode>promtool\u003c/code> لا يستطيع اختبار المدد الطويلة","لأن \u003ccode>for\u003c/code> لا تعمل مع قواعد التسجيل","لأن النداء يجب أن ينطلق مع أول طلب فاشل"],"answer":0,"why":"النافذة الطويلة تمنع النداء للهزة، وتمتلئ في دقيقة أمام عطل كامل. أما \u003ccode>for\u003c/code> فتشترط ساعة متصلة مهما كان الضرر."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../sre/02/lesson-03.html">السابق · إستراتيجيات التنبيه على SLO: أربعة مقاييس للحكم</a><a href="../../sre/02/lesson-05.html">التالي · خدمة قليلة الطلبات: حين يصير طلب واحد فاشل نداءً</a></nav></main>
+</div></div>
+</body></html>
