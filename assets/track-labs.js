@@ -71,7 +71,7 @@
     {id: 'design', label: '+ · مفاهيم التصميم', x: 676, y: 492, lx: 596, ly: 574, tracks: [['dependency-injection', 'DI', 'حقن الاعتماديات', 'من يصنع الكائنات ومن يستخدمها، ولماذا نفصل بينهما.'], ['database-design', 'Schema', 'تصميم قواعد البيانات', 'كيانات ومفاتيح وتطبيع: مخطط يحمي البيانات.'], ['api-design', 'API', 'تصميم واجهات API', 'الموارد والأخطاء والقوائم والإصدارات: قرارات تسبق الكود.']]},
     {id: 'systems', label: '+ · هندسة الأنظمة', x: 392, y: 624, lx: 366, ly: 706, tracks: [['concurrency', 'Sync', 'هندسة التزامن', 'سباقات وأقفال وجمود، تعيد إنتاجها ثم تصلحها.'], ['distributed-systems', 'Nodes', 'الأنظمة الموزعة', 'نسخ وإجماع وفشل جزئي حين يكبر النظام عن جهاز واحد.'], ['concepts', 'Map', 'خارطة المفاهيم', '164 مفهوماً في سبع محطات، ولكل مفهوم درسه.']]},
     {id: 'library1', label: '+ · مكتبة المهندس', x: 676, y: 624, lx: 596, ly: 706, tracks: [['data-systems', 'LSM', 'الأنظمة كثيفة البيانات', 'ما تحت قاعدة البيانات وما بعدها: تخزين وترميز ودفعات وتدفق.'], ['domain-driven-design', 'DDD', 'التصميم الموجَّه بالمجال', 'كود يتكلم لغة العمل، وحدود تفصل كل نموذج عن جاره.'], ['software-architecture', 'C4', 'معمارية البرمجيات', 'قرارات يصعب التراجع عنها: كيف تقيسها وتختار بينها وتحرس ما اخترت.']]},
-    {id: 'library2', label: '', x: 392, y: 756, lx: 366, ly: 838, tracks: [['refactoring', 'LEGACY', 'إعادة الهيكلة والكود القديم', 'تغيير الكود القديم بأمان، خطوة خطوة.'], ['sre', 'SLO', 'هندسة الموثوقية SRE', 'تشغيل الخدمة بميزان: وعد يُقاس وميزانية تُنفَق.']]}
+    {id: 'library2', label: '', x: 392, y: 756, lx: 366, ly: 838, tracks: [['refactoring', 'LEGACY', 'إعادة الهيكلة والكود القديم', 'تغيير الكود القديم بأمان، خطوة خطوة.'], ['sre', 'SLO', 'هندسة الموثوقية SRE', 'تشغيل الخدمة بميزان: وعد يُقاس وميزانية تُنفَق.'], ['software-design', 'Deep', 'تصميم البرمجيات والتعقيد', 'تصميم يُقاس عند أول طلب تغيير: كم ملفاً تفتح، وكم يجب أن تعرف.']]}
   ];
   for (const platform of platforms) {
     const place = column => ({x: platform.x - column * A, y: platform.y + column * A / 2});
@@ -86,7 +86,7 @@
   hub.walker = {kind: 'token', ...at('linux'), r: 11, text: '', hide: true};
   S.hub = {
     view: [44, 4, 700, 874],
-    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم خمسة مسارات في مكتبة المهندس.',
+    label: 'مسارات الأكاديمية: اثنا عشر على أربع درجات هي الأساسيات ثم اللغات ثم الخدمات ثم الذكاء الاصطناعي، وثلاثة في حِرفة البرمجة ترافق كل درجة، وستة على منصتين أمام الدرج: لغات وأطر، ومفاهيم التصميم، ثم مساران وخارطة مفاهيم في هندسة الأنظمة، ثم ستة مسارات في مكتبة المهندس.',
     items: hub,
     async run(scene) {
       if (still) return;
@@ -575,6 +575,26 @@
   await scene.set({m7: {cls: 'bad'}, ph: {text: 'on-call: RING', cls: 'bad', pulse: true}}, 0); await wait(1700);
   });
   /* books:sre:scene:end */
+  /* books:software-design:scene:begin */
+  /* Software design: three small functions wait for a caller to combine them in the right order; then they move behind one door. */
+  const sfmFn = (y, text) => ({kind: 'box', x: 232, y, w: 112, h: 32, text, size: 'small', shadow: false});
+  S['software-design'] = mini({
+  z: {kind: 'zone', x: 158, y: 20, w: 192, h: 172, title: 'search'},
+  e1: {kind: 'edge', from: 'c', to: 'a1', cls: 'muted'}, e2: {kind: 'edge', from: 'c', to: 'a2', cls: 'muted'}, e3: {kind: 'edge', from: 'c', to: 'a3', cls: 'muted'},
+  e: {kind: 'edge', from: 'c', to: 'd', cls: 'flow teal', hide: true},
+  c: {kind: 'box', x: 62, y: 108, w: 90, h: 40, text: 'caller', shadow: false},
+  a1: sfmFn(62, 'Normalize'), a2: sfmFn(108, 'Build'), a3: sfmFn(154, 'Lookup'),
+  d: {kind: 'box', x: 206, y: 108, w: 82, h: 44, text: 'Search', cls: 'teal', shadow: false, hide: true}
+  }, async scene => {
+  await wait(600);
+  await scene.set({a1: {pulse: true}}, 0); await wait(350);
+  await scene.set({a2: {pulse: true}}, 0); await wait(350);
+  await scene.set({a3: {pulse: true}}, 0); await wait(700);
+  await scene.set({e1: {hide: true}, e2: {hide: true}, e3: {hide: true}}, 0);
+  await scene.set({a1: {x: 300, w: 88, cls: 'ghost'}, a2: {x: 300, w: 88, cls: 'ghost'}, a3: {x: 300, w: 88, cls: 'ghost'}}, 600);
+  await scene.set({d: {hide: false, pulse: true}, e: {hide: false}}, 0); await wait(1700);
+  });
+  /* books:software-design:scene:end */
   S.capstone = {
     view: [644, 440],
     label: 'مكوّنات متجر الكتب: واجهة Go وقاعدة البيانات والذاكرة المؤقتة وأداة Rust والمساعد الذكي والأتمتة',
@@ -2029,4 +2049,74 @@
   ]
   });
   /* books:sre:lab:end */
+  /* books:software-design:lab:begin */
+  /* Software design: a search module that offers three small functions works for the person who wrote it and returns an empty
+   list to the next caller, because the rule that joins the three is written nowhere. Moving the steps behind one method
+   moves the rule with them. Program and output copied from a real run (Go 1.27.5). */
+  const sflSigs = ['// package search', 'func Normalize(s string) string', '', 'func Build(names []string)', '\tmap[string][]string', '', 'func Lookup(index map[string][]string,', '\tword string) []string'];
+  const sflLina = ['// Lina knows: normalize both sides', 'for _, name := range names {', '\tclean = append(clean,', '\t\tNormalize(name))', '}', 'Lookup(Build(clean),', '\tNormalize("Pen"))'];
+  const sflOmar = ['// Omar: from the signatures', 'Lookup(Build(names), "pen")'];
+  const sflDeep = ['// Search returns the names that', '// contain the word, in any case.', 'func (c *Catalog) Search(query string)', '\t[]string {', '\treturn c.index[normalize(query)]', '}'];
+  const sflRule = ['func normalize(s string) string {', '\ts = strings.TrimSpace(s)', '\ts = strings.ToLower(s)', '\treturn strings.ReplaceAll(s, "-", " ")', '}'];
+  const sflOut1 = ["three functions, Lina: [\"blue pen\" \"red pen\"]"];
+  const sflOut2 = ["three functions, Lina: [\"blue pen\" \"red pen\"]","three functions, Omar: []"];
+  const sflOut3 = ["one door, Lina: [\"Blue Pen\" \"Red Pen\"]","one door, Omar: [\"Blue Pen\" \"Red Pen\"]"];
+  const sflFn = (y, text) => ({kind: 'box', x: 256, y, w: 136, h: 42, text, shadow: false});
+  const sflIn = {x: 362, w: 118, cls: 'ghost'};
+  L['software-design'] = std({
+  title: 'ثلاث دوال صغيرة ونتيجة فارغة',
+  items: {
+  pkg: {kind: 'zone', x: 172, y: 40, w: 262, h: 296, title: 'package search'},
+  l1: {kind: 'edge', from: 'lina', to: 'n', hide: true}, l2: {kind: 'edge', from: 'lina', to: 'b', hide: true}, l3: {kind: 'edge', from: 'lina', to: 'k', hide: true},
+  o2: {kind: 'edge', from: 'omar', to: 'b', hide: true}, o3: {kind: 'edge', from: 'omar', to: 'k', hide: true},
+  ld: {kind: 'edge', from: 'lina', to: 'door', cls: 'flow teal', hide: true}, od: {kind: 'edge', from: 'omar', to: 'door', cls: 'flow teal', hide: true},
+  lina: {kind: 'box', x: 80, y: 134, w: 128, h: 46, title: 'لينا · صفحة الويب', text: 'query: Pen', shadow: false},
+  omar: {kind: 'box', x: 80, y: 258, w: 128, h: 46, title: 'عمر · صفحة الجوال', text: 'query: pen', shadow: false, hide: true},
+  n: sflFn(96, 'Normalize'), b: sflFn(166, 'Build'), k: sflFn(236, 'Lookup'),
+  door: {kind: 'box', x: 232, y: 166, w: 104, h: 76, text: 'Search\n(query)', cls: 'teal', shadow: false, hide: true},
+  rule: {kind: 'token', x: 82, y: 70, w: 156, r: 12, text: 'normalize both sides', cls: 'muted', hide: true},
+  rl: {kind: 'token', x: 80, y: 182, w: 128, r: 12, text: '', hide: true},
+  ro: {kind: 'token', x: 80, y: 306, w: 128, r: 12, text: '', hide: true},
+  sum: {kind: 'text', x: 225, y: 392, text: '', tcls: 't-big'},
+  src: src(sflSigs, 'search.go · signatures', 20),
+  out: {kind: 'code', x: 452, y: 232, w: 292, lines: sflOut1, title: 'go run main.go', hl: 0, hide: true}
+  },
+  mobileHide: ['src', 'out'],
+  steps: [
+  {title: 'ثلاث دوال صغيرة', learn: 'واجهة تعرض الخطوات', body: '<p>متجر قرطاسية يريد البحث في أسماء المنتجات. كتبت لينا حزمة <code>search</code> بثلاث دوال مصدَّرة: <code>Normalize</code> توحّد حالة الأحرف والفراغات، و<code>Build</code> تبني فهرساً من الكلمات، و<code>Lookup</code> تقرأ منه. كل دالة صغيرة، وواضحة، ولها اختبار.</p>', insight: 'الواجهة interface هي كل ما يجب أن يعرفه من يستخدم الحزمة. احفظ هذا التعريف، فسنعود إليه في الخطوة الثالثة.', caption: ['Normalize, Build, Lookup', 'ثلاث دوال، كل منها تفعل شيئاً واحداً.'], frames: [
+    {set: {n: {pulse: true}, src: {hl: 2}}, ms: 0, wait: 700},
+    {set: {b: {pulse: true}, src: {hl: 4}}, ms: 0, wait: 700},
+    {set: {k: {pulse: true}, src: {hl: 7}}, ms: 0, wait: 700},
+    {set: {n: {cls: 'on'}, b: {cls: 'on'}, k: {cls: 'on'}, src: {hl: 0}, sum: {text: 'ثلاث قطع، ومن يجمعها؟'}}, ms: 0}
+  ]},
+  {title: 'تعمل مع من كتبها', tag: 'حركة', learn: 'الترتيب محفوظ في رأس واحد', body: '<p>تكتب لينا صفحة الويب. تمرر كل اسم على <code>Normalize</code> قبل <code>Build</code>، وتمرر كلمة البحث عليها قبل <code>Lookup</code>. تبحث عن <code>Pen</code> فيظهر المنتجان. هي تعرف القاعدة التي تربط الدوال الثلاث: وحّد الطرفين، الأسماء والكلمة معاً.</p>', insight: 'القاعدة ليست في توقيع أي دالة ولا في تعليق. هي في رأس لينا وحدها.', caption: ['normalize both sides', 'قاعدة تعرفها لينا، ولم يكتبها أحد.'], frames: [
+    {set: {n: {cls: ''}, b: {cls: ''}, k: {cls: ''}, sum: {text: ''}, rule: {hide: false, pulse: true}, src: {lines: sflLina, title: 'web.go · Lina', hl: 1}}, ms: 0, wait: 900},
+    {set: {l1: {hide: false, cls: 'flow'}, n: {cls: 'on'}, src: {hl: 4}}, ms: 0, wait: 700},
+    {set: {l2: {hide: false, cls: 'flow'}, b: {cls: 'on'}, src: {hl: 6}}, ms: 0, wait: 700},
+    {set: {l3: {hide: false, cls: 'flow'}, k: {cls: 'on'}, src: {hl: 7}}, ms: 0, wait: 700},
+    {set: {rl: {hide: false, text: '2 products', cls: 'ok', pulse: true}, out: {hide: false, hl: 1}, sum: {text: 'منتجان، كما توقعت لينا'}}, ms: 0}
+  ]},
+  {title: 'قائمة فارغة بلا خطأ', tag: 'تحذير', tagClass: 'warn', learn: 'الواجهة تشمل ما لم يُكتب', body: '<p>يكتب عمر صفحة الجوال، وأمامه التواقيع الثلاثة فقط. يبني الفهرس من الأسماء ثم يبحث عن <code>pen</code>. الكود يُترجم ويعمل، والنتيجة قائمة فارغة: الفهرس فيه <code>Pen</code> بحرف كبير، والكلمة بحرف صغير. لا خطأ ولا تحذير، والزبون يظن أن المتجر لا يبيع أقلاماً.</p>', insight: 'عُدّ ما يجب أن يعرفه من يستخدم الحزمة: ثلاث دوال، وترتيبها، وقاعدة التوحيد. الواجهة أكبر من التواقيع، والعمل الذي تخفيه قليل.', caption: ['[]', 'لم يخطئ عمر في قراءة شيء: القاعدة لم تكن مكتوبة.'], frames: [
+    {set: {sum: {text: ''}, rl: {hide: true}, l1: {cls: 'muted'}, l2: {cls: 'muted'}, l3: {cls: 'muted'}, n: {cls: ''}, b: {cls: ''}, k: {cls: ''}, out: {hide: true}, omar: {hide: false, pulse: true}, src: {lines: sflOmar, title: 'mobile.go · Omar', hl: 1}}, ms: 0, wait: 900},
+    {set: {o2: {hide: false, cls: 'flow'}, b: {cls: 'on'}, src: {hl: 2}}, ms: 0, wait: 700},
+    {set: {o3: {hide: false, cls: 'flow'}, k: {cls: 'on'}}, ms: 0, wait: 800},
+    {set: {n: {cls: 'warn', pulse: true}, ro: {hide: false, text: '[ ]', cls: 'bad', pulse: true}, out: {hide: false, lines: sflOut2, hl: 2}, sum: {text: 'نتيجة فارغة، ولا أحد يعرف'}}, ms: 0}
+  ]},
+  {title: 'باب واحد', tag: 'حركة', learn: 'الوحدة العميقة deep module', body: '<p>يمكن أن نكتب القاعدة في تعليق، وسينساها أحدهم. الأفضل أن ندخلها إلى الحزمة. تبقى الخطوات الثلاث كما هي، لكن خلف دالة واحدة: <code>Search</code> تأخذ الكلمة كما كتبها الزبون وتعيد الأسماء. والترتيب وقاعدة التوحيد يعرفهما سطر واحد في الداخل.</p>', insight: 'وحدة عميقة deep module: باب صغير وخلفه عمل كثير. والحزمة الأولى ضحلة shallow: من يستخدمها يتعلم عنها تقريباً ما كان سيكتبه بنفسه.', caption: ['Search(query)', 'انتقلت القاعدة من رأس لينا إلى داخل الحزمة.'], frames: [
+    {set: {sum: {text: ''}, out: {hide: true}, ro: {hide: true}, l1: {hide: true}, l2: {hide: true}, l3: {hide: true}, o2: {hide: true}, o3: {hide: true}, n: {cls: ''}, b: {cls: ''}, k: {cls: ''}, src: {lines: sflDeep, title: 'search.go · one door', hl: 0}}, ms: 0, wait: 600},
+    {set: {n: sflIn, b: sflIn, k: sflIn}, ms: 800, wait: 200},
+    {set: {rule: {x: 340, y: 300, cls: 'teal'}, src: {hl: 5}}, ms: 800, wait: 300},
+    {set: {door: {hide: false, pulse: true}, src: {hl: 3}}, ms: 0, wait: 600},
+    {set: {ld: {hide: false}, od: {hide: false}, sum: {text: 'الخطوات نفسها، خلف باب واحد'}}, ms: 0}
+  ]},
+  {title: 'الجواب نفسه للجميع', tag: 'نتيجة', tagClass: 'ok', learn: 'ما في الداخل يتغير وحده', body: '<p>تبحث لينا عن <code>Pen</code> وعمر عن <code>pen</code>، فيحصلان على المنتجين نفسيهما، وبالأسماء الأصلية لا المعدَّلة. ثم يصل منتج اسمه <code>Blue-Pen</code> بشرطة. يضيف أحدهم سطراً في <code>normalize</code> يجعل الشرطة فراغاً، فتعمل الصفحتان، ولم يتغير فيهما حرف.</p>', insight: 'مع الدوال الثلاث كان هذا التعديل سيمر بكل من يستدعيها. ما لا يراه المستخدم يمكن أن يتغير دون أن يعلم.', caption: ['normalize', 'تعديل في الداخل لا تراه الصفحتان.'], frames: [
+    {set: {sum: {text: ''}, src: {hl: 0}, lina: {pulse: true}, omar: {pulse: true}}, ms: 0, wait: 600, caption: ['Pen · pen', 'كلمتان مختلفتان وجواب واحد.']},
+    {set: {rl: {hide: false, text: '2 products', cls: 'ok', pulse: true}, ro: {hide: false, text: '2 products', cls: 'ok', pulse: true}, out: {hide: false, lines: sflOut3, hl: 2}}, ms: 0, wait: 1300, caption: ['Pen · pen', 'كلمتان مختلفتان وجواب واحد.']},
+    {set: {out: {hide: true}, src: {lines: sflRule, title: 'search.go · normalize', hl: 4}, n: {cls: 'on', pulse: true}, rule: {text: 'rule + "-"', pulse: true}}, ms: 0, wait: 1100, caption: ['normalize', 'تعديل في الداخل لا تراه الصفحتان.']},
+    {set: {n: {cls: 'ok'}, lina: {cls: 'ok'}, omar: {cls: 'ok'}, sum: {text: 'تغيّر الداخل، ولم يتحرك الخارج'}}, ms: 0, caption: ['normalize', 'تعديل في الداخل لا تراه الصفحتان.']}
+  ]},
+  {kind: 'code', title: 'شغّله بنفسك', tag: 'كود', tagClass: 'code', learn: 'البرنامج كاملاً وناتجه', body: '<p>ملف واحد بالمكتبة القياسية. فيه التصميمان معاً: الدوال الثلاث كما استخدمتها لينا وكما استخدمها عمر، ثم <code>Catalog</code> بدالة واحدة هي <code>Search</code>.</p>', insight: 'غيّر <code>"Blue Pen"</code> إلى <code>"Blue-Pen"</code>، واجعل <code>normalize</code> تبدّل الشرطة فراغاً بالدالة <code>strings.ReplaceAll</code>. ينجح السطران الأخيران، وتفقد لينا أحد المنتجين لأن دالتها لم تتغير.', language: 'go', file: 'main.go', command: 'go run main.go', output: "three functions, Lina: [\"blue pen\" \"red pen\"]\nthree functions, Omar: []\none door, Lina: [\"Blue Pen\" \"Red Pen\"]\none door, Omar: [\"Blue Pen\" \"Red Pen\"]", code: "// Product search, twice: three small functions the caller must\n// combine, then one method that combines them itself.\n// One file, standard library only.\npackage main\n\nimport (\n\t\"fmt\"\n\t\"strings\"\n)\n\n// Shallow: each function is small, and the caller must know\n// which to call, in what order, and on what.\n\nfunc Normalize(s string) string {\n\treturn strings.ToLower(strings.TrimSpace(s))\n}\n\nfunc Build(names []string) map[string][]string {\n\tindex := map[string][]string{}\n\tfor _, name := range names {\n\t\tfor _, word := range strings.Fields(name) {\n\t\t\tindex[word] = append(index[word], name)\n\t\t}\n\t}\n\treturn index\n}\n\nfunc Lookup(index map[string][]string, word string) []string {\n\treturn index[word]\n}\n\n// Deep: one door. The steps and their order stay behind it.\n\ntype Catalog struct{ index map[string][]string }\n\nfunc NewCatalog(names []string) *Catalog {\n\tc := &Catalog{index: map[string][]string{}}\n\tfor _, name := range names {\n\t\tfor _, word := range strings.Fields(normalize(name)) {\n\t\t\tc.index[word] = append(c.index[word], name)\n\t\t}\n\t}\n\treturn c\n}\n\n// Search returns the names that contain the word, in any case.\nfunc (c *Catalog) Search(query string) []string {\n\treturn c.index[normalize(query)]\n}\n\nfunc normalize(s string) string {\n\treturn strings.ToLower(strings.TrimSpace(s))\n}\n\nfunc main() {\n\tnames := []string{\"Blue Pen\", \"Red Pen\", \"Notebook\"}\n\n\t// Lina wrote the functions and knows the unwritten rule.\n\tvar clean []string\n\tfor _, name := range names {\n\t\tclean = append(clean, Normalize(name))\n\t}\n\tlina := Lookup(Build(clean), Normalize(\"Pen\"))\n\tfmt.Printf(\"three functions, Lina: %q\\n\", lina)\n\n\t// Omar has read the three signatures, nothing more.\n\tomar := Lookup(Build(names), \"pen\")\n\tfmt.Printf(\"three functions, Omar: %q\\n\", omar)\n\n\tcatalog := NewCatalog(names)\n\tfmt.Printf(\"one door, Lina: %q\\n\", catalog.Search(\"Pen\"))\n\tfmt.Printf(\"one door, Omar: %q\\n\", catalog.Search(\"pen\"))\n}"}
+  ]
+  });
+  /* books:software-design:lab:end */
 })();

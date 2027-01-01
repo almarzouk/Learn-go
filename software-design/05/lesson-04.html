@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجميع الاستثناءات Exception aggregation: معالج واحد في الأعلى · مسار تصميم البرمجيات والتعقيد · الأكاديمية</title>
+<meta name="description" content="تستقبل نور طلبيات الهاتف على شاشة أوامر: add و discard و checkout . كتبت discard دون اسم المنتج فقرأت usage: ، وكتبت كمية خاطئة فقرأت ERROR: ، وكتبت م">
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../software-design/lessons.js"></script><script defer src="../../assets/site.js"></script>
+</head>
+<body data-base="../../" data-track="software-design">
+<div class="shell" id="shell">
+<aside class="course" id="course" aria-label="المسارات"><div class="course-head"><a href="../../index.html" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 5.5 35 13 20 20.5 5 13Z" fill="#f3a17c" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 13v13l15 7.5v-13Z" fill="#df7e56" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M35 13v13l-15 7.5v-13Z" fill="#b4532f" stroke="#2b231d" stroke-width="1.5" stroke-linejoin="round"/><path d="M11.5 13.2 20 17.4l8.5-4.2" fill="none" stroke="#2b231d" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><circle cx="27.5" cy="23.5" r="2.2" fill="#bfe3e4" stroke="#2b231d" stroke-width="1.2"/></svg><span><b>Software Design and Complexity</b> Academy</span></a></div><nav aria-label="المسارات"><a href="../../index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z"/></svg><span>كل المسارات</span></a><p class="nav-group">الأساسيات</p><a href="../../linux/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z M7 10l3 2.5L7 15 M12.5 15H16"/></svg><span>لينكس وسطر الأوامر</span></a><a href="../../git/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M17 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4z M7 8v8 M17 11c0 3-4 3-7 4"/></svg><span>Git وGitHub</span></a><a href="../../networking/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18"/></svg><span>الشبكات وHTTP</span></a><a href="../../algorithms/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>هياكل البيانات والخوارزميات</span></a><p class="nav-group">اللغات</p><a href="../../go/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9"/></svg><span>لغة Go</span></a><a href="../../rust/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1l2.1-2.1 M17 7l2.1-2.1"/></svg><span>لغة Rust</span></a><p class="nav-group">الخدمات</p><a href="../../rest-api/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3 M20 16H7l3 3"/></svg><span>واجهات REST</span></a><a href="../../databases/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>قواعد البيانات وSQL</span></a><a href="../../devops/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2 6H5z M6 13V9h4v4 M10 13V6h4v7 M14 13V9h4v4"/></svg><span>Docker وDevOps</span></a><a href="../../system-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>تصميم الأنظمة</span></a><p class="nav-group">الذكاء الاصطناعي</p><a href="../../ai-engineering/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span>هندسة الذكاء الاصطناعي</span></a><a href="../../ai-automation/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z M14 14h6v6h-6z M10 7h4a3 3 0 0 1 3 3v4"/></svg><span>الأتمتة بالذكاء الاصطناعي</span></a><p class="nav-group">حِرفة البرمجة</p><a href="../../core-concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4"/></svg><span>مفاهيم كل مبرمج</span></a><a href="../../clean-code/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4L3 12l5 8 M16 4l5 8-5 8 M9 12.5l2.2 2.2 3.8-5"/></svg><span>الكود النظيف</span></a><a href="../../design-patterns/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h4.5a2.5 2.5 0 1 1 5 0H18v4.5a2.5 2.5 0 1 1 0 5V20H4z"/></svg><span>أنماط التصميم</span></a><p class="nav-group">لغات وأطر</p><a href="../../typescript/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M7.5 10.5h5 M10 10.5V17 M17.5 11.2c-.5-.5-1.1-.7-1.8-.7-1 0-1.7.6-1.7 1.4 0 1.9 3.6 1.1 3.6 3.1 0 .8-.7 1.4-1.8 1.4-.8 0-1.5-.3-2-.9"/></svg><span>لغة TypeScript</span></a><a href="../../python/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3H9.5A2.5 2.5 0 0 0 7 5.5V8h5v1H5.5A2.5 2.5 0 0 0 3 11.5v1A2.5 2.5 0 0 0 5.5 15H7 M12 21h2.5a2.5 2.5 0 0 0 2.5-2.5V16h-5v-1h6.5a2.5 2.5 0 0 0 2.5-2.5v-1A2.5 2.5 0 0 0 18.5 9H17 M12 3h2.5A2.5 2.5 0 0 1 17 5.5V9a2 2 0 0 1-2 2H9a2 2 0 0 0-2 2v2 M12 21H9.5A2.5 2.5 0 0 1 7 18.5V15 M9.8 5.6h.01 M14.2 18.4h.01"/></svg><span>لغة Python</span></a><a href="../../fastapi/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M13 7l-4.5 6H12l-1 4 4.5-6H12z"/></svg><span>إطار FastAPI</span></a><p class="nav-group">مفاهيم التصميم</p><a href="../../dependency-injection/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h8 M8 9l3 3-3 3 M13 6h8v12h-8z M16 10h2 M16 14h2"/></svg><span>حقن الاعتماديات</span></a><a href="../../database-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h8v7H3z M13 13h8v7h-8z M3 7h8 M13 16h8 M7 11v5.5h6"/></svg><span>تصميم قواعد البيانات</span></a><a href="../../api-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2.5 3 1.5 0 2.5 1.5 2.5 3v2c0 2 1 3 3 3 M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2.5 3-1.5 0-2.5 1.5-2.5 3v2c0 2-1 3-3 3 M9.5 12h5"/></svg><span>تصميم واجهات API</span></a><p class="nav-group">هندسة الأنظمة</p><a href="../../concurrency/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l6 12h5 M4 18h5l2-4 M13 10l2-4h5 M17.5 3.5L20 6l-2.5 2.5 M17.5 15.5L20 18l-2.5 2.5"/></svg><span>هندسة التزامن</span></a><a href="../../distributed-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M5 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M19 16a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M10.7 7.8L6.4 16 M13.3 7.8l4.3 8.2 M7.5 18.5h2 M11 18.5h2 M14.5 18.5h2"/></svg><span>الأنظمة الموزعة</span></a><a href="../../concepts/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v4H5z M15 4h4v4h-4z M10 10h4v4h-4z M5 16h4v4H5z M15 16h4v4h-4z M9 8l1.5 2 M15 8l-1.5 2 M10.5 14L9 16 M13.5 14l1.5 2"/></svg><span>خارطة المفاهيم الهندسية</span></a><p class="nav-group">مكتبة المهندس</p><a href="../../data-systems/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v4H3z M5 11h14v4H5z M8 17h8v3H8z"/></svg><span>الأنظمة كثيفة البيانات</span></a><a href="../../domain-driven-design/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z M15 9a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><span>التصميم الموجَّه بالمجال</span></a><a href="../../software-architecture/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18 M5 20V9 M10 20V9 M14 20V9 M19 20V9 M3 9l9-5 9 5z"/></svg><span>معمارية البرمجيات</span></a><a href="../../refactoring/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L3 12l5 7 M16 5l5 7-5 7 M10 14l4-4 M14 10h-3 M14 10v3"/></svg><span>إعادة الهيكلة والكود القديم</span></a><a href="../../sre/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg><span>هندسة الموثوقية SRE</span></a><a href="../../software-design/index.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v3H8z M5 7h14v13H5z"/></svg><span>تصميم البرمجيات والتعقيد</span></a><div class="tree-sep"></div><a href="../../capstone/index.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4 M5 4h12l-2 4 2 4H5"/></svg><span>المشروع الختامي</span></a><a href="../../status.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg><span>حالة المنهج</span></a></nav></aside>
+<div class="page">
+<header class="toolbar"><button type="button" class="menu-button" id="menu" aria-controls="course" aria-expanded="false">الفهرس</button><span class="toolbar-space"></span><button type="button" id="theme">تبديل المظهر</button></header>
+<main data-total="37" data-lesson="software-design/05/lesson-04.html"><nav class="crumb"><a href="../../index.html">الأكاديمية</a> / <a href="index.html">أخطاء أقل بالتصميم</a></nav>
+<h1>تجميع الاستثناءات Exception aggregation: معالج واحد في الأعلى</h1><p class="term" lang="en" dir="ltr">Exception aggregation</p><details class="toc"><summary>محتويات الدرس</summary><ol><li><a href="#introduction">الفكرة</a></li><li><a href="#goals">أهداف الدرس</a></li><li><a href="#mechanics">كيف يعمل</a></li><li><a href="#example-1">مثال: تسعة معالجات وثلاثة أشكال للرفض</a></li><li><a href="#example-2">مثال: خطأ يحمل رسالته، ومعالج واحد</a></li><li><a href="#example-3">مثال: شكل واحد للرفض، ومخزون سالب يوقف البرنامج</a></li><li><a href="#production">في الإنتاج: كيف تكتشفها</a></li><li><a href="#tradeoffs">الحلول ومقايضاتها</a></li><li><a href="#mistakes">أخطاء شائعة</a></li><li><a href="#exercises">تمارين</a></li><li><a href="#interview">أسئلة مقابلات</a></li><li><a href="#reference">مراجع وقائمة الإتقان</a></li><li><a href="#quiz">اختبر فهمك</a></li></ol></details>
+<nav class="seven" aria-label="الأسئلة السبعة لهذا المفهوم"><p>سبعة أسئلة يجيب عنها هذا الدرس</p><ol><li><a href="#introduction">ما المشكلة؟</a></li><li><a href="#mechanics">لماذا تحدث؟</a></li><li><a href="#example-1">كيف أعيد إنتاجها؟</a></li><li><a href="#production">كيف أكتشفها في الإنتاج؟</a></li><li><a href="#example-2">ما الحلول؟</a></li><li><a href="#tradeoffs">ما ثمن كل حل؟</a></li><li><a href="#example-3">كيف أختبر الحل؟</a></li></ol></nav>
+<article>
+<h2 id="introduction">الفكرة</h2>
+<p>تستقبل نور طلبيات الهاتف على شاشة أوامر: <code>add</code> و<code>discard</code> و<code>checkout</code>. كتبت <code>discard</code> دون اسم المنتج فقرأت <code>usage:</code>، وكتبت كمية خاطئة فقرأت <code>ERROR:</code>، وكتبت مدينة لا نشحن إليها فقرأت <code>checkout failed</code>. ثم كتبت <code>checkout</code> ونسيت المدينة، فتوقف البرنامج والزبون على الخط.</p>
+<p>طلبت نور طلباً بسيطاً: أن يبدأ كل رفض بالكلمة <code>rejected:</code>، لأن الشاشة ستلوّنه بالأحمر. في الكود تسعة معالجات، وفي كل معالج رسالة بشكلها. السؤال: لماذا يقرر كل أمر كيف يُعرض الخطأ؟</p>
+<h2 id="goals">أهداف الدرس</h2>
+<ul><li>تجمع معالجات متفرقة في معالج واحد عند مدخل البرنامج.</li><li>تصمّم نوع الخطأ بحيث يكفيه معالج واحد: نوع جامع، ورسالة يحملها معه.</li><li>تثبت باختبار أن المعالج الواحد لا يبتلع خللاً في البرنامج نفسه.</li></ul>
+<h2 id="mechanics">كيف يعمل</h2>
+<p>في الدرسين السابقين أُلغي الخطأ أو أصلحته الوحدة. وتبقى أخطاء لا ينفع معها هذا ولا ذاك: كمية ليست رقماً، ومدينة لا نشحن إليها. يجب أن يصل الخبر إلى من كتب الأمر. لكن انظر ماذا يفعل كل معالج به: يبني نصاً ويعيده. الفعل واحد في المواضع التسعة، والمختلف هو النص.</p>
+<p>تجميع الاستثناءات exception aggregation، والاسم من Ousterhout أيضاً، أن تترك هذه الأخطاء تصعد إلى مكان واحد يعالجها كلها. وآلية الصعود مجانية في Python، فالاستثناء يمر بكل دالة لا تمسكه. والقاعدة «قرر مرة واحدة عند الحد» شرحها درس <a href="../../clean-code/05/lesson-04.html">عالج الخطأ مرة واحدة</a> في Go، ودرس <a href="../../fastapi/03/lesson-06.html">معالجات الاستثناءات</a> في HTTP. الجديد هنا سؤال يسبقها: كيف تصمّم الأخطاء حتى يكفيها معالج واحد؟</p>
+<p>ثلاثة قرارات تفعل ذلك:</p>
+<ul><li>نوع جامع يجيب عن سؤال واحد: هل يستطيع من كتب الأمر أن يصحح هذا؟ كل ما جوابه «نعم» يكون <code>UserError</code> أو يرث منه.</li><li>الرسالة تُكتب عند <code>raise</code>، حيث الأسماء والأرقام معروفة. المعالج لا يعرف أي منتج نفد، ولا يحتاج إلى أن يعرف.</li><li>ما جوابه «لا» يبقى خارج هذا النوع. مخزون سالب يعني أن عدّنا خاطئ، ولا يصححه أحد بكتابة أمر آخر.</li></ul>
+<p>والإشارة التي تدعو إلى التجميع هي التكرار repetition مرة ثانية، وهو إشارة خطر red flag: معالجات كثيرة أجسامها تختلف في النص وحده.</p>
+<h2 id="example-1">مثال: تسعة معالجات وثلاثة أشكال للرفض</h2>
+<p>في <code>day.txt</code> ستة أوامر من صباح نور. اقرأ ما تعيده كل دالة عند الخطأ، ثم ابحث في <code>checkout</code> عن معالج للمعامل الناقص. البرنامج <code>handlers.py</code> من <a href="lesson-01.html">الدرس الأول</a>.</p>
+<pre data-file="commands.py"><code class="language-python">"""The commands of the phone order desk. Each returns the line to print."""
+import sys
+
+from shop import BadCoupon, BadQuantity, EmptyCart, OutOfStock, Shop, UnknownCity, UnknownProduct
+
+
+def add(shop, args):
+    try:
+        shop.add(args[0], int(args[1]))
+    except IndexError:
+        return "ERROR: add needs a product and a quantity"
+    except ValueError:
+        return "ERROR: the quantity is not a number"
+    except UnknownProduct:
+        return f"ERROR: no product {args[0]}"
+    except BadQuantity:
+        return "ERROR: the quantity starts at 1"
+    except OutOfStock:
+        return f"ERROR: only {shop.stock[args[0]]} left"
+    return f"added {args[1]} of {args[0]}"
+
+
+def discard(shop, args):
+    try:
+        shop.discard(args[0])
+    except IndexError:
+        return "usage: discard SKU"
+    return f"{args[0]} is not in the cart"
+
+
+def checkout(shop, args):
+    city, coupon = args[0], args[1] if len(args) &gt; 1 else None
+    try:
+        shop.checkout(city, coupon)
+    except EmptyCart:
+        return "checkout failed - the cart is empty"
+    except UnknownCity:
+        return f"checkout failed - we do not ship to {city}"
+    except BadCoupon:
+        return f"checkout failed - {coupon} is not a coupon"
+    return f"order confirmed for {city}"
+
+
+COMMANDS = {"add": add, "discard": discard, "checkout": checkout}
+
+
+def answer(shop, line):
+    name, *args = line.split()
+    return COMMANDS[name](shop, args)
+
+
+if __name__ == "__main__":
+    shop = Shop({"PEN-BLUE-01": 3, "LAMP-DESK-01": 1})
+    for line in sys.stdin:
+        print("&gt;", line.strip(), flush=True)
+        print(answer(shop, line), flush=True)
+</code></pre>
+<pre data-file="shop.py"><code class="language-python">"""The stock of the shop and the cart of one customer."""
+
+CITIES = ("Amman", "Irbid")
+COUPONS = ("BACK-2026-0",)
+
+
+class UnknownProduct(Exception):
+    pass
+
+
+class BadQuantity(Exception):
+    pass
+
+
+class OutOfStock(Exception):
+    pass
+
+
+class EmptyCart(Exception):
+    pass
+
+
+class UnknownCity(Exception):
+    pass
+
+
+class BadCoupon(Exception):
+    pass
+
+
+class Shop:
+    def __init__(self, stock):
+        self.stock = stock
+        self.cart = {}
+
+    def add(self, sku, qty):
+        if sku not in self.stock:
+            raise UnknownProduct
+        if qty &lt; 1:
+            raise BadQuantity
+        if self.cart.get(sku, 0) + qty &gt; self.stock[sku]:
+            raise OutOfStock
+        self.cart[sku] = self.cart.get(sku, 0) + qty
+
+    def discard(self, sku):
+        self.cart.pop(sku, None)
+
+    def checkout(self, city, coupon=None):
+        if not self.cart:
+            raise EmptyCart
+        if city not in CITIES:
+            raise UnknownCity
+        if coupon and coupon not in COUPONS:
+            raise BadCoupon
+        for sku, qty in self.cart.items():
+            self.stock[sku] -= qty
+        self.cart = {}
+</code></pre>
+<pre data-file="day.txt"><code class="language-text">add PEN-BLUE-01 two
+discard
+add PEN-BLUE-01 2
+checkout Zarqa
+checkout
+checkout Amman
+</code></pre>
+<pre class="terminal"><code>$ python commands.py &lt; day.txt
+&gt; add PEN-BLUE-01 two
+ERROR: the quantity is not a number
+&gt; discard
+usage: discard SKU
+&gt; add PEN-BLUE-01 2
+added 2 of PEN-BLUE-01
+&gt; checkout Zarqa
+checkout failed - we do not ship to Zarqa
+&gt; checkout
+Traceback (most recent call last):
+  File "~/work/commands.py", line 56, in &lt;module&gt;
+    print(answer(shop, line), flush=True)
+          ~~~~~~^^^^^^^^^^^^
+  File "~/work/commands.py", line 49, in answer
+    return COMMANDS[name](shop, args)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "~/work/commands.py", line 32, in checkout
+    city, coupon = args[0], args[1] if len(args) &gt; 1 else None
+                   ~~~~^^^
+IndexError: list index out of range
+$ python handlers.py commands.py
+commands.py: error classes 0, raise 0, except 9
+  add               IndexError, ValueError, UnknownProduct, BadQuantity, OutOfStock
+  discard           IndexError
+  checkout          EmptyCart, UnknownCity, BadCoupon
+</code></pre>
+<p>ثلاثة أشكال للرفض في الأوامر الأربعة الأولى: <code>ERROR:</code>، ثم <code>usage:</code>، ثم <code>checkout failed -</code>. كل أمر كُتب في وقت مختلف، وكل شكل معقول وحده. وطلب نور يعني الآن تعديل تسعة أسطر، والتأكد من أن أحداً لم ينسَ العاشر.</p>
+<p>ثم الأمر الخامس. يمسك <code>add</code> و<code>discard</code> المعامل الناقص بـ <code>IndexError</code>. أما <code>checkout</code> فيقرأ <code>args[0]</code> قبل <code>try</code>، ولم يخطر لأحد أن يُستدعى دون مدينة. توقف البرنامج، والأمر السادس <code>checkout Amman</code> لم يُقرأ، فالطلبية لم تُؤكد.</p>
+<p>والقائمة الأخيرة تعرض الثمن: تسعة معالجات لستة أصناف من الأخطاء وصنفين من Python، ولا معالج منها يفعل غير إعادة نص.</p>
+<h2 id="example-2">مثال: خطأ يحمل رسالته، ومعالج واحد</h2>
+<p>تعيد <code>run</code> النتيجة أو ترفع، و<code>answer</code> هي المكان الوحيد الذي يمسك. اقرأ الجدول <code>COMMANDS</code>: بجانب كل أمر معاملاته، وما بين القوسين <code>[ ]</code> اختياري. والملف <code>day.txt</code> لم يتغير.</p>
+<pre data-file="commands.py"><code class="language-python">"""The commands of the phone order desk. Each returns the line to print."""
+import sys
+
+from shop import Shop, UserError
+
+
+def add(shop, sku, quantity):
+    if not quantity.isdecimal():
+        raise UserError(f"{quantity} is not a quantity")
+    shop.add(sku, int(quantity))
+    return f"added {quantity} of {sku}"
+
+
+def discard(shop, sku):
+    shop.discard(sku)
+    return f"{sku} is not in the cart"
+
+
+def checkout(shop, city, coupon=None):
+    shop.checkout(city, coupon)
+    return f"order confirmed for {city}"
+
+
+COMMANDS = {
+    "add": (add, "SKU QUANTITY"),
+    "discard": (discard, "SKU"),
+    "checkout": (checkout, "CITY [COUPON]"),
+}
+
+
+def run(shop, line):
+    name, *args = line.split() or [""]
+    if name not in COMMANDS:
+        raise UserError(f"no command {name!r}")
+    command, usage = COMMANDS[name]
+    words = usage.split()
+    needed = [word for word in words if not word.startswith("[")]
+    if not len(needed) &lt;= len(args) &lt;= len(words):
+        raise UserError(f"usage: {name} {usage}")
+    return command(shop, *args)
+
+
+def answer(shop, line):
+    """Do one command and return the line to print, also when it is refused."""
+    try:
+        return run(shop, line)
+    except UserError as error:
+        return f"rejected: {error}"
+
+
+if __name__ == "__main__":
+    shop = Shop({"PEN-BLUE-01": 3, "LAMP-DESK-01": 1})
+    for line in sys.stdin:
+        print("&gt;", line.strip(), flush=True)
+        print(answer(shop, line), flush=True)
+</code></pre>
+<pre data-file="shop.py"><code class="language-python">"""The stock of the shop and the cart of one customer."""
+
+CITIES = ("Amman", "Irbid")
+COUPONS = ("BACK-2026-0",)
+
+
+class UserError(Exception):
+    """The person at the keyboard can correct it. The text says what is wrong."""
+
+
+class Shop:
+    def __init__(self, stock):
+        self.stock = stock
+        self.cart = {}
+
+    def add(self, sku, qty):
+        if sku not in self.stock:
+            raise UserError(f"no product {sku}")
+        if qty &lt; 1:
+            raise UserError("the quantity starts at 1")
+        left = self._left(sku)
+        if self.cart.get(sku, 0) + qty &gt; left:
+            raise UserError(f"only {left} of {sku} left")
+        self.cart[sku] = self.cart.get(sku, 0) + qty
+
+    def discard(self, sku):
+        self.cart.pop(sku, None)
+
+    def checkout(self, city, coupon=None):
+        if not self.cart:
+            raise UserError("the cart is empty")
+        if city not in CITIES:
+            raise UserError(f"we do not ship to {city}")
+        if coupon and coupon not in COUPONS:
+            raise UserError(f"{coupon} is not a coupon")
+        for sku, qty in self.cart.items():
+            self.stock[sku] -= qty
+        self.cart = {}
+
+    def _left(self, sku):
+        left = self.stock[sku]
+        if left &lt; 0:
+            raise RuntimeError(f"stock of {sku} is {left}")  # our own count is wrong
+        return left
+</code></pre>
+<pre class="terminal"><code>$ python commands.py &lt; day.txt
+&gt; add PEN-BLUE-01 two
+rejected: two is not a quantity
+&gt; discard
+rejected: usage: discard SKU
+&gt; add PEN-BLUE-01 2
+added 2 of PEN-BLUE-01
+&gt; checkout Zarqa
+rejected: we do not ship to Zarqa
+&gt; checkout
+rejected: usage: checkout CITY [COUPON]
+&gt; checkout Amman
+order confirmed for Amman
+</code></pre>
+<p>كل رفض يبدأ بالكلمة التي طلبتها نور، وهي مكتوبة في سطر واحد. والأمر الذي نُسيت فيه المدينة صار رفضاً عادياً يقول ما ينقص، وأُكدت الطلبية بعده.</p>
+<p>انظر أين ذهب فحص المعاملات. كان كل أمر يفحص معاملاته، فنسي واحد. وصار الفحص في <code>run</code> مرة واحدة قبل أن يبدأ أي أمر، اعتماداً على النص المكتوب في الجدول. أمر رابع يحصل على الفحص حين يُكتب سطره.</p>
+<p>وفي <code>shop.py</code> ستة أصناف صارت صنفاً واحداً. لم يكن أحد يفرّق بينها إلا ليختار نصاً، والنص يسافر الآن مع الخطأ. أضف صنفاً فرعياً مثل <code>OutOfStock(UserError)</code> يوم يحتاج مستدعٍ إلى أن يتصرف حياله بطريقة مختلفة. المعالج لن يتغير، لأن الصنف الفرعي <code>UserError</code> أيضاً، كما في درس <a href="../../python/06/lesson-02.html">عائلة الاستثناءات</a>.</p>
+<p>والدالة <code>checkout</code> تفحص كل شيء قبل أن تغيّر المخزون. هذا شرط في التجميع: المعالج في الأعلى لا يعرف ما الذي تغيّر في الأسفل، فلا يستطيع أن يعيده. خطأ يُرفع بعد نصف التعديل يترك نصفه.</p>
+<h2 id="example-3">مثال: شكل واحد للرفض، ومخزون سالب يوقف البرنامج</h2>
+<p>يرسل الاختبار الأول أحد عشر سطراً خاطئاً، ويفحص النص وأن السلة والمخزون لم يتغيرا. والثاني يضع في المخزون -2. يمر الاثنان على <code>answer</code> وعلى <code>catch_all</code>، وهو معالج يمسك كل شيء.</p>
+<pre data-file="test_commands.py"><code class="language-python">import pytest
+
+from commands import answer, run
+from shop import Shop
+
+PEN = "PEN-BLUE-01"
+
+
+def catch_all(shop, line):
+    """One step too far: every error becomes an answer."""
+    try:
+        return run(shop, line)
+    except Exception as error:
+        return f"rejected: {error}"
+
+
+@pytest.fixture(params=[answer, catch_all])
+def reply(request):
+    return request.param
+
+
+@pytest.mark.parametrize("line, reason", [
+    (f"add {PEN}", "usage: add SKU QUANTITY"),
+    (f"add {PEN} two", "two is not a quantity"),
+    (f"add {PEN} 0", "the quantity starts at 1"),
+    (f"add {PEN} 3", f"only 3 of {PEN} left"),
+    ("add PEN-GOLD-01 1", "no product PEN-GOLD-01"),
+    ("discard", "usage: discard SKU"),
+    ("checkout", "usage: checkout CITY [COUPON]"),
+    ("checkout Zarqa", "we do not ship to Zarqa"),
+    ("checkout Amman BACK-2026-9", "BACK-2026-9 is not a coupon"),
+    ("refund 41", "no command 'refund'"),
+    ("", "no command ''"),
+])
+def test_every_refusal_has_one_format_and_changes_nothing(reply, line, reason):
+    shop = Shop({PEN: 3})
+    shop.add(PEN, 1)
+    assert reply(shop, line) == f"rejected: {reason}"
+    assert (shop.cart, shop.stock) == ({PEN: 1}, {PEN: 3})
+
+
+def test_a_broken_stock_count_is_not_an_answer(reply):
+    shop = Shop({PEN: -2})
+    with pytest.raises(RuntimeError, match="stock of PEN-BLUE-01 is -2"):
+        reply(shop, f"add {PEN} 1")
+</code></pre>
+<pre class="terminal"><code>$ pytest -q --tb=line -rN
+.......................F                                                 [100%]
+=================================== FAILURES ===================================
+E   Failed: DID NOT RAISE RuntimeError
+~/work/test_commands.py:44: Failed: DID NOT RAISE RuntimeError
+1 failed, 23 passed in 0.02s
+$ python handlers.py commands.py shop.py
+commands.py: error classes 0, raise 3, except 1
+  answer            UserError
+shop.py: error classes 1, raise 7, except 0
+</code></pre>
+<p>نجح الاختبار الأول مع المعالجين في الأسطر الأحد عشر كلها. ولو اكتفينا به لقلنا إن <code>except Exception</code> أبسط وإنه يكفي.</p>
+<p>الاختبار الثاني يبيّن الفرق. مخزون القلم -2، أي أن كوداً في مكان آخر أفسد العدد. مع <code>answer</code> صعد <code>RuntimeError</code> ولم يمسكه أحد، ومعنى هذا عند نور أن يتوقف البرنامج. ومع <code>catch_all</code> كانت نور ستقرأ <code>rejected: stock of PEN-BLUE-01 is -2</code> كأن الخطأ في أمرها، ويستمر البيع بعدد فاسد. والتصميم الأول لم يكن أفضل: في المثال الأول لا يفحص أحد العدد السالب، فيطبع الأمر نفسه <code>ERROR: only -2 left</code>.</p>
+<p>التوقف هو الجواب الصحيح لما لا يمكن إصلاحه، كما في درس <a href="../../clean-code/05/lesson-05.html">panic للمستحيل</a>. وفي خادم ويب يعني التوقف إنهاء الطلب برد 500 وتقرير كامل في السجل، وليس إسقاط الخادم.</p>
+<p>والعدّ: من تسعة معالجات إلى واحد، ومن ستة أصناف إلى صنف. ولا يرى العدد إن كان المعالج الواحد واسعاً أكثر مما يجب: <code>except Exception</code> يُعدّ واحداً أيضاً، والاختبار الثاني هو الذي يفرّق بينهما.</p>
+<h2 id="production">في الإنتاج: كيف تكتشفها</h2>
+<p>علامتان في السجل تدلان على أخطاء لم تُصنَّف. الأولى تقارير 500 فيها <code>IndexError</code> أو <code>KeyError</code> أو <code>ValueError</code> وآخر سطر من كودك فيها يقرأ مدخلاً: هذا خطأ مستخدم لم يترجمه أحد، وكان يجب أن يكون رداً من فئة 400. والثانية عكسها: رسائل رفض وصلت إلى المستخدم وفيها كلام داخلي مثل <code>stock of PEN-BLUE-01 is -2</code> أو اسم جدول. هذا معالج واسع، وقد يكشف معلومات لا يجب أن تخرج.</p>
+<p>والحد الواحد مكان جيد للقياس. عدّ كل رفض يمر بـ <code>answer</code> مع اسم الأمر. إذا كان نصف الرفض في أمر واحد فالمشكلة في شكل الأمر أو في توثيقه. ولا تسجّل رفض المستخدم بمستوى <code>ERROR</code>، وإلا ضاعت بينه الأعطال الحقيقية.</p>
+<p>وأغلب الأطر تعطيك هذا الحد جاهزاً. في FastAPI هو <code>@app.exception_handler</code>. وفي مكتبة الأوامر <code>click</code> صنف اسمه <code>ClickException</code>: إذا رفعته أو رفعت صنفاً يرث منه طبعت المكتبة رسالته وخرجت برمز غير الصفر، والاستثناء الذي لا تعرفه يظهر تقريره كاملاً. افحص مشروعك بأمر واحد: <code>grep -rn --include='*.py' 'except Exception' .</code> واقرأ ما يفعله كل موضع بعده. الموضع السليم واحد غالباً، عند الحد، ويسجّل التقرير كاملاً قبل أن يرد.</p>
+<h2 id="tradeoffs">الحلول ومقايضاتها</h2>
+<table class="tradeoffs"><thead><tr><th>الحل</th><th>متى يناسب</th><th>ثمنه</th></tr></thead><tbody><tr><td>نوع جامع ومعالج واحد في الأعلى</td><td>كل الأخطاء جوابها واحد: أخبر المستخدم وأكمل</td><td>الرسالة بعيدة عن مكان عرضها، فترجمتها أو تنسيقها يحتاج إلى حقول مع النص</td></tr><tr><td>معالج قريب من الاستدعاء</td><td>هذا الموضع يتصرف بطريقة خاصة: يعيد المحاولة أو يقترح بديلاً</td><td>فرع يحتاج إلى اختباره الخاص عند كل موضع</td></tr><tr><td>صنف فرعي يحمل بيانات، مثل الكمية الباقية</td><td>مستدعٍ واحد على الأقل يقرأ هذه البيانات</td><td>اسم جديد في واجهة الوحدة</td></tr><tr><td>إبقاء المعالجات المتفرقة وتوحيد الرسائل بدالة مساعدة</td><td>برنامج صغير لا يزيد</td><td>من ينسى حالة ما زال يُسقط البرنامج</td></tr><tr><td>مبالغة: <code>except Exception</code> واحد في الأعلى يقول «مرفوض» لكل شيء</td><td>لا تناسب أحداً</td><td>الخلل يظهر كخطأ من المستخدم، والبرنامج يكمل بحالة فاسدة</td></tr></tbody></table>
+<h2 id="mistakes">أخطاء شائعة</h2>
+<ul class="mistakes"><li><strong>جعل كل أخطاء المشروع ترث من <code>UserError</code> ليكفيها معالج واحد</strong> النوع يجيب عن سؤال: هل يستطيع المستخدم أن يصحح؟ عدد فاسد أو إعداد ناقص جوابه «لا»، فيبقى خارجه.</li><li><strong>معالج واحد فيه سلسلة <code>isinstance</code> تختار الرسالة</strong> جُمعت المعالجات التسعة في دالة وبقيت تسعة فروع. اكتب الرسالة عند <code>raise</code> حيث تُعرف التفاصيل.</li><li><strong>تغيير الحالة ثم رفع الخطأ</strong> المعالج بعيد ولا يعرف ما تغيّر. افحص كل الشروط أولاً، ثم غيّر، واختبر أن الرفض لا يترك أثراً.</li></ul>
+<h2 id="exercises">تمارين</h2>
+<ol><li>طلب تغيير من نور: أن يظهر الأمر المرفوض مع السبب، مثل <code>rejected: checkout Zarqa: we do not ship to Zarqa</code>. يكفي سطر واحد في <code>commands.py</code>، واستعمل فيه <code>line.strip()</code>. ثم عدّل سطرين في الاختبار: المقارنة وما يعيده <code>catch_all</code>. وعدّ الأسطر التي كنت ستعدّلها في التصميم الأول.</li><li>أضف الأمر <code>quantity SKU QUANTITY</code> الذي يجعل كمية المنتج في السلة هذا العدد، دون أي <code>except</code>. أضف إلى جدول الاختبار <code>quantity PEN-BLUE-01 9</code> و<code>quantity PEN-BLUE-01</code>. انتبه: إذا بدأت بـ <code>discard</code> ثم رُفضت <code>add</code> فسيكشف الاختبار أن السلة تغيّرت.</li><li>عرّف <code>OutOfStock(UserError)</code> يحمل الحقل <code>left</code>، وأضف الأمر <code>add_up_to SKU QUANTITY</code> الذي يضيف ما بقي في المخزون إذا كان أقل من المطلوب. اطرح من <code>left</code> ما في السلة منه قبل أن تضيف، وجرّبه وفي السلة قلم واحد والمخزون ثلاثة: يجب أن تصير الكمية 3. ويجب أن يصير عدد المعالجات 2، وأن تبقى الاختبارات القديمة على حالها. اكتب لماذا يستحق هذا المعالج مكانه.</li></ol>
+<h2 id="interview">أسئلة مقابلات</h2>
+<p>أجب بصوت مسموع أولاً، ثم افتح الإجابة وقارن.</p><details class="qa"><summary>كيف تصمّم أخطاء برنامج حتى يكفيها معالج واحد؟</summary><div><p>أبدأ بسؤال: ماذا سيفعل من يمسك الخطأ؟ الأخطاء التي جوابها «أخبر المستخدم» أجمعها تحت نوع واحد يحمل رسالته، وأكتب الرسالة عند الرفع حيث التفاصيل معروفة. والمعالج عند الحد يمسك هذا النوع وحده. ما لا يصححه المستخدم، مثل مخزون سالب، يبقى خارج النوع فيظهر خللاً. والثمن أن الدوال يجب أن تفحص قبل أن تغيّر، لأن المعالج البعيد لا يعيد شيئاً.</p></div></details><details class="qa"><summary>زميلك يقترح <code>except Exception</code> في أعلى البرنامج بدل تسعة معالجات. ما رأيك؟</summary><div><p>يصير العدد واحداً كما أريد، والسلوك ليس ما أريد. هذا المعالج يحوّل الخلل البرمجي إلى رسالة للمستخدم ويترك البرنامج يعمل بحالة فاسدة. أمسك النوع الذي يخص المستخدم وأترك الباقي يصعد. وإذا كان خادماً يجب أن يبقى حياً أقبل معالجاً عاماً ثانياً عند الحد، بشرط أن يسجّل التقرير كاملاً ويرد 500 بنص ثابت.</p></div></details>
+<h2 id="reference">مراجع وقائمة الإتقان</h2>
+<ul><li><a href="https://docs.python.org/3/tutorial/errors.html#user-defined-exceptions">Python: تعريف استثناءات خاصة</a></li><li><a href="https://click.palletsprojects.com/en/stable/exceptions/">Click: معالجة الاستثناءات</a></li><li><a href="https://web.stanford.edu/~ouster/cgi-bin/aposd.php">John Ousterhout: A Philosophy of Software Design، الطبعة 2</a></li></ul>
+<ul><li><input type="checkbox" disabled> نفّذت أمثلة الدرس بنفسي وقارنت الناتج.</li><li><input type="checkbox" disabled> حللت التمارين وشرحت أحد الأخطاء الشائعة بكلماتي.</li></ul>
+<p class="fine">كل الأوامر والنواتج في هذا الدرس منسوخة من تشغيل فعلي.</p>
+</article>
+<section id="quiz" class="lesson-quiz" aria-labelledby="quiz-title"><div class="section-title"><h2 id="quiz-title">اختبر فهمك</h2><p>3 أسئلة قصيرة عن هذا الدرس. تظهر الإجابة وشرحها فور اختيارك.</p></div>
+<div class="quiz" data-quiz="software-design/05/lesson-04.html"></div><script type="application/json" id="quiz-data">[{"q":"ما الذي جعل معالجاً واحداً يكفي بعد إعادة التصميم؟","options":["أن كل خطأ يحمل رسالته وينتمي إلى نوع جامع واحد","أن \u003ccode>run\u003c/code> تفحص كل خطأ ممكن قبل أن يبدأ الأمر","أن Python لا تسمح إلا بمعالج واحد في كل ملف","أن \u003ccode>answer\u003c/code> تختار رسالة مناسبة لكل نوع من الأخطاء"],"answer":0,"why":"المعالج يقرأ النص ولا يبنيه، ولا يحتاج إلى أن يعرف أي خطأ وصل إليه."},{"q":"أي خطأ يجب ألا يكون \u003ccode>UserError\u003c/code>؟","options":["رمز خصم انتهت حملته قبل شهر من اليوم","طلبية محفوظة لا يطابق مجموعها حسابه من جديد","كمية أكبر مما بقي في المخزون من هذا المنتج","رقم هاتف كتبه الزبون وفيه حرف بين الأرقام"],"answer":1,"why":"المجموع الخاطئ خلل في بياناتنا ولا يصححه المستخدم بأي أمر. والثلاثة الأخرى يصححها بمدخل آخر."},{"q":"لماذا يفحص الاختبار الأول أن السلة والمخزون لم يتغيرا بعد الرفض؟","options":["لأن \u003ccode>UserError\u003c/code> يعيد الحالة السابقة حين يُرفع","لأن المعالج البعيد لا يستطيع أن يلغي نصف تعديل","لأن الأوامر المرفوضة تُنفَّذ مرة ثانية بعد قليل","لأن \u003ccode>pytest\u003c/code> يستخدم السلة نفسها في كل الصفوف"],"answer":1,"why":"المعالج في \u003ccode>answer\u003c/code> لا يعرف ما فعله الأمر قبل الخطأ، فالشرط أن يكون الفحص كله قبل أول تغيير."}]</script></section>
+<section class="panel"><h2>تقدّم الدرس</h2><label><input id="complete" type="checkbox"> أكملت الدرس</label> <label><input id="bookmark" type="checkbox"> حفظ الدرس</label><label for="notes">ملاحظاتي</label><textarea id="notes" rows="4"></textarea></section>
+<nav class="lesson-nav"><a href="../../software-design/05/lesson-03.html">السابق · حجب الاستثناء Exception masking: عطل يُعالَج حيث وقع</a><a href="../../software-design/06/lesson-01.html">التالي · صمّم مرتين Design it twice: بديلان قبل أول سطر تنفيذ</a></nav></main>
+</div></div>
+</body></html>
